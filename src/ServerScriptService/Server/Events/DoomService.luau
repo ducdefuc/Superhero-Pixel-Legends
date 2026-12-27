@@ -7,8 +7,6 @@
 -- To the client: ("Claimed", tokens), ("Got", item id), ("Opened", DoomProgress.Pull list), ("Refused", why).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local DoomTokens = require(ReplicatedStorage.Features.Events.DoomTokens)
-local BattleService = require(script.Parent.Parent.Battle.BattleService)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
 local Progress = require(script.Parent.Parent.PlayerData.Progress)
 local ShopService = require(script.Parent.Parent.Shop.ShopService)
@@ -32,7 +30,6 @@ function DoomService.start()
 			return
 		end
 		local why: string
-		local newSkin = false
 		if action == "Claim" and (value == nil or typeof(value) == "string") then
 			local tokens
 			tokens, why = DoomProgress.claim(data, value :: string?, now)
@@ -41,9 +38,8 @@ function DoomService.start()
 			end
 		elseif action == "Buy" then
 			local item
-			item, why = DoomProgress.buy(data, value, now, Progress.giveSkin)
+			item, why = DoomProgress.buy(data, value, now, Progress.giveSkinItem)
 			if item then
-				newSkin = item.prize.skin ~= nil
 				remote:FireClient(player, "Got", item.id)
 			end
 		elseif action == "Open" then
@@ -53,11 +49,8 @@ function DoomService.start()
 				return
 			end
 			local pulls
-			pulls, why = DoomProgress.open(data, value, rng, now, Progress.giveSkin)
+			pulls, why = DoomProgress.open(data, value, rng, now, Progress.giveSkinItem)
 			if pulls then
-				for _, pull in pulls do
-					newSkin = newSkin or (DoomTokens.CRYSTALS[pull.index].prize.skin ~= nil and not pull.again)
-				end
 				remote:FireClient(player, "Opened", pulls)
 			end
 		else
@@ -68,10 +61,6 @@ function DoomService.start()
 			return
 		end
 		PlayerDataService.changed(player)
-		if newSkin then
-			-- He puts it on at once: the battle shows it, and its strength.
-			BattleService.refresh(player)
-		end
 	end)
 end
 

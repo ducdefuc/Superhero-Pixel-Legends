@@ -16,6 +16,7 @@ return function(t)
 		heroes[h.rarity] = id
 	end
 	local secret, divine = heroes.Secret, heroes.Divine
+	local skin = "EmperorGod"
 	local function guid()
 		return game:GetService("HttpService"):GenerateGUID(false)
 	end
@@ -34,6 +35,7 @@ return function(t)
 		for _, id in { secret, divine } do
 			d.heroItems[id] = { earned = 3 }
 		end
+		d.skinItems[skin] = 3
 		return d
 	end
 	local function mock()
@@ -227,8 +229,35 @@ return function(t)
 		t.expect.truthy(h.x.gear[2].id == 2 and h.x.gear[2].quality == 0.93 and h.x.gear[2].level == 4)
 		t.expect.truthy(h.x.pets[2].id == 2 and h.x.pets[2].stars == 3 and h.x.pets[2].quality == 0.77)
 	end)
+	t.test("sealed skins trade by the copy, used ones stay", function()
+		local h, a, b = pair()
+		h.x.skins[skin] = true
+		h.start()
+		h.send(a, "Edit", "S" .. skin, 4)
+		t.expect.truthy(#a.State.mine == 0)
+		h.send(a, "Edit", "S" .. skin, 3)
+		h.send(b, "Edit", "Egg", 1)
+		h.send(a, "Ready")
+		h.send(b, "Ready")
+		h.now += Config.REVIEW_SECONDS
+		h.send(a, "Confirm")
+		h.send(b, "Confirm")
+		t.expect.truthy(h.settled == 1 and a.End.message == "TRADE COMPLETE")
+		t.expect.truthy(h.x.skinItems[skin] == nil and h.x.skins[skin] == true)
+		t.expect.truthy(h.y.skinItems[skin] == 6 and next(h.y.skins) == nil)
+		t.expect.truthy(h.y.heroItems[skin] == nil and h.x.eggs == 11)
+	end)
+	t.test("a sealed skin whose trade falls through comes back", function()
+		local d = save()
+		local item = { key = "S" .. skin, kind = "Skins", id = skin, count = 2 }
+		t.expect.truthy(Inventory.check(d, { item }, {}) == nil)
+		Inventory.reserve(d, "off", { item }, {})
+		t.expect.truthy(d.skinItems[skin] == 1)
+		t.expect.truthy(Inventory.resolve(d, "off", false) and d.skinItems[skin] == 3)
+		t.expect.truthy(Inventory.check(d, { { key = "S" .. skin, kind = "Heroes", id = skin, count = 1 } }, {}) ~= nil)
+	end)
 	t.test("ownership is rechecked on final confirmation", function()
-		for _, key in { "G1", "P1", "Egg", "H" .. secret } do
+		for _, key in { "G1", "P1", "Egg", "H" .. secret, "S" .. skin } do
 			local h, a, b = pair()
 			h.start()
 			h.send(b, "Edit", key, 1)
@@ -239,6 +268,7 @@ return function(t)
 			h.y.equippedPet = 1
 			h.y.eggs = 0
 			h.y.heroItems[secret] = nil
+			h.y.skinItems[skin] = nil
 			h.send(b, "Confirm")
 			t.expect.truthy(a.End and h.settled == 0 and h.x.eggs == 10)
 		end

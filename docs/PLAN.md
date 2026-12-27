@@ -4110,6 +4110,19 @@ act has 46 stages: "Ten chapters an act".)
     the page. AUTO RECRUIT moves on 0.5 seconds after a hero has fully opened, and the
     lineup counts down from 3.
     Code: `Client/Summon` (`SummonMenu`, `SummonBanners`, `SummonPanels`).
+  - **Hidden AUTO RECRUIT** (owner, 2026-12-27, a player's idea: "keep summoning characters while
+    farming other stuff"; part of the Skip Recruit Animation pass). While AUTO RECRUIT runs, HIDE AUTO
+    is bottom right on the reveal and the results screen (`SummonReveal`), not in the recruit menu
+    (owner). Without the pass it has SKIP ROLL's lock, and buying it from there hides the run at once.
+    It closes the menu and the recruit repeats every 3 seconds, as fast as with SKIP, with no reveal and
+    no lineup. Each run starts in the open. A small plate over the RECRUIT portal (`AutoChip`) shows the
+    best pull and how many came, with STOP. When it ends it says why (OUT OF GEMS, BANNER ENDED, AUTO
+    STOPPED) until OK. A tap on it lists what the whole run gave (`AutoResults`, counted by `AutoTally`):
+    one spot per hero with how many times it came, best first, 50 to a page. Every menu can be used
+    meanwhile; in the recruit menu the recruits rest and AUTO RECRUIT is a red STOP. A Secret or Divine
+    still plays its cinematic, once no other reveal is open, and is only counted after it. Grades for
+    team heroes reach an Infinite battle between two waves (`SummonMenu.syncTeam`), so no wave starts
+    over. Switching admin mode ends it, as the save changes.
   - A 2,000-pull test of each: 0, 7 and 33 Mythics.
 - **Emblem tokens:** the rolls per wave follow its size (`Progress.clearWave`).
 - **Checked** (main place, synced and hash-checked against disk): StyLua and Selene; wave sizes;
@@ -4281,6 +4294,8 @@ act has 46 stages: "Ten chapters an act".)
   filters don't hide it. A locked hero's details say IN BAG and the team button is USE IN BAG.
 - Tested in Studio with the cases in `tools/tests/Summoning_Test.luau` and a temporary test save.
   Confirmed cancel, unlock, grade up and keeping a max-grade copy.
+- **Skins are items too** (owner, 2026-12-27): the Emperor God skin is a sealed copy in BAG > HEROES that can be used,
+  traded or auctioned (`EMPEROR_GOD.md`, "The skin is an item").
 
 ### Chat line for Secret and Divine recruits (2026-12-23)
 

@@ -58,6 +58,9 @@ export type WorldBossSave = {
 	bags: { [string]: number },
 	-- The best single fight's damage on each boss, by boss id (W5 fills it).
 	best: { [string]: number },
+	-- The part of a bag (0 to 1) the last pay had left over: 2x DROPS' upgrades give 2.1x and so on. The next
+	-- pay starts from it.
+	part: number,
 }
 
 -- One owned hero. Levels come from XP scrolls (Heroes menu) and from fighting on the team
@@ -123,6 +126,8 @@ export type RewardsSave = {
 	achievements: { string },
 	-- Codes redeemed (upper case; RewardCodes' `savedAs` where a code has one).
 	codes: { string },
+	-- Whether the community window was shown (Client/More/CommunityInvite).
+	communityShown: boolean,
 }
 
 -- What the menu is told about MORE > REWARDS (RewardsProgress.view).
@@ -148,6 +153,10 @@ export type RewardsView = {
 	-- The codes that still work, A to Z, and whether this player used each (the CODES page's buttons).
 	-- Only their names: what they pay stays on the server.
 	codes: { { code: string, used: boolean } },
+	-- What the community server's code pays, nil if there isn't one or this player used it; and whether they still
+	-- get the window about it: they've seen the event's film, and not this.
+	communityGems: number?,
+	communityInvite: boolean,
 }
 
 -- One Robux purchase or gift, for support questions (ShopService): when, what (a pack id, "Pass", "Offer",
@@ -216,6 +225,8 @@ export type SaveData = {
 	heroes: { [string]: HeroSave },
 	-- Owned hero skins, by id (Skins/SkinDefinitions): kept for good, worn or not.
 	skins: { [string]: boolean },
+	-- Sealed skins in the BAG, by id: how many copies. Using one makes the skin owned (`skins`).
+	skinItems: { [string]: number },
 	-- Hero ids, front slot first: the active team, the one that fights.
 	team: { string },
 	-- The saved teams (TeamSlots.PRESETS of them, the Heroes menu's tabs 1 to 4), each like `team`,
@@ -316,9 +327,11 @@ export type SaveData = {
 	-- the gamepasses owned by ShopConfig pass id ("Bought" or "Gift"), the packs whose doubled first
 	-- buy was used, the latest purchase ids (receipts), the gift being bought, the purchase log, Beat
 	-- Floor's and SKIP's uses on their days (RewardsConfig.dayOf), the day VIP's daily gift was last claimed, and
-	-- the Robux spent and the VIP level rewards claimed (VipRules).
+	-- the Robux spent and the VIP level rewards claimed (VipRules). `passUpgrades`: how many
+	-- upgrades of each pass were bought, by pass id (ShopConfig.UPGRADES).
 	infinityGems: number,
 	passes: { [string]: string },
+	passUpgrades: { [string]: number },
 	packsBought: { string },
 	receipts: { string },
 	giftTarget: GiftTarget,
@@ -329,6 +342,16 @@ export type SaveData = {
 	skipsUsed: number,
 	vipGiftDay: number,
 	vip: VipConfig.VipSave,
+	-- What AUTO was fighting when the player left, which their next visit goes on with; nil for Infinite.
+	resume: ResumePoint?,
+}
+
+-- A fight AUTO goes on with in a later visit (Server/Idle/ResumeData), one of: a story stage and its AUTO,
+-- a solo raid (`squad` nil for the active team), or the World Boss.
+export type ResumePoint = {
+	story: { key: string, difficulty: string, auto: "Next" | "Repeat" }?,
+	raid: { id: string, difficulty: string, squad: { string }? }?,
+	world: boolean?,
 }
 
 -- What one cleared wave gave.
@@ -375,6 +398,8 @@ export type PlayerView = {
 	heroes: { [string]: HeroSave },
 	-- Owned hero skins (SaveData.skins). The one worn is on the hero.
 	skins: { [string]: boolean },
+	-- Sealed skins in the BAG, as in the save.
+	skinItems: { [string]: number },
 	team: { string },
 	-- The saved teams (the active one is `team`) and which one is active (SaveData).
 	teamPresets: { { string } },
@@ -427,6 +452,8 @@ export type PlayerView = {
 	-- buy was used, Beat Floor's and SKIP's uses today and whether VIP's daily gift can be claimed.
 	infinityGems: number,
 	passes: { [string]: string },
+	-- The upgrades of each pass that count (Passes.upgrades).
+	passUpgrades: { [string]: number },
 	packsBought: { string },
 	beatFloorUsed: number,
 	skipsUsed: number,

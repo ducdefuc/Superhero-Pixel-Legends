@@ -5,7 +5,7 @@
 -- `shown`.
 --
 -- Rows come LeaderboardConfig.PAGE at a time, each time from the last one already here. When that row
--- isn't the same player anymore, someone's rank moved between the two asks and a player would show
+-- isn't the same one anymore, someone's rank moved between the two asks and a player would show
 -- twice or not at all, so the board is put together again from the top. The old rows show until the
 -- new ones are in.
 
@@ -44,6 +44,11 @@ local LeaderboardList = {}
 -- A board that keeps changing is shown as it comes after this many tries.
 local MOST_CHANGES = 3
 
+-- What makes a row itself: its player, and on the HERO board the hero too.
+local function keyOf(row: RowView): string
+	return if row.hero then `{row.userId}:{row.hero.heroId}` else tostring(row.userId)
+end
+
 local function part(): Part
 	return { rows = {}, reached = 0, total = 0 }
 end
@@ -81,15 +86,15 @@ end
 
 -- Fills in the names and pictures that were still missing.
 local function fill(into: Part, view: BoardView): boolean
-	local faces: { [number]: RowView } = {}
+	local faces: { [string]: RowView } = {}
 	for _, row in view.rows do
 		if row.name then
-			faces[row.userId] = row
+			faces[keyOf(row)] = row
 		end
 	end
 	local filled = false
 	for _, row in into.rows do
-		local face = faces[row.userId]
+		local face = faces[keyOf(row)]
 		if row.name == nil and face then
 			row.name, row.look, row.hero = face.name, face.look, face.hero
 			filled = true
@@ -116,17 +121,17 @@ function LeaderboardList.answer(list: List, view: BoardView): boolean
 	list.last = view.last
 
 	local into = list.fresh or list.shown
-	local seen: { [number]: boolean } = {}
+	local seen: { [string]: boolean } = {}
 	for _, row in into.rows do
-		seen[row.userId] = true
+		seen[keyOf(row)] = true
 	end
 	local moved = false
 	if view.from > 1 then
 		local first, last = view.rows[1], into.rows[#into.rows]
-		moved = view.total ~= into.total or first == nil or last == nil or first.userId ~= last.userId
+		moved = view.total ~= into.total or first == nil or last == nil or keyOf(first) ~= keyOf(last)
 	end
 	for index, row in view.rows do
-		moved = moved or (index > 1 and seen[row.userId] == true)
+		moved = moved or (index > 1 and seen[keyOf(row)] == true)
 	end
 	if moved and list.changes < MOST_CHANGES then
 		list.changes += 1
@@ -134,8 +139,8 @@ function LeaderboardList.answer(list: List, view: BoardView): boolean
 		return true
 	end
 	for _, row in view.rows do
-		if not seen[row.userId] then
-			seen[row.userId] = true
+		if not seen[keyOf(row)] then
+			seen[keyOf(row)] = true
 			table.insert(into.rows, row)
 		end
 	end
@@ -178,6 +183,14 @@ function LeaderboardList.refresh(list: List)
 	list.failed = false
 	list.want = LeaderboardConfig.PAGE
 	list.changes = 0
+end
+
+-- Reads the board anew as far down as it's shown. The HERO board needs it for rows without a name: when
+-- a player's card comes in, their other heroes take places too.
+function LeaderboardList.reread(list: List)
+	local want = list.want
+	LeaderboardList.refresh(list)
+	list.want = want
 end
 
 -- Where to ask again from for the rows still without a name: one place per page of them.

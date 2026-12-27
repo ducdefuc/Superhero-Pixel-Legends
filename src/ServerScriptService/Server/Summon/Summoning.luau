@@ -118,10 +118,10 @@ local function summonOne(
 	data.pity += step
 	local pity = data.pity >= SummonConfig.PITY_SUMMONS
 	local rarity = if pity then SummonOdds.pityRarity(pool, now) else nil
-	local lucky = Passes.has(data, "DoubleLuck")
-	local heroId = SummonOdds.roll(rng, rarity, exclude, banner, pool, now, lucky)
-		or SummonOdds.roll(rng, rarity, nil, banner, pool, now, lucky)
-		or SummonOdds.roll(rng, nil, nil, banner, pool, now, lucky)
+	local luck = Passes.luckTimes(data)
+	local heroId = SummonOdds.roll(rng, rarity, exclude, banner, pool, now, luck)
+		or SummonOdds.roll(rng, rarity, nil, banner, pool, now, luck)
+		or SummonOdds.roll(rng, nil, nil, banner, pool, now, luck)
 	if heroId == nil then
 		-- No heroes in the game at all.
 		data.pity -= step

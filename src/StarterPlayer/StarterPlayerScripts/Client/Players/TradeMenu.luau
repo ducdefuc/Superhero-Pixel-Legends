@@ -10,6 +10,8 @@ local Gear = require(F.Gear.GearDefinitions)
 local GearStats = require(F.Gear.GearStats)
 local Pets = require(F.Pets.PetDefinitions)
 local PetStats = require(F.Pets.PetStats)
+local SkinDefinitions = require(F.Skins.SkinDefinitions)
+local Skins = require(F.Skins.Skins)
 local Bosses = require(F.WorldBoss.WorldBossDefinitions)
 local Sheets = require(F.Sprites.SpriteSheets)
 local Icons = require(F.UI.UiIcons)
@@ -105,6 +107,10 @@ local function describe(item: Item): (string, string, string, string)
 			roll .. "   " .. PetStats.describePassive(id, q, r)
 	elseif item.kind == "Heroes" then
 		return Heroes[id].name, Heroes[id].rarity, `x{item.count}`, "UNOPENED HERO COPY"
+	elseif item.kind == "Skins" then
+		local name, rarity = Skins.item(id)
+		local wearer = string.upper(Heroes[SkinDefinitions[id].hero].name)
+		return name, rarity, `x{item.count}`, `UNUSED SKIN  •  ONLY {wearer} CAN WEAR IT`
 	elseif item.kind == "Bags" then
 		return Bosses.byBag[id].bagName, "Legendary", `x{item.count}`, "UNOPENED WORLD BOSS LOOT BAG"
 	end
@@ -139,6 +145,8 @@ local function tile(
 		Kit.showGear(art, id)
 	elseif item.kind == "Heroes" then
 		Kit.showArt(art, id, true, true)
+	elseif item.kind == "Skins" then
+		Kit.showArt(art, SkinDefinitions[id].hero, true, true, id)
 	elseif item.kind == "Pets" then
 		local pet = Sheets.pets[id]
 		art.Image = if pet then pet.portrait.image else ""
@@ -287,10 +295,14 @@ function Menu.create(parent: Frame)
 		end
 	end
 
+	-- The tab an item is in: skins are with the heroes, as in the BAG.
+	local function tabOf(item: Item): string
+		return if item.kind == "Skins" then "Heroes" else item.kind
+	end
 	local function picker(body: Frame)
 		local filtered: { Item } = {}
 		for _, item in inventory do
-			if item.kind == tab then
+			if tabOf(item) == tab then
 				table.insert(filtered, item)
 			end
 		end
@@ -322,7 +334,7 @@ function Menu.create(parent: Frame)
 		end)
 		if #filtered == 0 then
 			local msg = if tab == "Heroes"
-				then "NO ELIGIBLE UNOPENED SECRET OR DIVINE HEROES"
+				then "NO UNOPENED SECRET OR DIVINE HEROES, OR UNUSED SKINS"
 				elseif tab == "Gear" or tab == "Pets" then "NO UNEQUIPPED " .. string.upper(tab)
 				else "NO " .. string.upper(tab) .. " TO TRADE"
 			label(body, "Empty", msg, muted, 0.08, 0.535, 0.84, 0.043)
@@ -521,7 +533,7 @@ function Menu.create(parent: Frame)
 					end
 					return a.id < b.id
 				end)
-				tab, page = if inventory[1] then inventory[1].kind else tabs[1], 1
+				tab, page = if inventory[1] then tabOf(inventory[1]) else tabs[1], 1
 				selected = nil
 			end
 			if state and state.phase ~= value.phase then

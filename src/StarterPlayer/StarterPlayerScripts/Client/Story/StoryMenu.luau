@@ -373,6 +373,15 @@ local function lightStars(stars: { ImageLabel }, lit: number)
 	end
 end
 
+-- The chances of everything rarer than `rarity` in the same roll (it goes rarest first).
+local function rarerChance(chances: { [string]: number }, rarity: string): number
+	local rarer = 0
+	for index = (table.find(DROP_ORDER, rarity) or #DROP_ORDER) + 1, #DROP_ORDER do
+		rarer += chances[DROP_ORDER[index]] or 0
+	end
+	return rarer
+end
+
 -- An enemy's drop chances (StoryConfig.drops) as RichText, the rarest last (as the gear strip), with
 -- `view`'s 2x DROPS counted.
 local function dropText(chances: { [string]: number }, view: PlayerView?): string
@@ -381,7 +390,7 @@ local function dropText(chances: { [string]: number }, view: PlayerView?): strin
 		local chance = chances[rarity]
 		if chance and chance > 0 then
 			local color = (COLORS.Rarity[rarity] or COLORS.OffWhite):ToHex()
-			local shown = MenuKit.percent(Passes.dropChance(view, chance))
+			local shown = MenuKit.percent(Passes.dropChance(view, chance, rarerChance(chances, rarity)))
 			table.insert(parts, `<font color="#{color}">{RARITY_LETTERS[rarity]} {shown}</font>`)
 		end
 	end
@@ -417,7 +426,8 @@ local function gearSource(menu: StoryMenu, gearId: string): GearPreview.Source
 	end
 	local chance: string
 	if best > 0 then
-		chance = `{MenuKit.percent(Passes.dropChance(menu.view, best) / math.max(same, 1))} / {RANK_NAMES[bestRank]}`
+		local mine = Passes.dropChance(menu.view, best, rarerChance(chances[bestRank], rarity))
+		chance = `{MenuKit.percent(mine / math.max(same, 1))} / {RANK_NAMES[bestRank]}`
 	elseif (chances.Boss[rarity] or 0) > 0 then
 		chance = "BOSS STAGES"
 	else

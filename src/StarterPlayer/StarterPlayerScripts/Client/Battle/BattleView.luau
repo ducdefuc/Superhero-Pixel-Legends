@@ -70,6 +70,7 @@ local PlayerHud = require(script.Parent.PlayerHud)
 local PlayersList = require(script.Parent.Parent.Players.PlayersList)
 local HeroesMenu = require(script.Parent.Parent.Heroes.HeroesMenu)
 local PlayMenu = require(script.Parent.Parent.Play.PlayMenu)
+local CommunityInvite = require(script.Parent.Parent.More.CommunityInvite)
 local MoreMenu = require(script.Parent.Parent.More.MoreMenu)
 local LimitedButton = require(script.Parent.LimitedButton)
 local LoyaltyReward = require(script.Parent.LoyaltyReward)
@@ -307,6 +308,8 @@ local RESULT_DELAY = 1.4
 -- The battle screen's AUTO outside Infinite: how long a result waits before going on by itself (as AUTO
 -- RAID's RaidsConfig.AUTO_COUNTDOWN).
 local AUTO_SECONDS = 3
+-- How often the server is told if Story's or World Boss's AUTO changed, in seconds.
+local AUTOS_EVERY = 0.5
 -- After an idle rejoin, AUTO RECRUIT goes on this long after the battle screen starts: the loading screen
 -- is up for 5 s at most (LoadingScreen's LIMIT).
 local RESUME_WAIT = 6
@@ -665,7 +668,8 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 	local stageDone = false
 	-- Counts loads, so a result waiting to show (RESULT_DELAY) is dropped if another battle loads.
 	local loadCount = 0
-	-- Story automation is session-local. Raid repeat is owned by the server.
+	-- Story's AUTO runs here, and World Boss's in its menu; the server is told of both (ModeAutos). Raid
+	-- repeat is owned by the server.
 	local storyAuto: "Off" | "Next" | "Repeat" = "Off"
 	local guestRaid = false
 	local raidAuto = false
@@ -1695,6 +1699,9 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			battleRequest:FireServer("SetTeam", if latestView then latestView.team else {})
 		end,
 		onRecruited = checkOnboarding,
+		onTeamGraded = function()
+			battleRequest:FireServer("SetTeam", if latestView then latestView.team else {})
+		end,
 	})
 	-- The shop may have heard the policy already (ShopMenu's onState).
 	if shopMenu then
@@ -1794,6 +1801,9 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		end,
 		onUseHeroItem = function(heroId: string, grade: number)
 			summon:FireServer("UseHeroItem", heroId, grade)
+		end,
+		onUseSkinItem = function(skinId: string)
+			summon:FireServer("UseSkinItem", skinId)
 		end,
 	}, revealLayer)
 	local loot = LootReveal.create(revealLayer)
@@ -1908,6 +1918,9 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		if kind == "State" then
 			AdminPanel.setState(panel, value)
 			BattleHud.setAdminOn(hud, value.on == true)
+			if summonMenu then
+				SummonMenu.setAdmin(summonMenu, value.on == true)
+			end
 			-- The TEST LAB ended on the server (admin mode off, or a jump to a wave): its bar goes.
 			if lab and value.lab ~= true and TestLab.isOpen(lab) then
 				TestLab.close(lab)
@@ -1946,6 +1959,12 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			end
 			return
 		end
+		if kind == "SkinItemUsed" or kind == "SkinItemRefused" then
+			if bagMenu then
+				BagMenu.skinItemAnswered(bagMenu, kind, results)
+			end
+			return
+		end
 		if kind == "Crafted" or kind == "CraftRefused" then
 			if bagMenu then
 				BagMenu.craftAnswered(bagMenu, kind, results)
@@ -1963,6 +1982,13 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 	end)
 	playerData.OnClientEvent:Connect(function(kind: string, view: any, rewards: any)
 		if kind == "Data" then
+			if latestView == nil then
+				CommunityInvite.start(view, { menuLayer, revealLayer }, function()
+					if moreMenu and not MoreMenu.isOpen(moreMenu) then
+						toggleMore("Codes")
+					end
+				end)
+			end
 			if view.freeRecruits or view.firstMission then
 				worldBanner.setSuppressed(true)
 			elseif latestView and latestView.firstMission then
@@ -1990,7 +2016,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			end
 			RevivePrompt.setGems(revivePrompt, if typeof(view.infinityGems) == "number" then view.infinityGems else 0)
 			if worldMenu then
-				worldMenu.dropTimes(Passes.dropTimes(view))
+				worldMenu.dropTimes(Passes.dropTimes(view), view.worldBoss.part)
 				worldMenu.bagOre(Passes.ore(view, WorldBossConfig.BAG_ORE))
 			end
 			if shopMenu then
@@ -6039,6 +6065,10 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		elseif event.kind == "WaveStart" then
 			rushDecision.finish()
 			onWaveStart(event.wave, event.boss)
+			-- Grades still waiting after a defeat, which clears no wave.
+			if stage == nil and summonMenu then
+				SummonMenu.syncTeam(summonMenu)
+			end
 		elseif event.kind == "WaveCleared" then
 			local leap = pendingLeap
 			if leap then
@@ -6047,6 +6077,11 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			AssetLoader.rush(BattleArt.enemies(event.coming))
 			WarmPictures.add(BattleArt.enemies(event.coming))
 			onWaveCleared(event.wave)
+			-- In Infinite the battle takes the grades a hidden AUTO RECRUIT gave its heroes now, as taking
+			-- them mid-wave starts the wave over. The other modes take them with their next fight.
+			if stage == nil and summonMenu then
+				SummonMenu.syncTeam(summonMenu)
+			end
 		elseif event.kind == "StageOver" then
 			local leap = pendingLeap
 			if leap then
@@ -6433,8 +6468,12 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			end
 			RevivePrompt.reopen(revivePrompt)
 		elseif kind == "StoryAuto" and (payload == "Next" or payload == "Repeat") then
-			-- After an idle rejoin: the stage goes on with AUTO as it was.
+			-- The stage the last visit's AUTO was on goes on, with AUTO as it was.
 			storyAuto = payload
+			refreshModeBar()
+		elseif kind == "WorldAuto" and worldMenu then
+			-- The same for the World Boss.
+			worldMenu.setAuto(true)
 			refreshModeBar()
 		elseif kind == "RevivePaid" and typeof(payload) == "string" then
 			revivedBy = payload
@@ -6574,7 +6613,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			if summonMenu then
 				recruit, revealing = SummonMenu.autoState(summonMenu)
 			end
-			return { story = storyAuto, recruit = recruit, revealing = revealing }
+			return { recruit = recruit, revealing = revealing }
 		end,
 		onDue = function()
 			BattleHud.idleNotice(hud, "IDLE: REJOINING SOON")
@@ -6598,11 +6637,30 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 					BattleHud.idleNotice(hud, nil)
 				end
 			end)
-			if recruit and summonMenu and SummonMenu.resumeAuto(summonMenu, recruit) then
+			if
+				recruit
+				and summonMenu
+				and SummonMenu.resumeAuto(summonMenu, recruit)
+				and SummonMenu.isOpen(summonMenu)
+			then
 				BattleHud.setActiveTab(hud, "Summon")
 			end
 		end,
 	})
+
+	-- The server keeps which AUTO is on for the player's next visit. The menus, the results and the mode
+	-- bar all switch them, so they're compared here instead of told from each.
+	task.spawn(function()
+		local toldStory, toldWorld = storyAuto, false
+		while true do
+			task.wait(AUTOS_EVERY)
+			local world = worldMenu ~= nil and worldMenu.autoOn()
+			if storyAuto ~= toldStory or world ~= toldWorld then
+				toldStory, toldWorld = storyAuto, world
+				battleRequest:FireServer("ModeAutos", storyAuto, world)
+			end
+		end
+	end)
 
 	battleRequest:FireServer("Ready")
 	playerData:FireServer("Get")

@@ -1,4 +1,5 @@
-"""Draws the Robux shop's art: the rainbow Infinity Gem, the five pack pictures and the 14 pass badges.
+"""Draws the Robux shop's art: the rainbow Infinity Gem, the five pack pictures, the 14 pass badges
+and the upgrade products' badges.
 
 Drawn by Claude (2026-12-16) for the owner's monetization request (docs/MONETIZATION.md): a separate
 rainbow-themed currency called Infinity Gems, and a badge for every gamepass. Same look as
@@ -12,11 +13,13 @@ and 4x nearest-neighbour upscaling so the art stays sharp with `ResampleMode = P
     (the game's own icons where one fits: gem, speed, scroll, sword, boss, shield, emblem, bag,
     pets, heroes; a crown, a clover and a skip mark drawn here) and a tag in a 3x5 pixel font (2X, 3X,
     VIP, SKIP, AUTO, +200, +100, SELL).
+  - Upgrade badges: a pass's badge with a green arrow up and what one upgrade adds (ShopConfig.UPGRADES).
 
 Outputs (base size -> upload size):
   src/assets/UI/icon_infinity_gem.png        18x16 -> 72x64
   src/assets/UI/shop_pack_<id>.png           40x32 -> 160x128 (Pouch, Handful, Stack, Chest, Vault)
   src/assets/UI/shop_pass_<id>.png           40x40 -> 160x160 (one per ShopConfig pass id)
+  src/assets/UI/shop_upgrade_<id>_512.png    40x40 -> 512x512 (an upgrade product's icon on Roblox only)
   build/shop_icons_preview.png               magnified sheet on the shop's card colours
 
 The ids go in `src/ReplicatedStorage/Features/UI/UiIcons.luau` (InfinityGem, Shop.Packs,
@@ -176,6 +179,8 @@ FONT = {
     "O": ["###", "#.#", "#.#", "#.#", "###"],
     "E": ["###", "#..", "##.", "#..", "###"],
     "L": ["#..", "#..", "#..", "#..", "###"],
+    "%": ["#.#", "..#", ".#.", "#..", "#.#"],
+    ".": [".", ".", ".", ".", "#"],
 }
 
 
@@ -367,6 +372,22 @@ MINI_GEM_COLORS = {
 }
 
 
+# Gems going up: the Gem Multiplier's arrow.
+UP_ARROW = [
+    "....kk....",
+    "...kLlk...",
+    "..kLllek..",
+    ".kLllleek.",
+    "kLlllleeek",
+    "kkkLllekkk",
+    "..kLllek..",
+    "..kLllek..",
+    "..kLllek..",
+    "..kkkkkk..",
+]
+UP_COLORS = CHECK_COLORS
+
+
 def shade(color: tuple[int, int, int], amount: float) -> tuple[int, int, int, int]:
     """Mixes the colour toward white (amount > 0) or black (amount < 0)."""
     r, g, b = color
@@ -412,8 +433,7 @@ def centred(base: Image.Image, sprite: Image.Image, cx: int, cy: int) -> None:
     paste(base, sprite, cx - sprite.width // 2, cy - sprite.height // 2)
 
 
-def pass_badge(pass_id: str) -> Image.Image:
-    spec = PASSES[pass_id]
+def pass_badge(spec: dict) -> Image.Image:
     badge = medallion(spec["top"], spec["deep"])
     symbol = spec["symbol"]()
     centred(badge, symbol, 20, spec.get("symbol_y", 17))
@@ -545,6 +565,28 @@ PASSES: dict[str, dict] = {
 }
 
 
+# What one upgrade adds, by pass (ShopConfig.UPGRADES), for the products' icons. Gems' says +20%: it was
+# made for the Gem Multiplier, and 0.4x on 2x is the same 20%.
+UPGRADES: dict[str, str] = {
+    "DoubleGems": "+20%",
+    "DoubleLuck": "+0.1X",
+    "DoubleDrops": "+0.1X",
+    "DoubleHeroXp": "+0.2X",
+    "BiggerBag": "+20",
+    "BiggerPetBag": "+20",
+}
+
+
+def upgrade_badge(pass_id: str) -> Image.Image:
+    """The pass's badge with its symbol moved left for a green arrow up, and what one upgrade adds."""
+    spec = PASSES[pass_id]
+    badge = medallion(spec["top"], spec["deep"])
+    centred(badge, spec["symbol"](), 15, spec.get("symbol_y", 17))
+    paste(badge, from_rows(UP_ARROW, UP_COLORS), 23, 11)
+    centred(badge, text_sprite(UPGRADES[pass_id], WHITE), 20, 31)
+    return badge
+
+
 def save(image: Image.Image, name: str) -> Image.Image:
     upscaled = image.resize((image.width * UPLOAD_SCALE, image.height * UPLOAD_SCALE), Image.NEAREST)
     upscaled.save(OUT_DIR / f"{name}.png")
@@ -557,7 +599,13 @@ def main() -> None:
     for pack_id in PILES:
         made.append((f"shop_pack_{pack_id}", save(pack_picture(pack_id), f"shop_pack_{pack_id}")))
     for pass_id in PASSES:
-        made.append((f"shop_pass_{pass_id}", save(pass_badge(pass_id), f"shop_pass_{pass_id}")))
+        made.append((f"shop_pass_{pass_id}", save(pass_badge(PASSES[pass_id]), f"shop_pass_{pass_id}")))
+    for pass_id in UPGRADES:
+        badge = upgrade_badge(pass_id)
+        made.append((f"shop_upgrade_{pass_id}", badge.resize((160, 160), Image.NEAREST)))
+        icon = Image.new("RGBA", (512, 512), CLEAR)
+        icon.alpha_composite(badge.resize((480, 480), Image.NEAREST), (16, 16))
+        icon.save(OUT_DIR / f"shop_upgrade_{pass_id}_512.png")
 
     # Preview: every picture at upload size on the shop's card colours.
     cell = 180

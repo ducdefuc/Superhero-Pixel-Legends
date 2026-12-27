@@ -4,7 +4,9 @@
 -- - INFINITY GEMS: the balance, what Infinity Gems are for, and the five packs (the first buy of
 --   each doubled).
 -- - GAMEPASSES: a card per pass with its badge, what it does, BUY (OWNED once owned; VIP's opens the
---   VIP tab) and GIFT, which opens a picker of the other players here.
+--   VIP tab) and GIFT, which opens a picker of the other players here. A pass with upgrades
+--   (ShopConfig.UPGRADES) shows its total, the next one and a light for each upgrade once it's owned, and BUY
+--   buys the next.
 -- - VIP: the 15 VIP levels, their rewards and the daily gift (VipPage).
 --
 -- It talks to the server itself on the "Shop" remote (Server/Shop/ShopService): every purchase is
@@ -57,11 +59,23 @@ type PackCard = {
 	button: SuperheroTheme.ArcadeButton,
 }
 
+-- An upgradeable pass's part of its card (ShopConfig.UPGRADES).
+type UpgradePart = {
+	-- What the player has now, large, in the blurb's place once they own the pass.
+	total: TextLabel,
+	-- What the next upgrade makes it, and the total with VIP, side by side ("UPGRADES TO 6X" before that).
+	next: TextLabel,
+	vip: TextLabel,
+	lights: { Frame },
+}
+
 type PassCard = {
 	root: Frame,
 	trim: ImageLabel,
+	blurb: TextLabel,
 	buy: SuperheroTheme.ArcadeButton,
 	gift: SuperheroTheme.ArcadeButton,
+	upgrade: UpgradePart?,
 }
 
 -- LIMITED's own tab: rainbow text always, and a rainbow around it while it's open.
@@ -95,7 +109,7 @@ export type ShopMenu = {
 	toastVersion: number,
 	view: PlayerView?,
 	restricted: boolean,
-	-- Real Robux prices read from Roblox, by "Pass:<id>", "Pack:<id>" or "Offer:<id>".
+	-- Real Robux prices read from Roblox, by "Pass:<id>", "Pack:<id>", "Offer:<id>" or "Upgrade:<pass id>".
 	prices: { [string]: number },
 	gradients: { UIGradient },
 }
@@ -105,7 +119,7 @@ local ShopMenu = {}
 local TAB_LABELS = { [EventOffers.TAB] = "LIMITED", Infinity = "INFINITY GEMS", Passes = "GAMEPASSES", Vip = "VIP" }
 
 -- For asking whether an offer is on sale as a gift at all, before a player is picked.
-local NOBODY: EventOffers.Has = { skins = {}, heroes = {} }
+local NOBODY: EventOffers.Has = { heroes = {} }
 
 local function rainbow(): ColorSequence
 	return ColorSequence.new({
@@ -215,6 +229,39 @@ local function card(
 	return root, stroke, trim
 end
 
+-- An upgradeable pass's total as the shop writes it: "2.4X", or "320 SLOTS" for a bag.
+local function totalText(passId: string, total: number): string
+	return if Passes.countsSlots(passId) then `{total} SLOTS` else `{math.round(total * 100) / 100}X`
+end
+
+-- The same without its unit, for a bag's small line under the total.
+local function shortTotal(passId: string, total: number): string
+	return if Passes.countsSlots(passId) then `{total}` else totalText(passId, total)
+end
+
+local function refreshUpgrade(menu: ShopMenu, passId: string, passCard: PassCard, part: UpgradePart)
+	local count, most = Passes.upgrades(menu.view, passId), ShopConfig.UPGRADES_MOST
+	local owned = Passes.has(menu.view, passId)
+	local now = Passes.totalOf(menu.view, passId)
+	passCard.blurb.Visible = not owned
+	part.total.Visible = owned
+	part.total.Text = `TOTAL {totalText(passId, now)}`
+	for index, light in part.lights do
+		light.BackgroundColor3 = if index <= count then COLORS.EmeraldLight else COLORS.Steel
+	end
+	local vip = if owned then Passes.totalWithVip(menu.view, passId) else nil
+	part.vip.Text = if vip then `VIP: {shortTotal(passId, vip)}` else ""
+	part.next.Size = UDim2.fromScale(if vip then 0.44 else 0.92, part.next.Size.Y.Scale)
+	part.next.Text = if owned and count >= most
+		then "MAXED!"
+		elseif
+			owned
+		then `NEXT {shortTotal(passId, Passes.total(passId, count + 1))}` -- Upgrades without their pass still count (Passes.totalOf).
+
+		elseif count > 0 then `{shortTotal(passId, now)} NOW, {shortTotal(passId, Passes.total(passId, count))} WITH IT`
+		else `UPGRADES TO {totalText(passId, Passes.total(passId, most))}`
+end
+
 -- Refreshes every button from the latest data.
 local function refresh(menu: ShopMenu)
 	local view = menu.view
@@ -236,9 +283,20 @@ local function refresh(menu: ShopMenu)
 		local passCard = menu.passes[passId]
 		local owned = Passes.has(view, passId)
 		local blocked = pass.randomItem == true and menu.restricted
+		local upgrade = ShopConfig.UPGRADES[passId]
+		local canUpgrade = owned
+			and not blocked
+			and upgrade ~= nil
+			and Passes.upgrades(view, passId) < ShopConfig.UPGRADES_MOST
 		if passId == "VIP" and owned then
 			passCard.buy.setText("OPEN VIP")
 			passCard.buy.setPalette(MoreKit.PALETTES.Gold)
+		elseif canUpgrade then
+			passCard.buy.setText(`UPGRADE\n{priceText(price(menu, `Upgrade:{passId}`, upgrade.price))}`)
+			passCard.buy.setPalette(MoreKit.PALETTES.Green)
+		elseif owned and upgrade and not blocked then
+			passCard.buy.setText("MAXED")
+			passCard.buy.setPalette(MoreKit.PALETTES.Slate)
 		elseif owned then
 			passCard.buy.setText(if view and view.passes[passId] == "Gift" then "GIFTED" else "OWNED")
 			passCard.buy.setPalette(MoreKit.PALETTES.Slate)
@@ -251,10 +309,13 @@ local function refresh(menu: ShopMenu)
 		end
 		passCard.gift.root.Visible = not blocked
 		-- Gold while it's on sale (or something waits in the VIP tab), steel tinted green once it's theirs.
-		if owned and not (passId == "VIP" and Passes.vipWaiting(view)) then
+		if owned and not canUpgrade and not (passId == "VIP" and Passes.vipWaiting(view)) then
 			SuperheroTheme.setTrim(passCard.trim, false, COLORS.EmeraldLight)
 		else
 			SuperheroTheme.setTrim(passCard.trim, not blocked)
+		end
+		if passCard.upgrade then
+			refreshUpgrade(menu, passId, passCard, passCard.upgrade)
 		end
 	end
 
@@ -593,24 +654,23 @@ local PASS_ART: { [string]: { x: number, y: number, w: number, h: number, captio
 local TRIMMED_ART = { "AutoEquip", "BiggerPetBag", "AutoSell", "MultiSell", "InstantEmblem" }
 
 local function centerPassArt(badge: ImageLabel, passId: string)
-	local art = PASS_ART[passId]
+	local art, colors = PASS_ART[passId], ShopConfig.PASSES[passId]
 	local image = badge.Image
-	if not art or not UiIcons.ShopArt.Passes[passId] then
+	if not art or image == UiIcons.Shop then
 		return
 	end
-	local pass = ShopConfig.PASSES[passId]
 	badge.Image = ""
 	badge.BackgroundTransparency = 0
 	badge.BackgroundColor3 = COLORS.White
 	badge.BorderSizePixel = 0
 	SuperheroTheme.corner(badge, 999)
-	SuperheroTheme.gradient(badge, pass.top:Lerp(COLORS.White, 0.6), pass.deep, 90)
+	SuperheroTheme.gradient(badge, colors.top:Lerp(COLORS.White, 0.6), colors.deep, 90)
 	SuperheroTheme.stroke(badge, COLORS.Ink, 2).LineJoinMode = Enum.LineJoinMode.Round
 	local face = Instance.new("Frame")
 	face.Name = "Face"
 	face.Position = UDim2.fromScale(0.055, 0.055)
 	face.Size = UDim2.fromScale(0.89, 0.89)
-	face.BackgroundColor3 = pass.deep:Lerp(Color3.new(0, 0, 0), 0.24)
+	face.BackgroundColor3 = colors.deep:Lerp(Color3.new(0, 0, 0), 0.24)
 	face.BorderSizePixel = 0
 	face.ZIndex = 9
 	face.Parent = badge
@@ -650,8 +710,53 @@ local function centerPassArt(badge: ImageLabel, passId: string)
 	end
 end
 
+-- The part of an upgradeable pass's card under its name: the total, the next one, and the lights.
+local function buildUpgradePart(root: Frame): UpgradePart
+	local total = SuperheroTheme.text(
+		"Total",
+		"",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.04, 0.54),
+		UDim2.fromScale(0.92, 0.11),
+		root,
+		{ strokeThickness = 2, zIndex = 8 }
+	)
+	local function small(name: string, x: number, color: Color3): TextLabel
+		return SuperheroTheme.text(
+			name,
+			"",
+			color,
+			UDim2.fromScale(x, 0.665),
+			UDim2.fromScale(0.44, 0.055),
+			root,
+			{ strokeThickness = 1.4, zIndex = 8 }
+		)
+	end
+	local lights = {}
+	local gap = 0.024
+	local width = (0.88 - gap * (ShopConfig.UPGRADES_MOST - 1)) / ShopConfig.UPGRADES_MOST
+	for index = 1, ShopConfig.UPGRADES_MOST do
+		local light = Instance.new("Frame")
+		light.Name = `Light{index}`
+		light.BorderSizePixel = 0
+		light.Position = UDim2.fromScale(0.06 + (index - 1) * (width + gap), 0.738)
+		light.Size = UDim2.fromScale(width, 0.032)
+		light.ZIndex = 8
+		light.Parent = root
+		SuperheroTheme.stroke(light, COLORS.Ink, 1)
+		lights[index] = light
+	end
+	return {
+		total = total,
+		next = small("Next", 0.04, COLORS.White),
+		vip = small("Vip", 0.52, COLORS.EmeraldLight),
+		lights = lights,
+	}
+end
+
 local function buildPassCard(menu: ShopMenu, passId: string, order: number, parent: Instance)
 	local pass = ShopConfig.PASSES[passId]
+	local upgrade = ShopConfig.UPGRADES[passId]
 	local root, _, trim = card(passId, UDim2.new(), UDim2.new(), parent, pass.top, pass.deep)
 	root.LayoutOrder = order
 	local badge = SuperheroTheme.icon(
@@ -673,13 +778,13 @@ local function buildPassCard(menu: ShopMenu, passId: string, order: number, pare
 		root,
 		{ strokeThickness = 1.8, zIndex = 8 }
 	)
-	wrapped(
+	local blurb = wrapped(
 		SuperheroTheme.text(
 			"Blurb",
 			pass.blurb,
 			COLORS.OffWhite,
 			UDim2.fromScale(0.06, 0.54),
-			UDim2.fromScale(0.88, 0.23),
+			UDim2.fromScale(0.88, if upgrade then 0.12 else 0.23),
 			root,
 			{ strokeThickness = 1.2, zIndex = 8 }
 		)
@@ -701,7 +806,14 @@ local function buildPassCard(menu: ShopMenu, passId: string, order: number, pare
 			SoundPlayer.play("ui_tab")
 			showTab(menu, "Vip")
 		elseif Passes.has(view, passId) then
-			SoundPlayer.play("ui_tab")
+			if upgrade and Passes.upgrades(view, passId) < ShopConfig.UPGRADES_MOST then
+				SoundPlayer.play("ui_click")
+				if menu.remote then
+					menu.remote:FireServer("BuyUpgrade", passId)
+				end
+			else
+				SoundPlayer.play("ui_tab")
+			end
 		else
 			SoundPlayer.play("ui_click")
 			if menu.remote then
@@ -713,7 +825,14 @@ local function buildPassCard(menu: ShopMenu, passId: string, order: number, pare
 		SoundPlayer.play("ui_click")
 		openGift(menu, passId)
 	end)
-	menu.passes[passId] = { root = root, trim = trim, buy = buy, gift = gift }
+	menu.passes[passId] = {
+		root = root,
+		trim = trim,
+		blurb = blurb,
+		buy = buy,
+		gift = gift,
+		upgrade = if upgrade then buildUpgradePart(root) else nil,
+	}
 end
 
 local function buildPasses(menu: ShopMenu, page: Frame)
@@ -851,6 +970,9 @@ local function loadPrices(menu: ShopMenu)
 	for _, offer in EventOffers.LIST do
 		read(`Offer:{offer.id}`, offer.productId, Enum.InfoType.Product)
 	end
+	for passId, upgrade in ShopConfig.UPGRADES do
+		read(`Upgrade:{passId}`, upgrade.productId, Enum.InfoType.Product)
+	end
 	read("Refill", EventOffers.REFILL.productId, Enum.InfoType.Product)
 	for _, pack in DoomTokens.PACKS do
 		read(`Tokens:{pack.id}`, pack.productId, Enum.InfoType.Product)
@@ -880,17 +1002,17 @@ local function onServer(menu: ShopMenu, kind: string, a: any, b: any, c: any)
 		local given = if typeof(b) == "table" then b else {}
 		local offer = EventOffers.get(a)
 		local grade = tonumber(given.grade) or 0
-		if given.new or grade > 0 then
+		if offer and offer.skin then
+			local where = if offer.infinityGems > 0 then "IS YOURS! THE SKIN IS IN YOUR BAG" else "IS IN YOUR BAG!"
+			tell(menu, `{offer.name} {where}`, true)
+		elseif given.new or grade > 0 then
 			tell(menu, `{giftName(a)} IS {if given.new then "YOURS" else `NOW +{grade}`}!`, true)
 			if offer and offer.hero then
 				menu.callbacks.onHero(offer.hero, grade)
 			end
-		elseif offer and offer.hero then
-			local gems = SuperheroTheme.withCommas(tonumber(given.infinityGems) or 0)
-			tell(menu, `{giftName(a)} IS MAXED ALREADY: +{gems} INFINITY GEMS`, true)
 		else
 			local gems = SuperheroTheme.withCommas(tonumber(given.infinityGems) or 0)
-			tell(menu, `YOU HAD THE SKIN ALREADY: +{gems} INFINITY GEMS`, true)
+			tell(menu, `{giftName(a)} IS MAXED ALREADY: +{gems} INFINITY GEMS`, true)
 		end
 	elseif kind == "LuckGot" then
 		SoundPlayer.play("prog_gems_clink")
@@ -905,6 +1027,18 @@ local function onServer(menu: ShopMenu, kind: string, a: any, b: any, c: any)
 		else
 			tell(menu, `THE EVENT IS OVER: +{SuperheroTheme.withCommas(gems)} INFINITY GEMS INSTEAD`, true)
 		end
+	elseif kind == "UpgradeGot" then
+		SoundPlayer.play("prog_gems_clink")
+		SoundPlayer.play("battle_drop_special")
+		local pass, count, gems = ShopConfig.pass(a), tonumber(b) or 0, tonumber(c) or 0
+		if pass == nil then
+			return
+		elseif gems > 0 then
+			tell(menu, `YOUR {pass.name} WAS MAXED: +{SuperheroTheme.withCommas(gems)} INFINITY GEMS`, true)
+		else
+			local now = totalText(pass.id, Passes.total(pass.id, count))
+			tell(menu, `{pass.name} UPGRADE {count}/{ShopConfig.UPGRADES_MOST}: {now} IN TOTAL!`, true)
+		end
 	elseif kind == "GiftSent" then
 		SoundPlayer.play("battle_drop_special")
 		tell(menu, `YOU GIFTED {giftName(a)} TO {string.upper(tostring(b))}!`, true)
@@ -912,7 +1046,10 @@ local function onServer(menu: ShopMenu, kind: string, a: any, b: any, c: any)
 		SoundPlayer.play("battle_drop_special")
 		local name = giftName(a)
 		local gems = if typeof(c) == "number" then c else 0
-		if gems > 0 then
+		local offer = EventOffers.get(a)
+		if offer and offer.skin then
+			tell(menu, `{string.upper(tostring(b))} GIFTED YOU {name}! IT'S IN YOUR BAG`, true)
+		elseif gems > 0 then
 			tell(menu, `{string.upper(tostring(b))} GIFTED YOU {name}! YOU HAD IT: +{gems} INFINITY GEMS`, true)
 		else
 			tell(menu, `{string.upper(tostring(b))} GIFTED YOU {name}!`, true)

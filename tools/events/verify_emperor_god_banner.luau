@@ -44,12 +44,12 @@ end
 local DIVINES = #Odds.heroesByRarity("Standard", DURING).Divine
 
 -- What a tier gives on Standard, worked out here from its published odds.
-local function published(tier, lucky)
+local function published(tier, luck)
 	local odds = table.clone(Config.BANNERS[tier].odds)
-	if lucky then
+	if luck > 1 then
 		for _, rarity in { "Legendary", "Mythic", "Secret", "Divine" } do
-			odds.Rare -= odds[rarity]
-			odds[rarity] *= 2
+			odds.Rare -= odds[rarity] * (luck - 1)
+			odds[rarity] *= luck
 		end
 	end
 	return odds
@@ -82,31 +82,33 @@ do
 end
 
 for tier, chances in TABLE do
-	for index, lucky in { false, true } do
-		local name = `{tier}{if lucky then " with luck" else ""}`
-		local base = published(tier, lucky)
+	for index, luck in { 1, 2, 2.3, 3 } do
+		local name = `{tier}{if luck > 1 then ` with {luck}x luck` else ""}`
+		local base = published(tier, luck)
 
 		-- 2. ASGARDIAN RIVALS as it was: its two Mythics share every Mythic, every Divine is in.
-		local rivals = Odds.heroOdds(tier, "Event", BEFORE, lucky)
+		local rivals = Odds.heroOdds(tier, "Event", BEFORE, luck)
 		near(rivals.ThunderHero, base.Mythic / 2, `{name}: Thunder Hero before`)
 		near(rivals.Hellene, base.Mythic / 2, `{name}: Hellene before`)
 		near(rivals[HERO], base.Divine / DIVINES, `{name}: Dr Demise before`)
 		check(
-			Odds.heroOdds(tier, "Standard", BEFORE, lucky).ThunderHero == nil,
+			Odds.heroOdds(tier, "Standard", BEFORE, luck).ThunderHero == nil,
 			`{name}: Thunder Hero left LIMITED early`
 		)
 		check(
-			Odds.heroOdds(tier, "Standard", DURING, lucky).ThunderHero ~= nil,
+			Odds.heroOdds(tier, "Standard", DURING, luck).ThunderHero ~= nil,
 			`{name}: Thunder Hero didn't join Standard`
 		)
 
 		-- 3. The table.
-		local odds = Odds.heroOdds(tier, "Event", DURING, lucky)
-		check(math.round(1 / odds[HERO]) == chances[index], `{name}: Dr Demise is 1 in {1 / odds[HERO]}`)
+		local odds = Odds.heroOdds(tier, "Event", DURING, luck)
+		-- The table has no luck and 2x; the upgrades in between are worked out.
+		local expectedChance = chances[index] or math.round(1 / (base.Divine * 2))
+		check(math.round(1 / odds[HERO]) == expectedChance, `{name}: Dr Demise is 1 in {1 / odds[HERO]}`)
 		near(sum(odds), 1, `{name}: the banner's odds add up`)
 
 		-- 4. Only Rare gave anything up, every rarity but Divine has Standard's heroes, evenly.
-		local rates = Odds.rarityOdds(tier, "Event", DURING, lucky)
+		local rates = Odds.rarityOdds(tier, "Event", DURING, luck)
 		local usual = Odds.heroesByRarity("Standard", DURING)
 		for _, rarity in Config.RARITY_ORDER do
 			local expected = base[rarity]
@@ -127,11 +129,11 @@ for tier, chances in TABLE do
 
 		-- 5. Standard is what it was, on every side of the dates.
 		for _, now in { BEFORE, DURING, AFTER } do
-			local standard = Odds.rarityOdds(tier, "Standard", now, lucky)
+			local standard = Odds.rarityOdds(tier, "Standard", now, luck)
 			for _, rarity in Config.RARITY_ORDER do
 				near(standard[rarity], base[rarity], `{name}: {rarity} on Standard at {now}`)
 			end
-			local his = Odds.heroOdds(tier, "Standard", now, lucky)[HERO]
+			local his = Odds.heroOdds(tier, "Standard", now, luck)[HERO]
 			near(his, base.Divine / DIVINES, `{name}: Dr Demise on Standard at {now}`)
 		end
 	end
@@ -141,14 +143,14 @@ check(Odds.pityRarity("Event", DURING) == "Mythic", "pity isn't a Mythic")
 -- 6. The rolls. One recruit before the start first: the banner must not keep the old one's table.
 local lines = {}
 for _, tier in Config.BANNER_ORDER do
-	for _, lucky in { false, true } do
-		local name = `{tier}{if lucky then " with luck" else ""}`
+	for _, luck in { 1, 2, 3 } do
+		local name = `{tier}{if luck > 1 then ` with {luck}x luck` else ""}`
 		local rng = Random.new(20261227)
-		Odds.roll(rng, nil, nil, tier, "Event", BEFORE, lucky)
-		Odds.roll(rng, nil, nil, tier, "Standard", BEFORE, lucky)
+		Odds.roll(rng, nil, nil, tier, "Event", BEFORE, luck)
+		Odds.roll(rng, nil, nil, tier, "Standard", BEFORE, luck)
 		local counts = {}
 		for done = 1, ROLLS do
-			local heroId = Odds.roll(rng, nil, nil, tier, "Event", DURING, lucky)
+			local heroId = Odds.roll(rng, nil, nil, tier, "Event", DURING, luck)
 			counts[heroId] = (counts[heroId] or 0) + 1
 			if done % CHUNK == 0 then
 				task.wait()
@@ -160,7 +162,7 @@ for _, tier in Config.BANNER_ORDER do
 			byRarity[rarity] = (byRarity[rarity] or 0) + count
 			check(rarity ~= "Divine" or heroId == HERO, `{name}: rolled {heroId}`)
 		end
-		local rates = Odds.rarityOdds(tier, "Event", DURING, lucky)
+		local rates = Odds.rarityOdds(tier, "Event", DURING, luck)
 		for rarity, chance in rates do
 			local expected = chance * ROLLS
 			local got = byRarity[rarity] or 0

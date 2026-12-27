@@ -5,11 +5,12 @@
 --
 -- Leaderboard remote, client to server:
 --   "Board" (boardId, from): a board's rows from place `from` on (LeaderboardConfig.PAGE of them).
---   "Card" (userId): the card of a player on a board, for when their row is tapped.
+--   "Card" (userId, heroId): the card of a player on a board, for when their row is tapped, with the
+--     hero of that row on the HERO board (nil on the others).
 -- Server to client:
 --   "Board" (view): LeaderboardRules.BoardView. If some rows' cards still have to be read it comes
 --     twice: at once with `waiting` on, and again when they're in.
---   "Card" (card): LeaderboardRules.Card.
+--   "Card" (card): LeaderboardRules.CardView.
 --   "Failed" (action, value): that request couldn't be answered.
 
 local Players = game:GetService("Players")
@@ -47,10 +48,17 @@ end
 local function note(player: Player, data: SaveData)
 	-- Counts the time played up to now into the save.
 	PlayerDataService.playtime(player)
-	local numbers, strongest = LeaderboardProgress.numbers(data)
+	local numbers, powers = LeaderboardProgress.numbers(data)
+	local heroes: { Rules.RankedHero } = {}
+	for index = 1, math.min(#powers, Config.SIZE) do
+		local hero = PlayersService.heroCard(data, powers[index].heroId)
+		if hero then
+			table.insert(heroes, { hero = hero, power = powers[index].power })
+		end
+	end
 	LeaderboardStore.note(store, player.UserId, Rules.scores(numbers), {
 		player = PlayersService.cardOf(player, data),
-		hero = if strongest then PlayersService.heroCard(data, strongest) else nil,
+		heroes = heroes,
 		seen = os.time(),
 	})
 	notedAt[player] = os.clock()
@@ -100,8 +108,11 @@ local function answerBoard(remote: RemoteEvent, player: Player, value: unknown, 
 			task.spawn(LeaderboardStore.send, store, player.UserId)
 		end
 	end
-	local rows = LeaderboardStore.rows(store, board.id)
-	if rows == nil then
+	local isHeroes = board.id == "Hero"
+	local rows = if isHeroes then LeaderboardStore.heroRows(store) else (LeaderboardStore.rows(store, board.id))
+	if player.Parent ~= Players then
+		return
+	elseif rows == nil then
 		remote:FireClient(player, "Failed", "Board", value)
 		return
 	end
@@ -115,9 +126,10 @@ local function answerBoard(remote: RemoteEvent, player: Player, value: unknown, 
 	local own = LeaderboardStore.known(store, { player.UserId })[player.UserId]
 	cards[player.UserId] = cards[player.UserId] or own
 	local view = Rules.view(board.id, rows, from, cards, player.UserId, score)
-	view.waiting = #missing > 0
+	-- The HERO board has read what it could already.
+	view.waiting = #missing > 0 and not isHeroes
 	remote:FireClient(player, "Board", view)
-	if #missing > 0 then
+	if view.waiting then
 		LeaderboardStore.readCards(store, missing)
 		if player.Parent == Players then
 			cards = LeaderboardStore.known(store, userIds)
@@ -127,7 +139,7 @@ local function answerBoard(remote: RemoteEvent, player: Player, value: unknown, 
 	end
 end
 
-local function answerCard(remote: RemoteEvent, player: Player, userId: unknown)
+local function answerCard(remote: RemoteEvent, player: Player, userId: unknown, heroId: unknown)
 	-- Only players on the boards, and their own: nobody can have the server read any card they like.
 	if typeof(userId) ~= "number" or (userId ~= player.UserId and not LeaderboardStore.listed(store, userId)) then
 		remote:FireClient(player, "Failed", "Card", userId)
@@ -143,7 +155,12 @@ local function answerCard(remote: RemoteEvent, player: Player, userId: unknown)
 	end
 	local card = cards[userId]
 	if card then
-		remote:FireClient(player, "Card", card)
+		local view: Rules.CardView = {
+			player = card.player,
+			hero = if typeof(heroId) == "string" then Rules.heroOn(card, heroId) else nil,
+			seen = card.seen,
+		}
+		remote:FireClient(player, "Card", view)
 	else
 		remote:FireClient(player, "Failed", "Card", userId)
 	end
@@ -159,7 +176,7 @@ function LeaderboardService.start()
 		elseif action == "Board" then
 			answerBoard(remote, player, value, extra)
 		else
-			answerCard(remote, player, value)
+			answerCard(remote, player, value, extra)
 		end
 	end)
 

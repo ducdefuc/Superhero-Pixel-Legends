@@ -75,7 +75,7 @@ trading uses the same rules when it's built.
 | Filter | What | Stacks | Notes |
 |---|---|---|---|
 | GEAR | Legendary, Mythic, Secret and Divine pieces | No | Keeps its quality, grade, stats and their rolls, and power-up level. A worn piece is taken off its hero when listed (the confirm says so, **proposal**). A piece waiting on a REFORGE choice can't be listed |
-| HEROES | Unopened Secret and Divine hero copies (BAG > HEROES) | No | List one copy at a time. Any copy, however it was pulled (owner, 2026-12-22: no more telling paid copies apart). Copies won at auction can be listed again (owner). Heroes on the roster can never be listed |
+| HEROES | Unopened Secret and Divine hero copies (BAG > HEROES) | No | List one copy at a time. Any copy, however it was pulled (owner, 2026-12-22: no more telling paid copies apart). Copies won at auction can be listed again (owner). Heroes on the roster can never be listed. Unused hero skins are here too, one copy at a time (kind "Skins", 2026-12-27; `EMPEROR_GOD.md`, "The skin is an item"); a used skin can't be listed |
 | PETS | Any pet but the equipped one | No | Keeps its quality, grade and stars. The equipped pet can't be listed and doesn't show in SELL (owner, 2026-12-23) |
 | ITEMS | Eggs and every loot bag, unopened | Yes | The World Boss's three bags now, and guild loot bags when guilds exist (owner: all loot bags) |
 

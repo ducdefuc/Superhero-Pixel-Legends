@@ -1,5 +1,5 @@
 --!strict
--- The leaderboards' numbers (docs/LEADERBOARD.md): the six boards, their stores and how often scores
+-- The leaderboards' numbers (docs/LEADERBOARD.md): the seven boards, their stores and how often scores
 -- are sent and read. The timings are Claude's proposals.
 
 export type Board = {
@@ -14,9 +14,10 @@ local LeaderboardConfig = {
 		{ id = "Power", title = "TEAM POWER" },
 		{ id = "Level", title = "PLAYER LEVEL" },
 		{ id = "Wave", title = "BEST WAVE" },
-		{ id = "Hero", title = "STRONGEST HERO" },
+		{ id = "Hero", title = "STRONGEST HEROES" },
 		{ id = "Summons", title = "SUMMONS" },
 		{ id = "Playtime", title = "PLAYTIME" },
+		{ id = "Vip", title = "VIP LEVEL" },
 	} :: { Board },
 
 	-- One OrderedDataStore per board (this and the board's id), and one DataStore for the players'

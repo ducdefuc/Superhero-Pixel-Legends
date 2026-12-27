@@ -108,8 +108,8 @@ export type State = {
 	pool: string,
 	banner: string,
 	now: number,
-	-- The player has 2x RECRUIT LUCK.
-	lucky: boolean,
+	-- How many times the luck the player has (2x RECRUIT LUCK and its upgrades, Passes.luckTimes; 1 for none).
+	luck: number,
 	-- INFINITY recruits aren't offered to the player.
 	restricted: boolean,
 	pity: number,
@@ -164,7 +164,12 @@ local function line(parent: Frame, position: UDim2, size: UDim2)
 end
 
 local function tierRates(tier: string, state: State): { [string]: number }
-	return SummonOdds.rarityOdds(tier, state.pool, state.now, state.lucky)
+	return SummonOdds.rarityOdds(tier, state.pool, state.now, state.luck)
+end
+
+-- "2.3X LUCK ON • " before the pity, for a player who has it.
+local function luckText(state: State): string
+	return if state.luck > 1 then `{state.luck}X LUCK ON • ` else ""
 end
 
 local function buildLuck(page: Frame, onTier: (tier: string) -> ()): { root: Frame, rows: { [string]: LuckRow } }
@@ -308,15 +313,14 @@ local function refreshLuck(panels: Panels, state: State)
 		row.card.BackgroundColor3 = if picked then COLORS.PlateTop else COLORS.PlateBottom
 		row.stroke.Color = if picked then COLORS.Gold else COLORS.SteelDeep
 		row.stroke.Thickness = if picked then 2.4 else 1.5
-		row.pity.Text =
-			`{if state.lucky then "2X LUCK ON • " else ""}PITY x{SummonConfig.BANNERS[name].pity} PER PULL`
-		row.pity.TextColor3 = if state.lucky then COLORS.EmeraldLight else COLORS.PurpleLight
+		row.pity.Text = `{luckText(state)}PITY x{SummonConfig.BANNERS[name].pity} PER PULL`
+		row.pity.TextColor3 = if state.luck > 1 then COLORS.EmeraldLight else COLORS.PurpleLight
 
 		local odds = tierRates(name, state)
 		for rarity, label in row.rates do
 			label.Text = MenuKit.percent(odds[rarity] or 0)
 		end
-		local chances = SummonOdds.heroOdds(name, state.pool, state.now, state.lucky)
+		local chances = SummonOdds.heroOdds(name, state.pool, state.now, state.luck)
 		for rarity, label in row.notes do
 			local text = ""
 			local heroes = only[rarity]
@@ -578,10 +582,10 @@ local function refreshOdds(panels: Panels, state: State)
 		odds.layout()
 	end
 
-	local chancesKey = `{tier}:{state.lucky}`
+	local chancesKey = `{tier}:{state.luck}`
 	if odds.chancesKey ~= chancesKey then
 		odds.chancesKey = chancesKey
-		local chances = SummonOdds.heroOdds(tier, state.pool, state.now, state.lucky)
+		local chances = SummonOdds.heroOdds(tier, state.pool, state.now, state.luck)
 		for _, row in odds.rows do
 			row.chance.Text = MenuKit.percent(chances[row.heroId] or 0)
 		end
@@ -599,8 +603,7 @@ local function refreshOdds(panels: Panels, state: State)
 	end
 
 	local pity = `{SuperheroTheme.withCommas(state.pity)} / {SuperheroTheme.withCommas(SummonConfig.PITY_SUMMONS)}`
-	local luck = if state.lucky then "2X LUCK ON • " else ""
-	odds.summary.Text = `{luck}PITY x{SummonConfig.BANNERS[tier].pity} PER PULL • {pity}`
+	odds.summary.Text = `{luckText(state)}PITY x{SummonConfig.BANNERS[tier].pity} PER PULL • {pity}`
 
 	if limited then
 		local parts = {}

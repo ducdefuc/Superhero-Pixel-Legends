@@ -230,6 +230,9 @@ return function(t)
 		same("pet bag", Passes.petStorage(top) - Passes.petStorage(free), 60)
 		top.passes.BiggerBag = "Gift"
 		top.passes.BiggerPetBag = "Gift"
+		same("gear bag with its pass", Passes.gearBag(top), 400)
+		same("pet bag with its pass", Passes.petStorage(top), 260)
+		top.passUpgrades = { BiggerBag = 10, BiggerPetBag = 10 }
 		same("biggest gear bag", Passes.gearBag(top), Passes.LARGEST_GEAR_BAG)
 		same("biggest pet bag", Passes.petStorage(top), Passes.LARGEST_PET_STORAGE)
 		same("slots without VIP", AuctionRules.slots(free.auction, VipRules.auctionSlots(free)), 1)

@@ -2,8 +2,8 @@
 -- Keeps idle players in the game (docs/IDLE_REJOIN.md). Roblox disconnects a player after 20 minutes
 -- without input, so a little before that the server teleports them into this same place again, which
 -- starts a new 20 minutes, and what was running goes on: Infinite from its next wave (the save has
--- it), Story's AUTO and a solo AUTO RAID (BattleService, on "Ready"), and AUTO RECRUIT (the client,
--- from this remote's "Resume").
+-- it), the AUTO of Story, a solo raid or World Boss (BattleService, on "Ready"), and AUTO RECRUIT (the
+-- client, from this remote's "Resume").
 -- The Idle remote: the client says how long there has been no input once it's READY_AFTER ("Idle",
 -- the seconds, and what only it knows: IdleWatch.State), when the player is back ("Active"), and
 -- when its screen is up ("Hello", answered with "Resume" after an idle rejoin).
@@ -27,8 +27,7 @@ type Idler = {
 	-- os.clock() of the player's last input, and of their client's last word on it.
 	since: number,
 	heard: number,
-	-- Story's AUTO, the recruit AUTO RECRUIT repeats, and whether a recruit is being revealed.
-	story: unknown,
+	-- The recruit AUTO RECRUIT repeats, and whether a recruit is being revealed.
 	recruit: ResumeData.Recruit?,
 	revealing: boolean,
 	-- No teleport is asked for before this os.clock().
@@ -60,7 +59,6 @@ local function onIdle(player: Player, seconds: unknown, state: unknown)
 	idlers[player] = {
 		since = now - idle,
 		heard = now,
-		story = told.story,
 		recruit = ResumeData.recruit(told.recruit),
 		revealing = told.revealing == true,
 		nextTry = if before then before.nextTry else 0,
@@ -73,15 +71,13 @@ local function rejoin(player: Player, idler: Idler)
 	-- Admin mode's throwaway save ends with the visit, so nothing started on it goes on with the
 	-- player's own (its recruits would spend their real gems).
 	local own = PlayerDataService.get(player) == PlayerDataService.ownSave(player)
-	local story, raid = nil, nil
-	if own then
-		story, raid = BattleService.resumePoint(player, idler.story)
-	end
+	local point = if own then BattleService.resumePoint(player) else nil
 	local options = Instance.new("TeleportOptions")
 	options:SetTeleportData(ResumeData.pack({
 		at = os.time(),
-		story = story,
-		raid = raid,
+		story = if point then point.story else nil,
+		raid = if point then point.raid else nil,
+		world = if point then point.world else nil,
 		recruit = if own then idler.recruit else nil,
 	}))
 	-- A private server's player comes back to it.

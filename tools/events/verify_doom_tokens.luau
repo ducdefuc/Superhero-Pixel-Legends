@@ -34,9 +34,7 @@ local START = 20000 * DAY
 window.startsAt, window.endsAt = START, START + 14 * DAY
 local BEFORE, AFTER = START - 10, START + 14 * DAY + 10
 
-local function giveSkin(data, skinId)
-	return Progress.giveSkin(data, skinId)
-end
+local giveSkin = Progress.giveSkinItem
 local function newSave()
 	local data = Progress.template()
 	Progress.normalize(data)
@@ -70,7 +68,10 @@ local ok, why = pcall(function()
 	for _, pack in DoomTokens.PACKS do
 		best = math.min(best, pack.price / pack.tokens)
 	end
-	check(best * skin.cost > 2 * EventOffers.get("EmperorGodSkin").price, "tokens for the skin cost over twice the skin")
+	check(
+		best * skin.cost > 2 * EventOffers.get("EmperorGodSkin").price,
+		"tokens for the skin cost over twice the skin"
+	)
 	for index = 2, #DoomTokens.PACKS do
 		local small, big = DoomTokens.PACKS[index - 1], DoomTokens.PACKS[index]
 		check(big.price / big.tokens < small.price / small.tokens, `{big.id} is a better deal than {small.id}`)
@@ -229,14 +230,17 @@ local ok, why = pcall(function()
 		equal(data.eggs, (entry.prize.eggs or 0) * times, `{entry.id}'s eggs`)
 		equal(data.emblemTokens, (entry.prize.emblemTokens or 0) * times, `{entry.id}'s emblem tokens`)
 		equal(data.mythicTokens, (entry.prize.mythicTokens or 0) * times, `{entry.id}'s Mythic tokens`)
-		equal(data.skins[DoomTokens.SKIN] == true, entry.prize.skin ~= nil, `{entry.id}'s skin`)
+		equal(data.skinItems[DoomTokens.SKIN], if entry.prize.skin then 1 else nil, `{entry.id}'s sealed skin`)
+		equal(next(data.skins), nil, `{entry.id} used by itself`)
 	end
+	-- Someone who has the skin can still buy its one copy, to trade.
 	data = newSave()
 	Progress.giveSkin(data, DoomTokens.SKIN)
 	DoomProgress.refresh(data, now)
 	data.doom.tokens = 1e6
-	equal((DoomProgress.buy(data, "Skin", now, giveSkin)), nil, "the skin for someone who has it")
-	equal(data.doom.tokens, 1e6, "that takes nothing")
+	check(DoomProgress.buy(data, "Skin", now, giveSkin) ~= nil, "the skin for someone who has it")
+	equal(data.skinItems[DoomTokens.SKIN], 1, "their copy")
+	equal((DoomProgress.buy(data, "Skin", now, giveSkin)), nil, "a second one from the TOKEN SHOP")
 	for _, bad in { "nope", 5, {}, true } do
 		equal((DoomProgress.buy(data, bad, now, giveSkin)), nil, `buying {typeof(bad)} junk`)
 	end
@@ -263,7 +267,7 @@ local ok, why = pcall(function()
 	local want = { gems = 0, ore = 0, eggs = 0, emblemTokens = 0, mythicTokens = 0 }
 	for _ = 1, 200 do
 		for _, got in DoomProgress.open(data, 10, rng, now, giveSkin) do
-			local prize = if got.again then DoomTokens.SKIN_AGAIN else DoomTokens.CRYSTALS[got.index].prize
+			local prize = DoomTokens.CRYSTALS[got.index].prize
 			for key in want do
 				want[key] += prize[key] or 0
 			end
@@ -272,18 +276,19 @@ local ok, why = pcall(function()
 	for key, amount in want do
 		equal(data[key], amount, `2,000 crystals' {key}`)
 	end
-	-- The skin: new, and again.
-	local first = { NextNumber = function()
-		return 0
-	end }
+	-- The skin: every one is a copy.
+	local first = {
+		NextNumber = function()
+			return 0
+		end,
+	}
 	data = newSave()
 	DoomProgress.refresh(data, now)
 	data.doom.tokens = 2000
 	local pulls = DoomProgress.open(data, 10, first, now, giveSkin)
-	check(pulls[1].index == 1 and not pulls[1].again, "the skin from a crystal is new")
-	check(pulls[2].again == true, "a second one says so")
-	check(data.skins[DoomTokens.SKIN], "the skin is in the save")
-	equal(data.mythicTokens, 9 * DoomTokens.SKIN_AGAIN.mythicTokens, "the other nine become Mythic tokens")
+	equal(pulls[1].index, 1, "the skin from a crystal")
+	equal(data.skinItems[DoomTokens.SKIN], 10, "ten of them in the BAG")
+	equal(data.mythicTokens, 0, "Mythic tokens in their place")
 	-- The odds over four million rolls.
 	local counts, rolls = table.create(#DoomTokens.CRYSTALS, 0), 4e6
 	for roll = 1, rolls do
@@ -333,7 +338,16 @@ local ok, why = pcall(function()
 	end
 
 	-- Saves: junk is cleaned, a new run starts from nothing, a good save stays.
-	for _, junk in { 5, "x", {}, { tokens = -5 }, { tokens = 0 / 0 }, { tokens = 1 / 0, progress = 3, bought = { Skin = "x", nope = 4 } } } do
+	for _, junk in
+		{
+			5,
+			"x",
+			{},
+			{ tokens = -5 },
+			{ tokens = 0 / 0 },
+			{ tokens = 1 / 0, progress = 3, bought = { Skin = "x", nope = 4 } },
+		}
+	do
 		data = newSave()
 		data.doom = junk
 		Progress.normalize(data)

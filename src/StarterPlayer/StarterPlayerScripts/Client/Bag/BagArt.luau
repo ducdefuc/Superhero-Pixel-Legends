@@ -9,6 +9,7 @@ local TweenService = game:GetService("TweenService")
 local BagItems = require(ReplicatedStorage.Features.Bag.BagItems)
 local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
+local SkinDefinitions = require(ReplicatedStorage.Features.Skins.SkinDefinitions)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 
@@ -112,6 +113,8 @@ function BagArt.showEntry(picture: Picture, entry: Entry)
 		-- The whole hero, as on the hero cards: the icon is a crop for boxed portraits, and its cut
 		-- edges show on an open tile.
 		MenuKit.showArt(image, item.heroId, true, true)
+	elseif item and item.skinId then
+		MenuKit.showArt(image, SkinDefinitions[item.skinId].hero, true, true, item.skinId)
 	elseif item and item.icon then
 		image.Image = item.icon
 	else

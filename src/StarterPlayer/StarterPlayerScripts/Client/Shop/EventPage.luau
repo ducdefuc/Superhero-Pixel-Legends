@@ -3,7 +3,9 @@
 -- runs. Every offer (EventOffers.LIST) has a banner as big as the page, one under the other: its hero alive in
 -- a moving scene on one side, and on the other how long it's still sold, what it gives, and BUY and GIFT.
 -- A stamp on its picture says what kind of thing it is. Scrolling stops at a whole banner, and the blue bar
--- under them goes to the next. A banner says before the purchase when its skin would wait for its hero. The server checks every purchase (ShopService).
+-- under them goes to the next. A skin comes as a BAG item, so it stays on sale; its banner says before the
+-- purchase if the player has it, or some copies, already, or not the hero who wears it. The server checks every
+-- purchase (ShopService).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -130,7 +132,11 @@ local LOOKS: { [string]: Look } = {
 		burst = emperor.nova,
 		ember = emperorBoss.mote,
 		rows = {
-			{ icon = UiIcons.Atk, title = "+35% HP AND ATTACK", line = "WHILE DR DEMISE WEARS IT" },
+			{
+				icon = UiIcons.Atk,
+				title = `+{math.round(SkinDefinitions.EmperorGod.bonus * 100)}% HP AND ATTACK`,
+				line = "WHILE DR DEMISE WEARS IT",
+			},
 			{ icon = UiIcons.Star, title = "WHITE AND GOLD", line = "HIS NEW LOOK IN EVERY MODE" },
 			{ icon = UiIcons.Spark, title = "GOLDEN ULTIMATE", line = "DOOM'S JUDGEMENT IN GOLD" },
 		},
@@ -422,7 +428,7 @@ function EventPage.create(page: Frame, callbacks: Callbacks): EventPage
 		local noteText = if offer.hero
 			then "THE EMPEROR GOD SKIN IS SOLD ON ITS OWN"
 			elseif offer.infinityGems > 0 then "ALL OF THIS IN ONE BUY"
-			else "YOURS FOR GOOD, ALSO AFTER THE EVENT"
+			else "GOES IN YOUR BAG: USE IT OR TRADE IT"
 		local note = SuperheroTheme.text("Note", noteText, COLORS.White, scale(0, 0.777), scale(1, 0.05), column, {
 			strokeThickness = 1.5,
 			zIndex = 9,
@@ -599,11 +605,21 @@ function EventPage.create(page: Frame, callbacks: Callbacks): EventPage
 			if banner.gift then
 				banner.gift.setPalette(MoreKit.PALETTES[if offer.giftProductId == 0 then "Slate" else "Purple"])
 			end
-			local waits = view ~= nil and not owned and EventOffers.waits(offer, view.heroes)
-			banner.note.Text = if waits
-				then `YOU DON'T HAVE {heroName(offer)} YET: THE SKIN WAITS FOR HIM`
+			local copies, used, waits = 0, false, false
+			if view and offer.skin then
+				copies = view.skinItems[offer.skin] or 0
+				used = view.skins[offer.skin] == true
+				waits = EventOffers.waits(offer, view.heroes)
+			end
+			banner.note.Text = if copies > 0
+				then `YOU HAVE {comma(copies)} OF THIS SKIN IN YOUR BAG`
+				elseif used then "YOU HAVE THIS SKIN: ONE MORE IS FOR TRADING"
+				elseif waits then `YOU DON'T HAVE {heroName(offer)} YET: THE SKIN WAITS IN YOUR BAG`
 				else banner.noteText
-			banner.note.TextColor3 = if waits then COLORS.CrimsonLight else COLORS.White
+			banner.note.TextColor3 = if copies > 0 or used
+				then COLORS.GoldLight
+				elseif waits then COLORS.CrimsonLight
+				else COLORS.White
 		end
 		tick()
 	end

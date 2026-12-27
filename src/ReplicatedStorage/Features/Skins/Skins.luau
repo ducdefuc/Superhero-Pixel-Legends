@@ -50,6 +50,18 @@ function Skins.color(heroId: string, skin: string?): Color3
 	return if id then SkinDefinitions[id].color else HeroDefinitions[heroId].color
 end
 
+-- The skin's sealed copy: its name and its rarity, its hero's.
+function Skins.item(skinId: string): (string, string)
+	local skin = SkinDefinitions[skinId]
+	return `{skin.name} Skin`, HeroDefinitions[skin.hero].rarity
+end
+
+-- Why the player can't use a sealed copy of the skin, or nil if they can: "Owned" already, or no "Hero" to
+-- wear it. The copy is still theirs to trade.
+function Skins.useProblem(skinId: string, owned: { [string]: boolean }, heroes: { [string]: any }): ("Owned" | "Hero")?
+	return if owned[skinId] then "Owned" elseif heroes[SkinDefinitions[skinId].hero] == nil then "Hero" else nil
+end
+
 -- The first of the hero's skins in `owned`: the one a newly recruited hero arrives in.
 function Skins.firstOwned(heroId: string, owned: { [string]: boolean }): string?
 	for _, skinId in Skins.of(heroId) do

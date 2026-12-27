@@ -1,12 +1,14 @@
 --!strict
 -- Opening Doom Crystals (docs/EMPEROR_GOD.md, "Doom Tokens"), over the event's screen: the crystal shakes and
 -- cracks, bursts, and what was in it lands as cards. The skin has a moment of its own (`skin`), which the TOKEN
--- SHOP uses too. The server has given everything by then, so closing or skipping it loses nothing. The caller
+-- SHOP and the BAG's USE have too. The server has given everything by then, so closing or skipping it loses nothing. The caller
 -- steps it (DoomPages).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local DoomTokens = require(ReplicatedStorage.Features.Events.DoomTokens)
+local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
+local SkinDefinitions = require(ReplicatedStorage.Features.Skins.SkinDefinitions)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local Icons = require(ReplicatedStorage.Features.UI.UiIcons)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
@@ -28,7 +30,7 @@ local CRYSTAL_RATIO = 0.8
 local GREEN = Color3.fromRGB(104, 240, 138)
 
 -- One opened crystal, as the server sends it (DoomProgress.Pull).
-export type Pull = { index: number, again: boolean }
+export type Pull = { index: number }
 
 -- `step` moves it while it's up; `close` takes it away at once.
 export type Scene = { step: (dt: number) -> (), close: () -> () }
@@ -75,16 +77,17 @@ local function glow(parent: Instance, size: number, color: Color3, z: number): I
 end
 
 -- The dark hall behind it all, over the whole window (its content is a little smaller), and the content-sized
--- stage on it. It takes every tap, so nothing under it can be pressed.
-local function hall(parent: Instance, name: string): (TextButton, Frame)
+-- stage on it. It takes every tap, so nothing under it can be pressed. With `wide`, `parent` is a layer in the
+-- middle of the screen and not a window: the hall goes on past its edges, over screens of any shape.
+local function hall(parent: Instance, name: string, wide: boolean?): (TextButton, Frame)
 	local root = Instance.new("TextButton")
 	root.Name = name
 	root.Text = ""
 	root.AutoButtonColor = false
 	root.BackgroundColor3 = C.Ink
 	root.BorderSizePixel = 0
-	root.Position = at(-0.0208, -0.0714)
-	root.Size = at(1.0417, 1.0989)
+	root.Position = if wide then at(-1, -0.5) else at(-0.0208, -0.0714)
+	root.Size = if wide then at(3, 2) else at(1.0417, 1.0989)
 	root.ClipsDescendants = true
 	root.ZIndex = LAYER
 	root.Parent = parent
@@ -93,6 +96,13 @@ local function hall(parent: Instance, name: string): (TextButton, Frame)
 	map.ImageColor3 = Color3.fromRGB(92, 108, 112)
 	map.ImageTransparency = 0.35
 	map.ZIndex = LAYER
+	if wide then
+		-- Wide enough for a phone's 2.4 to 1.
+		map.AnchorPoint = CENTER
+		map.Position = at(0.5, 0.5)
+		map.Size = at(0.48, 0.52)
+		return root, MoreKit.frame("Stage", at(1 / 3, 0.25), at(1 / 3, 0.5), root, LAYER + 1)
+	end
 	return root, MoreKit.frame("Stage", at(0.02, 0.065), at(0.96, 0.91), root, LAYER + 1)
 end
 
@@ -108,9 +118,18 @@ local function action(stage: Instance, name: string, text: string, x: number, w:
 	return MoreKit.button(name, text, at(x, 0.845), at(w, 0.13), stage, color, LAYER + 12)
 end
 
--- He's won: the player's new skin, in front of the sunburst. `wearable`: they have the hero it's for.
-function CrystalScene.skin(parent: Instance, wearable: boolean, onDone: () -> ()): Scene
-	local root, stage = hall(parent, "SkinMoment")
+-- A skin just won or unlocked, in front of the sunburst: `title` over its name, and under it what it does and
+-- `line`. `wide`: see `hall`.
+function CrystalScene.skin(
+	parent: Instance,
+	skinId: string,
+	title: string,
+	line: string,
+	onDone: () -> (),
+	wide: boolean?
+): Scene
+	local skin = SkinDefinitions[skinId]
+	local root, stage = hall(parent, "SkinMoment", wide)
 	local halo = glow(stage, 1.7, C.Gold, LAYER + 1)
 	halo.Position = at(0.3, 0.5)
 	local rays = picture(stage, "Rays", Icons.Pets.Sunburst, 0.3, 0.5, 1.9, LAYER + 1)
@@ -120,7 +139,7 @@ function CrystalScene.skin(parent: Instance, wearable: boolean, onDone: () -> ()
 	seal.ImageTransparency = 0.3
 	local sprite =
 		IdleSprite.make("Hero", stage, at(0.3, 0.5), at(0.6, 0.96), LAYER + 3, false, 0.012, 2.1, 0, C.GoldLight)
-	IdleSprite.setHero(sprite, DoomTokens.SKIN)
+	IdleSprite.setHero(sprite, skin.art)
 	pop(sprite.holder, 0.2, 0.6)
 	local function words(name: string, text: string, color: Color3, y: number, h: number, stroke: number): TextLabel
 		return Theme.text(name, text, color, at(0.55, y), at(0.44, h), stage, {
@@ -128,11 +147,13 @@ function CrystalScene.skin(parent: Instance, wearable: boolean, onDone: () -> ()
 			zIndex = LAYER + 6,
 		})
 	end
-	local top = words("New", "NEW SKIN!", C.White, 0.16, 0.09, 2.2)
-	local name = words("Name", "EMPEROR GOD", C.White, 0.28, 0.17, 3)
+	local top = words("New", title, C.White, 0.16, 0.09, 2.2)
+	local name = words("Name", string.upper(skin.name), C.White, 0.28, 0.17, 3)
 	pop(name, 1.8, 0.45)
-	words("Bonus", "DR DEMISE IS 35% STRONGER IN IT", C.GoldLight, 0.49, 0.07, 1.8)
-	words("Wear", if wearable then "" else "YOU NEED DR DEMISE TO WEAR IT", C.OffWhite, 0.575, 0.06, 1.5)
+	local wearer = string.upper(HeroDefinitions[skin.hero].name)
+	local bonus = `{wearer} IS {math.round(skin.bonus * 100)}% STRONGER IN IT`
+	words("Bonus", bonus, C.GoldLight, 0.49, 0.07, 1.8)
+	words("Line", line, C.OffWhite, 0.575, 0.06, 1.5)
 	local flash = MoreKit.frame("Flash", at(0, 0), at(1, 1), root, LAYER + 10)
 	flash.BackgroundColor3 = C.White
 	flash.BackgroundTransparency = 0
@@ -162,11 +183,7 @@ function CrystalScene.skin(parent: Instance, wearable: boolean, onDone: () -> ()
 			rays.Rotation = elapsed * 18 % 360
 			seal.Rotation = -elapsed * 10 % 360
 			halo.ImageTransparency = 0.35 + 0.15 * math.sin(elapsed * 2.4)
-			IdleSprite.tick(
-				sprite,
-				elapsed,
-				if elapsed < 1.1 then SpriteSheets.heroes[DoomTokens.SKIN].ultimate else nil
-			)
+			IdleSprite.tick(sprite, elapsed, if elapsed < 1.1 then SpriteSheets.heroes[skin.art].ultimate else nil)
 		end,
 		close = function()
 			root:Destroy()
@@ -176,16 +193,15 @@ end
 
 local function card(parent: Instance, pull: Pull, x: number, y: number, w: number, h: number)
 	local crystal = DoomTokens.CRYSTALS[pull.index]
-	local prize = if pull.again then DoomTokens.SKIN_AGAIN else crystal.prize
 	local rarity = CrystalScene.rarity(crystal)
 	local tile = Chrome.rarityTile(parent, "Prize", x + w / 2, y + h / 2, w, h, LAYER + 5, rarity, false)
 	tile.root.AnchorPoint = CENTER
-	local art = Theme.icon("Icon", CrystalScene.icon(prize), at(0.5, 0.38), at(0.8, 0.58), tile.plate, true)
+	local art = Theme.icon("Icon", CrystalScene.icon(crystal.prize), at(0.5, 0.38), at(0.8, 0.58), tile.plate, true)
 	art.AnchorPoint = CENTER
 	art.ZIndex = LAYER + 9
 	local label = Theme.text(
 		"Name",
-		if pull.again then `{DoomTokens.SKIN_AGAIN.mythicTokens} MYTHIC TOKENS` else crystal.name,
+		crystal.name,
 		(C.Rarity[rarity] or C.OffWhite):Lerp(C.White, 0.45),
 		at(0.04, 0.7),
 		at(0.92, 0.26),
@@ -197,20 +213,21 @@ local function card(parent: Instance, pull: Pull, x: number, y: number, w: numbe
 end
 
 -- Opens `pulls` (one, or CRYSTAL_MANY). `again`: the button that opens as many once more, its text and what it
--- does, or nil for none. `wearable`: see `skin`. `onDone` when the player closes it.
+-- does, or nil for none. `skinLine`: the skin's moment's `line`. `onDone` when the player closes it.
 function CrystalScene.open(
 	parent: Instance,
 	pulls: { Pull },
 	again: { text: string, go: () -> () }?,
-	wearable: boolean,
+	skinLine: string,
 	onDone: () -> ()
 ): Scene
 	local root, stage = hall(parent, "Opening")
-	local best, newSkin = pulls[1].index, false
+	local best = pulls[1].index
+	local skinId: string? = nil
 	for _, pull in pulls do
 		-- They're listed rarest first.
 		best = math.min(best, pull.index)
-		newSkin = newSkin or (DoomTokens.CRYSTALS[pull.index].prize.skin ~= nil and not pull.again)
+		skinId = skinId or DoomTokens.CRYSTALS[pull.index].prize.skin
 	end
 	local rarity = CrystalScene.rarity(DoomTokens.CRYSTALS[best])
 	local color = C.Rarity[rarity] or GREEN
@@ -309,10 +326,10 @@ function CrystalScene.open(
 	end
 
 	local function reveal()
-		if newSkin then
+		if skinId then
 			phase = "Skin"
 			crystal.Visible = false
-			moment = CrystalScene.skin(parent, wearable, function()
+			moment = CrystalScene.skin(parent, skinId, "NEW SKIN!", skinLine, function()
 				moment = nil
 				cards()
 			end)

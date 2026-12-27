@@ -14,9 +14,16 @@ local PlayerDataConfig = {
 	-- Set to true to start every Studio playtest as a brand-new player instead (still a throwaway test
 	-- save): the welcome, the free recruits and the tutorial. The live game never uses it.
 	STUDIO_NEW_PLAYER = false,
+	-- Set to true to start every Studio playtest without the gamepasses the account owns (still a
+	-- throwaway test save), so the shop, VIP and the pass upgrades can be tried from zero. BUY then
+	-- gives a pass the account owns at once, as Roblox doesn't sell it twice. The live game never uses it.
+	STUDIO_NO_PASSES = true,
 	-- Play the Emperor intro on each Studio start, even outside the event.
 	-- Doesn't mark the intro seen or enable the rest of the event.
 	STUDIO_PREVIEW_EMPEROR_INTRO = true,
+	-- Show the community window (docs/COMMUNITY.md) on each Studio start, after the film, whoever the test save
+	-- is. The live game shows it once, on the visit after the film.
+	STUDIO_PREVIEW_COMMUNITY = true,
 
 	-- Gems for clearing a wave (PlayerDataConfig.waveGems): WAVE_GEMS plus WAVE_GEMS_PER_WAVE times
 	-- the wave number, and a boss wave BOSS_GEMS_TIMES as many. Matched to the owner's recordings of

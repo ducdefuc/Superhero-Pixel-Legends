@@ -109,6 +109,7 @@ local function newSave(own: SaveData): SaveData
 	-- The player's own gamepasses and VIP level still count (docs/MONETIZATION.md), and the throwaway save has
 	-- Infinity Gems to test what they buy; purchases still go into the player's own save.
 	data.passes = table.clone(own.passes)
+	data.passUpgrades = table.clone(own.passUpgrades)
 	data.vip = VipRules.view(own)
 	data.infinityGems = ADMIN_INFINITY_GEMS
 	Progress.maxEverything(data)

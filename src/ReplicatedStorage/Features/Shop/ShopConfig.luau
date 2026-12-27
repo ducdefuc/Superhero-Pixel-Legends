@@ -1,7 +1,7 @@
 --!strict
 -- The Robux shop (docs/MONETIZATION.md, owner 2026-12-16): the gamepasses, the Infinity Gem packs
--- (the only developer products besides each pass's gift product and the +1 Auction Slot), what
--- Infinity Gems buy and the limits. The Robux prices are the owner's (2026-12-18); the pack amounts
+-- (the only developer products besides each pass's gift product, the +1 Auction Slot and the pass
+-- upgrades), what Infinity Gems buy and the limits. The Robux prices are the owner's (2026-12-18); the pack amounts
 -- are Claude's proposal for those prices, which the owner chose (2026-12-18: each bigger pack gives
 -- more gems per Robux); the rest are proposals.
 --
@@ -26,6 +26,15 @@ export type Pass = {
 	randomItem: boolean?,
 }
 
+-- What a pass can be raised by, one developer product bought again and again (ShopConfig.UPGRADES).
+export type Upgrade = {
+	price: number,
+	productId: number,
+	-- What the pass gives by itself, and what each upgrade adds: to the multiplier, or bag slots.
+	base: number,
+	step: number,
+}
+
 export type Pack = {
 	id: string,
 	name: string,
@@ -44,18 +53,18 @@ local ShopConfig = {
 	-- The shop's tabs, left to right.
 	TABS = { "Infinity", "Passes", "Vip" },
 
-	-- The order the passes show in. Ids are what the save keeps (SaveData.passes).
+	-- The order the passes show in (owner, 2026-12-27). Ids are what the save keeps (SaveData.passes).
 	PASS_ORDER = {
 		"VIP",
 		"DoubleGems",
 		"DoubleLuck",
+		"DoubleDrops",
 		"TripleSpeed",
 		"SkipReveal",
-		"DoubleHeroXp",
-		"DoubleDrops",
 		"SkipFight",
-		"AutoEquip",
 		"InstantEmblem",
+		"AutoEquip",
+		"DoubleHeroXp",
 		"BiggerBag",
 		"BiggerPetBag",
 		"AutoSell",
@@ -107,7 +116,7 @@ local ShopConfig = {
 		SkipReveal = {
 			id = "SkipReveal",
 			name = "SKIP RECRUIT ANIMATION",
-			blurb = "GO STRAIGHT TO THE RESULTS OF EVERY RECRUIT",
+			blurb = "SKIP TO THE RESULTS, OR HIDE AUTO RECRUIT'S POP-UPS AND PLAY ON",
 			price = 49,
 			gamePassId = 2132312356,
 			giftProductId = 3747383946,
@@ -127,7 +136,7 @@ local ShopConfig = {
 		DoubleDrops = {
 			id = "DoubleDrops",
 			name = "2X GEAR & BOSS DROPS",
-			blurb = "DOUBLE THE CHANCE OF EVERY GEAR DROP AND DOUBLE WORLD BOSS LOOT BAGS",
+			blurb = "DOUBLE EVERY GEAR DROP CHANCE AND WORLD BOSS LOOT BAGS",
 			price = 199,
 			gamePassId = 2130506446,
 			giftProductId = 3747384053,
@@ -207,6 +216,20 @@ local ShopConfig = {
 		},
 	} :: { [string]: Pass },
 
+	-- The passes that can be upgraded, and how far (owner, 2026-12-27): each upgrade is kept for good and adds
+	-- the same again, UPGRADES_MOST times. Totals with all of them: gems 6x, luck and drops 3x, hero XP 4x,
+	-- 500 gear and 400 pet slots. Luck can't go past about 3.08x: the Infinity banner has no more Rare to give
+	-- up. DoubleGems' product is the Gem Multiplier, sold on its own for a while (Passes.totalOf).
+	UPGRADES_MOST = 10,
+	UPGRADES = {
+		DoubleGems = { price = 199, productId = 3753306590, base = 2, step = 0.4 },
+		DoubleLuck = { price = 149, productId = 3753315187, base = 2, step = 0.1 },
+		DoubleDrops = { price = 149, productId = 3753315200, base = 2, step = 0.1 },
+		DoubleHeroXp = { price = 19, productId = 3753315215, base = 2, step = 0.2 },
+		BiggerBag = { price = 19, productId = 3753315234, base = 200, step = 20 },
+		BiggerPetBag = { price = 19, productId = 3753315248, base = 100, step = 20 },
+	} :: { [string]: Upgrade },
+
 	-- The Infinity Gem packs, smallest first.
 	PACKS = {
 		{ id = "Pouch", name = "INFINITY POUCH", gems = 200, price = 19, productId = 3747383500 },
@@ -225,19 +248,13 @@ local ShopConfig = {
 	-- The first buy of each pack gives this many times its gems.
 	FIRST_BUY_TIMES = 2,
 
-	-- What the passes change (VIP's part grows with the VIP level: VipConfig.LEVELS).
-	DOUBLE_GEMS = 2,
+	-- What else changes the pay (the upgradeable passes: UPGRADES; VIP's part: VipConfig.LEVELS).
 	-- Friends in the same server: each adds FRIEND_GEMS to the gems a fight pays, counting up to
 	-- FRIEND_MAX of them (+25%). Not a pass, but it stacks with them the same way (Passes.gemTimes).
 	FRIEND_GEMS = 0.05,
 	FRIEND_MAX = 5,
-	DOUBLE_HERO_XP = 2,
 	-- 2x Recruit Luck multiplies these rarities' chances; Rare gives up the difference.
-	LUCK_TIMES = 2,
 	LUCK_RARITIES = { "Legendary", "Mythic", "Secret", "Divine" },
-	DOUBLE_DROPS = 2,
-	BIGGER_BAG = 200,
-	BIGGER_PET_BAG = 100,
 	-- The battle speed the free player tops out at (3x needs TripleSpeed).
 	FREE_SPEED = 2,
 
@@ -296,6 +313,19 @@ function ShopConfig.product(productId: number): (Pack?, Pass?)
 		end
 	end
 	return nil, nil
+end
+
+-- The id of the pass a developer product upgrades, or nil.
+function ShopConfig.upgradeOf(productId: number): string?
+	if productId == 0 then
+		return nil
+	end
+	for passId, upgrade in ShopConfig.UPGRADES do
+		if upgrade.productId == productId then
+			return passId
+		end
+	end
+	return nil
 end
 
 -- The pass a gamepass id is, or nil.

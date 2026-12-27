@@ -12,6 +12,7 @@ local EventClock = require(ReplicatedStorage.Features.Events.EventClock)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local RewardsConfig = require(ReplicatedStorage.Features.Rewards.RewardsConfig)
 local SkinDefinitions = require(ReplicatedStorage.Features.Skins.SkinDefinitions)
+local Skins = require(ReplicatedStorage.Features.Skins.Skins)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local Icons = require(ReplicatedStorage.Features.UI.UiIcons)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
@@ -138,9 +139,19 @@ local function setButton(button: Theme.ArcadeButton, label: string, palette: The
 	button.setPalette(palette)
 end
 
--- Whether they have the hero the skin is for: without him it waits.
-local function wearable(view: View?): boolean
-	return view ~= nil and view.heroes[SkinDefinitions[DoomTokens.SKIN].hero] ~= nil
+-- What to know about one more copy of the skin: it goes into the BAG sealed.
+local function skinLine(view: View?): string
+	local problem = if view then Skins.useProblem(DoomTokens.SKIN, view.skins, view.heroes) else nil
+	return if problem == "Owned"
+		then "YOU HAVE THIS SKIN: THIS ONE IS FOR TRADING"
+		elseif problem == "Hero" then "IT WAITS IN YOUR BAG FOR DR DEMISE"
+		else "IT'S IN YOUR BAG: USE IT OR TRADE IT"
+end
+
+-- Whether the TOKEN SHOP's skin was bought in this event.
+local function skinBought(doom: DoomView): boolean
+	local item = DoomTokens.item("Skin") :: DoomTokens.Item
+	return (doom.bought[item.id] or 0) >= item.limit
 end
 
 -- A button with a Doom Token on it, for what costs some.
@@ -423,13 +434,13 @@ function DoomPages.create(content: Frame, callbacks: Callbacks): Pages
 					wins.label.Text = `{commas(doom.won)} / {commas(DoomTokens.WIN_CAP)}`
 				end
 				local item = DoomTokens.item("Skin") :: DoomTokens.Item
-				local owned = current.skins[DoomTokens.SKIN] == true
-				skin.setValue(if owned then 1 else doom.tokens / item.cost)
+				local bought = skinBought(doom)
+				skin.setValue(if bought then 1 else doom.tokens / item.cost)
 				if skin.label then
-					skin.label.Text = if owned then "YOURS" else `{commas(doom.tokens)} / {commas(item.cost)}`
+					skin.label.Text = if bought then "BOUGHT" else `{commas(doom.tokens)} / {commas(item.cost)}`
 				end
-				togo.Text = if owned
-					then "YOU HAVE IT"
+				togo.Text = if bought
+					then "IT WENT TO YOUR BAG"
 					elseif doom.tokens >= item.cost then "READY TO BUY!"
 					else `{commas(item.cost - doom.tokens)} TO GO`
 			end,
@@ -453,7 +464,8 @@ function DoomPages.create(content: Frame, callbacks: Callbacks): Pages
 		IdleSprite.setHero(sprite, DoomTokens.SKIN)
 		local name = text(arena, "Name", "EMPEROR GOD", 0.05, 0.03, 0.9, 0.105, C.White, 10, nil, 2.4)
 		table.insert(rainbows, Rainbow.paint(name))
-		text(arena, "What", "SKIN  •  35% STRONGER", 0.06, 0.135, 0.88, 0.055, C.OffWhite, 10, nil, 1.5)
+		local stronger = `SKIN  •  {math.round(SkinDefinitions[DoomTokens.SKIN].bonus * 100)}% STRONGER`
+		text(arena, "What", stronger, 0.06, 0.135, 0.88, 0.055, C.OffWhite, 10, nil, 1.5)
 		local note = text(arena, "Note", "", 0.05, 0.682, 0.9, 0.055, C.GoldLight, 10, nil, 1.6)
 		local meter = Theme.meter({
 			name = "Meter",
@@ -468,8 +480,8 @@ function DoomPages.create(content: Frame, callbacks: Callbacks): Pages
 		local buySkin = costButton(arena, "Buy", 0.06, 0.84, 0.88, 0.135, 10)
 		buySkin.root.Activated:Connect(function()
 			SoundPlayer.play("ui_click")
-			if view and view.skins[DoomTokens.SKIN] then
-				toast("YOU HAVE THIS SKIN ALREADY", false)
+			if view and view.doom and skinBought(view.doom) then
+				toast("YOU BOUGHT IT ALREADY: LOOK IN YOUR BAG", false)
 			elseif afford(item.cost) then
 				ask("Buy", item.id)
 			end
@@ -528,18 +540,23 @@ function DoomPages.create(content: Frame, callbacks: Callbacks): Pages
 		return {
 			frame = frame,
 			set = function(current: View, doom: DoomView)
-				local owned = current.skins[DoomTokens.SKIN] == true
-				meter.setValue(if owned then 1 else doom.tokens / item.cost)
+				local bought = skinBought(doom)
+				meter.setValue(if bought then 1 else doom.tokens / item.cost)
 				if meter.label then
 					meter.label.Text = `{commas(doom.tokens)} / {commas(item.cost)}`
 				end
-				meter.track.Visible = not owned
-				note.Text = if wearable(current) then "" else "YOU NEED DR DEMISE TO WEAR IT"
-				buySkin.setIcon(if owned then "" else Icons.Doom.Token)
+				meter.track.Visible = not bought
+				local problem = Skins.useProblem(DoomTokens.SKIN, current.skins, current.heroes)
+				note.Text = if bought
+					then "IT WENT TO YOUR BAG"
+					elseif problem == "Owned" then "YOU HAVE IT: ONE MORE IS FOR TRADING"
+					elseif problem == "Hero" then "YOU NEED DR DEMISE TO WEAR IT"
+					else "GOES IN YOUR BAG: USE IT OR TRADE IT"
+				buySkin.setIcon(if bought then "" else Icons.Doom.Token)
 				setButton(
 					buySkin,
-					if owned then "OWNED" else commas(item.cost),
-					if owned or doom.tokens < item.cost then PALETTES.Slate else PALETTES.Green
+					if bought then "BOUGHT" else commas(item.cost),
+					if bought or doom.tokens < item.cost then PALETTES.Slate else PALETTES.Green
 				)
 				for _, set in cards do
 					set(doom)
@@ -630,8 +647,8 @@ function DoomPages.create(content: Frame, callbacks: Callbacks): Pages
 				label.TextColor3 = C.White
 			end
 		end
-		local again = `A SKIN YOU HAVE GIVES {DoomTokens.SKIN_AGAIN.mythicTokens} MYTHIC TOKENS`
-		text(odds, "Again", again, 0.015, 0.94, 0.97, 0.052, C.Muted, 7, nil, 1.2)
+		local sealed = "THE SKIN GOES IN YOUR BAG: USE IT OR TRADE IT"
+		text(odds, "Sealed", sealed, 0.015, 0.94, 0.97, 0.052, C.Muted, 7, nil, 1.2)
 
 		return {
 			frame = frame,
@@ -693,14 +710,12 @@ function DoomPages.create(content: Frame, callbacks: Callbacks): Pages
 		local skin = text(frame, "Skin", "", 0.02, 0.92, 0.96, 0.055, C.OffWhite, 7, nil, 1.4)
 		return {
 			frame = frame,
-			set = function(current: View)
+			set = function()
 				for _, entry in buttons do
 					entry.button.setText(`R$ {commas(callbacks.packPrice(entry.pack))}`)
 				end
 				local price = callbacks.skinPrice()
-				skin.Text = if price and not current.skins[DoomTokens.SKIN]
-					then `ONLY WANT THE SKIN? IT'S R$ {commas(price)} IN THE SHOP`
-					else ""
+				skin.Text = if price then `ONLY WANT THE SKIN? IT'S R$ {commas(price)} IN THE SHOP` else ""
 			end,
 			clock = function()
 				local left = EventClock.left(DoomTokens.EVENT)
@@ -784,7 +799,7 @@ function DoomPages.create(content: Frame, callbacks: Callbacks): Pages
 			local item = DoomTokens.item(value)
 			if item and item.prize.skin then
 				closeScene()
-				scene = CrystalScene.skin(content, wearable(view), closeScene :: any)
+				scene = CrystalScene.skin(content, item.prize.skin, "NEW SKIN!", skinLine(view), closeScene :: any)
 			elseif item then
 				SoundPlayer.play("prog_gems_clink")
 				toast(`+{item.name}`, true)
@@ -798,7 +813,7 @@ function DoomPages.create(content: Frame, callbacks: Callbacks): Pages
 				go = function()
 					openCrystals(count)
 				end,
-			}, wearable(view), closeScene :: any)
+			}, skinLine(view), closeScene :: any)
 		elseif kind == "Refused" then
 			SoundPlayer.play("ui_error")
 			toast(tostring(value), false)

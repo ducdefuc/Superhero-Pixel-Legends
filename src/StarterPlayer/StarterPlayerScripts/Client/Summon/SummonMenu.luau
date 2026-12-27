@@ -12,7 +12,10 @@
 --   Both open a panel over the heroes (SummonPanels).
 -- - x1 / x10 / x50 for gems, and beside them the INFINITY card: its x1 and x10, paid in Infinity Gems
 --   (docs/MONETIZATION.md) and shown only where paid random items aren't restricted.
--- SKIP ANIMATION and AUTO RECRUIT are under the page.
+-- SKIP ANIMATION and AUTO RECRUIT are under the page. HIDE AUTO on the results screen (SummonReveal, the
+-- Skip Recruit Animation pass) closes the menu and AUTO RECRUIT goes on behind the game: no reveal and no
+-- lineup, only a small plate over the RECRUIT portal (AutoChip) that opens the list of what it gave
+-- (AutoResults). A Secret or Divine still plays its cinematic, as with SKIP.
 -- A brand-new player first receives the Comic-Tech Welcome Recruit screen for their free team.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,12 +25,15 @@ local TweenService = game:GetService("TweenService")
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local ShopConfig = require(ReplicatedStorage.Features.Shop.ShopConfig)
+local AutoTally = require(ReplicatedStorage.Features.Summon.AutoTally)
 local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local SummonOdds = require(ReplicatedStorage.Features.Summon.SummonOdds)
 local SummonTypes = require(ReplicatedStorage.Features.Summon.SummonTypes)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+local AutoChip = require(script.Parent.AutoChip)
+local AutoResults = require(script.Parent.AutoResults)
 local HeroPreviewModal = require(script.Parent.HeroPreviewModal)
 local SummonBanners = require(script.Parent.SummonBanners)
 local SummonPanels = require(script.Parent.SummonPanels)
@@ -63,6 +69,8 @@ local DECK = {
 }
 -- How wide a character of the Arcade font is, as a share of its height (every one is the same).
 local ARCADE_CHAR = 0.57
+-- Seconds between two hidden recruits: as long as the lineup counts down when they show (SummonReveal).
+local HIDDEN_PAUSE = 3
 
 local TAB_ACTIVE: SuperheroTheme.ButtonPalette = {
 	top = COLORS.GoldLight,
@@ -136,6 +144,8 @@ export type Callbacks = {
 	-- AUTO RECRUIT is about to recruit again: true to wait instead, until SummonMenu.release (an
 	-- idle player is about to be rejoined).
 	holdAuto: (() -> boolean)?,
+	-- A hidden AUTO RECRUIT gave team heroes a grade, and the battle should get it now (syncTeam).
+	onTeamGraded: () -> (),
 }
 
 type SummonActionButton = {
@@ -170,8 +180,8 @@ type Deck = {
 }
 
 -- A recruit AUTO RECRUIT repeats: its count, tier and pool, and on LIMITED the banner it was started
--- on (SummonConfig.EVENT_BANNERS).
-type AutoRun = { count: number, banner: string, pool: string, event: string? }
+-- on (SummonConfig.EVENT_BANNERS). `hidden`: HIDE AUTO was tapped, so it goes on without its pop-ups.
+type AutoRun = { count: number, banner: string, pool: string, event: string?, hidden: boolean? }
 
 export type SummonMenu = {
 	callbacks: Callbacks,
@@ -191,6 +201,8 @@ export type SummonMenu = {
 	deck: Deck,
 	skipToggle: SuperheroTheme.ArcadeButton,
 	autoToggle: SuperheroTheme.ArcadeButton,
+	chip: AutoChip.Chip,
+	autoResults: AutoResults.View,
 	heroPreview: HeroPreviewModal.HeroPreviewModal,
 	welcome: TextButton,
 	welcomeScale: UIScale,
@@ -207,6 +219,15 @@ export type SummonMenu = {
 	autoRecruit: boolean,
 	-- The recruit AUTO RECRUIT repeats, nil while it isn't running.
 	autoRun: AutoRun?,
+	-- What the last run has given, its shown recruits too.
+	tally: AutoTally.Tally,
+	-- A hidden recruit was asked for and its results haven't come yet. The menu stays usable, so it
+	-- isn't `busy`.
+	quiet: boolean,
+	-- A hidden recruit gave a team hero a grade the battle hasn't got yet: no menu closed since.
+	teamGraded: boolean,
+	-- Admin mode's throwaway save is in use (setAdmin).
+	admin: boolean,
 	-- AUTO RECRUIT waits between two recruits (Callbacks.holdAuto).
 	held: boolean,
 	-- Asks for autoRun's recruit again; false when it can't (no gems, the event ended or changed).
@@ -699,7 +720,7 @@ end
 -- `tier`: the tier whose chance the details quote.
 local function inspectHero(menu: SummonMenu, heroId: string, tier: string)
 	local now = SummonOdds.now()
-	local heroOdds = SummonOdds.heroOdds(tier, menu.pool, now, Passes.has(menu.view, "DoubleLuck"))
+	local heroOdds = SummonOdds.heroOdds(tier, menu.pool, now, Passes.luckTimes(menu.view))
 	local chance = heroOdds[heroId]
 	local poolLabel = POOL_LABELS[menu.pool] or "STANDARD"
 	local tierLabel = if tier == "Standard" then "" else ` {SummonConfig.BANNERS[tier].label}`
@@ -709,11 +730,17 @@ local function inspectHero(menu: SummonMenu, heroId: string, tier: string)
 	HeroPreviewModal.open(menu.heroPreview, heroId, oddsLabel)
 end
 
+-- Whether AUTO RECRUIT goes on without its pop-ups.
+local function hides(menu: SummonMenu): boolean
+	local run = menu.autoRun
+	return run ~= nil and run.hidden == true and Passes.has(menu.view, "SkipReveal")
+end
+
 local function refresh(menu: SummonMenu)
 	local now = SummonOdds.now()
-	-- 2x RECRUIT LUCK: every rate the menu shows is the lucky one the server rolls with.
-	local lucky = Passes.has(menu.view, "DoubleLuck")
-	SummonBanners.refresh(menu.banners, menu.pool, now, menu.banner, lucky)
+	-- 2x RECRUIT LUCK and its upgrades: every rate the menu shows is the lucky one the server rolls with.
+	local luck = Passes.luckTimes(menu.view)
+	SummonBanners.refresh(menu.banners, menu.pool, now, menu.banner, luck)
 
 	local event = SummonOdds.eventState(now)
 	menu.tabs.Event.setText(event.banner.title)
@@ -732,7 +759,7 @@ local function refresh(menu: SummonMenu)
 		pool = menu.pool,
 		banner = menu.banner,
 		now = now,
-		lucky = lucky,
+		luck = luck,
 		restricted = menu.restricted,
 		pity = if view then view.pity else 0,
 	})
@@ -741,12 +768,16 @@ local function refresh(menu: SummonMenu)
 	local deck = menu.deck
 	local banner = SummonConfig.BANNERS[menu.banner]
 	local eventBlocked = menu.pool == "Event" and not event.active
+	-- One recruit at a time: none can be tapped while a hidden AUTO RECRUIT goes on.
+	local running = menu.autoRun ~= nil and not menu.busy
+	local free = not menu.busy and not menu.quiet and not running
 	deck.luckButton.setText(`LUCK: {banner.label}  {if panels.open == "Luck" then "v" else "^"}`)
 	deck.luckButton.setPalette(TIER_PALETTES[menu.banner])
 	deck.oddsButton.setText(if panels.open == "Odds" then "HIDE ODDS" else "SHOW ODDS")
 	deck.hint.Text = if eventBlocked
 		then "THIS BANNER HAS ENDED"
 		elseif panels.open == "Luck" then "PICK YOUR LUCK"
+		elseif running then "AUTO RECRUIT IS RUNNING"
 		elseif menu.autoRecruit then "AUTO ON: TAP A RECRUIT"
 		else "TAP A HERO FOR DETAILS"
 	deck.hint.TextColor3 = if menu.autoRecruit then COLORS.EmeraldLight else COLORS.GoldLight
@@ -754,8 +785,8 @@ local function refresh(menu: SummonMenu)
 	-- INFINITY isn't offered where paid random items are restricted (docs/MONETIZATION.md).
 	layOutDeck(deck, menu.restricted)
 	menu.infinityGems.Visible = not menu.restricted
-	local infinityMythic = SummonOdds.rarityOdds(SummonConfig.INFINITY_BANNER, menu.pool, now, lucky).Mythic
-	local normalMythic = SummonOdds.rarityOdds("Standard", menu.pool, now, lucky).Mythic
+	local infinityMythic = SummonOdds.rarityOdds(SummonConfig.INFINITY_BANNER, menu.pool, now, luck).Mythic
+	local normalMythic = SummonOdds.rarityOdds("Standard", menu.pool, now, luck).Mythic
 	deck.infinityTag.Text = if normalMythic > 0
 		then `{math.round(infinityMythic / normalMythic)}X LUCK! MYTHIC {MenuKit.percent(infinityMythic)}`
 		else `MYTHIC {MenuKit.percent(infinityMythic)}`
@@ -779,10 +810,10 @@ local function refresh(menu: SummonMenu)
 		summon.price.Text = SuperheroTheme.withCommas(summon.cost)
 		summon.priceShape.AspectRatio = #summon.price.Text * ARCADE_CHAR
 		local hasGems = (if summon.infinity then view.infinityGems else view.gems) >= summon.cost
-		local affordable = hasGems and not menu.busy and not eventBlocked
+		local affordable = hasGems and free and not eventBlocked
 		-- An INFINITY recruit the player can't pay for yet opens the shop's Infinity Gems, so it stays lit.
 		local usable = affordable
-			or (summon.infinity and menu.callbacks.onGetInfinity ~= nil and not menu.busy and not eventBlocked)
+			or (summon.infinity and menu.callbacks.onGetInfinity ~= nil and free and not eventBlocked)
 		summon.usable = usable
 		summon.face.Image = if usable then summon.activeSlice else SLICES.Buttons.Slate
 		summon.face.ImageColor3 = if usable then Color3.fromRGB(244, 244, 250) else Color3.fromRGB(178, 182, 198)
@@ -800,8 +831,13 @@ local function refresh(menu: SummonMenu)
 		menu.skipToggle.setText(if menu.skipReveal then "SKIP ANIMATION: ON" else "SKIP ANIMATION: OFF")
 		menu.skipToggle.setPalette(if menu.skipReveal then SKIP_ON else SKIP_OFF)
 	end
-	menu.autoToggle.setText(if menu.autoRecruit then "AUTO RECRUIT: ON" else "AUTO RECRUIT: OFF")
-	menu.autoToggle.setPalette(if menu.autoRecruit then SKIP_ON else SKIP_OFF)
+	if running then
+		menu.autoToggle.setText("STOP AUTO RECRUIT")
+		menu.autoToggle.setPalette(SuperheroTheme.PALETTES.Leave)
+	else
+		menu.autoToggle.setText(if menu.autoRecruit then "AUTO RECRUIT: ON" else "AUTO RECRUIT: OFF")
+		menu.autoToggle.setPalette(if menu.autoRecruit then SKIP_ON else SKIP_OFF)
+	end
 
 	local showWelcome = view.freeRecruits and not menu.recruiting
 	if showWelcome and not menu.welcome.Visible then
@@ -877,9 +913,71 @@ local function close(menu: SummonMenu)
 	menu.callbacks.onClose()
 end
 
+-- Ends AUTO RECRUIT. If it ran hidden, its plate and its list say `why`.
+local function endAuto(menu: SummonMenu, why: string)
+	menu.autoRun = nil
+	AutoChip.finish(menu.chip, why)
+	AutoResults.setRunning(menu.autoResults, false, why)
+	refresh(menu)
+end
+
+-- Asks for autoRun's recruit without showing anything. Returns why it can't go on, nil if it does.
+local function askHidden(menu: SummonMenu, run: AutoRun): string?
+	local view = menu.view
+	local infinity = run.banner == SummonConfig.INFINITY_BANNER
+	if view == nil or (infinity and menu.restricted) then
+		return "AUTO STOPPED"
+	end
+	-- Another event took over: the player never chose to recruit on its banner.
+	if run.pool == "Event" and (not SummonOdds.eventState().active or run.event ~= SummonOdds.eventBanner().id) then
+		return "BANNER ENDED"
+	end
+	local each = if infinity then ShopConfig.INFINITY_RECRUIT_COST else SummonConfig.BANNERS[run.banner].cost
+	if (if infinity then view.infinityGems else view.gems) < each * run.count then
+		return "OUT OF GEMS"
+	end
+	menu.quiet = true
+	menu.callbacks.onSummon(run.count, run.banner, run.pool, run.event)
+	return nil
+end
+
+-- The plate of a hidden AUTO RECRUIT.
+local function showChip(menu: SummonMenu)
+	AutoResults.setRunning(menu.autoResults, true)
+	AutoChip.start(menu.chip, menu.tally)
+end
+
+-- AUTO RECRUIT's next recruit; it ends if that can't be done.
+local function goOn(menu: SummonMenu)
+	local run = menu.autoRun
+	if run == nil then
+		return
+	end
+	if hides(menu) then
+		showChip(menu)
+		local why = askHidden(menu, run)
+		if why then
+			endAuto(menu, why)
+		end
+	elseif not menu.recruitAgain() then
+		menu.autoRun = nil
+		refresh(menu)
+	end
+end
+
+-- Goes on with AUTO RECRUIT, or waits for SummonMenu.release if the player is about to be rejoined.
+local function goOnOrHold(menu: SummonMenu)
+	local holdAuto = menu.callbacks.holdAuto
+	if holdAuto and holdAuto() then
+		menu.held = true
+	else
+		goOn(menu)
+	end
+end
+
 -- Builds the Summon Vault modal (hidden) on menuLayer and the reveal on revealLayer (over everything).
 -- Opened via SummonMenu.open from the HUD's Cosmic Portal Gate.
-function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Frame, callbacks: Callbacks): SummonMenu
+function SummonMenu.create(hudLayer: Frame, menuLayer: Frame, revealLayer: Frame, callbacks: Callbacks): SummonMenu
 	local modal = SuperheroTheme.modal({
 		name = "Summon",
 		title = "RECRUIT VAULT",
@@ -921,8 +1019,8 @@ function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Fram
 			inspectHero(menu, heroId, menu.banner)
 		end
 	end, function(skinId: string)
-		-- Not away from a recruit that's being asked for or repeated.
-		if menu and not menu.busy and not menu.autoRun then
+		-- Not away from a recruit that's being asked for or repeated, unless it goes on behind the shop too.
+		if menu and not menu.busy and (menu.autoRun == nil or hides(menu)) then
 			SoundPlayer.play("ui_click")
 			callbacks.onSkin(skinId)
 		end
@@ -956,6 +1054,13 @@ function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Fram
 		palette = SKIP_OFF,
 		zIndex = 7,
 	})
+	local function stopAuto()
+		endAuto(menu, "AUTO STOPPED")
+	end
+	local autoResults = AutoResults.create(menuLayer, stopAuto)
+	local chip = AutoChip.create(hudLayer, stopAuto, function()
+		AutoResults.open(autoResults, menu.tally)
+	end)
 
 	local heroPreview = HeroPreviewModal.create(menuLayer)
 	local welcome, welcomeScale, recruit = buildWelcome(menuLayer)
@@ -976,6 +1081,8 @@ function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Fram
 		deck = deck,
 		skipToggle = skipToggle,
 		autoToggle = autoToggle,
+		chip = chip,
+		autoResults = autoResults,
 		heroPreview = heroPreview,
 		welcome = welcome,
 		welcomeScale = welcomeScale,
@@ -987,6 +1094,10 @@ function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Fram
 		skipDefaulted = false,
 		autoRecruit = false,
 		autoRun = nil,
+		tally = AutoTally.new(),
+		quiet = false,
+		teamGraded = false,
+		admin = false,
 		held = false,
 		recruitAgain = function(): boolean
 			return false
@@ -1019,7 +1130,7 @@ function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Fram
 	-- Asks for `summon`'s recruit; false (with the error sound) when it can't go ahead.
 	local function recruitWith(summon: SummonActionButton): boolean
 		local view = menu.view
-		if view == nil or menu.busy then
+		if view == nil or menu.busy or menu.quiet then
 			return false
 		end
 		if menu.pool == "Event" and not SummonOdds.eventState().active then
@@ -1070,6 +1181,11 @@ function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Fram
 
 	for _, summon in deck.summons do
 		summon.root.Activated:Connect(function()
+			-- STOP it first (refresh).
+			if menu.autoRun then
+				SoundPlayer.play("ui_error")
+				return
+			end
 			if recruitWith(summon) and menu.autoRecruit then
 				menu.autoRun = {
 					count = summon.count,
@@ -1077,14 +1193,17 @@ function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Fram
 					pool = menu.pool,
 					event = if menu.pool == "Event" then SummonOdds.eventBanner().id else nil,
 				}
+				-- The plate of a run that ended goes: its list is this one's from here on.
+				menu.tally = AutoTally.new()
+				AutoChip.hide(menu.chip)
 			end
 		end)
 	end
 
 	autoToggle.root.Activated:Connect(function()
-		menu.autoRecruit = not menu.autoRecruit
+		menu.autoRecruit = menu.autoRun == nil and not menu.autoRecruit
 		if not menu.autoRecruit then
-			menu.autoRun = nil
+			endAuto(menu, "AUTO STOPPED")
 		end
 		SoundPlayer.play(if menu.autoRecruit then "ui_toggle_on" else "ui_toggle_off")
 		refresh(menu)
@@ -1163,15 +1282,102 @@ function SummonMenu.setRestricted(menu: SummonMenu, restricted: boolean)
 	end
 end
 
--- AUTO RECRUIT's next recruit; it ends if that can't be done.
-local function goOn(menu: SummonMenu)
-	if menu.autoRun and not menu.recruitAgain() then
-		menu.autoRun = nil
+-- AUTO RECRUIT's next hidden recruit, after a pause.
+local function waitHidden(menu: SummonMenu)
+	local run = menu.autoRun
+	if run == nil then
+		return
 	end
+	task.delay(HIDDEN_PAUSE, function()
+		-- A hero bought in the shop is being shown: it waits for them.
+		while menu.busy do
+			task.wait(0.25)
+		end
+		-- Not one that was stopped meanwhile, even if another was started.
+		if menu.autoRun == run then
+			goOnOrHold(menu)
+		end
+	end)
+end
+
+-- Whether a reveal (a hatch, a drop, a bought hero) is on screen.
+local function covered(layer: Frame): boolean
+	for _, child in layer:GetChildren() do
+		if child:IsA("GuiObject") and child.Visible then
+			return true
+		end
+	end
+	return false
+end
+
+-- Adds what a recruit gave to the run's plate and list.
+local function count(menu: SummonMenu, results: { SummonResult })
+	AutoTally.add(menu.tally, results)
+	AutoChip.update(menu.chip)
+	AutoResults.update(menu.autoResults)
+end
+
+-- A hidden recruit's results: only counted, but a Secret or Divine (a sealed item) still plays its
+-- cinematic, once nothing else is being revealed. It's counted after that, so the plate doesn't spoil it.
+local function countHidden(menu: SummonMenu, results: { SummonResult })
+	local view = menu.view
+	local sealed: { SummonResult } = {}
+	local others: { SummonResult } = {}
+	for _, result in results do
+		if result.outcome == "Item" then
+			table.insert(sealed, result)
+			continue
+		end
+		table.insert(others, result)
+		if result.outcome == "Grade" and view and table.find(view.team, result.heroId) then
+			menu.teamGraded = true
+		end
+	end
+	count(menu, others)
+	refresh(menu)
+	if #sealed == 0 then
+		waitHidden(menu)
+		return
+	end
+	task.spawn(function()
+		for _, result in sealed do
+			while menu.busy or covered(menu.revealLayer) do
+				task.wait(0.25)
+			end
+			menu.busy = true
+			refresh(menu)
+			local done = false
+			-- One at a time, so no lineup comes after it.
+			SummonReveal.play(menu.revealLayer, { result }, {
+				skip = false,
+				canSkip = false,
+				auto = menu.autoRun ~= nil,
+				onCancelAuto = function()
+					endAuto(menu, "AUTO STOPPED")
+				end,
+				title = "RECRUIT RESULTS",
+				onCinematicShown = menu.callbacks.onCinematicShown,
+			}, function()
+				done = true
+			end)
+			while not done do
+				task.wait()
+			end
+			count(menu, { result })
+			menu.busy = false
+			refresh(menu)
+		end
+		waitHidden(menu)
+	end)
 end
 
 -- The server's results for the summon asked for: reveals them.
 function SummonMenu.showResults(menu: SummonMenu, results: { SummonResult })
+	if menu.quiet then
+		menu.quiet = false
+		countHidden(menu, results)
+		return
+	end
 	local recruiting = menu.recruiting
 	local view = menu.view
 	local auto = menu.autoRun ~= nil and not recruiting
@@ -1195,6 +1401,12 @@ function SummonMenu.showResults(menu: SummonMenu, results: { SummonResult })
 		onCancelAuto = function()
 			menu.autoRun = nil
 		end,
+		onHide = function()
+			local run = menu.autoRun
+			if run then
+				run.hidden = true
+			end
+		end,
 		title = if recruiting then "YOUR FIRST RECRUITS" else "RECRUIT RESULTS",
 		starter = recruiting,
 		onCinematicShown = menu.callbacks.onCinematicShown,
@@ -1205,14 +1417,17 @@ function SummonMenu.showResults(menu: SummonMenu, results: { SummonResult })
 		if recruiting then
 			menu.callbacks.onRecruited()
 		end
+		if auto then
+			AutoTally.add(menu.tally, results)
+		end
 		-- AUTO RECRUIT: the same recruit again, until it's cancelled or can't be paid for.
-		if auto and menu.autoRun then
-			local holdAuto = menu.callbacks.holdAuto
-			if holdAuto and holdAuto() then
-				menu.held = true
-			else
-				goOn(menu)
-			end
+		if auto and hides(menu) then
+			-- HIDE AUTO was tapped: back to the game, and it goes on there.
+			close(menu)
+			showChip(menu)
+			waitHidden(menu)
+		elseif auto and menu.autoRun then
+			goOnOrHold(menu)
 		end
 	end)
 end
@@ -1237,6 +1452,27 @@ function SummonMenu.showBought(menu: SummonMenu, heroId: string, grade: number)
 	)
 end
 
+-- Whether admin mode is on. Switching it swaps the save, so AUTO RECRUIT ends rather than go on with the
+-- other one's gems.
+function SummonMenu.setAdmin(menu: SummonMenu, on: boolean)
+	if menu.admin == on then
+		return
+	end
+	menu.admin = on
+	if menu.autoRun then
+		endAuto(menu, "AUTO STOPPED")
+	end
+end
+
+-- A moment when the battle can take new grades without losing progress: it gets those a hidden AUTO
+-- RECRUIT gave the team, if any.
+function SummonMenu.syncTeam(menu: SummonMenu)
+	if menu.teamGraded then
+		menu.teamGraded = false
+		menu.callbacks.onTeamGraded()
+	end
+end
+
 -- AUTO RECRUIT goes on after a hold (Callbacks.holdAuto): the player is back.
 function SummonMenu.release(menu: SummonMenu)
 	if menu.held then
@@ -1245,18 +1481,21 @@ function SummonMenu.release(menu: SummonMenu)
 	end
 end
 
--- AUTO RECRUIT as it was before an idle rejoin: opens the menu and repeats `run`, if it can still be
--- paid for. Returns whether it does.
+-- AUTO RECRUIT as it was before an idle rejoin: opens the menu (unless it ran hidden) and repeats `run`,
+-- if it can still be paid for. Returns whether it does.
 function SummonMenu.resumeAuto(menu: SummonMenu, run: AutoRun): boolean
 	local view = menu.view
 	local banner = SummonConfig.BANNERS[run.banner]
 	if view == nil or banner == nil or menu.busy or view.gems < banner.cost * run.count then
 		return false
 	end
-	open(menu)
-	setTab(menu, run.pool)
 	menu.autoRecruit = true
 	menu.autoRun = run
+	menu.tally = AutoTally.new()
+	if not hides(menu) then
+		open(menu)
+		setTab(menu, run.pool)
+	end
 	goOn(menu)
 	return menu.autoRun ~= nil
 end
@@ -1264,14 +1503,15 @@ end
 -- What AUTO RECRUIT repeats (nil while it isn't running), and whether a recruit is being asked for
 -- or revealed.
 function SummonMenu.autoState(menu: SummonMenu): (AutoRun?, boolean)
-	return menu.autoRun, menu.busy
+	return menu.autoRun, menu.busy or menu.quiet
 end
 
 -- The server turned the summon down (not enough gems, say): the buttons work again.
 function SummonMenu.refused(menu: SummonMenu)
 	SoundPlayer.play("ui_error")
-	menu.autoRun = nil
 	menu.busy = false
+	menu.quiet = false
+	endAuto(menu, "AUTO STOPPED")
 	if menu.recruiting then
 		menu.recruiting = false
 	end

@@ -194,7 +194,8 @@ local ran, failure = pcall(function()
 	local before, xp = amounts(annData), VipRules.xp and VipRules.xp(annData)
 	equal(receipt(ann, 903, "a1"), GRANTED, "the bundle's receipt")
 	gained(annData, before, { 15000, 150000, 30000, 500 }, "the bundle")
-	check(annData.skins[SKIN] == true and annData.heroes[HERO].skin == SKIN, "the bundle's skin isn't on Dr Demise")
+	equal(annData.skinItems[SKIN], 1, "the bundle's skin in the BAG")
+	check(annData.skins[SKIN] == nil and annData.heroes[HERO].skin == nil, "the bundle's skin was used by itself")
 	equal(lastTold(-1).kind, "OfferGot", "what she's told")
 	if xp then
 		equal(VipRules.xp(annData) - xp, 1499, "the bundle's VIP XP")
@@ -204,16 +205,22 @@ local ran, failure = pcall(function()
 	before = amounts(annData)
 	equal(receipt(ann, 903, "a1"), GRANTED, "the same receipt again")
 	gained(annData, before, { 0, 0, 0, 0 }, "the same receipt again")
+	equal(annData.skinItems[SKIN], 1, "copies after the same receipt again")
 
-	-- 4. With the skin nothing is prompted, but a receipt that arrives anyway isn't lost, also after the event.
-	local count = #prompts
+	-- 4. With the skin, owned or sealed, both are still sold, and a receipt that arrives after the event gives.
+	check(Progress.useSkinItem(annData, SKIN), "the bundle's skin can't be used")
 	shop.buyOffer(ann, bundle.id)
+	equal(prompts[#prompts], "-1:903", "the bundle's prompt with the skin")
 	shop.buyOffer(ann, skin.id)
-	equal(#prompts, count, "prompts with the skin")
+	equal(prompts[#prompts], "-1:901", "the skin's prompt with the skin")
+	local count = #prompts
+	equal(count, 4, "prompts with the skin")
 	over()
 	before = amounts(annData)
 	equal(receipt(ann, 901, "a2"), GRANTED, "a second skin's receipt")
-	gained(annData, before, { 699, 0, 0, 0 }, "a second skin")
+	equal(receipt(ann, 901, "a2b"), GRANTED, "a third skin's receipt")
+	gained(annData, before, { 0, 0, 0, 0 }, "two more skins")
+	equal(annData.skinItems[SKIN], 2, "copies after two more")
 	during()
 
 	-- 5. A gift, from the prompt to the other save.
@@ -237,7 +244,8 @@ local ran, failure = pcall(function()
 	equal(receipt(ann, 902, "a3"), GRANTED, "the gift's receipt")
 	gained(annData, before, { 0, 0, 0, 0 }, "the giver")
 	gained(bobData, bobBefore, { 0, 0, 0, 0 }, "who got it")
-	check(bobData.skins[SKIN] == true, "the gift didn't arrive")
+	equal(bobData.skinItems[SKIN], 1, "the gift in the BAG")
+	equal(bobData.skins[SKIN], nil, "a gift used by itself")
 	equal(bobData.heroes[HERO], nil, "Dr Demise from a gift")
 	equal(lastTold(-1).kind, "GiftSent", "what the giver is told")
 	equal(lastTold(-2).kind, "GiftReceived", "what the other is told")
@@ -245,21 +253,21 @@ local ran, failure = pcall(function()
 	-- The same message again gives nothing.
 	shop.onMessage(bob, bobData, { kind = "Gift", pass = skin.id, from = -1, purchase = "a3" }, function() end)
 	gained(bobData, bobBefore, { 0, 0, 0, 0 }, "the same gift again")
+	equal(bobData.skinItems[SKIN], 1, "copies after the same gift again")
 
-	-- 6. A gift to someone who has it: refused at the prompt, Infinity Gems if it still arrives.
-	count = #prompts
+	-- 6. A gift to someone who has it: one more copy.
+	bobData.skins[SKIN] = true
 	shop.gift(ann, skin.id, -2)
-	equal(#prompts, count, "prompts for a gift they have")
-	equal(lastTold(-1).args[1], "THEY HAVE THIS SKIN ALREADY", "what she's told")
-	annData.giftTarget = { pass = skin.id, userId = -2, name = "Bob", time = os.time() }
+	equal(prompts[#prompts], "-1:902", "the prompt for a gift they have")
 	equal(receipt(ann, 902, "a4"), GRANTED, "that gift's receipt")
-	gained(bobData, bobBefore, { 699, 0, 0, 0 }, "a gift they have")
+	gained(bobData, bobBefore, { 0, 0, 0, 0 }, "a gift they have")
+	equal(bobData.skinItems[SKIN], 2, "copies after a second gift")
 
 	-- 7. A gift with nobody to give it to is the buyer's.
 	local cid, cidData = newPlayer(-3, "Cid", false)
 	before = amounts(cidData)
 	equal(receipt(cid, 902, "c1"), GRANTED, "a gift for nobody")
-	check(cidData.skins[SKIN] == true, "a gift for nobody is lost")
+	equal(cidData.skinItems[SKIN], 1, "a gift for nobody in the buyer's BAG")
 	gained(cidData, before, { 0, 0, 0, 0 }, "a gift for nobody")
 
 	-- 8. The passes and packs still work the same.

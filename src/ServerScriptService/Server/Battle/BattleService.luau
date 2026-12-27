@@ -49,9 +49,11 @@
 -- ("RaidAgain", the seconds), unless the player left it or turned AUTO RAID off meanwhile; a full
 -- gear bag stops it ("AutoRaidStopped", why). A loss ends it.
 --
--- Idle rejoin (docs/IDLE_REJOIN.md): AutoRejoin asks what an idle player's battle is doing
--- (idleState) and what to go on with after their rejoin (resumePoint). On their first "Ready" back,
--- that stage or raid starts in place of Infinite, with Story's AUTO as it was ("StoryAuto").
+-- Coming back (docs/IDLE_REJOIN.md): what AUTO was fighting (resumePoint) goes in the save as the
+-- player leaves. On the first "Ready" of their next visit that stage, raid or World Boss starts in place
+-- of Infinite, with AUTO as it was ("StoryAuto", "AutoRaid", "WorldAuto"). The client says when Story's or
+-- World Boss's AUTO changes ("ModeAutos", Story's and whether World Boss's is on). For the idle rejoin,
+-- AutoRejoin also asks what the battle is doing (idleState).
 --
 -- Analytics: every fight's start and end, and the time spent in each mode, go to Roblox's analytics
 -- (ModeAnalytics), to see which modes are played most.
@@ -167,8 +169,11 @@ local eventsRemote: RemoteEvent? = nil
 local unkillable: { [Player]: boolean } = {}
 -- A piece admin mode forced for each player's next raid win (forceRaidPiece).
 local forcedPiece: { [Player]: string } = {}
--- Players whose first "Ready" of the visit came (resumeFight).
+-- Players whose first "Ready" of the visit came: false while the last visit's fight is being taken up
+-- (resumeFight), then true.
 local greeted: { [Player]: boolean } = {}
+-- Story's and World Boss's AUTO, which run on the client; nil for both off.
+local modeAutos: { [Player]: { story: ResumeData.StoryAuto?, world: boolean } } = {}
 
 -- The hero ids a client sent as its team, if that's what they are: a list of strings (one per place,
 -- "" for an open one: TeamSlots), no longer than a full team. Whether the player can field them is
@@ -552,9 +557,22 @@ local function leaving(player: Player, run: Running?)
 	end
 end
 
+-- Puts what AUTO is fighting in the player's own save as they leave, for their next visit. Not before
+-- their battle came up: what the last visit left is still waiting then. Admin mode's throwaway save ends
+-- with the visit, so nothing started on it is kept.
+local function keepResume(player: Player, own: PlayerDataTypes.SaveData)
+	if greeted[player] then
+		own.resume = if PlayerDataService.get(player) == own then BattleService.resumePoint(player) else nil
+	end
+end
+
 -- Called by PlayerDataService while the profile is still available. Detach first so the
 -- simulation cannot produce more damage while the outstanding sends are being drained.
 function BattleService.playerRemoving(player: Player)
+	local own = PlayerDataService.ownSave(player)
+	if own then
+		keepResume(player, own)
+	end
 	nextInvite[player] = nil
 	challengeThrottle[player] = nil
 	duels.remove(player)
@@ -564,6 +582,7 @@ function BattleService.playerRemoving(player: Player)
 	unkillable[player] = nil
 	forcedPiece[player] = nil
 	greeted[player] = nil
+	modeAutos[player] = nil
 	leaving(player, run)
 	while settling[player] do
 		task.wait()
@@ -1222,43 +1241,26 @@ function playing(player: Player): ModeAnalytics.Mode?
 	return "Infinite"
 end
 
--- The story stage or solo raid to go on with after an idle rejoin, both nil for Infinite. `auto` is
--- Story's AUTO, which only the client knows.
-function BattleService.resumePoint(player: Player, auto: unknown): (ResumeData.Story?, ResumeData.Raid?)
+-- What AUTO is fighting, to go on with in the player's next visit; nil for Infinite, or if AUTO is off
+-- or stops here (ResumeData).
+function BattleService.resumePoint(player: Player): ResumeData.Point?
 	local run = running[player]
 	local save = PlayerDataService.get(player)
 	if run == nil or save == nil then
-		return nil, nil
+		return nil
 	end
+	local autos = modeAutos[player]
 	if run.story then
-		return ResumeData.story(save, run.story.key, run.story.difficulty, run.story.won, auto), nil
+		local auto = if autos then autos.story else nil
+		local story = ResumeData.story(save, run.story.key, run.story.difficulty, run.story.won, auto)
+		return if story then { story = story } else nil
 	elseif run.raid then
-		return nil, ResumeData.raid(save, run.raid)
+		local raid = ResumeData.raid(save, run.raid)
+		return if raid then { raid = raid } else nil
+	elseif run.world and autos and autos.world then
+		return { world = true }
 	end
-	return nil, nil
-end
-
--- The player's first "Ready" after an idle rejoin: starts the stage or raid they were on, and says
--- whether it did (its snapshot is sent). If it can't start any more, Infinite goes on.
-local function resumeFight(player: Player): boolean
-	local resume = ResumeData.of(player)
-	if resume == nil then
-		return false
-	end
-	local story, raid = resume.story, resume.raid
-	if story and BattleService.startStage(player, story.key, story.difficulty) then
-		if eventsRemote then
-			eventsRemote:FireClient(player, "StoryAuto", story.auto)
-		end
-		return true
-	elseif raid and BattleService.startRaid(player, raid.id, raid.difficulty, raid.squad, true) then
-		local save = PlayerDataService.get(player)
-		if eventsRemote and save then
-			eventsRemote:FireClient(player, "AutoRaid", save.raids.auto)
-		end
-		return true
-	end
-	return false
+	return nil
 end
 
 -- The team's power, as the Heroes menu shows it (gear, emblems, Bond and the pet's passive).
@@ -1327,6 +1329,41 @@ function BattleService.startWorldBoss(player: Player, expected: unknown?): (bool
 	sendSnapshot(player, run)
 	modes.started(player, "World Boss")
 	return true, ""
+end
+
+-- The player's first "Ready" of a visit: starts what AUTO was fighting when they left, and says whether
+-- it did (its snapshot is sent). If it can't start any more, Infinite goes on.
+local function resumeFight(player: Player): boolean
+	local save = PlayerDataService.get(player)
+	local remote = eventsRemote
+	if save == nil or remote == nil then
+		return false
+	end
+	local point: ResumeData.Point = ResumeData.point(ResumeData.of(player) or save.resume)
+	local story, raid = point.story, point.raid
+	if story and BattleService.startStage(player, story.key, story.difficulty) then
+		modeAutos[player] = { story = story.auto, world = false }
+		remote:FireClient(player, "StoryAuto", story.auto)
+		return true
+	elseif raid and BattleService.startRaid(player, raid.id, raid.difficulty, raid.squad, true) then
+		remote:FireClient(player, "AutoRaid", save.raids.auto)
+		return true
+	elseif point.world then
+		-- Asking for the boss takes a moment. The screen has no battle yet, so Infinite waits.
+		local infinite = running[player]
+		if infinite then
+			infinite.paused = true
+		end
+		if BattleService.startWorldBoss(player) then
+			modeAutos[player] = { story = nil, world = true }
+			remote:FireClient(player, "WorldAuto")
+			return true
+		end
+		if infinite then
+			infinite.paused = false
+		end
+	end
+	return false
 end
 
 -- The player's team or equipped pet may have changed in their save: their battle takes them, which
@@ -1599,12 +1636,19 @@ end
 -- script gets its own copy of every module, so it can't reach the running battles any other way).
 --   Invoke("Fighters", player) -> { {id, side, defId, alive, hp, maxHp, statuses} }
 --   Invoke("Status", player, fighterId, effect, seconds?, strength?, sourceId?) -> whether it took
+--   Invoke("Leave", player) -> what the save kept for the next visit (ResumeData.Point), nil for Infinite
 -- The second gives a fighter a status effect (BattleSim.applyStatus), as nothing in the game gives
--- most of them yet.
+-- most of them yet. The third is the player leaving, as far as the battle can tell: their client's next
+-- "Ready" is a new visit's.
 local function makeStudioHook()
 	local hook = Instance.new("BindableFunction")
 	hook.Name = "BattleTest"
 	hook.OnInvoke = function(command: string, player: Player, ...: any): any
+		if command == "Leave" then
+			BattleService.playerRemoving(player)
+			local own = PlayerDataService.ownSave(player)
+			return if own then own.resume else nil
+		end
 		local run = running[player]
 		if run == nil then
 			return nil
@@ -1641,6 +1685,8 @@ function BattleService.start()
 	if RunService:IsStudio() then
 		makeStudioHook()
 	end
+	-- A closing server lets the saves go before playerRemoving.
+	PlayerDataService.onLeaving(keepResume)
 
 	challenge.OnServerEvent:Connect(function(player, action, id)
 		if action == "Request" then
@@ -1654,6 +1700,10 @@ function BattleService.start()
 	battleRequest.OnServerEvent:Connect(
 		function(player: Player, action: unknown, value: unknown, extra: unknown, squad: unknown)
 			local id = player.UserId
+			if action == "ModeAutos" then
+				modeAutos[player] = { story = ResumeData.readAuto(value), world = extra == true }
+				return
+			end
 			if duels.active(player) then
 				return
 			end
@@ -1725,12 +1775,20 @@ function BattleService.start()
 				if run == nil then
 					return
 				end
-				local first = not greeted[player]
-				greeted[player] = true
-				if first and resumeFight(player) then
-					return
+				if greeted[player] == nil then
+					greeted[player] = false
+					local resumed = resumeFight(player)
+					local save = PlayerDataService.get(player)
+					if save == nil or player.Parent ~= Players then
+						return
+					end
+					greeted[player] = true
+					save.resume = nil
+					if resumed then
+						return
+					end
 				end
-				sendSnapshot(player, run)
+				sendSnapshot(player, running[player] or run)
 				return
 			elseif action == "StartStage" then
 				local started, reason = BattleService.startStage(player, value, extra)

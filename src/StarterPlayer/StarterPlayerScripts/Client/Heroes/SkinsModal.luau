@@ -2,7 +2,7 @@
 -- SKINS (docs/EMPEROR_GOD.md, "The skin"): the popup the hero details' SKINS button opens, over HEROES
 -- and the details. A card for the hero's own look and one for each of its skins (SkinDefinitions): the
 -- picture, what it adds and EQUIP. It asks the server (PlayerData "WearSkin") and closes once the hero
--- has changed, so the details show the new look.
+-- has changed, so the details show the new look. A skin that waits sealed in the BAG is used there first.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -31,11 +31,14 @@ local CARD_WIDTH = 0.36
 local CARD_GAP = 0.04
 local PAL_EQUIP = SuperheroTheme.BUTTONS.Green
 local PAL_EQUIPPED = SuperheroTheme.BUTTONS.Slate
+local PAL_BAG = SuperheroTheme.BUTTONS.Gold
 local PAL_DISABLED = SuperheroTheme.BUTTONS.Disabled
 
 export type Callbacks = {
 	-- Puts `skinId` on the hero, or takes its skin off with "".
 	onWear: (heroId: string, skinId: string) -> (),
+	-- USE IN BAG on a sealed skin: closes HEROES and opens the BAG on its heroes.
+	onBag: () -> (),
 }
 
 type Card = {
@@ -60,6 +63,11 @@ export type SkinsModal = {
 
 local SkinsModal = {}
 
+-- Whether a skin the player doesn't own yet waits in the BAG.
+local function sealed(view: PlayerView, skinId: string): boolean
+	return skinId ~= NONE and not view.skins[skinId] and (view.skinItems[skinId] or 0) > 0
+end
+
 local function refresh(popup: SkinsModal)
 	local heroId, view = popup.heroId, popup.view
 	if heroId == nil or view == nil then
@@ -67,12 +75,14 @@ local function refresh(popup: SkinsModal)
 	end
 	local hero = view.heroes[heroId]
 	local worn = if hero then hero.skin or NONE else nil
-	-- Whether the player has any of its skins, and the first one they don't.
-	local owns = false
+	-- Whether the player has any of its skins, or one in the BAG, and the first one they don't.
+	local owns, inBag = false, false
 	local missing: string? = nil
 	for _, card in popup.cards do
 		local has = card.skinId == NONE or view.skins[card.skinId] == true
-		if not has then
+		if sealed(view, card.skinId) then
+			inBag = true
+		elseif not has then
 			missing = missing or card.skinId
 		elseif card.skinId ~= NONE then
 			owns = true
@@ -85,6 +95,9 @@ local function refresh(popup: SkinsModal)
 		elseif worn == card.skinId then
 			card.button.setText("EQUIPPED")
 			card.button.setPalette(PAL_EQUIPPED)
+		elseif sealed(view, card.skinId) then
+			card.button.setText(if hero then "USE IN BAG" else "IN YOUR BAG")
+			card.button.setPalette(if hero then PAL_BAG else PAL_DISABLED)
 		else
 			local waits = has and hero == nil and card.skinId ~= NONE
 			card.button.setText(if waits then "OWNED" elseif has then "EQUIP" else "LOCKED")
@@ -92,8 +105,10 @@ local function refresh(popup: SkinsModal)
 		end
 	end
 	local name = string.upper(HeroDefinitions[heroId].name)
-	popup.note.Text = if hero == nil and owns
-		then `RECRUIT {name}: THE SKIN WAITS UNTIL YOU DO`
+	popup.note.Text = if hero == nil and inBag
+		then `RECRUIT {name} TO USE THE SKIN IN YOUR BAG`
+		elseif inBag then "THIS SKIN IS IN YOUR BAG: USE IT THERE FIRST"
+		elseif hero == nil and owns then `RECRUIT {name}: THE SKIN WAITS UNTIL YOU DO`
 		elseif hero == nil then `RECRUIT {name} TO WEAR A SKIN`
 		elseif missing then `LOCKED SKIN: FROM THE {SkinDefinitions[missing].from}`
 		else "EQUIPPED IN EVERY MODE. EVERYONE SEES IT."
@@ -103,6 +118,11 @@ end
 local function pick(popup: SkinsModal, skinId: string)
 	local heroId, view = popup.heroId, popup.view
 	local hero = if heroId and view then view.heroes[heroId] else nil
+	if view and hero and sealed(view, skinId) then
+		SoundPlayer.play("ui_click")
+		popup.callbacks.onBag()
+		return
+	end
 	if
 		heroId == nil
 		or view == nil

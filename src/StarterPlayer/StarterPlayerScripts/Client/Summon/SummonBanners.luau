@@ -58,7 +58,7 @@ type EventShowcase = {
 	active: boolean,
 	animate: (elapsed: number) -> (),
 	-- Quotes the chance on the picked gem tier.
-	quote: ((tier: string, lucky: boolean, now: number) -> ())?,
+	quote: ((tier: string, times: number, now: number) -> ())?,
 }
 
 -- A hero's stars, role and origin in one row.
@@ -1047,9 +1047,9 @@ local function buildDrDemise(
 			rim.Color = flow
 			cardTitle.Color = flow
 		end,
-		quote = function(tier: string, lucky: boolean, now: number)
-			local chance = SummonOdds.heroOdds(tier, "Event", now, lucky)[heroId]
-			local luck = SummonConfig.BANNERS[tier].label .. (if lucky then " + 2X LUCK" else " LUCK")
+		quote = function(tier: string, times: number, now: number)
+			local chance = SummonOdds.heroOdds(tier, "Event", now, times)[heroId]
+			local luck = SummonConfig.BANNERS[tier].label .. (if times > 1 then ` + {times}X LUCK` else " LUCK")
 			chanceLabel.Text = `{luck}: 1 IN {SuperheroTheme.withCommas(math.round(1 / chance))}`
 		end,
 	}
@@ -1298,9 +1298,9 @@ local SHOWCASES: {
 		EmperorGod = buildDrDemise,
 	}
 
--- Shows the banner of `pool` and brings its timer and heroes up to date. `tier` and `lucky`: the gem
--- tier the player has picked, and whether they have 2x RECRUIT LUCK, for the chance LIMITED quotes.
-function SummonBanners.refresh(deck: BannerDeck, pool: string, now: number?, tier: string?, lucky: boolean?)
+-- Shows the banner of `pool` and brings its timer and heroes up to date. `tier` and `luck`: the gem
+-- tier the player has picked and how many times the luck they have, for the chance LIMITED quotes.
+function SummonBanners.refresh(deck: BannerDeck, pool: string, now: number?, tier: string?, luck: number?)
 	local t = now or SummonOdds.now()
 	local state = SummonOdds.eventState(t)
 	if deck.event.id ~= state.banner.id then
@@ -1316,7 +1316,7 @@ function SummonBanners.refresh(deck: BannerDeck, pool: string, now: number?, tie
 	ev.endedOverlay.Visible = not state.active
 	ev.timerLabel.Text = if state.active then SummonBanners.formatTimer(state.remaining, false) else "ENDED"
 	if ev.quote then
-		ev.quote(tier or "Standard", lucky == true, t)
+		ev.quote(tier or "Standard", luck or 1, t)
 	end
 
 	syncFeaturedHero(deck.standard, t, false)

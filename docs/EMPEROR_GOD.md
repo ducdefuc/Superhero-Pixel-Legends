@@ -12,7 +12,7 @@ Everything marked **proposal** is Claude's and can change. The art (EG1) and the
 1. **The banner:** double the Divine chance, and Dr Demise is the only Divine in it.
 2. **The boss:** the Emperor God, as a limited event. He can drop Dr Demise himself, as a hero item:
    **1 in 999,999 on Normal, 1 in 666,666 on Hard, 1 in 333,333 on Nightmare.**
-3. **The skin** is sold for Robux and makes Dr Demise **35% stronger** while he wears it.
+3. **The skin** is sold for Robux and makes Dr Demise **25% stronger** while he wears it.
 4. **The bundle, R$ 1,499:** the skin, 30,000 ore, 500 emblem tokens, 150,000 gems and R$ 999 worth of
    Infinity Gems. **Dr Demise himself isn't in it** (the owner was offered that and left him out).
 5. **The gear:** Dr Demise's five raid pieces, recolored and renamed for the Emperor God.
@@ -64,8 +64,8 @@ ascend, so this one sheet covers every form he has.
 
 | Product | Price | What |
 |---|---|---|
-| Emperor God skin | **R$ 699** (proposal) | The skin, for good |
-| Emperor God bundle | R$ 1,499 (owner) | The skin, 15,000 Infinity Gems, 150,000 gems, 30,000 ore, 500 emblem tokens |
+| Emperor God skin | **R$ 699** (proposal) | The skin as a sealed BAG item, as often as a player likes (owner, 2026-12-27; "The skin is an item" below) |
+| Emperor God bundle | R$ 1,499 (owner) | The skin (a sealed BAG item), 15,000 Infinity Gems, 150,000 gems, 30,000 ore, 500 emblem tokens; as often as a player likes (owner, 2026-12-27) |
 | Dr Demise | R$ 3,999 (owner) | The hero, at once |
 | +3 SUPER LUCK fights | R$ 49 (owner) | 3 more fights, as often as a player likes ("SUPER LUCK" below) |
 | Doom Token packs | R$ 49, 249, 499, 999 (owner) | 500, 3,000, 6,500 or 15,000 Doom Tokens, as often as a player likes ("Doom Tokens" below) |
@@ -104,7 +104,7 @@ ascend, so this one sheet covers every form he has.
 - **Unlisted:** the switch is only in the Creator Hub (Monetization, Shop, Item catalog); Open Cloud neither sets nor
   shows it. The catalog leaves out off-sale products, so these nine can only be checked there once they're on
   sale. They should start Unlisted: all 20 older products, made the same way, are. Keep them so: a Listed
-  product can be bought outside the game, past the event's dates, one-per-player and region checks.
+  product can be bought outside the game, past the event's dates, Dr Demise's one per player and region checks.
 - Open Cloud's `isForSale` (a multipart PATCH) puts them on sale. Their icons (2026-12-25) are the event's own art,
   made by `tools/events/make_product_icons.py` into `src/assets/Limited_Events/product_icons/` and put on them with a
   multipart PATCH (`imageFile`).
@@ -114,24 +114,26 @@ ascend, so this one sheet covers every form he has.
 - They are all **developer products**, not a gamepass. That's an exception to "bought once and kept forever is
   a gamepass" (`MONETIZATION.md`): the bundle also gives the skin, and a gamepass would stay for sale to
   someone who has it already. The skin gets a GIFT product too; the bundle and Dr Demise don't.
-- One bundle per player, and no bundle for a player who has the skin. If a receipt still arrives for one,
-  the skin part becomes 699 Infinity Gems, as a doubled gift does today.
+- **The skin and the bundle are never refused** (owner, 2026-12-27: "Both unlimited"): every one is another sealed
+  copy. Until then it was one bundle per player, and a doubled skin became 699 Infinity Gems.
 - **Dr Demise** is only sold to a player who doesn't have him, and joins at once: never a BAG item, which
-  could be traded. If they own the skin he arrives in it. A receipt that still arrives for someone who has
+  could be traded. If they've used the skin he arrives in it; an unused copy stays in the BAG. A receipt that still arrives for someone who has
   him gives a grade, or 3,999 Infinity Gems at +5. After the purchase he gets the full hero reveal.
-- Without Dr Demise, the skin and the bundle say so before the purchase: YOU DON'T HAVE DR DEMISE YET. THE SKIN WAITS UNTIL
-  YOU DO. The bundle's gems are 150 INFINITY recruits: a 3% chance of him on the event banner, 6% with
+- Without Dr Demise, the skin and the bundle say so before the purchase: YOU DON'T HAVE DR DEMISE YET: THE SKIN WAITS
+  IN YOUR BAG. The bundle's gems are 150 INFINITY recruits: a 3% chance of him on the event banner, 6% with
   2x Recruit Luck, so most buyers without him still won't have him.
 - They count as VIP XP at their price, like everything else.
-- Off sale when the event ends. Whoever has the skin keeps it.
+- Off sale when the event ends. Whoever has the skin keeps it, and unused copies can still be used and traded.
 
 ## The skin
 
-- **35% stronger:** his HP and his attack are 1.35 times as high, after level, grade, gear and everything
-  else. The game's strength is made of those two, so that is exactly 35% more strength, and his
-  ultimate, passive and gear abilities grow with his attack. Raising his speed, crit and special too would
-  come to far more than 35%. His power number shows 1.48 times as much, because power climbs faster than
-  strength (`HeroStats.POWER_CURVE`).
+- **25% stronger** (35% until 2026-12-27, when the owner lowered it): his HP and his attack are 1.25 times as
+  high, after level, grade, gear and everything else. The game's strength is made of those two, so that is
+  exactly 25% more strength, and his ultimate, passive and gear abilities grow with his attack. Raising his
+  speed, crit and special too would come to far more than 25%. His power number shows 1.34 times as much,
+  because power climbs faster than strength (`HeroStats.POWER_CURVE`). The number is `bonus` in
+  `SkinDefinitions`, and every screen reads it from there; the Roblox product's description has it typed in
+  (changed to 25% on 2026-12-27), in English and in Roblox's automatic translations.
 - It counts while it's worn, in every mode, in duels and on the leaderboards. SKINS on his page in the
   Heroes menu puts it on and takes it off.
 - **His look:** the white and gold body in every menu and fight, seen by everyone. Attacks fire the golden
@@ -146,13 +148,38 @@ ascend, so this one sheet covers every form he has.
 - It's made so later skins are only data: a hero, a sheet, a bonus and a price. (A scene with colors in its
   code, like Doom's Judgement, also needs that skin's colors: `SKIN_LOOKS` in `EmeraldHex.luau`.)
 - **Built (EG2):** `Features/Skins/SkinDefinitions` lists the skins and `Skins` answers for them.
-  `Progress.giveSkin(data, "EmperorGod")` is what EG5's purchase calls: it's owned for good and he puts it on
-  at once, or arrives in it if he's recruited later. `Progress.wearSkin` is the SKINS popup (`SkinsModal`).
+  `Progress.giveSkin(data, "EmperorGod")` unlocks it: it's owned for good and he puts it on at once. Since
+  2026-12-27 only using a sealed copy calls it (below). `Progress.wearSkin` is the SKINS popup (`SkinsModal`).
   Pass `skin` along wherever a hero's `ascended` goes to `HeroArt`, `MenuKit.showArt` or `showHeroBadge`.
 - **Assumptions:** his name stays DR DEMISE and his color turns gold. A grade-up doesn't put a skin back on.
   Recruiting, sealed items and enemies keep the normal look. Studio's test save owns the skin but doesn't
   wear it. SKINS and its locked card show for everyone from the first publish, before the event too.
 - **Check:** `tools/events/verify_emperor_god_skin.luau` (server, in a playtest).
+
+### The skin is an item (the owner's, 2026-12-27)
+
+"Can you make the emperor god skin be an item, like secret/divine heroes." Every way to get it (the shop, a gift, the
+bundle, the TOKEN SHOP, a Doom Crystal) now puts a sealed **Emperor God Skin** in BAG > HEROES. A copy can be used,
+traded or auctioned.
+
+- **USE / UNLOCK** asks first (THIS COPY WILL BE CONSUMED AND CAN'T BE TRADED), takes one copy, unlocks the skin for good
+  and puts it on Dr Demise, with its own moment on screen. It needs Dr Demise (NEEDS DR DEMISE) and does nothing for a
+  player who has the skin already (OWNED), so a spare copy can't be wasted. The server checks all of it.
+- **SKINS on his page** says USE IN BAG while a copy is unused, and the button goes there.
+- **Trades** show it with the heroes; the **Auction House** lists one copy at a time, under HEROES.
+- **Choices by Claude:** a player who got the skin before this keeps it as a used one, so it can't be traded. The
+  refunds for a doubled skin (699 Infinity Gems, 10 Mythic tokens) are gone, because a double is now a copy. The TOKEN
+  SHOP still sells one per event. Dr Demise himself still joins directly, once.
+- **How it's built:** the save's `skinItems` counts the sealed copies (`skins` stays what's unlocked).
+  `Progress.giveSkinItem` adds one, `Progress.useSkinItem` uses one ("UseSkinItem" on the Summon remote).
+  `Skins.item` is its name and rarity and `Skins.useProblem` why it can't be used. `BagItems` has an entry for every
+  skin, and `Tradeable` a kind "Skins" (keys start with S). The scene is `CrystalScene.skin`.
+- **When it's published, shut every old server down:** an old server doesn't know the item, and a copy that's traded,
+  auctioned or mailed there would be lost.
+- **Checks (Studio, 2026-12-27):** skin 474, menus 396, receipts 153, Doom Tokens 757, `Trade_Test` 17, `Auction_Test` 10
+  and `Summoning_Test` 30 pass. Seen on screen: the BAG, using one, the shop, the TOKEN SHOP, SKINS, and the trade and
+  auction screens (staged, with pretend players); the BAG and the unlock moment also at iPhone 14 size. Not tested: a
+  real purchase, two real players, a real phone.
 
 ## The banner
 
@@ -336,7 +363,7 @@ The owner's idea with Claude's numbers: **every number here is a proposal.** The
 
 | Item | Tokens | How many |
 |---|---|---|
-| **Emperor God skin** | **40,000** | once |
+| **Emperor God skin** (a sealed BAG item) | **40,000** | once |
 | Mythic token | 500 | 10 in the whole event |
 | 10,000 gems | 60 | 10 a day |
 | 1,000 ore | 100 | 5 a day |
@@ -360,7 +387,7 @@ The owner's idea with Claude's numbers: **every number here is a proposal.** The
 | 25,000 gems / 250 emblem tokens | 21% each |
 
 - A crystal is worth about 241 tokens at the shop's prices. A player who spends the whole event's 42,000 on them has
-  about a 1% chance of the skin. A skin they have already becomes 10 Mythic tokens.
+  about a 1% chance of the skin. It's a sealed BAG item, so a second one is a copy to trade.
 
 **The packs (for Robux):**
 

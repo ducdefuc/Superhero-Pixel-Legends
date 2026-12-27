@@ -1,6 +1,6 @@
 --!strict
 -- The client's half of the idle rejoin (docs/IDLE_REJOIN.md): Roblox only tells the client how long
--- there has been no input (Player.Idled), and only the client knows Story's AUTO and AUTO RECRUIT.
+-- there has been no input (Player.Idled), and only the client knows AUTO RECRUIT.
 -- Once a rejoin is due it tells the server, about every 30 seconds until the player is back, and AUTO
 -- RECRUIT holds between two recruits (hold) so the rejoin doesn't land in a reveal.
 
@@ -12,11 +12,11 @@ local UserInputService = game:GetService("UserInputService")
 local IdleClock = require(ReplicatedStorage.Features.Idle.IdleClock)
 local IdleConfig = require(ReplicatedStorage.Features.Idle.IdleConfig)
 
-export type Recruit = { count: number, banner: string, pool: string, event: string? }
+export type Recruit = { count: number, banner: string, pool: string, event: string?, hidden: boolean? }
 
--- Story's AUTO, the recruit AUTO RECRUIT repeats (nil while it isn't running), and whether a recruit
--- is being asked for or revealed.
-export type State = { story: string, recruit: Recruit?, revealing: boolean }
+-- The recruit AUTO RECRUIT repeats (nil while it isn't running), and whether a recruit is being asked
+-- for or revealed.
+export type State = { recruit: Recruit?, revealing: boolean }
 
 export type Callbacks = {
 	state: () -> State,

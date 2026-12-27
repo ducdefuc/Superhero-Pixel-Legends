@@ -100,6 +100,10 @@ export type Options = {
 	-- rest of this recruit then goes on tap by tap as usual.
 	auto: boolean?,
 	onCancelAuto: (() -> ())?,
+	-- With `auto`, HIDE AUTO shows bottom right: the reveal closes and AUTO RECRUIT goes on behind the game
+	-- (owner, 2026-12-27). It's part of the same pass as SKIP ROLL, with the same lock without it. Called
+	-- once it's pressed; a Secret or Divine still to come plays before `onDone`.
+	onHide: (() -> ())?,
 	title: string,
 	-- The team picker replaces the regular summary after all ten reveals.
 	starter: boolean?,
@@ -324,13 +328,15 @@ local function buildImpactBanner(parent: Instance, heroColor: Color3, rarityColo
 	return band
 end
 
--- Builds a standalone character slot (NO rectangular card!) for the x10 summary lineup.
+-- Builds a standalone character slot (NO rectangular card!) for the x10 summary lineup. `outcome`: other
+-- words for its strip than the result's own.
 local function buildLineupSlot(
 	parent: Instance,
 	pos: UDim2,
 	size: UDim2,
 	result: SummonResult,
-	spotlightRings: { ImageLabel }
+	spotlightRings: { ImageLabel },
+	outcome: string?
 ): Frame
 	local definition = HeroDefinitions[result.heroId]
 	local rarityColor = COLORS.Rarity[definition.rarity] or COLORS.White
@@ -463,6 +469,8 @@ local function buildLineupSlot(
 		topC, botC = COLORS.SlateLight, COLORS.Slate
 	end
 
+	outText = outcome or outText
+
 	local strip = Instance.new("Frame")
 	strip.Name = "OutcomeStrip"
 	strip.AnchorPoint = Vector2.new(0.5, 0)
@@ -514,6 +522,8 @@ local function buildLineupSlot(
 
 	return slot
 end
+
+SummonReveal.lineupSlot = buildLineupSlot
 
 -- The card picture a result shows ("" without one).
 local function cardOf(result: SummonResult): string
@@ -772,6 +782,13 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 	local canSkip = options.canSkip == true
 	local skipPass = options.skipPass
 	local skipPalette = SuperheroTheme.BUTTONS.Cyan
+	local lockedPalette: SuperheroTheme.ButtonPalette = {
+		top = COLORS.PurpleLight,
+		mid = COLORS.Purple,
+		deep = COLORS.PurpleDeep,
+		text = COLORS.White,
+		slice = SLICES.Buttons.Purple,
+	}
 	local skipButton = SuperheroTheme.arcadeButton({
 		name = "Skip",
 		text = "SKIP ROLL",
@@ -779,27 +796,19 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 		size = UDim2.fromScale(0.17, 0.068),
 		anchor = Vector2.new(1, 0),
 		parent = root,
-		palette = if canSkip
-			then skipPalette
-			else {
-				top = COLORS.PurpleLight,
-				mid = COLORS.Purple,
-				deep = COLORS.PurpleDeep,
-				text = COLORS.White,
-				slice = SLICES.Buttons.Purple,
-			},
+		palette = if canSkip then skipPalette else lockedPalette,
 		icon = if canSkip then nil else UiIcons.Lock,
 		zIndex = 14,
 	})
 	local offersSkip = canSkip or skipPass ~= nil
 	skipButton.root.Visible = offersSkip and not skipped
-	-- The purchase was opened from this reveal.
-	local buying = false
+	-- The button of this reveal the purchase was opened from.
+	local buying: ("Skip" | "Hide")? = nil
 	skipButton.root.Activated:Connect(function()
 		if not canSkip then
 			SoundPlayer.play("ui_click")
 			if skipPass then
-				buying = true
+				buying = "Skip"
 				skipPass.buy()
 			end
 			return
@@ -836,6 +845,27 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 		zIndex = 14,
 	})
 	cancelAuto.root.Visible = auto
+	-- HIDE AUTO: the reveal closes, and AUTO RECRUIT goes on without one.
+	local onHide = options.onHide
+	local hiding = false
+	-- The lineup is up, so hiding ends the reveal at once.
+	local lineup = false
+	local hideButton = SuperheroTheme.arcadeButton({
+		name = "HideAuto",
+		text = "HIDE AUTO",
+		position = UDim2.fromScale(0.975, 0.892),
+		size = UDim2.fromScale(0.17, 0.084),
+		anchor = Vector2.new(1, 0),
+		parent = root,
+		palette = if canSkip then skipPalette else lockedPalette,
+		icon = if canSkip then nil else UiIcons.Lock,
+		zIndex = 14,
+	})
+	-- `free`: nothing plays that can't be skipped.
+	local function offerHide(free: boolean)
+		hideButton.root.Visible = free and auto and not hiding and onHide ~= nil
+	end
+	offerHide(true)
 	if auto then
 		skipButton.root.Position = UDim2.fromScale(0.975, 0.106)
 	end
@@ -846,6 +876,7 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 		SoundPlayer.play("ui_toggle_off")
 		auto = false
 		cancelAuto.root.Visible = false
+		offerHide(false)
 		skipButton.root.Position = UDim2.fromScale(0.975, 0.026)
 		local cancelled = options.onCancelAuto
 		if cancelled then
@@ -876,8 +907,34 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 		onDone()
 	end
 
-	-- Watches for the pass while SKIP ROLL is locked: it unlocks, and if it was bought from here the
-	-- rest of this roll is skipped at once (never a Secret or Divine cinematic).
+	local function hide()
+		if hiding or finished or not auto or onHide == nil then
+			return
+		end
+		hiding = true
+		skipped = true
+		offerHide(false)
+		skipButton.root.Visible = false
+		onHide()
+		if lineup then
+			finish()
+		elseif waitingForTap and cinematic == nil then
+			tapped:Fire()
+		end
+	end
+	hideButton.root.Activated:Connect(function()
+		if canSkip then
+			SoundPlayer.play("ui_toggle_on")
+			hide()
+		elseif skipPass then
+			SoundPlayer.play("ui_click")
+			buying = "Hide"
+			skipPass.buy()
+		end
+	end)
+
+	-- Watches for the pass while SKIP ROLL and HIDE AUTO are locked: they unlock, and the one it was bought
+	-- from does its thing at once (never over a Secret or Divine cinematic).
 	if skipPass and not canSkip and not skipped then
 		task.spawn(function()
 			while not finished and not skipPass.owned() do
@@ -889,7 +946,11 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 			canSkip = true
 			skipButton.setPalette(skipPalette)
 			skipButton.setIcon("")
-			if buying then
+			hideButton.setPalette(skipPalette)
+			hideButton.setIcon("")
+			if buying == "Hide" then
+				hide()
+			elseif buying then
 				skipped = true
 				skipButton.root.Visible = false
 				if waitingForTap and cinematic == nil then
@@ -901,7 +962,7 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 
 	-- x10 summary screen: NO rectangular cards — 10 standing pixel heroes over cosmic halos!
 	local function showResults()
-		if options.starter then
+		if options.starter or hiding then
 			finish()
 			return
 		end
@@ -911,7 +972,11 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 		waitFor(cards)
 		if finished then
 			return
+		elseif hiding then
+			finish()
+			return
 		end
+		lineup = true
 		title.Visible = true
 		hint.Text = ""
 		activeHero = nil
@@ -1044,8 +1109,9 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 			-- Secret+ rolls arrive as sealed hero items. Redeeming one from the bag
 			-- has its own New / Grade result and shouldn't replay the cinematic.
 			if result.outcome == "Item" then
-				-- Unskippable: no SKIP ROLL while it plays, and a tap only moves on once it's done.
+				-- Unskippable: no SKIP ROLL or HIDE AUTO while it plays, and a tap only moves on once it's done.
 				skipButton.root.Visible = false
+				offerHide(false)
 				hint.Text = ""
 				stage.Position = UDim2.fromScale(0.5, 0.5)
 				local reveal = if rarity == "Divine" then DivineReveal else SecretReveal
@@ -1072,6 +1138,7 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 					return
 				end
 				skipButton.root.Visible = offersSkip and not skipped and index < #results
+				offerHide(true)
 				continue
 			end
 

@@ -102,6 +102,9 @@ do
 		once(offer.giftProductId, `{offer.id}'s gift`)
 	end
 	once(EventOffers.REFILL.productId, "the refill")
+	for passId, upgrade in ShopConfig.UPGRADES do
+		once(upgrade.productId, `{passId}'s upgrade`)
+	end
 end
 for _, bad in { "", "EmperorGod", 5, true, {} } do
 	check(EventOffers.get(bad) == nil, `"{tostring(bad)}" is an offer`)
@@ -131,7 +134,8 @@ equal(EventClock.text(61), "01M 01S", "the countdown in minutes")
 equal(EventClock.text(0), "00M 00S", "the countdown at the end")
 equal(table.find(ShopConfig.TABS, "Event"), nil, "the LIMITED tab is always there")
 
--- 3. Who may buy: refused before, after, with the skin (or with him), and while there's no product.
+-- 3. Who may buy: refused before, after, and while there's no product. Dr Demise also to who has him; a skin
+-- never, as it's a BAG item.
 local none = { skins = {}, heroes = {} }
 local withSkin = { skins = { [SKIN] = true }, heroes = {} }
 local withHim = { skins = {}, heroes = { [HERO] = {} } }
@@ -139,11 +143,12 @@ local refusal = EventOffers.refusal
 for _, offer in EventOffers.LIST do
 	-- What this one's buyer has already, and the same for the others' buyers.
 	local has, other = withSkin, withHim
-	local already = "YOU HAVE THIS SKIN ALREADY"
+	local already = nil
 	if offer == him then
 		has, other, already = withHim, withSkin, "YOU HAVE DR DEMISE ALREADY"
 	end
-	check(EventOffers.owned(offer, has) and not EventOffers.owned(offer, other), `{offer.id}: who has it`)
+	equal(EventOffers.owned(offer, has), offer == him, `{offer.id}: who has it`)
+	check(not EventOffers.owned(offer, other), `{offer.id}: who doesn't have it`)
 	equal(refusal(offer, none, BEFORE, false), "THE EVENT HASN'T STARTED", `{offer.id} before`)
 	equal(refusal(offer, none, OVER, false), "THE EVENT IS OVER", `{offer.id} after`)
 	equal(refusal(offer, has, DURING, false), already, `{offer.id}, owned`)
@@ -164,7 +169,7 @@ do
 	equal(refusal(sold, none, DURING, true), "GIFTS OF THIS AREN'T ON SALE YET", "a gift without a product")
 	sold.giftProductId = 2
 	equal(refusal(sold, none, DURING, true), nil, "a gift with a product")
-	equal(refusal(sold, withSkin, DURING, true), "THEY HAVE THIS SKIN ALREADY", "a gift to an owner")
+	equal(refusal(sold, withSkin, DURING, true), nil, "a gift to an owner")
 	equal(refusal(sold, none, OVER, true), "THE EVENT IS OVER", "a gift after the event")
 	local set = table.clone(bundle)
 	set.productId, set.giftProductId = 3, 4
@@ -205,7 +210,7 @@ local function fresh(ownsHero, ownsSkin)
 		data.skins = {}
 	end
 	if ownsSkin then
-		Progress.giveSkin(data, SKIN)
+		data.skins[SKIN] = true
 	end
 	return data
 end
@@ -214,6 +219,8 @@ local function gives(offer, data, want, what)
 	for _, key in MONEY do
 		before[key] = data[key]
 	end
+	local copies, owned = data.skinItems[SKIN] or 0, data.skins[SKIN]
+	local worn = data.heroes[HERO] and data.heroes[HERO].skin
 	local given = OfferGrant.give(data, offer)
 	for _, key in MONEY do
 		equal(data[key] - before[key], want[key] or 0, `{what}: {key}`)
@@ -221,35 +228,41 @@ local function gives(offer, data, want, what)
 	end
 	equal(given.new, want.new == true, `{what}: whether it's told as new`)
 	equal(given.grade, want.grade or 0, `{what}: the grade told`)
+	equal(data.skinItems[SKIN] or 0, copies + (if offer.skin then 1 else 0), `{what}: sealed skins`)
+	equal(data.skins[SKIN], owned, `{what}: whether the skin is owned`)
 	if offer.skin then
-		check(data.skins[SKIN] == true, `{what}: no skin`)
+		equal(data.heroes[HERO] and data.heroes[HERO].skin, worn, `{what}: what he wears`)
 	end
 	return given
 end
 local BUNDLE = { infinityGems = 15000, gems = 150000, ore = 30000, emblemTokens = 500, new = true }
-local OWNED = { infinityGems = 15000 + 699, gems = 150000, ore = 30000, emblemTokens = 500 }
 local data = fresh(true, false)
 gives(skin, data, { new = true }, "the skin")
-equal(data.heroes[HERO].skin, SKIN, "what Dr Demise wears after buying")
-gives(skin, data, { infinityGems = 699 }, "the skin twice")
-data = fresh(true, false)
+gives(skin, data, { new = true }, "the skin twice")
 gives(bundle, data, BUNDLE, "the bundle")
-equal(data.heroes[HERO].skin, SKIN, "what Dr Demise wears after the bundle")
-gives(bundle, data, OWNED, "the bundle twice")
-gives(bundle, fresh(true, true), OWNED, "the bundle with the skin")
+gives(bundle, data, BUNDLE, "the bundle twice")
+equal(data.skinItems[SKIN], 4, "the copies after four buys")
+check(Progress.useSkinItem(data, SKIN) and data.heroes[HERO].skin == SKIN, "a bought copy can't be used")
+gives(skin, data, { new = true }, "the skin while he wears it")
+gives(skin, fresh(true, true), { new = true }, "the skin for who has it")
+gives(bundle, fresh(true, true), BUNDLE, "the bundle for who has the skin")
 data = fresh(false, false)
 check(data.heroes[HERO] == nil, "a new save has Dr Demise")
 gives(bundle, data, BUNDLE, "the bundle without Dr Demise")
 check(data.heroes[HERO] == nil, "the bundle gives Dr Demise")
 Progress.normalize(data)
-check(data.skins[SKIN] == true, "the skin is gone after loading")
--- Dr Demise himself: he joins at once (never as a tradeable item), in the skin if it's waiting for him. A
+equal(data.skinItems[SKIN], 1, "the sealed skin after loading")
+-- Dr Demise himself: he joins at once (never as a tradeable item), in the skin if it was owned before him. A
 -- receipt that still arrives for someone who has him is a grade, like a duplicate, and at the top grade
 -- his price in Infinity Gems.
 gives(him, data, { new = true }, "Dr Demise after the bundle")
 local got = data.heroes[HERO]
 check(got ~= nil and got.level == 1 and got.grade == 0, "he doesn't start at level 1, +0")
-equal(got and got.skin, SKIN, "what he arrives in")
+equal(got and got.skin, nil, "what he arrives in with the skin still sealed")
+check(Progress.useSkinItem(data, SKIN) and got.skin == SKIN, "the bundle's skin can't be used once he's there")
+data = fresh(false, true)
+gives(him, data, { new = true }, "Dr Demise with the skin")
+equal(data.heroes[HERO].skin, SKIN, "what he arrives in with the skin owned")
 data = fresh(false, false)
 gives(him, data, { new = true }, "Dr Demise")
 equal(data.heroes[HERO].skin, nil, "what he wears without the skin")

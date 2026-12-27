@@ -2,7 +2,7 @@
 -- Doom Tokens in a player's save (docs/EMPEROR_GOD.md, "Doom Tokens"): the event's quests, what his wins pay, the
 -- TOKEN SHOP and the crystals, worked out on plain save data. The numbers are in DoomTokens. Nothing is earned or
 -- spent while the event is off. RewardsProgress.track counts the quests, RaidsProgress.finish the fights and
--- DoomService asks for the rest. (Progress uses this module, so giving a skin comes in as `giveSkin`.)
+-- DoomService asks for the rest. (Progress uses this module, so its giveSkinItem comes in as `giveSkin`.)
 local Features = game:GetService("ReplicatedStorage").Features
 local DoomTokens = require(Features.Events.DoomTokens)
 local PlayerDataTypes = require(Features.PlayerData.PlayerDataTypes)
@@ -12,11 +12,10 @@ type SaveData = PlayerDataTypes.SaveData
 type DoomSave = PlayerDataTypes.DoomSave
 type DoomView = PlayerDataTypes.DoomView
 type Prize = DoomTokens.Prize
-type GiveSkin = (data: SaveData, skinId: string) -> boolean
+type GiveSkin = (data: SaveData, skinId: string) -> ()
 
--- One opened crystal: its place in DoomTokens.CRYSTALS, and whether its skin was one the player had
--- (SKIN_AGAIN came in its place).
-export type Pull = { index: number, again: boolean }
+-- One opened crystal: its place in DoomTokens.CRYSTALS.
+export type Pull = { index: number }
 
 local DoomProgress = {}
 
@@ -179,18 +178,16 @@ function DoomProgress.claim(data: SaveData, id: string?, now: number): (number?,
 	return paid, ""
 end
 
--- Puts a prize in the save. Returns false for a skin the player has: SKIN_AGAIN came instead.
-local function give(data: SaveData, prize: Prize, giveSkin: GiveSkin): boolean
-	if prize.skin and not giveSkin(data, prize.skin) then
-		give(data, DoomTokens.SKIN_AGAIN, giveSkin)
-		return false
+-- Puts a prize in the save. A skin goes into the BAG sealed.
+local function give(data: SaveData, prize: Prize, giveSkin: GiveSkin)
+	if prize.skin then
+		giveSkin(data, prize.skin)
 	end
 	data.mythicTokens += prize.mythicTokens or 0
 	data.eggs += prize.eggs or 0
 	data.gems += prize.gems or 0
 	data.ore += prize.ore or 0
 	data.emblemTokens += prize.emblemTokens or 0
-	return true
 end
 
 -- Buys one of the TOKEN SHOP's items (`id`: anything a client sent). Returns it, or nil and why not.
@@ -205,9 +202,7 @@ function DoomProgress.buy(data: SaveData, id: unknown, now: number, giveSkin: Gi
 	local doom = data.doom
 	local counts = if item.daily then doom.stock else doom.bought
 	local count = counts[item.id] or 0
-	if item.prize.skin and data.skins[item.prize.skin] then
-		return nil, "YOU HAVE THIS SKIN ALREADY"
-	elseif count >= item.limit then
+	if count >= item.limit then
 		return nil, if item.daily then "SOLD OUT UNTIL TOMORROW" else "SOLD OUT"
 	elseif doom.tokens < item.cost then
 		return nil, "NOT ENOUGH DOOM TOKENS"
@@ -244,7 +239,8 @@ function DoomProgress.open(
 	local pulls: { Pull } = {}
 	for _ = 1, crystals do
 		local index = DoomTokens.crystalAt(rng:NextNumber())
-		table.insert(pulls, { index = index, again = not give(data, DoomTokens.CRYSTALS[index].prize, giveSkin) })
+		give(data, DoomTokens.CRYSTALS[index].prize, giveSkin)
+		table.insert(pulls, { index = index })
 	end
 	return pulls, ""
 end

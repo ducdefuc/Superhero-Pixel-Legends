@@ -232,6 +232,35 @@ return function(t)
 		eq(lot.item.count, 1)
 		eq(d.heroItems[id].earned, 2)
 	end)
+	t.test("a sealed skin is listed one at a time with the heroes, and comes back or goes to the winner", function()
+		local d, winner = save(), save()
+		local skin = "EmperorGod"
+		local key = "S" .. skin
+		d.skins[skin] = true
+		eq(P.reserve(d, 1, "used", key, 1, 10, false, 1), nil)
+		d.skinItems[skin] = 2
+		local listed
+		for _, item in Tradeable.list(d, true) do
+			if item.key == key then
+				listed = item
+			end
+		end
+		eq(listed.count, 1)
+		eq(Tradeable.filter(listed), "HEROES")
+		local name, rarity, kind = Tradeable.describe(listed)
+		eq(`{name}/{rarity}/{kind}`, "Emperor God Skin/Divine/SKIN")
+		eq(P.reserve(d, 1, "bulk", key, 2, 10, false, 1), nil)
+		local lot = P.reserve(d, 1, "single", key, 1, 10, false, 1)
+		eq(lot.item.kind, "Skins")
+		eq(d.skinItems[skin], 1)
+		P.published(d, "single", false, 2)
+		eq(d.skinItems[skin], 2)
+		winner.auction.mail = { { id = "1", kind = "WON", item = lot.item, bid = 10 } }
+		P.claim(winner, "All", 2)
+		eq(winner.skinItems[skin], 1)
+		eq(winner.skins[skin], nil)
+		eq(winner.heroItems[skin], nil)
+	end)
 	t.test("claim all leaves gear that does not fit, preserved quality and level", function()
 		local d = save()
 		local item = { kind = "Gear", id = next(require(F.Gear.GearDefinitions)), rank = 6, quality = 0.99, count = 1 }

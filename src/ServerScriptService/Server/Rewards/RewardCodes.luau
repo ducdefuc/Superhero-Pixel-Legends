@@ -1,7 +1,7 @@
 --!strict
 -- MORE > CODES: the codes a player can redeem, once each per player. Kept on the server so a
 -- client can't read what they pay; the names of the codes that haven't expired are sent to the
--- CODES page, whose buttons fill them in (owner, 2026-12-18). Codes are matched in upper case, with
+-- CODES page, whose buttons fill them in (owner, 2026-12-18), except the `community` one. Codes are matched in upper case, with
 -- spaces taken out, so "release" and "RELEASE" are the same code.
 --
 -- To add a code, add a line: its reward (RewardsConfig.Reward), `expires` (an os.time, UTC) to
@@ -10,7 +10,7 @@
 -- deleted code "doesn't exist"). To bring back a name that was a code before, give it a new `savedAs`,
 -- or players who used the old one are told they already used it.
 --
--- The codes are the owner's (2026-12-25: these four are active and RELEASE has expired).
+-- The codes are the owner's (2026-12-25: these four are active and RELEASE has expired; NEWDISCORD 2026-12-27).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -23,6 +23,9 @@ export type Code = {
 	minLevel: number?,
 	-- What a save remembers it by once it's used (the code itself if nil).
 	savedAs: string?,
+	-- The code only our community server reveals: it's left off the CODES page, and the community window says what
+	-- it pays (docs/COMMUNITY.md). One code at a time.
+	community: boolean?,
 }
 
 local RewardCodes: { [string]: Code } = {
@@ -31,6 +34,7 @@ local RewardCodes: { [string]: Code } = {
 	NEWCONTENT = { reward = { gems = 150000 }, minLevel = 40 },
 	NEWACT = { reward = { gems = 150000 }, minLevel = 40 },
 	DOOMSDAY = { reward = { gems = 150000 }, minLevel = 40 },
+	NEWDISCORD = { reward = { gems = 150000 }, community = true },
 
 	-- Expired (2026-12-25, 00:00 UTC).
 	RELEASE = { reward = { gems = 500000 }, minLevel = 30, expires = 1798156800 },

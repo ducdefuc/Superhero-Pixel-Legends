@@ -106,6 +106,12 @@ return function(t)
 		limited.event = "Nothing"
 		expect.equal(ResumeData.recruit(limited).event, nil)
 	end)
+	t.test("a hidden AUTO RECRUIT stays hidden", function()
+		local recruit = { count = 10, banner = "Gold", pool = "Standard", hidden = true }
+		expect.deepEqual(ResumeData.recruit(recruit), recruit)
+		local odd: any = { count = 10, banner = "Gold", pool = "Standard", hidden = "yes" }
+		expect.equal(ResumeData.recruit(odd).hidden, nil)
+	end)
 	t.test("a recruit that isn't one is dropped", function()
 		expect.equal(ResumeData.recruit(nil), nil)
 		expect.equal(ResumeData.recruit("Gold"), nil)
@@ -123,6 +129,8 @@ return function(t)
 			recruit = { count = 50, banner = "Standard", pool = "Standard" },
 		}
 		expect.deepEqual(ResumeData.read(ResumeData.pack(resume), 5020), resume)
+		local world = { at = 5000, world = true }
+		expect.deepEqual(ResumeData.read(ResumeData.pack(world), 5020), world)
 	end)
 	t.test("old, foreign and broken teleport data is ignored", function()
 		local packed = ResumeData.pack({ at = 5000 })
@@ -132,5 +140,25 @@ return function(t)
 		expect.equal(ResumeData.read({ idleRejoin = { at = 0 / 0 } }, 5000), nil)
 		local odd = ResumeData.read({ idleRejoin = { at = 5000, story = { key = 1 }, raid = "x" } }, 5000)
 		expect.deepEqual(odd, { at = 5000 })
+	end)
+
+	-- The save, for a player who left by themselves.
+	t.test("a save's fight reads back as it was kept", function()
+		local story = { story = { key = SECOND, difficulty = "Hard", auto = "Repeat" } }
+		expect.deepEqual(ResumeData.point(story), story)
+		local raids = { raid = { id = Raids.BOSSES[1].id, difficulty = "Nightmare", squad = { "A", "B" } } }
+		expect.deepEqual(ResumeData.point(raids), raids)
+		expect.deepEqual(ResumeData.point({ world = true }), { world = true })
+	end)
+	t.test("a save with nothing to go on with, or a broken one, is Infinite", function()
+		expect.deepEqual(ResumeData.point(Progress.template().resume), {})
+		expect.deepEqual(ResumeData.point("Raid"), {})
+		expect.deepEqual(ResumeData.point({ story = { key = FIRST, auto = "Off" }, raid = { id = 1 }, world = 1 }), {})
+	end)
+	t.test("Story's AUTO is only ever NEXT or REPEAT", function()
+		expect.equal(ResumeData.readAuto("Next"), "Next")
+		expect.equal(ResumeData.readAuto("Repeat"), "Repeat")
+		expect.equal(ResumeData.readAuto("Off"), nil)
+		expect.equal(ResumeData.readAuto({ "Next" }), nil)
 	end)
 end

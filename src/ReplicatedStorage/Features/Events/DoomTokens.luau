@@ -103,8 +103,6 @@ DoomTokens.CRYSTALS = {
 	{ id = "Gems25", name = "25,000 GEMS", chance = 0.21, prize = { gems = 25000 } },
 	{ id = "Emblems250", name = "250 EMBLEM TOKENS", chance = 0.21, prize = { emblemTokens = 250 } },
 } :: { Crystal }
--- What a crystal gives in place of a skin the player has already.
-DoomTokens.SKIN_AGAIN = { mythicTokens = 10 } :: Prize
 
 -- For Robux: developer products (docs/EMPEROR_GOD.md). 0: it isn't on Roblox yet, and the screen says so. The skin's
 -- tokens cost far more this way than the skin itself in the SHOP (EventOffers).

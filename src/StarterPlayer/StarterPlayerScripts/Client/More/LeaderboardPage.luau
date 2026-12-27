@@ -1,9 +1,11 @@
 --!strict
--- MORE > LEADERBOARD (docs/LEADERBOARD.md): the six boards every server shares. The boards are a
+-- MORE > LEADERBOARD (docs/LEADERBOARD.md): the seven boards every server shares. The boards are a
 -- column of buttons on the left. On the right the top 3 stand on a podium and places 4 to 100 follow
 -- in the same scrolling list, 20 at a time as it scrolls. Your own row stays at the bottom. Tapping a
--- player opens their card (PlayerCard) as it was when they were last here, or their hero on the HERO
--- board, whose rows also show the hero's level, Bond level, gear and emblem.
+-- player opens their card (PlayerCard) as it was when they were last here. The HERO board ranks every
+-- hero in the game, so a player can have several rows: they show the hero's level, Bond level, gear and
+-- emblem, and a tap opens the hero. The VIP board shows each player's VIP level with its crown, never
+-- what they spent.
 --
 -- It talks to the server on the "Leaderboard" remote (Server/Leaderboard/LeaderboardService).
 -- LeaderboardList decides what to ask for and puts the answers together; this file only shows it.
@@ -19,6 +21,7 @@ local LeaderboardConfig = require(ReplicatedStorage.Features.Leaderboard.Leaderb
 local LeaderboardList = require(ReplicatedStorage.Features.Leaderboard.LeaderboardList)
 local LeaderboardRules = require(ReplicatedStorage.Features.Leaderboard.LeaderboardRules)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
+local VipConfig = require(ReplicatedStorage.Features.Shop.VipConfig)
 local ItemTile = require(script.Parent.Parent.UI.ItemTile)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local MoreKit = require(script.Parent.MoreKit)
@@ -27,6 +30,7 @@ local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerData
 local PlayerPortrait = require(script.Parent.Parent.UI.PlayerPortrait)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+local VipCrown = require(script.Parent.Parent.UI.VipCrown)
 
 type List = LeaderboardList.List
 
@@ -47,9 +51,10 @@ local LOOKS: { [string]: { tab: string, icon: string, note: string } } = {
 	Power = { tab = "POWER", icon = UiIcons.Power, note = "TEAM POWER WITH GEAR, EMBLEMS, BOND AND PET" },
 	Level = { tab = "LEVEL", icon = UiIcons.Boards.Level, note = "" },
 	Wave = { tab = "WAVE", icon = UiIcons.Boards.Wave, note = "BEST INFINITE WAVE" },
-	Hero = { tab = "HERO", icon = UiIcons.Heroes, note = "EVERY PLAYER'S STRONGEST HERO" },
+	Hero = { tab = "HERO", icon = UiIcons.Heroes, note = "THE STRONGEST HEROES IN THE WHOLE GAME" },
 	Summons = { tab = "SUMMONS", icon = UiIcons.Summon, note = "HEROES SUMMONED ON EVERY BANNER" },
 	Playtime = { tab = "PLAYTIME", icon = UiIcons.Boards.Playtime, note = "TIME SPENT IN THE GAME" },
+	Vip = { tab = "VIP", icon = UiIcons.ShopArt.Passes.VIP, note = "THE HIGHEST VIP LEVELS" },
 }
 
 -- The first three ranks: their frame, and their color for the frame and the number.
@@ -89,13 +94,16 @@ type Face = {
 	value: string,
 	look: PlayerDataTypes.CardLook?,
 	hero: LeaderboardRules.RowHero?,
+	-- The VIP board only: their VIP level, for its crown and color.
+	vip: number?,
 	mine: boolean,
 }
 
 type Shown = {
 	root: Frame,
-	-- Who it shows, for a tap.
+	-- Who it shows, for a tap: the player, and on the HERO board which of their heroes.
 	userId: number?,
+	heroId: string?,
 	set: (Face?) -> (),
 }
 
@@ -175,7 +183,8 @@ local function picture(
 			player.show(
 				if look then look.icon else nil,
 				if look then look.vipBorder else 0,
-				if look then look.vipCrown else 0
+				-- On the VIP board their level's crown stands by itself, larger.
+				if look and face.vip == nil then look.vipCrown else 0
 			)
 		end
 	end
@@ -235,6 +244,29 @@ local function wornTiles(gearSpot: Spot, emblemSpot: Spot): (LeaderboardRules.Ro
 	end
 end
 
+-- A VIP level's crown, on the VIP board only.
+local function vipCrown(parent: Frame, position: UDim2, size: UDim2): (Face?) -> ()
+	local crown: ImageLabel? = nil
+	return function(face: Face?)
+		local level = if face then face.vip else nil
+		if level and crown == nil then
+			crown = VipCrown.create(level, position, size, parent, 9)
+		end
+		if crown then
+			crown.Visible = level ~= nil
+			if level then
+				VipCrown.show(crown, level)
+			end
+		end
+	end
+end
+
+-- The number's color: gold, or on the VIP board the level's.
+local function valueColor(face: Face?): Color3
+	local vip = if face and face.vip then VipConfig.LEVELS[face.vip] else nil
+	return if vip then vip.light else COLORS.GoldLight
+end
+
 -- A see-through button over all of `parent`.
 local function tap(parent: Frame, zIndex: number, callback: () -> ()): TextButton
 	local button = MenuKit.blankButton("Tap", COLORS.White, UDim2.new(), UDim2.fromScale(1, 1), parent)
@@ -257,7 +289,7 @@ local function makeRow(
 	parent: Instance,
 	position: UDim2,
 	size: UDim2,
-	onTap: (userId: number) -> ()
+	onTap: (userId: number, heroId: string?) -> ()
 ): Shown
 	local root = MoreKit.card(name, position, size, parent, 6)
 	local rank = text("Rank", root, COLORS.OffWhite, UDim2.fromScale(0.014, 0.24), UDim2.fromScale(0.066, 0.5))
@@ -294,10 +326,12 @@ local function makeRow(
 	line.HorizontalAlignment = Enum.HorizontalAlignment.Right
 	line.VerticalAlignment = Enum.VerticalAlignment.Center
 	local showWorn = wornTiles(tiles, tiles)
+	local showCrown = vipCrown(root, UDim2.fromScale(0.778, 0.5), UDim2.fromScale(0.08, 0.72))
 	local shown: Shown
 	shown = {
 		root = root,
 		userId = nil,
+		heroId = nil,
 		set = function(face: Face?)
 			root.Visible = face ~= nil
 			if face == nil then
@@ -316,9 +350,12 @@ local function makeRow(
 			sub.Text = face.sub or ""
 			level.Text = if hero then `LV {hero.level}` else ""
 			bond.Text = if hero then `BOND {hero.bondLevel}` else ""
-			value.Position = UDim2.fromScale(if hero then 0.796 else 0.7, 0.24)
-			value.Size = UDim2.fromScale(if hero then 0.188 else 0.284, 0.5)
+			local left = if hero then 0.796 elseif face.vip then 0.822 else 0.7
+			value.Position = UDim2.fromScale(left, 0.24)
+			value.Size = UDim2.fromScale(0.984 - left, 0.5)
 			value.Text = face.value
+			value.TextColor3 = valueColor(face)
+			showCrown(face)
 			showPicture(face)
 			showWorn(hero)
 			MoreKit.trim(root, face.mine)
@@ -326,7 +363,7 @@ local function makeRow(
 	}
 	tap(root, 14, function()
 		if shown.userId then
-			onTap(shown.userId)
+			onTap(shown.userId, shown.heroId)
 		end
 	end)
 	return shown
@@ -334,7 +371,7 @@ end
 
 -- One step of the podium, for the player in place `place`: framed in the metal of their rank, so two
 -- players who share first both stand in gold.
-local function makeStep(parent: Frame, index: number, onTap: (userId: number) -> ()): Shown
+local function makeStep(parent: Frame, index: number, onTap: (userId: number, heroId: string?) -> ()): Shown
 	local step = STEPS[index]
 	local width, gap = 0.322, 0.017
 	local root = MenuKit.frame(
@@ -393,6 +430,8 @@ local function makeStep(parent: Frame, index: number, onTap: (userId: number) ->
 	)
 	emblemLine.VerticalAlignment = Enum.VerticalAlignment.Bottom
 	local showWorn = wornTiles(gearSpot, emblemSpot)
+	-- On the VIP board, across from the rank.
+	local showCrown = vipCrown(root, UDim2.fromScale(0.882, 0.16), UDim2.fromScale(0.17, 0.2))
 
 	local badge = MenuKit.frame("Rank", COLORS.White, UDim2.fromScale(0.045, 0.06), UDim2.fromScale(0.17, 0.2), root)
 	badge.ZIndex = 9
@@ -427,6 +466,7 @@ local function makeStep(parent: Frame, index: number, onTap: (userId: number) ->
 	shown = {
 		root = root,
 		userId = nil,
+		heroId = nil,
 		set = function(face: Face?)
 			local metal = METALS[if face and face.rank then face.rank else step.place] or METALS[3]
 			trim.Image = metal.slice
@@ -452,12 +492,14 @@ local function makeStep(parent: Frame, index: number, onTap: (userId: number) ->
 			level.Text = if hero then `LV {hero.level}` else ""
 			bond.Text = if hero then `BOND {hero.bondLevel}` else ""
 			showWorn(hero)
+			showCrown(face)
 			value.Text = if face then face.value else ""
+			value.TextColor3 = valueColor(face)
 		end,
 	}
 	tap(root, 14, function()
 		if shown.userId then
-			onTap(shown.userId)
+			onTap(shown.userId, shown.heroId)
 		end
 	end)
 	return shown
@@ -471,14 +513,19 @@ local function faceOf(
 	mine: boolean
 ): Face
 	local hero = row.hero
+	local vip = if board == "Vip" then VipConfig.LEVELS[row.value] else nil
 	return {
 		rank = row.rank,
 		-- The HERO board is about the hero, with its owner under it.
 		name = if hero then string.upper(HeroStats.displayName(hero.heroId, hero.ascended)) else name,
-		sub = if hero then name else nil,
+		sub = if hero
+			then name
+			elseif vip then if row.value == #VipConfig.LEVELS then VipConfig.TITLE else vip.name
+			else nil,
 		value = LeaderboardRules.text(board, row.value),
 		look = row.look,
 		hero = hero,
+		vip = if vip then row.value else nil,
 		mine = mine,
 	}
 end
@@ -498,8 +545,8 @@ function LeaderboardPage.create(root: Frame, layer: Frame, scale: UIScale): Lead
 	local asks: { [string]: number } = {}
 	local nameTries: { [string]: number } = {}
 	local naming: { [string]: boolean } = {}
-	-- Whose card was tapped, while it's on its way, and whether it's for their hero.
-	local wanted: { userId: number, hero: boolean }? = nil
+	-- Whose card was tapped, while it's on its way, and which hero it's for, if any.
+	local wanted: { userId: number, heroId: string? }? = nil
 	-- The player card, made with the first tap.
 	local card: PlayerCard.PlayerCard? = nil
 	local messages = 0
@@ -566,10 +613,10 @@ function LeaderboardPage.create(root: Frame, layer: Frame, scale: UIScale): Lead
 		end)
 	end
 
-	local function onTap(userId: number)
+	local function onTap(userId: number, heroId: string?)
 		SoundPlayer.play("ui_click")
-		wanted = { userId = userId, hero = current == "Hero" }
-		remote:FireServer("Card", userId)
+		wanted = { userId = userId, heroId = heroId }
+		remote:FireServer("Card", userId, heroId)
 	end
 
 	local scroller = MoreKit.list(right, UDim2.fromScale(0, 0.066), UDim2.fromScale(1, 0.79), scale, 0.066, 34, 84)
@@ -624,10 +671,12 @@ function LeaderboardPage.create(root: Frame, layer: Frame, scale: UIScale): Lead
 		local face = faceOf(list.board, own, `{string.upper(me.DisplayName)}  (YOU)`, true)
 		if own.rank == nil then
 			local last = list.last
-			face.sub = if last
-				then `TOP {LeaderboardConfig.SIZE} STARTS AT {LeaderboardRules.text(list.board, last)}`
+			face.sub = if list.board == "Vip" and own.value == 0
+				then "GET THE VIP PASS TO JOIN"
+				elseif last then `TOP {LeaderboardConfig.SIZE} STARTS AT {LeaderboardRules.text(list.board, last)}`
 				else "NOT ON THIS BOARD YET"
 		end
+		you.heroId = if own.hero then own.hero.heroId else nil
 		you.set(face)
 	end
 
@@ -658,6 +707,7 @@ function LeaderboardPage.create(root: Frame, layer: Frame, scale: UIScale): Lead
 				local mine = row.userId == me.UserId
 				local name = if row.name then string.upper(row.name) elseif waiting then "LOADING..." else "PLAYER"
 				view.userId = row.userId
+				view.heroId = if row.hero then row.hero.heroId else nil
 				view.set(faceOf(current, row, name .. (if mine then "  (YOU)" else ""), mine))
 			else
 				view.userId = nil
@@ -701,8 +751,13 @@ function LeaderboardPage.create(root: Frame, layer: Frame, scale: UIScale): Lead
 			local tries = nameTries[board] or 0
 			if active and board == current and #places > 0 and tries < NAME_TRIES then
 				nameTries[board] = tries + 1
-				for _, from in places do
-					remote:FireServer("Board", board, from)
+				if board == "Hero" then
+					LeaderboardList.reread(list)
+					ask(list)
+				else
+					for _, from in places do
+						remote:FireServer("Board", board, from)
+					end
 				end
 				-- The last try turns what's left from LOADING into PLAYER.
 				nameLater(list)
@@ -760,7 +815,7 @@ function LeaderboardPage.create(root: Frame, layer: Frame, scale: UIScale): Lead
 		buttons[board.id] = button
 	end
 
-	local function openCard(found: LeaderboardRules.Card, hero: boolean)
+	local function openCard(found: LeaderboardRules.CardView)
 		local made = card
 		if made == nil then
 			-- It never shows the icon picker: a card from a board is only a picture of the last visit.
@@ -768,13 +823,13 @@ function LeaderboardPage.create(root: Frame, layer: Frame, scale: UIScale): Lead
 			card = made
 		end
 		local player = found.player
-		local strongest = found.hero
-		if hero and strongest then
+		local hero = found.hero
+		if hero then
 			-- The hero may not be on their team, which is all the inspector looks through.
 			local alone = table.clone(player)
-			alone.team = { strongest }
+			alone.team = { hero }
 			made.inspect.update(alone)
-			made.inspect.open({ heroId = strongest.heroId })
+			made.inspect.open({ heroId = hero.heroId })
 			return
 		end
 		local here = Players:GetPlayerByUserId(player.userId) ~= nil
@@ -804,11 +859,17 @@ function LeaderboardPage.create(root: Frame, layer: Frame, scale: UIScale): Lead
 				task.defer(reach)
 			end
 		elseif kind == "Card" then
-			local found = value :: LeaderboardRules.Card
+			local found = value :: LeaderboardRules.CardView
 			local want = wanted
-			if active and want and found.player.userId == want.userId then
+			local hero = found.hero
+			if
+				active
+				and want
+				and found.player.userId == want.userId
+				and (hero == nil or hero.heroId == want.heroId)
+			then
 				wanted = nil
-				openCard(found, want.hero)
+				openCard(found)
 			end
 		elseif kind == "Failed" and value == "Board" then
 			local list = lists[extra]

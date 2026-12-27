@@ -4,7 +4,8 @@
 -- through RewardsProgress and Summoning. PlayerDataService sends updated numbers.
 --
 -- From the client: ("ClaimDaily"), ("ClaimQuest", id or nil for all), ("ClaimAchievement", id or nil
--- for all), ("Redeem", code), ("Setting", key, value), ("Refresh") at a new day.
+-- for all), ("Redeem", code), ("Setting", key, value), ("Refresh") at a new day, ("CommunityShown") once the
+-- community window has opened.
 -- To the client: ("Claimed", reward, what) after a claim or a code, ("Refused", reason, what).
 -- CheckLoyaltyGroup and VerifyLoyaltyLike advance the two steps. Only ClaimLoyalty grants a hero.
 
@@ -154,6 +155,13 @@ function RewardsService.start()
 			return
 		elseif action == "Refresh" then
 			PlayerDataService.changed(player)
+			return
+		elseif action == "CommunityShown" then
+			-- Their own save, whatever admin mode has them on.
+			local own = PlayerDataService.ownSave(player)
+			if own then
+				RewardsProgress.communityShown(own)
+			end
 			return
 		else
 			return

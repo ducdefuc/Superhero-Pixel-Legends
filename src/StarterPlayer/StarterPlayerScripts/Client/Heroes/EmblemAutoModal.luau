@@ -2,12 +2,14 @@
 -- The AUTO ROLL sub-screen popped up from the EMBLEMS screen when tapping AUTO.
 -- Two sub-menus matching the Superhero Pixel Legends comic-arcade theme:
 -- - ROLL UNTIL: pick a target rarity (Epic+, Legendary+, Mythic+, Secret) and start auto-rolling.
--- - INSTANT CREST ROLL: many rolls at once, the rarest one kept (the Instant Emblem Roll pass;
+-- - INSTANT CREST ROLL: many rolls at once (a preset, or any number typed in the count box), the rarest
+--   one kept (the Instant Emblem Roll pass;
 --   without it the tab points at the pass in the shop).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local EmblemConfig = require(ReplicatedStorage.Features.Emblems.EmblemConfig)
 local EmblemDefinitions = require(ReplicatedStorage.Features.Emblems.EmblemDefinitions)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
@@ -120,7 +122,7 @@ export type EmblemAutoModal = {
 	tokensHaveLabel: TextLabel,
 	startButton: ArcadeButton,
 	instantPrompt: TextLabel,
-	countLabel: TextLabel,
+	countInput: TextBox,
 	presetButtons: { PresetButton },
 	instantCostLabel: TextLabel,
 	comingSoonNotice: TextLabel,
@@ -129,6 +131,8 @@ export type EmblemAutoModal = {
 	activeTab: TabKey,
 	selectedTarget: string,
 	selectedPresetIdx: number,
+	-- The number of instant rolls typed in, instead of a preset.
+	typedCount: number?,
 	heroId: string?,
 	view: PlayerView?,
 	-- An INSTANT CREST ROLL was asked for and the server hasn't answered yet.
@@ -179,12 +183,13 @@ local function styleTargetButton(item: TargetButton, selected: boolean)
 	end
 end
 
--- How many rolls INSTANT CREST ROLL does: the preset picked, at most the tokens (MAX: all of them).
+-- How many rolls INSTANT CREST ROLL does: the number typed or the preset picked, at most the tokens (MAX:
+-- all of them) and what the server does at once.
 local function instantCount(popup: EmblemAutoModal): number
 	local tokens = if popup.view then popup.view.emblemTokens else 0
 	local preset = PRESETS[popup.selectedPresetIdx] or PRESETS[2]
-	local count = if preset.count then math.min(preset.count, tokens) else tokens
-	return math.max(count, 1)
+	local wanted = popup.typedCount or preset.count or tokens
+	return math.max(math.min(wanted, tokens, EmblemConfig.MAX_INSTANT), 1)
 end
 
 local function refresh(popup: EmblemAutoModal)
@@ -212,12 +217,17 @@ local function refresh(popup: EmblemAutoModal)
 	-- Instant Crest Roll sub-menu (the Instant Emblem Roll pass)
 	popup.instantPrompt.Text = `ROLL {heroName}'S EMBLEM THIS MANY TIMES:`
 	local desired = instantCount(popup)
-	popup.countLabel.Text = SuperheroTheme.withCommas(desired)
+	if not popup.countInput:IsFocused() then
+		popup.countInput.Text = SuperheroTheme.withCommas(desired)
+	end
 	for idx, item in popup.presetButtons do
-		item.button.setPalette(if idx == popup.selectedPresetIdx then PRESET_ACTIVE_PALETTE else PRESET_IDLE_PALETTE)
+		local picked = popup.typedCount == nil and idx == popup.selectedPresetIdx
+		item.button.setPalette(if picked then PRESET_ACTIVE_PALETTE else PRESET_IDLE_PALETTE)
 	end
 	popup.instantCostLabel.Text =
-		`COSTS {SuperheroTheme.withCommas(desired)} TOKENS  •  YOU HAVE {SuperheroTheme.withCommas(tokens)}`
+		`COSTS {SuperheroTheme.withCommas(desired)} TOKEN{if desired == 1 then "" else "S"}  •  YOU HAVE {SuperheroTheme.withCommas(
+			tokens
+		)}`
 	local owned = Passes.has(view, "InstantEmblem")
 	popup.instantTab.setIcon(if owned then "" else UiIcons.Lock)
 	popup.comingSoonButton.setIcon(if owned then "" else UiIcons.Lock)
@@ -239,7 +249,7 @@ end
 -- The notice under INSTANT CREST ROLL's hint: what the pass does, or the last instant roll's result.
 local function instantNotice(popup: EmblemAutoModal)
 	if Passes.has(popup.view, "InstantEmblem") then
-		popup.comingSoonNotice.Text = "PICK HOW MANY, THEN ROLL THEM ALL IN ONE TAP"
+		popup.comingSoonNotice.Text = "PICK OR TYPE HOW MANY, THEN ROLL THEM ALL IN ONE TAP"
 		popup.comingSoonNotice.TextColor3 = COLORS.OffWhite
 	else
 		popup.comingSoonNotice.Text = "NEEDS THE INSTANT EMBLEM ROLL GAMEPASS"
@@ -416,18 +426,46 @@ function EmblemAutoModal.create(parent: Frame, callbacks: Callbacks): EmblemAuto
 	countBox.ZIndex = 7
 	countBox.Parent = instantPage
 	SuperheroTheme.corner(countBox, 4)
-	SuperheroTheme.stroke(countBox, COLORS.Steel, 1.8)
+	local countRim = SuperheroTheme.stroke(countBox, COLORS.Steel, 1.8)
 
-	local countLabel = SuperheroTheme.text(
-		"Count",
-		"100",
-		COLORS.GoldLight,
-		UDim2.fromScale(0.08, 0.16),
-		UDim2.fromScale(0.84, 0.68),
+	-- All of the box takes the tap; the padding leaves room for the line under the number.
+	local countInput = Instance.new("TextBox")
+	countInput.Name = "Count"
+	countInput.BackgroundTransparency = 1
+	countInput.Font = Enum.Font.Arcade
+	countInput.Text = "100"
+	countInput.PlaceholderText = "HOW MANY?"
+	countInput.PlaceholderColor3 = COLORS.Muted
+	countInput.TextColor3 = COLORS.GoldLight
+	countInput.TextScaled = true
+	countInput.ClearTextOnFocus = true
+	countInput.Size = UDim2.fromScale(1, 1)
+	countInput.ZIndex = 8
+	countInput.Parent = countBox
+	local countPadding = Instance.new("UIPadding")
+	countPadding.PaddingLeft = UDim.new(0.08, 0)
+	countPadding.PaddingRight = UDim.new(0.08, 0)
+	countPadding.PaddingTop = UDim.new(0.1, 0)
+	countPadding.PaddingBottom = UDim.new(0.34, 0)
+	countPadding.Parent = countInput
+	local countOutline = Instance.new("UIStroke")
+	countOutline.Color = COLORS.Ink
+	countOutline.Thickness = 2
+	countOutline.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	countOutline.LineJoinMode = Enum.LineJoinMode.Round
+	countOutline.Parent = countInput
+	SuperheroTheme.text(
+		"Hint",
+		"TAP TO TYPE",
+		COLORS.SteelLight,
+		UDim2.fromScale(0.08, 0.7),
+		UDim2.fromScale(0.84, 0.2),
 		countBox,
-		{ strokeThickness = 2.0, zIndex = 8 }
+		{ strokeThickness = 1.2, zIndex = 8 }
 	)
 
+	-- The typed number from before the box was tapped, which comes back if it's left empty.
+	local typedBefore: number? = nil
 	local presetButtons: { PresetButton } = {}
 	for idx, def in PRESETS do
 		local btn = SuperheroTheme.arcadeButton({
@@ -441,10 +479,12 @@ function EmblemAutoModal.create(parent: Frame, callbacks: Callbacks): EmblemAuto
 		})
 		table.insert(presetButtons, { def = def, button = btn })
 		btn.root.Activated:Connect(function()
-			if popup.selectedPresetIdx ~= idx then
+			if popup.selectedPresetIdx ~= idx or popup.typedCount then
 				SoundPlayer.play("ui_filter")
 			end
 			popup.selectedPresetIdx = idx
+			popup.typedCount = nil
+			typedBefore = nil
 			refresh(popup)
 		end)
 	end
@@ -501,7 +541,7 @@ function EmblemAutoModal.create(parent: Frame, callbacks: Callbacks): EmblemAuto
 		tokensHaveLabel = tokensHaveLabel,
 		startButton = startButton,
 		instantPrompt = instantPrompt,
-		countLabel = countLabel,
+		countInput = countInput,
 		presetButtons = presetButtons,
 		instantCostLabel = instantCostLabel,
 		comingSoonNotice = comingSoonNotice,
@@ -509,6 +549,7 @@ function EmblemAutoModal.create(parent: Frame, callbacks: Callbacks): EmblemAuto
 		activeTab = "RollUntil",
 		selectedTarget = "Mythic",
 		selectedPresetIdx = 2,
+		typedCount = nil,
 		heroId = nil,
 		view = nil,
 		instantBusy = false,
@@ -539,6 +580,30 @@ function EmblemAutoModal.create(parent: Frame, callbacks: Callbacks): EmblemAuto
 		else
 			SoundPlayer.play("ui_error")
 		end
+	end)
+	countInput.Focused:Connect(function()
+		SoundPlayer.play("ui_click")
+		countRim.Color = COLORS.Gold
+	end)
+	countInput:GetPropertyChangedSignal("Text"):Connect(function()
+		if not countInput:IsFocused() then
+			return
+		end
+		-- Digits only, as many as the most rolls has.
+		local digits = string.sub(string.gsub(countInput.Text, "%D", ""), 1, #tostring(EmblemConfig.MAX_INSTANT))
+		if digits ~= countInput.Text then
+			-- Comes back here with the digits.
+			countInput.Text = digits
+			return
+		end
+		popup.typedCount = if digits == "" then typedBefore else tonumber(digits)
+		refresh(popup)
+	end)
+	countInput.FocusLost:Connect(function()
+		countRim.Color = COLORS.Steel
+		typedBefore = popup.typedCount
+		-- Shows the number it will really roll.
+		refresh(popup)
 	end)
 	comingSoonButton.root.Activated:Connect(function()
 		local heroId = popup.heroId

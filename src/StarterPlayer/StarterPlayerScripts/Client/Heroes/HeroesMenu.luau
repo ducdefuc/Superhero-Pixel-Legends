@@ -2817,6 +2817,9 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 	-- SKINS popup, over Heroes and Hero Details.
 	local skinsModal = SkinsModal.create(menuLayer, {
 		onWear = callbacks.onWearSkin,
+		onBag = function()
+			goToBag(menu)
+		end,
 	})
 	-- UPGRADE > ASCENSIONS: a tap on a hero opens its details on the ascended form.
 	local ascensionsList = AscensionsList.create(menuLayer, {

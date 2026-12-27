@@ -25,28 +25,31 @@ Everything marked **proposal** is Claude's and can change; prices and numbers li
 
 The rule used: a thing you buy **once and keep forever** is a gamepass; a thing you **use up** is
 paid in Infinity Gems, and Infinity Gems are the only developer products (plus the gift products,
-which Roblox needs because a gamepass can't be bought for someone else). One exception, the owner's
-(2026-12-17): the Auction House's "+1 Auction Slot" is a developer product for R$ 50, bought again
-for each slot ("Developer products: other" below).
+which Roblox needs because a gamepass can't be bought for someone else). Two exceptions, the owner's:
+the Auction House's "+1 Auction Slot" (2026-12-17) is a developer product for R$ 50, bought again for
+each slot, and six of the passes have upgrades (2026-12-27), developer products bought up to 10 times
+each ("Pass upgrades" below).
 
 ### Gamepasses (one-time, permanent)
+
+In the order the shop shows them (owner, 2026-12-27; `ShopConfig.PASS_ORDER`).
 
 | Pass | What it does (proposal where not the owner's) | Price (owner, 2026-12-18) |
 |---|---|---|
 | VIP | Unlocks the 15 VIP levels ("VIP levels" below): +25% to +50% gems from fights and offline loot, more ore and XP, bigger bags, auction slots, a daily gift, Infinity Gems for each level reached, and a crown others can see | R$ 199 |
-| 2x Gems | Doubles the gems fights pay: waves, offline loot, Story, Boss Rush, Origin Boss, Raids, World Boss. Stacks with VIP (x2.5 with both at VIP 1, x3 at VIP 15) | R$ 249 |
-| 2x Hero XP | Doubles the hero XP heroes earn by fighting (`HERO_XP_SHARE`) | R$ 29 |
-| 2x Recruit Luck | On every recruit (gem tiers and Infinity), the chances of Legendary, Mythic, Secret and Divine are doubled; Rare gives up the difference. Pity is unchanged. The odds pages show the lucky odds while it's owned. Not sold where paid random items are restricted | R$ 199 |
+| 2x Gems | Doubles the gems fights pay: waves, offline loot, Story, Boss Rush, Origin Boss, Raids, World Boss. Stacks with VIP (x2.5 with both at VIP 1, x3 at VIP 15) and its upgrades (6x) | R$ 249 |
+| 2x Recruit Luck | On every recruit (gem tiers and Infinity), the chances of Legendary, Mythic, Secret and Divine are doubled; Rare gives up the difference. Pity is unchanged. The odds pages show the lucky odds while it's owned. Not sold where paid random items are restricted. Upgrades to 3x | R$ 199 |
+| 2x Gear & Boss Drops | Doubles every gear drop chance (Story enemies, Boss Rush, Origin Boss, Raids; capped at 100%) and the World Boss's loot bags. Upgrades to 3x | R$ 199 |
 | 3x Speed | The speed button's 3x. 1x and 2x stay free | R$ 49 |
-| Skip Recruit Animation | The recruit reveal goes straight to the results (a switch on the Summon menu, so it can be turned off). During a recruit SKIP ROLL shows top-right for everyone (owner, 2026-12-22): without the pass it has a lock, and a tap opens the purchase over the reveal; bought there, it skips that roll too. A new player's 10 free recruits always play one by one, with no SKIP, even with the pass (owner, 2026-12-22) | R$ 49 |
-| Auto Equip Best | EQUIP BEST in the Heroes menu fills the team shown with the player's 4 strongest heroes by power (with gear, emblems and pet), not gear (owner, 2026-12-18). A hero already on the team keeps its place; the others take the open places front first, tanks before ranged heroes (proposal, as the team picked for new players). The menu saves it with its other teams on close | R$ 49 |
-| 2x Gear & Boss Drops | Doubles every gear drop chance (Story enemies, Boss Rush, Origin Boss, Raids; capped at 100%) and the World Boss's loot bags | R$ 199 |
+| Skip Recruit Animation | The recruit reveal goes straight to the results (a switch on the Summon menu, so it can be turned off). During a recruit SKIP ROLL shows top-right for everyone (owner, 2026-12-22): without the pass it has a lock, and a tap opens the purchase over the reveal; bought there, it skips that roll too. A new player's 10 free recruits always play one by one, with no SKIP, even with the pass (owner, 2026-12-22). It also has HIDE AUTO on the results screen (owner, 2026-12-27), with the same lock: AUTO RECRUIT goes on behind the game, see "Hidden AUTO RECRUIT" in `docs/PLAN.md` | R$ 49 |
 | Skip Fight | SKIP on any Story stage already cleared on that difficulty: an instant win at the stage's best stars, with a normal win's pay and drops (no first-clear bonus again) but no player XP (owner, 2026-12-23: `PLAN.md`, "Story pays player XP at Infinite's rate"). At most 20 a day (UTC; owner, 2026-12-23, it had no limit before) | R$ 99 |
-| Bigger Bag | +200 gear slots (100 to 300) | R$ 39 |
-| Bigger Pet Bag | +100 pet slots (100 to 200) | R$ 39 |
+| Instant Emblem Roll | The emblem menu's INSTANT tab: spend many emblem tokens at once and keep the best roll (it still spends tokens) | R$ 69 |
+| Auto Equip Best | EQUIP BEST in the Heroes menu fills the team shown with the player's 4 strongest heroes by power (with gear, emblems and pet), not gear (owner, 2026-12-18). A hero already on the team keeps its place; the others take the open places front first, tanks before ranged heroes (proposal, as the team picked for new players). The menu saves it with its other teams on close | R$ 49 |
+| 2x Hero XP | Doubles the hero XP heroes earn by fighting (`HERO_XP_SHARE`). Upgrades to 4x | R$ 29 |
+| Bigger Bag | +200 gear slots (100 to 300). Upgrades to 500 | R$ 39 |
+| Bigger Pet Bag | +100 pet slots (100 to 200). Upgrades to 400 | R$ 39 |
 | Auto Sell Gear | AUTO SELL in the BAG's GEAR tab: tick rarities (Rare to Legendary) and grades, and that gear is sold for its gems the moment it drops, in every mode. It was free until 2026-12-24. Without the pass the button has a lock, a tap opens the pass's purchase right there, the server refuses the boxes and boxes ticked before do nothing (they stay saved). Selling gear by hand, one piece or many, is free (owner, 2026-12-24; `PLAN.md`, "Selling gear") | R$ 39 |
 | Multi Sell Pets | MULTI SELL in the Pets menu's MY PETS tab: tick any number of pets, or a whole rarity with one tap, and sell them in one go. Without the pass the button has a lock, and a tap opens the pass's purchase right there; selling one pet at a time stays free, and the server refuses more than one without the pass (owner, 2026-12-22) | R$ 39 |
-| Instant Emblem Roll | The emblem menu's INSTANT tab: spend many emblem tokens at once and keep the best roll (it still spends tokens) | R$ 69 |
 
 Every pass also has a **gift product** at the same price (owner: yes to GIFT).
 
@@ -70,9 +73,53 @@ The first buy of each pack is doubled, once per pack per player.
 | Product | What it does | Price |
 |---|---|---|
 | +1 Auction Slot | One more Auction House listing slot, kept for good; bought again for each slot, up to 10 slots in all (1 free; the cap is a proposal). See `docs/AUCTION_HOUSE.md`, "Extra slots" | R$ 50 (owner, 2026-12-17) |
+| Pass upgrades | One product per upgradeable pass, bought up to 10 times: see "Pass upgrades" below | R$ 199, 149 or 19 (owner, 2026-12-27) |
 | +3 SUPER LUCK fights | Emperor God's SUPER LUCK, 3 more wins at 50x the chance of Dr Demise (`EventOffers.REFILL`). A paid random item: not sold where those are restricted. On sale since 2026-12-26 | R$ 49 (owner) |
 | Doom Token packs | 500, 3,000, 6,500 or 15,000 of the Emperor God event's own currency (`DoomTokens.PACKS`), while it runs. On sale since 2026-12-26. See `docs/EMPEROR_GOD.md`, "Doom Tokens" | R$ 49, 249, 499, 999 (owner) |
-| Emperor God skin, its gift, the bundle, and Dr Demise | A limited event's offers, in the SHOP's LIMITED tab while it runs (`EventOffers.luau`). On sale since 2026-12-26. See `docs/EMPEROR_GOD.md` | R$ 699 (proposal), R$ 1,499 and R$ 3,999 (owner) |
+| Emperor God skin, its gift, the bundle, and Dr Demise | A limited event's offers, in the SHOP's LIMITED tab while it runs (`EventOffers.luau`). On sale since 2026-12-26. The skin and the bundle can be bought as often as a player likes, and the skin is a sealed BAG item that can be traded (owner, 2026-12-27). See `docs/EMPEROR_GOD.md` | R$ 699 (proposal), R$ 1,499 and R$ 3,999 (owner) |
+
+### Pass upgrades (2026-12-27)
+
+The owner first asked for a repeatable gems multiplier (1.2x, up to 10 times, R$ 199; +20% each, not 1.2x on 1.2x),
+then for every pass that can take it to be upgradeable the same way, with the total shown. The owner picked these
+from Claude's options:
+
+| Pass | Alone | Each upgrade | With all 10 | Price each |
+|---|---|---|---|---|
+| 2x Gems | 2x | +0.4x (+20% of 2x) | 6x | R$ 199 |
+| 2x Recruit Luck | 2x | +0.1x | 3x | R$ 149 |
+| 2x Gear & Boss Drops | 2x | +0.1x | 3x | R$ 149 |
+| 2x Hero XP | 2x | +0.2x | 4x | R$ 19 |
+| Bigger Bag | 300 slots | +20 | 500 | R$ 19 |
+| Bigger Pet Bag | 200 slots | +20 | 400 | R$ 19 |
+
+- **Why these tops.** Luck can't pass about 3.08x: the Infinity banner has no more Rare to give up (1.7% is left at
+  3x). Past about 2x an Origin Boss on Nightmare drops a piece every win, so more only makes the piece better. Hero XP
+  stops at level 100 anyway. The whole gear bag is sent to the player on every update: 600 pieces (VIP 15 too) are
+  about 85 KB.
+- **Stacking.** VIP's and the friends' boosts multiply the total: 11.25x gems at most, 6.4x hero XP, 600 gear and 460
+  pet slots. Not boosted, by the pass either: VIP's daily gift, selling gear, gems from bundles or the auction, and the
+  5,000 gems in a World Boss loot bag.
+- **The numbers** are `ShopConfig.UPGRADES`; `Passes.totalOf` works out what a player has. The save's `passUpgrades`
+  is how many of each were bought, by pass id.
+- **The card** (GAMEPASSES tab): "UPGRADES TO 6X" before the pass is owned; then TOTAL, NEXT, the total with VIP if it
+  adds to it, a light for each upgrade, and UPGRADE in BUY's place. At 10 it says MAXED.
+- **Buying** needs the pass (bought or gifted). One paid for past the 10th (two purchase windows open at once) gives
+  Infinity Gems for its price instead. Upgrades count as VIP XP and can't be gifted (proposal). Luck's isn't sold where
+  paid random items are restricted.
+- **Without the pass** upgrades still count, for as much of what the player has then: +20% gems on 1x, and so on. That is
+  for a refunded pass and for the first version of this: the Gem Multiplier, sold on its own without 2x Gems. The game
+  was published after its product was made (2026-12-27, 04:09 UTC), so some may have been bought; `Progress.normalize`
+  carries the old save field `gemBoosts` over into 2x Gems' upgrades.
+- **World Boss bags** come whole: what a 2.1x leaves over (0.1 of a bag) is kept in the save (`worldBoss.part`) and
+  counts toward the next pay.
+- **Drop chances in the menus** count that the roll goes rarest first (`Passes.dropChance`), so a boosted table never
+  shows more than 100% in all.
+- Checks: `tools/shop/verify_pass_upgrades.luau` on a playtest server.
+- **To try the shop from zero in Studio**, set `PlayerDataConfig.STUDIO_NO_PASSES` to true (it is, since 2026-12-27) and
+  press Play: the test save starts with no passes, no VIP and no upgrades. BUY gives a pass the account owns on Roblox
+  at once, as Roblox doesn't sell it twice; upgrades go through Roblox's test purchase window. Set it to false to
+  playtest with the account's own passes again. The live game never uses it.
 
 ### What Infinity Gems buy (proposal for the numbers)
 
@@ -149,7 +196,7 @@ Gems cut ("The one-time Infinity Gems follow the packs" below). The numbers are 
 - Ore and player XP boosts round up, so small pays grow too. Hero XP is worked out from the wave's XP
   before the player XP boost, so the two don't multiply.
 - The auction slots come on top of the 10-slot cap (`docs/AUCTION_HOUSE.md`, "Extra slots").
-- **Seen by others:** the level's crown and "VIP 5" in the PLAYERS list, the crown and heading on the
+- **Seen by others:** the VIP leaderboard (`LEADERBOARD.md`; the level, never the XP), the level's crown and "VIP 5" in the PLAYERS list, the crown and heading on the
   player card, and [VIP 5] in the chat, all in the level's color. VIP 15's title is PIXEL LEGEND. The
   card's picture has a metal border in the level's color. Without VIP it has none: the same plain
   grey with a thin edge for everyone, whatever the hero (owner, 2026-12-22).
@@ -175,7 +222,7 @@ picture on the card and in the window (`Client/Players/HeroIconPicker.luau`). Th
 
 - `Features/Shop/ShopConfig.luau`: every pass, pack and price, the Roblox ids ("On Roblox" below),
   the Infinity costs and limits. `ShopTypes.luau`: the shop's part of the player view.
-- The save (`PlayerDataTypes.SaveData`): `infinityGems`, `passes` (pass id to "Bought" or "Gift"),
+- The save (`PlayerDataTypes.SaveData`): `infinityGems`, `passes` (pass id to "Bought" or "Gift"), `passUpgrades` (pass id to how many upgrades),
   `packsBought` (first-buy doubles used), `receipts` (the last purchase ids), `giftTarget` (the
   player a gift is for, kept until its receipt is done), `shopLog` (purchases, for support),
   `beatFloorDay`/`beatFloorUsed`, `skipDay`/`skipsUsed`, `vipGiftDay`, `vip` (VIP XP and claimed levels).
@@ -235,6 +282,12 @@ changed on 2026-12-23 with its 20 a day (it had promised full pay and no daily l
 | Infinity Chest | 3747383635 |
 | Infinity Vault | 3747383659 |
 | +1 Auction Slot | 3747383675 |
+| Gems Upgrade (2026-12-27; first called Gem Multiplier) | 3753306590 |
+| 2x Recruit Luck Upgrade (2026-12-27) | 3753315187 |
+| 2x Gear & Boss Drops Upgrade (2026-12-27) | 3753315200 |
+| 2x Hero XP Upgrade (2026-12-27) | 3753315215 |
+| Bigger Bag Upgrade (2026-12-27) | 3753315234 |
+| Bigger Pet Bag Upgrade (2026-12-27) | 3753315248 |
 | Emperor God Skin (2026-12-25; this and the eight below are on sale since 2026-12-26, and stay Unlisted) | 3751783026 |
 | Gift: Emperor God Skin | 3751783096 |
 | Emperor God Bundle | 3751783099 |
@@ -268,3 +321,4 @@ changed on 2026-12-23 with its 20 a day (it had promised full pay and no daily l
 | M5 | Built 2026-12-16 and tested in Studio the same day. Solo, in Infinite: the prompt and its countdown, REVIVE (15 gems, the team back up, the REVIVED! banner), the second offer at 30, the clock running out, GIVE UP, the costs starting again after a defeat, and GET GEMS (the battle held, the shop on its Infinity tab with a hint, the prompt back on RESUME with the time it had left). Party raids, through `RaidParty` with a stand-in adapter: both members get each offer, a member without the gems is refused, the other pays and all four heroes get up, and the offer ends only once both give up. Not seen: a party revive with two real clients. Proposals: the 8-second wait; Infinite gets revives too; closing the panel is GIVE UP; GET GEMS pauses a solo battle while the shop is open, and REVIVE or GIVE UP resumes it; a party's offer ends early only when every player has given up |
 | M6 | 2026-12-18, the owner's yes and prices: the 12 game passes and 18 developer products created on Roblox, on sale ("On Roblox" above), their ids in `ShopConfig`; pack amounts set for the new prices; Auto Equip Best changed to the strongest heroes (`Progress.equipBest`; the gear EQUIP BEST is gone). Tested in Studio the same day: the shop shows Roblox's prices; test purchases of the Infinity Pouch (0 to 400, first buy doubled), the +1 Auction Slot (`AuctionSlotsBought` 1) and a gift with nobody picked (2x Hero XP: the buyer has it, so 29 Infinity Gems); EQUIP BEST refilled an open place, swapped a level 1 hero out for the stronger one in the same place, and said "already your strongest team" on a second tap; no errors. A pass purchase can't be tried on the owner's account: Roblox says it owns all 12 (the game's owner), so they show OWNED, which also confirms the 12 pass ids. Not tested: a gift to a second player (needs two players in a server) |
 | VIP levels | Built 2026-12-22 and tested in Studio the same day. The rules: `Vip_Test.luau`'s 13 tests pass. In the running game, with receipts sent straight to `processReceipt`: packs count without the pass (level 0), a repeated receipt counts once, the pass then opens VIP 3 at once, each reward pays once, and claims without the pass, too early or twice are refused; crossing 1,400 XP gives VIP 4. Seen on screen: the VIP tab with and without the pass and at VIP 15, a claim and the daily gift, the red dots, the PLAYERS list, the player card, the chat tag, and a phone-sized shop. Picking a border and crown: seen at VIP 3, 9 and 15, without the pass and phone-sized, on the card and in PLAYERS; the server refused higher levels, levels without the pass and broken requests. World Boss bags show 150 ore without VIP and 203 at VIP 15. The smaller one-time Infinity Gems (same day): VIP 1's claim paid 100 in the running game, and VIP 3's daily gift 7. Not tested: a real Robux purchase, a gift between two players, and another player's border, crown and tag as seen from a second screen |
+| Pass upgrades | Built 2026-12-27 and tested in Studio the same day: the 1,219 checks of `verify_pass_upgrades.luau` pass (every total and step, what each one changes and leaves alone, broken and older saves, Gem Multipliers carried over, wave and Story pay, luck on every tier and pool, drop chances against the rolls, World Boss bags, 60 purchases with repeated receipts, an 11th of each, refusals, and every other product still going through). In the running game, Studio test purchases of a luck, a gems and a gear bag upgrade went through Roblox's window: 2.1X, 2.4X and 320 SLOTS on the cards, 2.1x in the recruit menu's odds. The cards were also looked at with pretend saves (not owned, part way, maxed, VIP 15). The products are on Roblox, on sale. Not tested: a real Robux purchase, and the other three products' purchase windows |

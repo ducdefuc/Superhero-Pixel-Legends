@@ -104,9 +104,9 @@ return function(t)
 		local featured = Odds.featuredState(now).current
 		expect.equal(Heroes[featured].rarity, "Mythic")
 		for tier in Config.BANNERS do
-			for _, lucky in { false, true } do
-				local odds = Odds.heroOdds(tier, "Standard", now, lucky)
-				local mythic = Odds.rarityOdds(tier, "Standard", now, lucky).Mythic
+			for _, luck in { 1, 2, 3 } do
+				local odds = Odds.heroOdds(tier, "Standard", now, luck)
+				local mythic = Odds.rarityOdds(tier, "Standard", now, luck).Mythic
 				expect.truthy(math.abs(odds[featured] - mythic / 2) < 1e-12)
 				local total, mythics = 0, 0
 				for id, chance in odds do

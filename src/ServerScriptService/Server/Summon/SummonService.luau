@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
+local Progress = require(script.Parent.Parent.PlayerData.Progress)
 local ShopService = require(script.Parent.Parent.Shop.ShopService)
 local PullAnnouncer = require(script.Parent.PullAnnouncer)
 local Summoning = require(script.Parent.Summoning)
@@ -50,6 +51,16 @@ function SummonService.start()
 					remote:FireClient(player, "HeroItemUsed", result)
 				else
 					remote:FireClient(player, "HeroItemRefused")
+				end
+				return
+			end
+			if action == "UseSkinItem" then
+				-- The BAG's USE on a sealed skin. The battle takes it when the BAG closes, like a hero.
+				if Progress.useSkinItem(data, value) then
+					PlayerDataService.changed(player)
+					remote:FireClient(player, "SkinItemUsed", value)
+				else
+					remote:FireClient(player, "SkinItemRefused")
 				end
 				return
 			end

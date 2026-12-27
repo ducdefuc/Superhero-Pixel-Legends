@@ -237,6 +237,8 @@ local UiIcons = {
 		Auction = "rbxassetid://105486842271824",
 		Guild = "rbxassetid://81008630280854",
 	} :: { [string]: string },
+	-- The community window's chat bubble with a secret in it (tools/ui/make_community_icon.py).
+	Community = "rbxassetid://80978824724691",
 	-- The LEADERBOARD page's boards without an icon of their own (tools/ui/make_leaderboard_icons.py).
 	Boards = {
 		Level = "rbxassetid://110105322388975",

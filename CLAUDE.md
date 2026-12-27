@@ -40,7 +40,7 @@ decisions and the build order are in `docs/PLAN.md`. The sprite pipeline is in
 - **Auction House:** for the Auction House (listing, bidding, MAIL, the shared store, what's
   tradeable), read `docs/AUCTION_HOUSE.md` first; its batches are AH1 to AH7 and its Status table
   is there.
-- **Leaderboard:** for the leaderboards (the six boards, the shared stores, the page), read
+- **Leaderboard:** for the leaderboards (the seven boards, the shared stores, the page), read
   `docs/LEADERBOARD.md` first; its batches are LB1 to LB3 and its Status table is there.
 - **Team-ups:** for the 23 hero pairs (their stat bonus and status effect), read `docs/TEAM_UPS.md`
   first.

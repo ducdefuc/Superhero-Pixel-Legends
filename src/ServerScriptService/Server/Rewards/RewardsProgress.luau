@@ -42,6 +42,7 @@ function RewardsProgress.newSave(): RewardsSave
 		stats = {},
 		achievements = {},
 		codes = {},
+		communityShown = false,
 	}
 end
 
@@ -116,6 +117,7 @@ function RewardsProgress.normalize(data: SaveData)
 		codes = stringList(loose.codes, function(code)
 			return #code <= RewardsProgress.CODE_LENGTH
 		end),
+		communityShown = loose.communityShown == true,
 	}
 end
 
@@ -455,6 +457,13 @@ function RewardsProgress.redeem(data: SaveData, text: string, now: number): (Rew
 	return entry.reward, ""
 end
 
+-- The community window was shown: it doesn't come again. Only someone it was for can say so.
+function RewardsProgress.communityShown(data: SaveData)
+	if data.doom.introSeen then
+		data.rewards.communityShown = true
+	end
+end
+
 -- What the menu is told (PlayerView.rewards). Starts today's quests over first if the day changed.
 function RewardsProgress.view(data: SaveData, now: number): RewardsView
 	RewardsProgress.refresh(data, now)
@@ -485,12 +494,18 @@ function RewardsProgress.view(data: SaveData, now: number): RewardsView
 			claimable += 1
 		end
 	end
-	-- The CODES page's buttons: the codes that haven't expired, A to Z.
+	-- The CODES page's buttons: the codes that haven't expired, A to Z. The community server's isn't one of them:
+	-- only what it pays is told, until it's used.
 	local codes: { { code: string, used: boolean } } = {}
+	local communityGems: number? = nil
 	for code, entry in RewardCodes do
 		if entry.expires == nil or now <= entry.expires then
 			local used = table.find(rewards.codes, entry.savedAs or code) ~= nil
-			table.insert(codes, { code = code, used = used })
+			if not entry.community then
+				table.insert(codes, { code = code, used = used })
+			elseif not used then
+				communityGems = entry.reward.gems
+			end
 		end
 	end
 	table.sort(codes, function(a, b)
@@ -510,6 +525,8 @@ function RewardsProgress.view(data: SaveData, now: number): RewardsView
 		achievementsClaimed = table.clone(rewards.achievements),
 		claimable = claimable,
 		codes = codes,
+		communityGems = communityGems,
+		communityInvite = data.doom.introSeen and not rewards.communityShown,
 	}
 end
 

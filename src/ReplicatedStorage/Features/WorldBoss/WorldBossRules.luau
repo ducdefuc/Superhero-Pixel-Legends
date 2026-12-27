@@ -107,6 +107,18 @@ function Rules.bagsFor(damage: number, rank: number?, fell: boolean, old: boolea
 	return bags
 end
 
+-- `bags` with the player's 2x DROPS (`times`, Passes.dropTimes) and the part of a bag left over from the last
+-- pay: the whole bags, and the part left over now. Nothing of a 2.1x is lost, and none of it is luck.
+function Rules.boostedBags(bags: number, times: number, part: number): (number, number)
+	if bags <= 0 then
+		return 0, part
+	end
+	local all = bags * times + part
+	-- Rounded, so ten times 0.1 is a whole bag.
+	local whole = math.floor(all + 1e-6)
+	return whole, math.max(math.round((all - whole) * 100) / 100, 0)
+end
+
 -- A bag's piece: its rarity by the odds, then one of that rarity's pieces, each equally likely.
 function Rules.rollPiece(boss: Boss, rng: Random): string
 	local roll = rng:NextNumber()
@@ -124,7 +136,7 @@ function Rules.rollPiece(boss: Boss, rng: Random): string
 end
 
 function Rules.newSave(): Save
-	return { owed = {}, bags = {}, best = {} }
+	return { owed = {}, bags = {}, best = {}, part = 0 }
 end
 
 local function whole(value: any, limit: number): number
@@ -167,6 +179,9 @@ function Rules.normalize(raw: any): Save
 		while #save.owed > Config.OWED_MAX do
 			table.remove(save.owed, 1)
 		end
+	end
+	if typeof(raw.part) == "number" and raw.part > 0 and raw.part < 1 then
+		save.part = raw.part
 	end
 	for _, boss in Definitions.BOSSES do
 		local bags = whole(if typeof(raw.bags) == "table" then raw.bags[boss.bag] else nil, 1e9)

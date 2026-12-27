@@ -186,7 +186,7 @@ function StoryProgress.finish(
 	end
 	result.levelsGained = Progress.addXp(data, result.xp)
 	-- The team's heroes level by fighting too, with their own VIP and 2x Hero XP boosts.
-	result.heroXp = math.floor(pay.heroXp * Passes.heroXpTimes(data))
+	result.heroXp = Passes.heroXp(data, pay.heroXp)
 	result.heroLevels = Progress.teamXp(data, result.heroXp)
 	return result
 end

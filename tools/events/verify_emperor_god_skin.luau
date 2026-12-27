@@ -1,5 +1,5 @@
 -- The Emperor God skin (docs/EMPEROR_GOD.md, batch EG2). Run on a Studio playtest's Server.
--- Checks that it makes Dr Demise exactly 35% stronger on top of everything else and changes nothing
+-- Checks that it makes Dr Demise exactly 25% stronger on top of everything else and changes nothing
 -- else, that only an owned skin goes on the right hero, that old and broken saves load, and that the
 -- battle, the power numbers, the player cards and the leaderboards all know he wears it.
 -- The screens are checked in the Client by hand: see "The skin" in the doc.
@@ -23,7 +23,7 @@ local Summoning = require(server.Summon.Summoning)
 local BattleSim = require(server.Battle.BattleSim)
 
 local HERO, SKIN, OTHER = "DrDemice", "EmperorGod", "ThunderHero"
-local BONUS = 0.35
+local BONUS = 0.25
 local POWER = (1 + BONUS) ^ HeroStats.POWER_CURVE
 
 local checks, problems = 0, {}
@@ -94,7 +94,7 @@ check(HeroArt.id(HERO, false, "Nope") == HERO, "a skin that isn't in the game ch
 check(HeroArt.id(OTHER, false, SKIN) == OTHER, "another hero shows the skin")
 check(HeroArt.id(OTHER, true, SKIN) == HeroArt.id(OTHER, true), "another hero loses its ascended art to the skin")
 
--- 3. Exactly 35% on HP and attack, last, whatever else he has, and nothing else moves.
+-- 3. Exactly 25% on HP and attack, last, whatever else he has, and nothing else moves.
 local function bonusOf(stats, worn)
 	local bonus: any = HeroStats.addBonuses(stats)
 	bonus.skin = if worn then BONUS else 0
@@ -177,7 +177,60 @@ check(Progress.view(fresh).heroes[HERO].skin == SKIN, "the client isn't told it'
 check(Progress.wearSkin(fresh, HERO, "") and fresh.heroes[HERO].skin == nil, "it didn't come off")
 check(fresh.skins[SKIN] == true, "taking it off lost it")
 
--- 5. Getting it: owned once, and on him at once, or when he's recruited.
+-- 5. The sealed copy: a BAG item, used once on a hero who's there, as many copies as they like.
+do
+	local bagItem
+	for _, item in require(replicated.Features.Bag.BagItems) do
+		if item.skinId == SKIN then
+			bagItem = item
+		end
+	end
+	check(bagItem ~= nil and bagItem.tab == "Heroes" and bagItem.tradeable, "it isn't a tradeable item under HEROES")
+	check(bagItem ~= nil and bagItem.rarity == "Divine" and bagItem.name == "Emperor God Skin", "its name or rarity")
+	local sealed = Progress.template()
+	check(not Progress.useSkinItem(sealed, SKIN), "it was used without a copy")
+	check(not pcall(Progress.giveSkinItem, sealed, "Nope"), "a skin that isn't in the game went into the BAG")
+	Progress.giveSkinItem(sealed, SKIN)
+	Progress.giveSkinItem(sealed, SKIN)
+	check(sealed.skinItems[SKIN] == 2 and next(sealed.skins) == nil, "two copies aren't in the BAG, unused")
+	check(bagItem.count(Progress.view(sealed)) == 2, "the BAG doesn't show two")
+	check(not Progress.useSkinItem(sealed, SKIN), "it was used without Dr Demise")
+	check(sealed.skinItems[SKIN] == 2 and sealed.skins[SKIN] == nil, "refusing it took a copy")
+	sealed.heroes[HERO] = { level = 1, xp = 0, grade = 0, bondLevel = 1, bondXp = 0 }
+	for _, bad in { "Nope", "DrDemice", 5, true, {}, 0 / 0 } do
+		check(not Progress.useSkinItem(sealed, bad), `"{tostring(bad)}" was used`)
+	end
+	check(not Progress.useSkinItem(sealed, nil), "nothing was used")
+	check(sealed.heroes[HERO].skin == nil and not Progress.wearSkin(sealed, HERO, SKIN), "a sealed skin can be worn")
+	check(Progress.useSkinItem(sealed, SKIN), "it can't be used")
+	check(sealed.skins[SKIN] == true and sealed.heroes[HERO].skin == SKIN, "using it didn't put it on him")
+	check(sealed.skinItems[SKIN] == 1, "using it didn't take one copy")
+	check(not Progress.useSkinItem(sealed, SKIN), "a second copy was used up for nothing")
+	check(sealed.skinItems[SKIN] == 1, "the second copy is gone")
+	-- Loading keeps them, one this version doesn't know too, and drops junk.
+	local loaded: any = sealed
+	loaded.skinItems.FutureSkin = 3
+	loaded.skinItems.Zero, loaded.skinItems.Less, loaded.skinItems.Text = 0, -2, "x"
+	loaded.skinItems.Nan, loaded.skinItems.Endless, loaded.skinItems[7], loaded.skinItems.Part =
+		0 / 0, math.huge, 2, 2.9
+	Progress.normalize(loaded)
+	local kept = loaded.skinItems
+	check(kept[SKIN] == 1 and kept.FutureSkin == 3 and kept.Part == 2, "copies are gone after loading")
+	check(kept.Zero == nil and kept.Less == nil and kept.Text == nil, "junk copies load")
+	check(kept.Nan == nil and kept.Endless == nil and kept[7] == nil, "junk copies load")
+	for _, junk in { 5, "x", true } do
+		local broken: any = Progress.template()
+		broken.skinItems = junk
+		check(pcall(Progress.normalize, broken) and next(broken.skinItems) == nil, `a save with {junk} for copies`)
+	end
+	local old: any = Progress.template()
+	old.skinItems = nil
+	old.skins = { [SKIN] = true }
+	check(pcall(Progress.normalize, old), "a save from before sealed skins doesn't load")
+	check(next(old.skinItems) == nil and old.skins[SKIN] == true, "who owned it before doesn't keep it as it was")
+end
+
+-- And owned: once, and on him at once, or when he's recruited.
 local buyer = Progress.template()
 check(not Progress.giveSkin(buyer, "Nope") and next(buyer.skins) == nil, "a skin that isn't in the game was given")
 check(Progress.giveSkin(buyer, SKIN) and buyer.skins[SKIN] == true, "it wasn't given")
@@ -278,7 +331,7 @@ local before, after = LeaderboardProgress.numbers(off), LeaderboardProgress.numb
 check(after.power > before.power, "the POWER leaderboard doesn't count it")
 check(after.hero >= before.hero, "the HERO leaderboard loses to it")
 
--- 8. In the battle: 1.35 times the HP, and everyone is told which skin he wears.
+-- 8. In the battle: 1.25 times the HP, and everyone is told which skin he wears.
 local function heroIn(data, change)
 	local members = { Progress.battleMember(data, HERO, 1), Progress.battleMember(data, OTHER, 2) }
 	if change then
@@ -349,14 +402,17 @@ local function stored(worn, heroId)
 	})
 end
 local kept = stored(SKIN, HERO)
-check(kept.hero.skin == SKIN, "a stored hero loses the skin")
+check(kept.heroes[1].hero.skin == SKIN, "a stored hero loses the skin")
 check(kept.player.icon.skin == SKIN, "a stored picture loses the skin")
 check(kept.player.team[1].skin == SKIN, "a stored team loses the skin")
 for _, bad in { "Nope", 5, true, {} } do
 	local cleaned = stored(bad, HERO)
-	check(cleaned.hero.skin == nil and cleaned.player.icon.skin == nil, `a stored card keeps "{tostring(bad)}"`)
+	check(
+		cleaned.heroes[1].hero.skin == nil and cleaned.player.icon.skin == nil,
+		`a stored card keeps "{tostring(bad)}"`
+	)
 end
-check(stored(SKIN, OTHER).hero.skin == nil, "a stored card shows the skin on another hero")
+check(stored(SKIN, OTHER).heroes[1].hero.skin == nil, "a stored card shows the skin on another hero")
 local view = LeaderboardRules.view("Hero", { { userId = 1, score = 5 } }, 1, { [1] = kept }, 1, 5)
 check(view.rows[1].hero.skin == SKIN, "the HERO board's row doesn't show it")
 check(view.rows[1].look.icon.skin == SKIN, "a row's picture doesn't show it")

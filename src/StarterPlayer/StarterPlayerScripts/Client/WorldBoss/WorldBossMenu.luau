@@ -49,9 +49,9 @@ export type Menu = {
 	result: (Result) -> (),
 	refused: (string) -> (),
 	paid: (any) -> (),
-	-- The player's 2x DROPS (Passes.dropTimes): the bags the menu promises them are multiplied by it, as
-	-- the server pays them (WorldBossProgress).
-	dropTimes: (number) -> (),
+	-- The player's 2x DROPS (Passes.dropTimes) and the part of a bag left from their last pay: the bags the menu
+	-- promises them are worked out with both, as the server pays them (WorldBossRules.boostedBags).
+	dropTimes: (number, number) -> (),
 	-- The ore each bag gives this player (Passes.ore: their VIP level counts), for the bag's chips.
 	bagOre: (number) -> (),
 	-- AUTO FIGHT, for the battle screen's AUTO (BattleView): whether it's on, and turning it on or
@@ -447,7 +447,7 @@ local function buildBoard(parent: Frame, onOpenInfo: () -> (), bagTimes: () -> n
 			local bonus = r:FindFirstChild("Bonus") :: Frame?
 			local extra = Config.TOP_EXTRA[index]
 			if bonus and extra then
-				local fromPass = if own then extra * (bagTimes() - 1) else 0
+				local fromPass = if own then math.round(extra * (bagTimes() - 1) * 10) / 10 else 0
 				local split = fromPass > 0
 				local tag = bonus:FindFirstChild("Text") :: TextLabel
 				tag.RichText = split
@@ -647,7 +647,8 @@ end
 -- =============================================================================
 -- FIGHT RESULT PAGE (visual icon-driven cards matching Origin Boss & Celestial Rush)
 -- =============================================================================
-local function resultPage(parent: Frame, bagTimes: () -> number)
+-- `boosted`: bags with the player's 2x DROPS.
+local function resultPage(parent: Frame, boosted: (bags: number) -> number)
 	-- Left Boss Stage Portrait
 	local bossRim = Instance.new("Frame")
 	bossRim.Name = "BossRim"
@@ -750,8 +751,8 @@ local function resultPage(parent: Frame, bagTimes: () -> number)
 			else math.max(r.total or r.damage, if you then you.damage else 0)
 		local position = if paid then paid.rank elseif you then you.rank else nil
 		-- Projected with the player's 2x DROPS, as the server pays them.
-		local base = Rules.damageBags(damage) * bagTimes()
-		local bonus = if damage > 0 then Rules.rankBags(position) * bagTimes() else 0
+		local base = boosted(Rules.damageBags(damage))
+		local bonus = boosted(Rules.bagsFor(damage, position, true)) - base
 		total.Text = commas(damage)
 		rankTitle.Text = if count ~= nil then "FINAL RANK" else "CURRENT RANK"
 		rank.Text = if position
@@ -1008,7 +1009,10 @@ function WorldBossMenu.create(layer: Frame, callbacks: Callbacks): Menu
 	side.BackgroundTransparency = 1
 	local top10Shade, openTop10Popup, closeTop10Popup, setTop10BagTimes = buildTop10Popup(root)
 	-- The player's 2x DROPS (the dropTimes call below): what their own promised bags are multiplied by.
-	local bagTimes = 1
+	local bagTimes, bagPart = 1, 0
+	local function boosted(count: number): number
+		return (Rules.boostedBags(count, bagTimes, bagPart))
+	end
 	local updateBoard = buildBoard(side, function()
 		local boss = if state then Bosses.byId[state.boss] else nil
 		openTop10Popup(boss)
@@ -1030,9 +1034,7 @@ function WorldBossMenu.create(layer: Frame, callbacks: Callbacks): Menu
 	-- Fight Result Page
 	local summary = UI.box(root, "Summary", 0.01, 0, 0.98, 1)
 	summary.BackgroundTransparency = 1
-	local again, autoBtn, leave, updateResult, eventBtn, viewBags, receipt = resultPage(summary, function()
-		return bagTimes
-	end)
+	local again, autoBtn, leave, updateResult, eventBtn, viewBags, receipt = resultPage(summary, boosted)
 	local payments: { [number]: any } = {}
 
 	-- Floating Toast Notice
@@ -1133,7 +1135,7 @@ function WorldBossMenu.create(layer: Frame, callbacks: Callbacks): Menu
 	local function drawBags(s: State)
 		local count = if s.you.paid ~= nil
 			then s.you.paid
-			else Rules.bagsFor(s.you.damage, s.you.rank, s.fell or s.open) * bagTimes
+			else boosted(Rules.bagsFor(s.you.damage, s.you.rank, s.fell or s.open))
 		bags.Text = `x{count}  `
 	end
 
@@ -1411,11 +1413,11 @@ function WorldBossMenu.create(layer: Frame, callbacks: Callbacks): Menu
 			end
 		end,
 		bagOre = setBagOre,
-		dropTimes = function(times: number)
-			if times == bagTimes then
+		dropTimes = function(times: number, part: number)
+			if times == bagTimes and part == bagPart then
 				return
 			end
-			bagTimes = times
+			bagTimes, bagPart = times, part
 			setTop10BagTimes(times)
 			if state then
 				drawBags(state)

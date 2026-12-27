@@ -9,13 +9,19 @@ local Summon = require(F.Summon.SummonConfig)
 local Bosses = require(F.WorldBoss.WorldBossDefinitions)
 local Gear = require(F.Gear.GearDefinitions)
 local Pets = require(F.Pets.PetDefinitions)
+local SkinDefinitions = require(F.Skins.SkinDefinitions)
+local Skins = require(F.Skins.Skins)
 local high: { [string]: boolean } = { Legendary = true, Mythic = true, Secret = true, Divine = true }
 local Tradeable = {}
 function Tradeable.singleLot(item: Item): boolean
-	return item.kind == "Gear" or item.kind == "Heroes"
+	return item.kind == "Gear" or item.kind == "Heroes" or item.kind == "Skins"
 end
+-- Sealed skins are with the sealed heroes, as in the BAG.
 function Tradeable.filter(item: Item): string
-	return if item.kind == "Bags" or item.kind == "Eggs" then "ITEMS" else string.upper(item.kind)
+	return if item.kind == "Bags" or item.kind == "Eggs"
+		then "ITEMS"
+		elseif item.kind == "Skins" then "HEROES"
+		else string.upper(item.kind)
 end
 function Tradeable.describe(item: Item): (string, string, string)
 	local id = item.id
@@ -23,6 +29,9 @@ function Tradeable.describe(item: Item): (string, string, string)
 		return Gear[id].name, Gear[id].rarity, "GEAR • " .. string.upper(Gear[id].slot)
 	elseif item.kind == "Heroes" then
 		return Heroes[id].name, Heroes[id].rarity, "HERO"
+	elseif item.kind == "Skins" then
+		local name, rarity = Skins.item(id)
+		return name, rarity, "SKIN"
 	elseif item.kind == "Pets" then
 		return Pets[id].name, Pets[id].rarity, "PET"
 	elseif item.kind == "Bags" then
@@ -40,6 +49,11 @@ function Tradeable.list(data: Save, auction: boolean): { Item }
 				items,
 				{ key = "H" .. id, kind = "Heroes", id = id, count = if auction then 1 else stack.earned }
 			)
+		end
+	end
+	for id, copies in data.skinItems do
+		if SkinDefinitions[id] and copies > 0 then
+			table.insert(items, { key = "S" .. id, kind = "Skins", id = id, count = if auction then 1 else copies })
 		end
 	end
 	for _, g in data.gear do

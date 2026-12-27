@@ -135,6 +135,9 @@ function Inventory.take(data: Save, item: Item)
 		bags[item.id] = if left > 0 then left else nil
 	elseif item.kind == "Eggs" then
 		data.eggs -= item.count
+	elseif item.kind == "Skins" then
+		local left = data.skinItems[item.id] - item.count
+		data.skinItems[item.id] = if left > 0 then left else nil
 	else
 		local stack = data.heroItems[item.id]
 		stack.earned -= item.count
@@ -174,6 +177,8 @@ function Inventory.grant(data: Save, item: Item, commit: boolean)
 		bags[item.id] = (bags[item.id] or 0) + item.count
 	elseif item.kind == "Eggs" then
 		data.eggs += item.count
+	elseif item.kind == "Skins" then
+		data.skinItems[item.id] = (data.skinItems[item.id] or 0) + item.count
 	else
 		local stack = data.heroItems[item.id] or { earned = 0 }
 		stack.earned += item.count

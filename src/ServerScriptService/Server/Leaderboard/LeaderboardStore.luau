@@ -3,8 +3,10 @@
 --
 -- - A board: an OrderedDataStore with the user id as the key and the score (LeaderboardRules.scores)
 --   as the value. It holds whole numbers only.
--- - The cards: a DataStore record per player with their name, picture, team and strongest hero
+-- - The cards: a DataStore record per player with their name, picture, team and heroes
 --   (LeaderboardRules.Card), so a row can show someone who's away.
+-- - The HERO board ranks every player's every hero. Its store has each player's strongest, and the rest
+--   come from the cards (heroRows).
 --
 -- A server keeps what it reads for a while (LeaderboardConfig), and always shows its own players with
 -- their latest numbers. All of it goes through a backend: Roblox's stores (LeaderboardStore.roblox) or
@@ -49,6 +51,8 @@ export type Store = {
 	sending: { [number]: boolean },
 	boards: { [string]: { at: number, rows: { Row } } },
 	reading: { [string]: boolean },
+	-- Whether the HERO board's cards are being read.
+	readingHeroes: boolean,
 	-- When a board's last read failed.
 	failed: { [string]: number },
 	-- Cards read, by user id: nil in `card` if the player has none or the read failed. Read again
@@ -151,6 +155,7 @@ function LeaderboardStore.new(backend: Backend, now: (() -> number)?): Store
 		sending = {},
 		boards = {},
 		reading = {},
+		readingHeroes = false,
 		failed = {},
 		cards = {},
 	}
@@ -176,8 +181,23 @@ function LeaderboardStore.note(store: Store, userId: number, scores: Scores, car
 	store.here[userId] = { scores = scores, card = card, cardSent = false }
 end
 
+-- Whether a board has a row for this player, as far as this server knows.
+local function hasRow(store: Store, userId: number, boardId: string): boolean
+	local sent = store.sent[userId]
+	if sent and sent[boardId] then
+		return sent[boardId] > 0
+	end
+	local kept = store.boards[boardId]
+	for _, row in if kept then kept.rows else {} do
+		if row.userId == userId then
+			return true
+		end
+	end
+	return false
+end
+
 -- Sends what changed of a player's latest numbers: the card, so a row always has its name, then each
--- score. What fails is sent again the next time. Returns whether the boards now have everything (false
+-- score. A score that's 0 now (a refunded VIP pass) takes their row off the board. What fails is sent again the next time. Returns whether the boards now have everything (false
 -- if another send is on its way: that one takes the new numbers along). Yields.
 function LeaderboardStore.send(store: Store, userId: number): boolean
 	if store.sending[userId] ~= nil then
@@ -207,6 +227,14 @@ function LeaderboardStore.send(store: Store, userId: number): boolean
 				end)
 				if ok then
 					sent[board.id] = score
+				end
+				complete = complete and ok
+			elseif score <= 0 and hasRow(store, userId, board.id) then
+				local ok = try(`taking {userId} off the {board.id} board`, function()
+					store.backend.removeScore(board.id, userId)
+				end)
+				if ok then
+					sent[board.id] = 0
 				end
 				complete = complete and ok
 			end
@@ -240,8 +268,9 @@ local function dropLeft(store: Store)
 end
 
 -- A board's rows, highest first, with this server's players at their latest scores; nil if it can't
--- be read. An old copy stands in for a read that fails. Yields when the kept one is too old.
-function LeaderboardStore.rows(store: Store, boardId: string): { Row }?
+-- be read. An old copy stands in for a read that fails. Also the score below which players may be
+-- missing (Rules.floor). Yields when the kept one is too old.
+function LeaderboardStore.rows(store: Store, boardId: string): ({ Row }?, number)
 	local kept = store.boards[boardId]
 	local failed = store.failed[boardId]
 	if store.reading[boardId] then
@@ -267,14 +296,14 @@ function LeaderboardStore.rows(store: Store, boardId: string): { Row }?
 	end
 	local board = store.boards[boardId]
 	if board == nil then
-		return nil
+		return nil, 0
 	end
 	dropLeft(store)
 	local here: { [number]: number } = {}
 	for userId, entry in store.here do
 		here[userId] = entry.scores[boardId]
 	end
-	return Rules.merge(board.rows, here, Config.SIZE)
+	return Rules.merge(board.rows, here, Config.SIZE), Rules.floor(board.rows, Config.SIZE)
 end
 
 -- A player's own latest score on a board, nil if this server doesn't have their numbers.
@@ -336,6 +365,41 @@ function LeaderboardStore.readCards(store: Store, userIds: { number })
 	while waiting > 0 do
 		task.wait()
 	end
+end
+
+-- The HERO board: the strongest heroes of the whole game, several of one player's if they have them; nil
+-- if it can't be read. Its players are on the "Hero" board too, since their strongest hero is at least
+-- as high. So it reads their cards from the top down, until nobody further down can have a hero that
+-- gets in. Yields.
+function LeaderboardStore.heroRows(store: Store): { Row }?
+	while store.readingHeroes do
+		-- Someone else's request is reading the cards.
+		task.wait()
+	end
+	store.readingHeroes = true
+	local players, floor = LeaderboardStore.rows(store, "Hero")
+	local top: { Row } = {}
+	for start = 1, if players then #players else 0, Config.PAGE do
+		local some: { Row } = {}
+		local userIds: { number } = {}
+		for index = start, math.min(start + Config.PAGE - 1, #(players :: { Row })) do
+			local row = (players :: { Row })[index]
+			table.insert(some, row)
+			table.insert(userIds, row.userId)
+		end
+		local cards, missing = LeaderboardStore.known(store, userIds)
+		if #missing > 0 then
+			LeaderboardStore.readCards(store, missing)
+			cards = LeaderboardStore.known(store, userIds)
+		end
+		top = Rules.addHeroes(top, some, cards, floor, Config.SIZE)
+		local after = (players :: { Row })[start + Config.PAGE]
+		if after and #top >= Config.SIZE and top[Config.SIZE].score > after.score then
+			break
+		end
+	end
+	store.readingHeroes = false
+	return if players then top else nil
 end
 
 -- Whether the player is in this server or on a board it has read, so their card may be asked for.

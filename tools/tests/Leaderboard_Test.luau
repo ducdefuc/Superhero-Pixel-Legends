@@ -13,12 +13,14 @@ return function(t)
 	local EmblemStats = require(F.Emblems.EmblemStats)
 	local HeroDefinitions = require(F.Heroes.HeroDefinitions)
 	local HeroStats = require(F.Heroes.HeroStats)
+	local VipConfig = require(F.Shop.VipConfig)
 
 	local function same(what, got, want)
 		if got ~= want then
 			error(`{what}: got {got}, want {want}`, 2)
 		end
 	end
+	-- Without a VIP pass, unless `changes` has `vipXp`.
 	local function numbers(changes)
 		local n = { power = 1, level = 1, xp = 0, wave = 1, waveAt = 1, hero = 1, summons = 1, playtime = 1 }
 		for key, value in changes or {} do
@@ -39,7 +41,7 @@ return function(t)
 			team = {},
 			vip = 0,
 		}
-		return { player = player, seen = 5 }
+		return { player = player, heroes = {}, seen = 5 }
 	end
 	-- Two servers, `a` and `b`, on one stand-in.
 	local function pair()
@@ -71,9 +73,9 @@ return function(t)
 		return ids
 	end
 
-	t.test("six boards, in the owner's words", function()
-		same("boards", #Config.BOARDS, 6)
-		for _, id in { "Power", "Level", "Wave", "Hero", "Summons", "Playtime" } do
+	t.test("seven boards, in the owner's words", function()
+		same("boards", #Config.BOARDS, 7)
+		for _, id in { "Power", "Level", "Wave", "Hero", "Summons", "Playtime", "Vip" } do
 			t.expect.truthy(Rules.board(id))
 		end
 		for _, bad in { "Nope", "power", 5, true, {} } do
@@ -108,12 +110,47 @@ return function(t)
 		end
 	end)
 
+	t.test("VIP: the level shows, spending breaks a tie and is never shown", function()
+		local levels = VipConfig.LEVELS
+		local function score(xp)
+			return Rules.scores(numbers({ vipXp = xp })).Vip
+		end
+		same("no pass", Rules.scores(numbers()).Vip, 0)
+		same("no pass, shown", Rules.value("Vip", 0), 0)
+		-- A pass that was a gift: VIP 1 without having spent anything.
+		t.expect.truthy(score(0) > 0)
+		same("a gifted pass", Rules.value("Vip", score(0)), 1)
+		for level, info in levels do
+			same(`VIP {level}`, Rules.value("Vip", score(info.xp)), level)
+			if level > 1 then
+				same(`just under VIP {level}`, Rules.value("Vip", score(info.xp - 1)), level - 1)
+			end
+		end
+		local top = levels[#levels].xp
+		same("past the last level", Rules.value("Vip", score(top * 3)), #levels)
+		t.expect.truthy(score(top + 1) > score(top))
+		-- Two VIP 15s: ranked by what they spent, and the page gets only the level.
+		local rows = Rules.merge({}, { [1] = score(top + 4321), [2] = score(top + 98765), [3] = score(0) }, 100)
+		same("order", order(rows), "2,1,3")
+		local view = Rules.view("Vip", rows, 1, {}, 1, score(top + 4321))
+		same("shown", `{view.rows[1].value} {view.rows[2].value} {view.rows[3].value}`, `{#levels} {#levels} 1`)
+		same("your own", `{view.you.rank} {view.you.value}`, `2 {#levels}`)
+		local text = game:GetService("HttpService"):JSONEncode(view)
+		for _, secret in { "4321", "98765", "4322", "98766", tostring(top) } do
+			t.expect.falsy(string.find(text, secret, 1, true))
+		end
+	end)
+
 	t.test("scores are exact whole numbers, whatever goes in", function()
-		local odd = Rules.scores(numbers({ power = 12.9, level = 0 / 0, xp = -5, wave = -3, summons = math.huge }))
+		local odd = Rules.scores(
+			numbers({ power = 12.9, level = 0 / 0, xp = -5, wave = -3, summons = math.huge, vipXp = 0 / 0 })
+		)
 		same("power", odd.Power, 12)
 		same("level", odd.Level, 0)
 		same("wave", odd.Wave, 0)
-		local big = Rules.scores(numbers({ level = 1e9, xp = 1e9, wave = 1e9, power = 1e300, playtime = 1e300 }))
+		same("vip", Rules.value("Vip", odd.Vip), 1)
+		local big =
+			Rules.scores(numbers({ level = 1e9, xp = 1e9, wave = 1e9, power = 1e300, playtime = 1e300, vipXp = 1e300 }))
 		for id, score in big do
 			t.expect.truthy(score % 1 == 0 and score < 2 ^ 53 and score > 0)
 			same(`{id} is exact`, score + 1 - score, 1)
@@ -147,9 +184,11 @@ return function(t)
 		same("minutes", Rules.text("Playtime", 59 * 60 + 59), "59M")
 		same("hours", Rules.text("Playtime", 123 * 3600 + 45 * 60), "123H 45M")
 		same("many hours", Rules.text("Playtime", 1234 * 3600), "1,234H 0M")
+		same("vip", Rules.text("Vip", 12), "VIP 12")
+		same("no vip", Rules.text("Vip", 0), "NO VIP")
 	end)
 
-	t.test("a save's numbers: the strongest hero can be off the team", function()
+	t.test("a save's numbers: every hero ranked, on the team or not", function()
 		local data = Progress.template()
 		local ids = heroIds()
 		for index, id in ids do
@@ -164,16 +203,30 @@ return function(t)
 		data.heroes.NotInTheGame = { level = 100, xp = 0, grade = 5, bondLevel = 1, bondXp = 0 }
 		data.level, data.xp, data.bestWave, data.bestWaveAt, data.playtime = 30, 7, 40, 99, 3600
 		data.rewards.stats.summons = 1234
-		local n, strongest = LeaderboardProgress.numbers(data)
+		local n, ranked = LeaderboardProgress.numbers(data)
 		local bonuses = EmblemStats.heroBonuses(data.gear, data.emblems, data.heroes, nil)
-		same("strongest", strongest, star)
+		same("strongest", ranked[1].heroId, star)
+		same("all of them, without the one not in the game", #ranked, #ids)
+		for index = 2, #ranked do
+			t.expect.truthy(ranked[index - 1].power >= ranked[index].power)
+		end
 		same("its power", n.hero, HeroStats.power(star, 100, 5, bonuses[star]))
 		same("team power", n.power, HeroStats.teamPower(data.team, data.heroes, bonuses))
 		same("the rest", `{n.level} {n.xp} {n.wave} {n.waveAt} {n.summons} {n.playtime}`, "30 7 40 99 1234 3600")
-		local empty, nobody = LeaderboardProgress.numbers(Progress.template())
+		local empty, none = LeaderboardProgress.numbers(Progress.template())
 		same("a new save's hero", empty.hero, 0)
 		same("a new save's summons", empty.summons, 0)
-		same("no hero", nobody, nil)
+		same("a new save's VIP", empty.vipXp, nil)
+		same("no hero", #none, 0)
+	end)
+
+	t.test("a save's VIP: only with the pass, however much was spent", function()
+		local data = Progress.template()
+		data.vip.xp = 5000
+		same("no pass", LeaderboardProgress.numbers(data).vipXp, nil)
+		data.passes.VIP = "Bought"
+		data.vip.passXp.VIP = 199
+		same("with it", LeaderboardProgress.numbers(data).vipXp, 5199)
 	end)
 
 	t.test("bestWaveAt moves only when the best wave goes up", function()
@@ -233,6 +286,31 @@ return function(t)
 		table.clear(sent)
 		post(h.a, 1, { wave = 0, summons = 0, playtime = 60 })
 		same("then", table.concat(sent, ","), "Playtime")
+	end)
+
+	t.test("a VIP pass that's gone takes the player off the VIP board", function()
+		local h = pair()
+		post(h.a, 1, { vipXp = 199 })
+		post(h.a, 2, { vipXp = 5000 })
+		same("both", order(h.db.top("Vip", 100)), "2,1")
+		post(h.a, 2)
+		same("gone from the store", order(h.db.top("Vip", 100)), "1")
+		same("still on the others", order(h.db.top("Power", 100)), "1,2")
+		-- Refunded while they were away, and now they join a server that has read the board.
+		Store.rows(h.b, "Vip")
+		local removed = 0
+		local removeScore = h.db.removeScore
+		h.db.removeScore = function(board, userId)
+			removed += 1
+			removeScore(board, userId)
+		end
+		post(h.b, 1)
+		same("gone after the next visit", order(h.db.top("Vip", 100)), "")
+		post(h.b, 1)
+		post(h.b, 3)
+		same("asked for once, and never for someone without a row", removed, 1)
+		post(h.b, 1, { vipXp = 199 })
+		same("and back with a new pass", order(h.db.top("Vip", 100)), "1")
 	end)
 
 	t.test("a failing store: what failed is sent next time, an old board stands in", function()
@@ -350,6 +428,7 @@ return function(t)
 		old.player.icon = { heroId = "GoneHero" }
 		old.player.pet = { id = 1, petId = "GonePet", quality = 1, stars = 0 }
 		old.hero = { heroId = "GoneHero", level = 5, grade = 0, bondLevel = 1, gear = {} }
+		old.heroes = nil
 		local clean = Rules.cleanCard(old)
 		same("team", #clean.player.team, 1)
 		same("the hero left", clean.player.team[1].heroId, hero)
@@ -357,7 +436,19 @@ return function(t)
 		same("emblem", clean.player.team[1].emblem, nil)
 		same("icon, the team's first hero instead", clean.player.icon.heroId, hero)
 		same("pet", clean.player.pet, nil)
-		same("strongest", clean.hero, nil)
+		same("strongest", #clean.heroes, 0)
+		old.hero = { heroId = hero, level = 5, grade = 0, bondLevel = 1, gear = {} }
+		same(
+			"its one hero, without a power",
+			`{#Rules.cleanCard(old).heroes} {Rules.cleanCard(old).heroes[1].power}`,
+			"1 0"
+		)
+		old.heroes = { { hero = { heroId = "GoneHero" }, power = 9 }, { hero = old.hero, power = 8 }, 5, {} }
+		same(
+			"every hero still in the game",
+			`{#Rules.cleanCard(old).heroes} {Rules.cleanCard(old).heroes[1].power}`,
+			"1 8"
+		)
 		for _, bad in { 5, "x", {}, { player = {} }, { player = { userId = 1 } } } do
 			t.expect.falsy(Rules.cleanCard(bad))
 		end
@@ -411,8 +502,8 @@ return function(t)
 
 	t.test("forget takes a player off everything", function()
 		local h = pair()
-		post(h.a, 1, { power = 500 })
-		post(h.a, 2, { power = 400 })
+		post(h.a, 1, { power = 500, vipXp = 10 })
+		post(h.a, 2, { power = 400, vipXp = 10 })
 		Store.left(h.a, 1)
 		Store.rows(h.b, "Power")
 		t.expect.truthy(Store.listed(h.b, 1))
@@ -431,7 +522,8 @@ return function(t)
 		local mine = card(9, "Me")
 		mine.player.icon = { heroId = hero }
 		mine.player.vip = 4
-		mine.hero = { heroId = hero, level = 7, grade = 2, bondLevel = 1, gear = {} }
+		local worn = { heroId = hero, level = 7, grade = 2, bondLevel = 1, gear = {} }
+		mine.heroes = { { hero = worn, power = 10 } }
 		local rows = { { userId = 1, score = 50 } }
 		local you = Rules.view("Power", rows, 1, { [9] = mine }, 9, 10).you
 		same("icon", you.look.icon.heroId, hero)
@@ -447,8 +539,8 @@ return function(t)
 		local emblem = next(require(F.Emblems.EmblemDefinitions))
 		local gearId = next(GearDefinitions)
 		local slot = GearDefinitions[gearId].slot
-		mine.hero.bondLevel, mine.hero.emblem = 6, emblem
-		mine.hero.gear = { { id = 3, gearId = gearId, quality = 0.5, hero = hero, level = 4 } }
+		worn.bondLevel, worn.emblem = 6, emblem
+		worn.gear = { { id = 3, gearId = gearId, quality = 0.5, hero = hero, level = 4 } }
 		local build = Rules.view("Hero", rows, 1, { [9] = mine }, 9, 10).you.hero
 		same("Bond and emblem", `{build.bondLevel} {build.emblem}`, `6 {emblem}`)
 		same("gear", `{build.gear[slot].gearId} +{build.gear[slot].level}`, `{gearId} +4`)
@@ -457,6 +549,125 @@ return function(t)
 			open += if build.gear[other] == nil then 1 else 0
 		end
 		same("the other slots stay open", open, 2)
+	end)
+
+	-- A player with these hero powers, strongest first, sent from `server`.
+	local function postHeroes(server, userId, powers)
+		local ids, heroes = heroIds(), {}
+		for index, power in powers do
+			heroes[index] = {
+				hero = { heroId = ids[index], level = 1, grade = 0, bondLevel = 1, gear = {} },
+				power = power,
+			}
+		end
+		local own = card(userId)
+		own.heroes = heroes
+		Store.note(server, userId, Rules.scores(numbers({ hero = powers[1] })), own)
+		Store.send(server, userId)
+	end
+	local function scores(rows)
+		local list = {}
+		for _, row in rows do
+			table.insert(list, `{row.userId}={row.score}`)
+		end
+		return table.concat(list, " ")
+	end
+
+	t.test("HERO: every hero in the game ranks, several of one player's too", function()
+		local h, ids = pair(), heroIds()
+		postHeroes(h.a, 1, { 900, 700, 300 })
+		postHeroes(h.a, 2, { 800, 600 })
+		for name, server in { ["their own server"] = h.a, another = h.b } do
+			same(name, scores(Store.heroRows(server)), "1=900 2=800 1=700 2=600 1=300")
+		end
+		local rows = Store.heroRows(h.b)
+		local view = Rules.view("Hero", rows, 1, (Store.known(h.b, { 1, 2 })), 2, 800)
+		same("each row has its own hero", view.rows[3].hero.heroId, ids[2])
+		same("your best hero's rank", `{view.you.rank} {view.you.value} {view.you.hero.heroId}`, `2 800 {ids[1]}`)
+		-- The page keeps both rows of one player.
+		local list = List.new("Hero")
+		List.next(list)
+		List.answer(list, view)
+		same("on the page", order(list.shown.rows), "1,2,1,2,1")
+	end)
+
+	t.test("HERO: the best 100, reading no more cards than it takes", function()
+		local h = pair()
+		local all = {}
+		for userId = 1, 60 do
+			local powers = {}
+			for index = 1, 10 do
+				powers[index] = 100000 - userId * 100 - index * 7
+				table.insert(all, powers[index])
+			end
+			postHeroes(h.a, userId, powers)
+		end
+		table.sort(all, function(a, b)
+			return a > b
+		end)
+		local reads, getCard = 0, h.db.getCard
+		h.db.getCard = function(userId)
+			reads += 1
+			return getCard(userId)
+		end
+		local rows = Store.heroRows(h.b)
+		same("full", #rows, 100)
+		for index, row in rows do
+			same(`place {index}`, row.score, all[index])
+		end
+		same("cards read", reads, Config.PAGE)
+		Store.heroRows(h.b)
+		same("and kept", reads, Config.PAGE)
+	end)
+
+	t.test("HERO: a card that isn't in yet, an old one, and one behind its score", function()
+		local h = pair()
+		postHeroes(h.a, 1, { 900, 700 })
+		postHeroes(h.a, 2, { 800, 750 })
+		local open = false
+		h.db.canRead = function()
+			return open
+		end
+		local rows = Store.heroRows(h.b)
+		same("a row each, without a hero", scores(rows), "1=900 2=800")
+		same("no hero", rows[1].heroId, nil)
+		local list = List.new("Hero")
+		List.next(list)
+		List.answer(list, Rules.view("Hero", rows, 1, {}, 9, nil))
+		same("nameless", #List.nameless(list), 1)
+		open = true
+		List.reread(list)
+		same("the old rows stay meanwhile", #list.shown.rows, 2)
+		same("from the top", List.next(list), 1)
+		rows = Store.heroRows(h.b)
+		List.answer(list, Rules.view("Hero", rows, 1, (Store.known(h.b, { 1, 2 })), 9, nil))
+		same("all in", order(list.shown.rows), "1,2,2,1")
+		same("nobody nameless", #List.nameless(list), 0)
+		local function ranked(power)
+			return { hero = { heroId = heroIds()[1], level = 1, grade = 0, bondLevel = 1, gear = {} }, power = power }
+		end
+		local players = { { userId = 1, score = 500 }, { userId = 2, score = 400 } }
+		local cards = { [1] = card(1), [2] = card(2) }
+		cards[1].heroes, cards[2].heroes = { ranked(0) }, { ranked(650), ranked(300) }
+		same(
+			"old card, then never above the score",
+			scores(Rules.addHeroes({}, players, cards, 0, 100)),
+			"1=500 2=400 2=300"
+		)
+		same("nothing under the floor", scores(Rules.addHeroes({}, players, cards, 350, 100)), "1=500 2=400")
+	end)
+
+	t.test("HERO: a board that can't be read doesn't block the next try", function()
+		local h = pair()
+		postHeroes(h.a, 1, { 900 })
+		local top = h.db.top
+		h.db.top = function()
+			error("busy")
+		end
+		same("nothing", Store.heroRows(h.b), nil)
+		h.db.top = top
+		h.at += Config.RETRY_AFTER
+		same("then it's there", scores(Store.heroRows(h.b)), "1=900")
 	end)
 
 	t.test("when they were last here", function()

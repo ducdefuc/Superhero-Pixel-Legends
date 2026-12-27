@@ -16,6 +16,7 @@ local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
 local PlayerDataConfig = require(ReplicatedStorage.Features.PlayerData.PlayerDataConfig)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local Skins = require(ReplicatedStorage.Features.Skins.Skins)
+local VipRules = require(ReplicatedStorage.Features.Shop.VipRules)
 
 -- What a save scores with (LeaderboardProgress.numbers).
 export type Numbers = {
@@ -30,16 +31,31 @@ export type Numbers = {
 	hero: number,
 	summons: number,
 	playtime: number,
+	-- VIP XP, nil without the VIP pass.
+	vipXp: number?,
 }
 
 -- A player's score on each board, by board id.
 export type Scores = { [string]: number }
 
-export type Row = { userId: number, score: number }
+-- `heroId` is only on the HERO board, where a player has a row for each of their heroes on it.
+export type Row = { userId: number, score: number, heroId: string? }
+
+-- One of a player's heroes with its power, 0 if that isn't known (cards from before the HERO board
+-- ranked every hero).
+export type RankedHero = { hero: PlayerDataTypes.CardHero, power: number }
 
 -- What the boards show about a player, kept in a DataStore for when they're away: their player card,
--- their strongest hero, and when they were last here (os.time).
+-- their heroes, strongest first (LeaderboardConfig.SIZE at most: no more fit on the HERO board), and
+-- when they were last here (os.time).
 export type Card = {
+	player: PlayerDataTypes.PlayerCard,
+	heroes: { RankedHero },
+	seen: number,
+}
+
+-- A card as the page gets it for a tapped row: with the one hero it asked for.
+export type CardView = {
 	player: PlayerDataTypes.PlayerCard,
 	hero: PlayerDataTypes.CardHero?,
 	seen: number,
@@ -70,7 +86,8 @@ export type RowView = {
 	hero: RowHero?,
 }
 
--- The player's own number and picture, and their rank (nil outside the board).
+-- The player's own number and picture, and their rank (nil outside the board). On the HERO board it's
+-- their strongest hero's.
 export type You = {
 	rank: number?,
 	value: number,
@@ -120,7 +137,7 @@ local function whole(value: unknown, most: number): number
 	return math.clamp(math.floor(value), 0, most)
 end
 
--- The player's score on every board. A 0 isn't sent.
+-- The player's score on every board. A 0 isn't on the board.
 function LeaderboardRules.scores(numbers: Numbers): Scores
 	local level = whole(numbers.level, MAX_SCORE // XP_SPAN - 1)
 	local wave = whole(numbers.wave, MAX_SCORE // TIME_SPAN - 1)
@@ -133,38 +150,52 @@ function LeaderboardRules.scores(numbers: Numbers): Scores
 		Hero = whole(numbers.hero, MAX_SCORE),
 		Summons = whole(numbers.summons, MAX_SCORE),
 		Playtime = whole(numbers.playtime, MAX_SCORE),
+		-- One more than the XP: a pass that was a gift comes without any.
+		Vip = if numbers.vipXp then whole(numbers.vipXp, MAX_SCORE - 1) + 1 else 0,
 	}
 end
 
--- The number a board shows for a score: the level or wave without its tie-break.
+-- The number a board shows for a score: the level or wave without its tie-break. For VIP that's the
+-- level too: VIP XP is what a player has spent, which no other player is ever sent.
 function LeaderboardRules.value(boardId: string, score: number): number
 	if boardId == "Level" then
 		return score // XP_SPAN
 	elseif boardId == "Wave" then
 		return score // TIME_SPAN
+	elseif boardId == "Vip" then
+		return if score > 0 then VipRules.levelFor(score - 1) else 0
 	end
 	return score
 end
 
--- Highest score first; equal scores in the order of their user ids, so every server agrees.
+-- Highest score first; equal scores in the order of their user ids (and heroes), so every server agrees.
 local function above(a: Row, b: Row): boolean
 	if a.score ~= b.score then
 		return a.score > b.score
 	end
-	return a.userId < b.userId
+	if a.userId ~= b.userId then
+		return a.userId < b.userId
+	end
+	return (a.heroId or "") < (b.heroId or "")
+end
+
+-- The last place's score on a full board, 0 if there's room: nobody below it was read.
+function LeaderboardRules.floor(rows: { Row }, size: number): number
+	if #rows < size then
+		return 0
+	end
+	local floor = math.huge
+	for _, row in rows do
+		floor = math.min(floor, row.score)
+	end
+	return floor
 end
 
 -- `rows` as read from the store (at most `size`), with `here`'s newer scores (by user id) in place
 -- of the stored ones. On a full board a player whose score fell below the last place read drops off:
 -- others who weren't read may be above them.
 function LeaderboardRules.merge(rows: { Row }, here: { [number]: number }, size: number): { Row }
-	local floor = 0
-	if #rows >= size then
-		floor = math.huge
-		for _, row in rows do
-			floor = math.min(floor, row.score)
-		end
-	end
+	local floor = LeaderboardRules.floor(rows, size)
 	local merged: { Row } = {}
 	for _, row in rows do
 		if here[row.userId] == nil then
@@ -183,6 +214,39 @@ function LeaderboardRules.merge(rows: { Row }, here: { [number]: number }, size:
 	return merged
 end
 
+-- The HERO board so far (`top`) with every hero of these players put in, at most `size` of them.
+-- `players` are rows with each player's strongest hero as the score, and nothing below `floor` goes in:
+-- players who weren't read may have better. A player whose card isn't in has one row without a hero.
+function LeaderboardRules.addHeroes(
+	top: { Row },
+	players: { Row },
+	cards: { [number]: Card },
+	floor: number,
+	size: number
+): { Row }
+	local rows = table.clone(top)
+	local full = if #top >= size then top[size].score else 0
+	for _, player in players do
+		local card = cards[player.userId]
+		if card == nil then
+			table.insert(rows, { userId = player.userId, score = player.score })
+			continue
+		end
+		for _, ranked in card.heroes do
+			-- Never above the player's own score: the card may be older than it.
+			local score = if ranked.power > 0 then math.min(ranked.power, player.score) else player.score
+			if score >= floor and score >= full then
+				table.insert(rows, { userId = player.userId, score = score, heroId = ranked.hero.heroId })
+			end
+		end
+	end
+	table.sort(rows, above)
+	while #rows > size do
+		table.remove(rows)
+	end
+	return rows
+end
+
 -- Each row's rank: equal scores share one, and the next rank skips past them (1, 2, 2, 4).
 function LeaderboardRules.ranks(rows: { Row }): { number }
 	local ranks: { number } = {}
@@ -199,12 +263,14 @@ local function commas(value: number): string
 	return if grouped:sub(1, 1) == "," then grouped:sub(2) else grouped
 end
 
--- A board's number as the page shows it: 1,234,567, LV 57, WAVE 124 or 123H 45M.
+-- A board's number as the page shows it: 1,234,567, LV 57, WAVE 124, 123H 45M or VIP 7.
 function LeaderboardRules.text(boardId: string, value: number): string
 	if boardId == "Level" then
 		return `LV {commas(value)}`
 	elseif boardId == "Wave" then
 		return `WAVE {commas(value)}`
+	elseif boardId == "Vip" then
+		return if value > 0 then `VIP {value}` else "NO VIP"
 	elseif boardId == "Playtime" then
 		local minutes = value // 60
 		return if minutes >= 60 then `{commas(minutes // 60)}H {minutes % 60}M` else `{minutes}M`
@@ -240,9 +306,19 @@ local function look(card: Card?): PlayerDataTypes.CardLook?
 	}
 end
 
--- The strongest hero for a row, on the HERO board.
-local function rowHero(boardId: string, card: Card?): RowHero?
-	local hero = if card and boardId == "Hero" then card.hero else nil
+-- The hero with this id on a card, or its strongest for nil.
+function LeaderboardRules.heroOn(card: Card?, heroId: string?): PlayerDataTypes.CardHero?
+	for _, ranked in if card then card.heroes else {} do
+		if heroId == nil or ranked.hero.heroId == heroId then
+			return ranked.hero
+		end
+	end
+	return nil
+end
+
+-- The hero for a row, on the HERO board: the one with this id, or the strongest.
+local function rowHero(boardId: string, card: Card?, heroId: string?): RowHero?
+	local hero = if boardId == "Hero" then LeaderboardRules.heroOn(card, heroId) else nil
 	if hero == nil then
 		return nil
 	end
@@ -284,7 +360,7 @@ function LeaderboardRules.view(
 			value = LeaderboardRules.value(boardId, row.score),
 			name = if card then card.player.displayName else nil,
 			look = look(card),
-			hero = rowHero(boardId, card),
+			hero = rowHero(boardId, card, row.heroId),
 		})
 	end
 	local mine = cards[userId]
@@ -368,6 +444,21 @@ function LeaderboardRules.cleanCard(raw: any): Card?
 			table.insert(team, hero)
 		end
 	end
+	local heroes: { RankedHero } = {}
+	if typeof(raw.heroes) == "table" then
+		for _, ranked in raw.heroes do
+			local hero = if typeof(ranked) == "table" then cleanHero(ranked.hero) else nil
+			if hero and #heroes < LeaderboardConfig.SIZE then
+				table.insert(heroes, { hero = hero, power = whole(ranked.power, MAX_SCORE) })
+			end
+		end
+	else
+		-- A card from before the HERO board ranked every hero: the strongest only.
+		local hero = cleanHero(raw.hero)
+		if hero then
+			table.insert(heroes, { hero = hero, power = 0 })
+		end
+	end
 	local pet = player.pet
 	local vip = whole(player.vip, 1000)
 	return {
@@ -391,7 +482,7 @@ function LeaderboardRules.cleanCard(raw: any): Card?
 			vipBorder = if player.vipBorder == nil then nil else whole(player.vipBorder, vip),
 			vipCrown = if player.vipCrown == nil then nil else whole(player.vipCrown, vip),
 		},
-		hero = cleanHero(raw.hero),
+		heroes = heroes,
 		seen = whole(raw.seen, MAX_SCORE),
 	}
 end

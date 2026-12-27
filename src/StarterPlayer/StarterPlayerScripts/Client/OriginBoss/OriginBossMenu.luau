@@ -481,8 +481,13 @@ local function dropChance(view: PlayerView?, boss: Boss, index: number, gearId: 
 	if place == nil then
 		return 0
 	end
-	local chance = if place <= 3 then tier.legendary / 3 elseif place == 4 then tier.mythic else tier.secret
-	return Passes.dropChance(view, chance)
+	-- Rarest first, as the roll goes: the three Legendary pieces share what the rarer two leave.
+	if place <= 3 then
+		return Passes.dropChance(view, tier.legendary, tier.mythic + tier.secret) / 3
+	elseif place == 4 then
+		return Passes.dropChance(view, tier.mythic, tier.secret)
+	end
+	return Passes.dropChance(view, tier.secret)
 end
 
 local function showToast(menu: OriginBossMenu, message: string, color: Color3?)

@@ -25,6 +25,7 @@
 -- rarity's color.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local BagItems = require(ReplicatedStorage.Features.Bag.BagItems)
@@ -34,6 +35,8 @@ local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+local SkinDefinitions = require(ReplicatedStorage.Features.Skins.SkinDefinitions)
+local Skins = require(ReplicatedStorage.Features.Skins.Skins)
 local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local SummonTypes = require(ReplicatedStorage.Features.Summon.SummonTypes)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
@@ -48,6 +51,7 @@ local BagArt = require(script.Parent.BagArt)
 local GearCompare = require(script.Parent.GearCompare)
 local HeroChooser = require(script.Parent.HeroChooser)
 local MythicCrafter = require(script.Parent.MythicCrafter)
+local CrystalScene = require(script.Parent.Parent.Raids.CrystalScene)
 local SummonReveal = require(script.Parent.Parent.Summon.SummonReveal)
 
 type PlayerView = PlayerDataTypes.PlayerView
@@ -133,6 +137,8 @@ export type Callbacks = {
 	-- CRAFT MYTHIC's CRAFT on a hero. craftAnswered passes the server's answer back.
 	onCraft: (heroId: string) -> (),
 	onUseHeroItem: (heroId: string, expectedGrade: number) -> (),
+	-- USE ONE on a sealed skin. skinItemAnswered passes the server's answer back.
+	onUseSkinItem: (skinId: string) -> (),
 }
 
 type Tile = {
@@ -386,8 +392,9 @@ local function buildTile(entry: Entry, list: ScrollingFrame): Tile
 	glowFade.Parent = glow
 	SuperheroTheme.styleRarityGlow(glow, entry.rarity, true)
 
-	-- A hero stands on the name's divider, as big as the tile allows; anything else floats above it.
-	local isHero = entry.item ~= nil and entry.item.heroId ~= nil
+	-- A hero (or one in a skin) stands on the name's divider, as big as the tile allows; anything else floats
+	-- above it.
+	local isHero = entry.item ~= nil and (entry.item.heroId ~= nil or entry.item.skinId ~= nil)
 	local picture = BagArt.buildPicture(
 		plate,
 		UDim2.fromScale(0.5, if isHero then 0.41 else 0.37),
@@ -1373,16 +1380,31 @@ local function refreshDetails(menu: BagMenu, entry: Entry?)
 				then `Use one copy to upgrade from +{hero.grade} to +{hero.grade + 1}. Used copies cannot be traded.`
 				else item.about
 		end
+		local skin = if item.skinId then SkinDefinitions[item.skinId] else nil
+		local unusable = if view and item.skinId then Skins.useProblem(item.skinId, view.skins, view.heroes) else nil
+		if skin then
+			details.kindText.Text = "SKIN"
+			details.itemMetaText.Text = `TRADEABLE   x{MenuKit.withCommas(entry.count)}`
+			details.about.Text = if unusable == "Owned"
+				then "You have this skin already. Keep this copy for trading."
+				elseif
+					unusable == "Hero"
+				then `{item.about} You don't have the hero yet: recruit them first, or keep this copy for trading.`
+				else item.about
+		end
 		local tooFew = item.use == "Craft" and entry.count < SummonConfig.CRAFT_TOKENS
 		details.action.setText(
 			if maxed
 				then "MAX GRADE"
+				elseif unusable == "Owned" then "OWNED"
+				elseif skin and unusable then `NEEDS {BagArt.heroName(skin.hero)}`
+				elseif skin then "USE  /  UNLOCK"
 				elseif item.heroId then (if hero then "USE  +1 GRADE" else "USE  /  UNLOCK")
 				elseif tooFew then `NEED {SummonConfig.CRAFT_TOKENS}`
 				elseif item.use == "Hatch" or item.use == "Gear" or item.use == "LootBag" then "OPEN"
 				else "USE"
 		)
-		details.action.setPalette(if tooFew or maxed then ACTION_LOCKED else ACTION)
+		details.action.setPalette(if tooFew or maxed or unusable then ACTION_LOCKED else ACTION)
 		details.forgeButton.root.Visible = false
 	end
 end
@@ -1904,7 +1926,7 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks, revealLayer: Fra
 		end,
 	})
 
-	-- Show the exact copy and outcome before binding. Store the grade shown here so a
+	-- For a sealed hero or skin. Show the exact copy and outcome before binding. Store the grade shown here so a
 	-- later data refresh cannot silently turn a confirmed unlock into a grade.
 	local heroConfirm = SuperheroTheme.modal({
 		name = "ConfirmHeroItem",
@@ -1952,11 +1974,17 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks, revealLayer: Fra
 	heroConfirm.shade.Activated:Connect(backToBag)
 	confirm.root.Activated:Connect(function()
 		local item = if menu.using then menu.using.item else nil
-		if menu.screen ~= "ConfirmHero" or menu.heroPending or not item or not item.heroId then
+		if menu.screen ~= "ConfirmHero" or menu.heroPending or not item then
+			return
+		end
+		if item.heroId then
+			callbacks.onUseHeroItem(item.heroId, confirmedGrade)
+		elseif item.skinId then
+			callbacks.onUseSkinItem(item.skinId)
+		else
 			return
 		end
 		menu.heroPending = true
-		callbacks.onUseHeroItem(item.heroId, confirmedGrade)
 		backToBag()
 	end)
 
@@ -2072,11 +2100,28 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks, revealLayer: Fra
 			end
 			menu.using = entry
 			confirmedGrade = if hero then hero.grade else -1
+			heroConfirm.titleLabel.Text = "USE HERO ITEM?"
 			BagArt.showEntry(portrait, entry)
 			heroName.Text = string.upper(entry.name)
 			heroName.TextColor3 = if entry.rarity == "Divine" then COLORS.CyanLight else Color3.fromRGB(228, 166, 255)
 			SuperheroTheme.styleHeroGrade(effect, if hero then hero.grade + 1 else 0, COLORS.GoldLight)
 			effect.Text = if hero then `GRADE +{hero.grade}  >  +{hero.grade + 1}` else "UNLOCK IN HEROES"
+			showScreen(menu, "ConfirmHero")
+			return
+		end
+		if item and item.skinId then
+			local skin = SkinDefinitions[item.skinId]
+			if menu.heroPending or Skins.useProblem(item.skinId, view.skins, view.heroes) then
+				SoundPlayer.play("ui_error")
+				return
+			end
+			menu.using = entry
+			heroConfirm.titleLabel.Text = "USE SKIN ITEM?"
+			BagArt.showEntry(portrait, entry)
+			heroName.Text = string.upper(entry.name)
+			heroName.TextColor3 = skin.color
+			SuperheroTheme.styleHeroGrade(effect, 0, COLORS.EmeraldLight)
+			effect.Text = `{BagArt.heroName(skin.hero)}: +{math.round(skin.bonus * 100)}% HP AND ATTACK`
 			showScreen(menu, "ConfirmHero")
 			return
 		end
@@ -2298,6 +2343,31 @@ function BagMenu.heroItemAnswered(menu: BagMenu, kind: string, result: SummonTyp
 	if layer then
 		local title = if result.outcome == "New" then "HERO UNLOCKED!" else "GRADE UP!"
 		SummonReveal.play(layer, { result }, { skip = false, title = title }, function() end)
+	end
+end
+
+-- The server's answer to USE ONE on a sealed skin ("SkinItemUsed" with its id, or "SkinItemRefused").
+function BagMenu.skinItemAnswered(menu: BagMenu, kind: string, skinId: unknown)
+	menu.heroPending = false
+	if menu.screen ~= "Bag" then
+		return
+	end
+	local skin = if typeof(skinId) == "string" then SkinDefinitions[skinId] else nil
+	if kind ~= "SkinItemUsed" or typeof(skinId) ~= "string" or skin == nil then
+		SoundPlayer.play("ui_error")
+		BagArt.popUp(menu.modal.content, "ITEM NOT USED", COLORS.CrimsonLight, 0.8)
+		return
+	end
+	local layer = menu.revealLayer
+	if layer then
+		local stepping: RBXScriptConnection? = nil
+		local line = `{BagArt.heroName(skin.hero)} WEARS IT NOW`
+		local scene = CrystalScene.skin(layer, skinId, "SKIN UNLOCKED!", line, function()
+			if stepping then
+				stepping:Disconnect()
+			end
+		end, true)
+		stepping = RunService.RenderStepped:Connect(scene.step)
 	end
 end
 

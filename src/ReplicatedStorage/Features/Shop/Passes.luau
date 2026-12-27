@@ -18,34 +18,81 @@ export type Owner = { passes: { [string]: string }, pendingTrade: TradeConfig.Pe
 
 local Passes = {}
 
--- The most a bag can ever hold (with its pass and VIP 15): the cap on a list of ids a client sends.
-local TOP_VIP = VipConfig.LEVELS[#VipConfig.LEVELS]
-Passes.LARGEST_GEAR_BAG = GearConfig.BAG + ShopConfig.BIGGER_BAG + TOP_VIP.gearBag
-Passes.LARGEST_PET_STORAGE = PetConfig.STORAGE + ShopConfig.BIGGER_PET_BAG + TOP_VIP.petBag
-
 -- Whether `owner` has the pass `passId`.
 function Passes.has(owner: Owner?, passId: string): boolean
 	return owner ~= nil and typeof(owner.passes) == "table" and owner.passes[passId] ~= nil
 end
 
--- How many pieces the gear bag holds (Bigger Bag adds ShopConfig.BIGGER_BAG, a VIP level its gearBag).
+-- The upgradeable passes that count bag slots, and the slots everyone has; the others multiply.
+local FREE_SLOTS: { [string]: number } = { BiggerBag = GearConfig.BAG, BiggerPetBag = PetConfig.STORAGE }
+
+-- Whether an upgradeable pass counts slots, not a multiplier.
+function Passes.countsSlots(passId: string): boolean
+	return FREE_SLOTS[passId] ~= nil
+end
+
+-- How many upgrades of `passId` count for the player (0 to ShopConfig.UPGRADES_MOST).
+function Passes.upgrades(owner: Owner?, passId: string): number
+	local all = if owner then (owner :: any).passUpgrades else nil
+	local count = if typeof(all) == "table" then all[passId] else nil
+	if typeof(count) ~= "number" or count ~= count then
+		return 0
+	end
+	return math.clamp(math.floor(count), 0, ShopConfig.UPGRADES_MOST)
+end
+
+-- The upgradeable pass's total with `count` upgrades: 2x, 2.4x ... or 300 slots, 320 ...
+function Passes.total(passId: string, count: number): number
+	local upgrade = ShopConfig.UPGRADES[passId]
+	-- Rounded, so 0.1 added up stays at 2.3.
+	return (FREE_SLOTS[passId] or 0) + math.round((upgrade.base + upgrade.step * count) * 100) / 100
+end
+
+-- What the player has of an upgradeable pass now: Passes.total with it, 1x (or the free slots) without it.
+-- Upgrades go on counting without their pass (a refund, or a Gem Multiplier bought before 2x Gems was
+-- needed): they add as much of what the player has then, so gems' 0.4 on 2x is 0.2 on 1x.
+function Passes.totalOf(owner: Owner?, passId: string): number
+	local count = Passes.upgrades(owner, passId)
+	if Passes.has(owner, passId) then
+		return Passes.total(passId, count)
+	end
+	local upgrade, slots = ShopConfig.UPGRADES[passId], FREE_SLOTS[passId]
+	return if slots then slots + upgrade.step * count else 1 + upgrade.step / upgrade.base * count
+end
+
+-- That total with the player's VIP level counted; nil if their VIP adds nothing to it.
+function Passes.totalWithVip(owner: Owner?, passId: string): number?
+	local perks = VipRules.perks(owner)
+	if perks == nil then
+		return nil
+	end
+	local total = Passes.totalOf(owner, passId)
+	local all = if passId == "DoubleGems"
+		then total * (1 + perks.gemsBoost)
+		elseif passId == "DoubleHeroXp" then total * (1 + perks.heroXp)
+		elseif passId == "BiggerBag" then total + perks.gearBag
+		elseif passId == "BiggerPetBag" then total + perks.petBag
+		else total
+	return if all > total then all else nil
+end
+
+-- The most a bag can ever hold (every upgrade and VIP 15): the cap on a list of ids a client sends.
+local TOP_VIP = VipConfig.LEVELS[#VipConfig.LEVELS]
+Passes.LARGEST_GEAR_BAG = Passes.total("BiggerBag", ShopConfig.UPGRADES_MOST) + TOP_VIP.gearBag
+Passes.LARGEST_PET_STORAGE = Passes.total("BiggerPetBag", ShopConfig.UPGRADES_MOST) + TOP_VIP.petBag
+
+-- How many pieces the gear bag holds (Bigger Bag and its upgrades, a VIP level's gearBag).
 function Passes.gearBag(owner: Owner?): number
 	local reserved = if owner and owner.pendingTrade then owner.pendingTrade.gearSlots else 0
 	local perks = VipRules.perks(owner)
-	return GearConfig.BAG
-		+ (if Passes.has(owner, "BiggerBag") then ShopConfig.BIGGER_BAG else 0)
-		+ (if perks then perks.gearBag else 0)
-		- reserved
+	return Passes.totalOf(owner, "BiggerBag") + (if perks then perks.gearBag else 0) - reserved
 end
 
--- How many pets fit (Bigger Pet Bag adds ShopConfig.BIGGER_PET_BAG, a VIP level its petBag).
+-- How many pets fit (Bigger Pet Bag and its upgrades, a VIP level's petBag).
 function Passes.petStorage(owner: Owner?): number
 	local reserved = if owner and owner.pendingTrade then owner.pendingTrade.petSlots else 0
 	local perks = VipRules.perks(owner)
-	return PetConfig.STORAGE
-		+ (if Passes.has(owner, "BiggerPetBag") then ShopConfig.BIGGER_PET_BAG else 0)
-		+ (if perks then perks.petBag else 0)
-		- reserved
+	return Passes.totalOf(owner, "BiggerPetBag") + (if perks then perks.petBag else 0) - reserved
 end
 
 -- How many of the player's friends are in the same server. The client's PlayerView carries it as
@@ -70,31 +117,33 @@ function Passes.friendGems(owner: Owner?): number
 	return Passes.friendsHere(owner) * ShopConfig.FRIEND_GEMS
 end
 
--- What the gems a fight pays are multiplied by: VIP's +25% to +50% (by VIP level), 2x Gems and the
--- friends bonus (+5% a friend in the server, up to +25%), one after the other (3.75x with all three
--- at most).
+-- What the gems a fight pays are multiplied by: VIP's +25% to +50% (by VIP level), 2x Gems with its
+-- upgrades (up to 6x) and the friends bonus (+5% a friend in the server, up to +25%), one after the other
+-- (11.25x with all of it at most).
 function Passes.gemTimes(owner: Owner?): number
 	local times = 1 + Passes.friendGems(owner)
 	local perks = VipRules.perks(owner)
 	if perks then
 		times *= 1 + perks.gemsBoost
 	end
-	if Passes.has(owner, "DoubleGems") then
-		times *= ShopConfig.DOUBLE_GEMS
-	end
-	return times
+	return times * Passes.totalOf(owner, "DoubleGems")
 end
 
--- `gems` a fight pays, with the passes counted (whole gems, rounded down).
+-- `gems` a fight pays, with the passes counted (whole gems, rounded down). The hair added first keeps
+-- 1,000 at 1.4x at 1,400.
 function Passes.gems(owner: Owner?, gems: number): number
-	return math.floor(gems * Passes.gemTimes(owner))
+	return math.floor(gems * Passes.gemTimes(owner) + 1e-6)
 end
 
--- What the hero XP heroes earn by fighting is multiplied by: 2x Hero XP and the VIP level.
+-- What the hero XP heroes earn by fighting is multiplied by: 2x Hero XP (its upgrades too) and the VIP level.
 function Passes.heroXpTimes(owner: Owner?): number
 	local perks = VipRules.perks(owner)
-	return (if Passes.has(owner, "DoubleHeroXp") then ShopConfig.DOUBLE_HERO_XP else 1)
-		* (1 + (if perks then perks.heroXp else 0))
+	return Passes.totalOf(owner, "DoubleHeroXp") * (1 + (if perks then perks.heroXp else 0))
+end
+
+-- The hero XP `xp` from a fight, with those counted (rounded down, as Passes.gems).
+function Passes.heroXp(owner: Owner?, xp: number): number
+	return math.floor(xp * Passes.heroXpTimes(owner) + 1e-6)
 end
 
 -- A boosted whole number rounded up, so a boost always shows on a small pay. The hair taken off
@@ -121,14 +170,23 @@ function Passes.vipWaiting(view: Owner?): boolean
 	return view ~= nil and ((view :: any).vipGiftReady == true or VipRules.claimable(view) ~= nil)
 end
 
--- What every gear drop chance (and World Boss loot bags) is multiplied by.
+-- What every gear drop chance (and World Boss loot bags) is multiplied by: 2x Gear & Boss Drops, its
+-- upgrades too.
 function Passes.dropTimes(owner: Owner?): number
-	return if Passes.has(owner, "DoubleDrops") then ShopConfig.DOUBLE_DROPS else 1
+	return Passes.totalOf(owner, "DoubleDrops")
 end
 
--- `chance` (0 to 1) of a gear drop with 2x Gear & Boss Drops counted, capped at 1.
-function Passes.dropChance(owner: Owner?, chance: number): number
-	return math.min(chance * Passes.dropTimes(owner), 1)
+-- `chance` (0 to 1) of a gear drop with that counted. The rolls go rarest first, one piece at most: `rarer`
+-- is the chance of everything rarer in the same roll, which takes its share before this one.
+function Passes.dropChance(owner: Owner?, chance: number, rarer: number?): number
+	local times, before = Passes.dropTimes(owner), rarer or 0
+	return math.min((before + chance) * times, 1) - math.min(before * times, 1)
+end
+
+-- What the chances of Legendary and better are multiplied by on every recruit: 2x Recruit Luck, its upgrades
+-- too (1 without it).
+function Passes.luckTimes(owner: Owner?): number
+	return Passes.totalOf(owner, "DoubleLuck")
 end
 
 -- The fastest battle speed the player can pick (3x needs 3x Speed).
@@ -141,17 +199,17 @@ function Passes.speedAllowed(owner: Owner?, speed: number): boolean
 	return speed <= Passes.maxSpeed(owner)
 end
 
--- Rarity odds (rarity to chance, summing to 1) with 2x Recruit Luck: ShopConfig.LUCK_RARITIES' chances
--- are multiplied by ShopConfig.LUCK_TIMES and Rare gives up the difference (never below 0; if Rare
--- can't cover it the lucky ones are scaled down to fit). A new table; `odds` isn't changed.
-function Passes.luckyOdds(odds: { [string]: number }): { [string]: number }
+-- Rarity odds (rarity to chance, summing to 1) with `times` the luck (Passes.luckTimes):
+-- ShopConfig.LUCK_RARITIES' chances are multiplied by it and Rare gives up the difference (never below 0; if
+-- Rare can't cover it the lucky ones are scaled down to fit). A new table; `odds` isn't changed.
+function Passes.luckyOdds(odds: { [string]: number }, times: number): { [string]: number }
 	local result = table.clone(odds)
 	local added = 0
 	for _, rarity in ShopConfig.LUCK_RARITIES do
 		local chance = odds[rarity]
 		if chance and chance > 0 then
-			result[rarity] = chance * ShopConfig.LUCK_TIMES
-			added += chance * (ShopConfig.LUCK_TIMES - 1)
+			result[rarity] = chance * times
+			added += chance * (times - 1)
 		end
 	end
 	local rare = odds.Rare or 0

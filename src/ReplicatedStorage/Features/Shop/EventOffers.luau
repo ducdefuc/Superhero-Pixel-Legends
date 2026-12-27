@@ -1,8 +1,9 @@
 --!strict
 -- What a limited event sells for Robux, in the SHOP's LIMITED tab (docs/EMPEROR_GOD.md, "Prices and what they
--- buy"). Every offer is a developer product that gives a hero skin or a hero, some with currencies on top,
--- once per player: whoever has it can't buy it again. The tab is only there while its event runs. The server
--- asks `refusal` before it prompts, and Server/Shop/OfferGrant gives what was paid for.
+-- buy"). Every offer is a developer product that gives a hero skin or a hero, some with currencies on top. A
+-- skin comes sealed, as a BAG item that can be traded, so it's sold as often as a player likes (owner,
+-- 2026-12-27); a hero joins at once, so only to who doesn't have them. The tab is only there while its event
+-- runs. The server asks `refusal` before it prompts, and Server/Shop/OfferGrant gives what was paid for.
 local EventClock = require(script.Parent.Parent.Events.EventClock)
 local HeroStats = require(script.Parent.Parent.Heroes.HeroStats)
 local SkinDefinitions = require(script.Parent.Parent.Skins.SkinDefinitions)
@@ -30,7 +31,7 @@ export type Offer = {
 }
 
 -- What whoever gets an offer has already: a save and the player's own view of it both fit.
-export type Has = { skins: { [string]: boolean }, heroes: { [string]: any } }
+export type Has = { heroes: { [string]: any } }
 
 local EventOffers = {}
 
@@ -150,10 +151,9 @@ function EventOffers.tabs(now: number?): { string }
 	return tabs
 end
 
--- Whether they have its skin or its hero already.
+-- Whether they have its hero already, so there's nothing left to sell them. Never for a skin.
 function EventOffers.owned(offer: Offer, has: Has): boolean
-	return (offer.skin ~= nil and has.skins[offer.skin] == true)
-		or (offer.hero ~= nil and has.heroes[offer.hero] ~= nil)
+	return offer.hero ~= nil and has.heroes[offer.hero] ~= nil
 end
 
 -- The hero it gives, or the one its skin is for.
@@ -170,8 +170,7 @@ function EventOffers.refusal(offer: Offer, has: Has, now: number?, gift: boolean
 	if not EventClock.on(offer.event, now) then
 		return if EventClock.started(offer.event, now) then "THE EVENT IS OVER" else "THE EVENT HASN'T STARTED"
 	elseif EventOffers.owned(offer, has) then
-		local what = if offer.hero then string.upper(HeroStats.displayName(offer.hero)) else "THIS SKIN"
-		return `{if gift then "THEY" else "YOU"} HAVE {what} ALREADY`
+		return `{if gift then "THEY" else "YOU"} HAVE {string.upper(HeroStats.displayName(EventOffers.heroOf(offer)))} ALREADY`
 	elseif gift and offer.giftProductId == 0 then
 		return "GIFTS OF THIS AREN'T ON SALE YET"
 	elseif not gift and offer.productId == 0 then
@@ -193,7 +192,7 @@ function EventOffers.refillRefusal(restricted: boolean, now: number?): string?
 	return nil
 end
 
--- Whether the skin would wait for its hero: the player doesn't have them (`heroes` by id).
+-- Whether the sealed skin would wait in the BAG: the player doesn't have its hero (`heroes` by id).
 function EventOffers.waits(offer: Offer, heroes: { [string]: any }): boolean
 	return offer.skin ~= nil and heroes[EventOffers.heroOf(offer)] == nil
 end

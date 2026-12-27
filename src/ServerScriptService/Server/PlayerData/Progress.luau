@@ -135,6 +135,7 @@ function Progress.template(): SaveData
 		xp = 0,
 		heroes = {},
 		skins = {},
+		skinItems = {},
 		team = {},
 		teamPresets = {},
 		activePreset = 1,
@@ -183,6 +184,7 @@ function Progress.template(): SaveData
 		doom = DoomProgress.newSave(),
 		infinityGems = 0,
 		passes = {},
+		passUpgrades = {},
 		packsBought = {},
 		receipts = {},
 		giftTarget = { pass = "", userId = 0, name = "", time = 0 },
@@ -255,6 +257,16 @@ function Progress.normalize(data: SaveData)
 		end
 	end
 	data.skins = skins
+	-- Sealed ones the same (saves from before 2026-12-27 have none).
+	local savedSkins: unknown = (data :: any).skinItems
+	data.skinItems = {}
+	if typeof(savedSkins) == "table" then
+		for skinId: unknown, count: unknown in savedSkins :: { [any]: any } do
+			if typeof(skinId) == "string" and typeof(count) == "number" and count >= 1 and count < math.huge then
+				data.skinItems[skinId] = math.floor(count)
+			end
+		end
+	end
 	for heroId, hero in data.heroes do
 		local worn = Skins.valid(heroId, hero.skin)
 		hero.skin = if worn and skins[worn] then worn else nil
@@ -490,6 +502,21 @@ function Progress.normalize(data: SaveData)
 		end
 	end
 	data.passes = cleanPasses
+	-- Kept as bought even over today's cap (Passes.upgrades counts up to it).
+	local upgrades = if typeof((data :: any).passUpgrades) == "table" then (data :: any).passUpgrades else {}
+	local cleanUpgrades: { [string]: number } = {}
+	local function addUpgrades(passId: string, count: unknown)
+		if ShopConfig.UPGRADES[passId] and typeof(count) == "number" and count >= 1 and count < math.huge then
+			cleanUpgrades[passId] = (cleanUpgrades[passId] or 0) + math.floor(count)
+		end
+	end
+	for passId, count in upgrades do
+		addUpgrades(passId, count)
+	end
+	-- The Gem Multipliers of 2026-12-27, from before they were 2x Gems' upgrades.
+	addUpgrades("DoubleGems", (data :: any).gemBoosts);
+	(data :: any).gemBoosts = nil
+	data.passUpgrades = cleanUpgrades
 	VipRules.normalize(data)
 	if typeof(data.infinityGems) ~= "number" or data.infinityGems ~= data.infinityGems then
 		data.infinityGems = 0
@@ -826,7 +853,7 @@ function Progress.clearWave(data: SaveData, wave: number): WaveRewards
 	data.scrolls.medium += rewards.mediumScrolls
 	rewards.levelsGained = Progress.addXp(data, rewards.xp)
 	-- The team's heroes level by fighting too.
-	rewards.heroXp = math.floor(baseXp * PlayerDataConfig.HERO_XP_SHARE * Passes.heroXpTimes(data))
+	rewards.heroXp = Passes.heroXp(data, baseXp * PlayerDataConfig.HERO_XP_SHARE)
 	rewards.heroLevels = Progress.teamXp(data, rewards.heroXp)
 	-- Bond XP: grows the active bonded hero on the equipped team, auto-picking the first unmaxed
 	-- hero on the team when none is set (and moving on to the next one as soon as it hits max).
@@ -931,9 +958,9 @@ function Progress.wearSkin(data: SaveData, heroId: unknown, skinId: unknown): bo
 	return true
 end
 
--- The player got `skinId` (bought it): it's theirs for good, and its hero puts it on at once, or
--- arrives in it if they don't have the hero yet (Summoning). Returns false, changing nothing, for one
--- they own already or that isn't in the game.
+-- Makes `skinId` the player's for good: its hero puts it on at once, or arrives in it if they don't have
+-- the hero yet (Summoning). Returns false, changing nothing, for one they own already or that isn't in the
+-- game. Whatever sells or drops a skin gives a sealed one instead (giveSkinItem).
 function Progress.giveSkin(data: SaveData, skinId: string): boolean
 	local skin = SkinDefinitions[skinId]
 	if skin == nil or data.skins[skinId] then
@@ -942,6 +969,27 @@ function Progress.giveSkin(data: SaveData, skinId: string): boolean
 	data.skins[skinId] = true
 	Progress.wearSkin(data, skin.hero, skinId)
 	return true
+end
+
+-- Puts one sealed copy of the skin in BAG > HEROES, like a Secret or Divine hero's (Summoning.giveSealed).
+function Progress.giveSkinItem(data: SaveData, skinId: string)
+	assert(SkinDefinitions[skinId], "that skin isn't in the game")
+	data.skinItems[skinId] = (data.skinItems[skinId] or 0) + 1
+end
+
+-- USE on a sealed skin (`skinId` straight from the client): one copy goes, the skin is owned and its hero
+-- puts it on. Returns false, using nothing, without a copy, for a skin they own already, or without its
+-- hero: the copy can still be traded then, and an owned skin can't.
+function Progress.useSkinItem(data: SaveData, skinId: unknown): boolean
+	if typeof(skinId) ~= "string" or SkinDefinitions[skinId] == nil then
+		return false
+	end
+	local copies = data.skinItems[skinId] or 0
+	if copies < 1 or Skins.useProblem(skinId, data.skins, data.heroes) then
+		return false
+	end
+	data.skinItems[skinId] = if copies > 1 then copies - 1 else nil
+	return Progress.giveSkin(data, skinId)
 end
 
 -- Uses up to `count` (default 1) of the player's `kind` scrolls ("small", "medium" or "large") on
@@ -1249,6 +1297,10 @@ function Progress.view(data: SaveData): PlayerView
 	for id, stack in data.heroItems do
 		heroItems[id] = stack.earned
 	end
+	local passUpgrades: { [string]: number } = {}
+	for passId in data.passUpgrades do
+		passUpgrades[passId] = Passes.upgrades(data, passId)
+	end
 	return {
 		auctionMail = #data.auction.mail,
 		gems = data.gems,
@@ -1259,6 +1311,7 @@ function Progress.view(data: SaveData): PlayerView
 		bestWave = data.bestWave,
 		heroes = table.clone(data.heroes),
 		skins = table.clone(data.skins),
+		skinItems = table.clone(data.skinItems),
 		team = table.clone(data.team),
 		teamPresets = presetsView(data),
 		activePreset = data.activePreset,
@@ -1297,6 +1350,7 @@ function Progress.view(data: SaveData): PlayerView
 		settings = table.clone(data.settings),
 		infinityGems = data.infinityGems,
 		passes = table.clone(data.passes),
+		passUpgrades = passUpgrades,
 		packsBought = table.clone(data.packsBought),
 		beatFloorUsed = if data.beatFloorDay == RewardsConfig.dayOf(os.time()) then data.beatFloorUsed else 0,
 		skipsUsed = if data.skipDay == RewardsConfig.dayOf(os.time()) then data.skipsUsed else 0,

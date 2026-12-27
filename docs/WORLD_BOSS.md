@@ -243,7 +243,8 @@ The World Boss's is lower because his fight is long and his ramp doubles it by 5
 - **2x Gear & Boss Drops doubles all of a player's bags,** and the menu shows that only for the player: on their own
   row of the TOP 10 (as "+4+(4)", the pass's part in green), in their bag count and on the result page. The
   other rows and the TOP 10 REWARDS box list what everyone gets, and the box tells a player with the pass
-  that they get twice that (owner, 2026-12-22).
+  that they get twice that (owner, 2026-12-22). With the pass's upgrades it's up to 3x (`MONETIZATION.md`, "Pass
+  upgrades"); part of a bag left over counts toward the next pay.
 - **The bags go into the BAG** (decided 6). A banner tells online players: GALAXUS HAS FALLEN!
   +8 COSMIC LOOT BAGS, or GALAXUS ESCAPED: +4 COSMIC LOOT BAGS (HALF).
 

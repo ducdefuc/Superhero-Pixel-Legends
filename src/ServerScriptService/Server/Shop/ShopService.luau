@@ -15,14 +15,18 @@
 --   they leave meanwhile; the receiver keeps it as "Gift". A gift with nobody to go to goes to the
 --   buyer, or becomes Infinity Gems if they have the pass too (ShopConfig.GIFT_REFUND_PER_ROBUX).
 -- - A limited event's offers (EventOffers: the LIMITED tab) are developer products too, sold only while the
---   event runs and once per player. A paid one always gives (OfferGrant), also after the event. Its GIFT
---   works like a pass's: SaveData.giftTarget and the message hold the offer's id in the pass's place.
+--   event runs: a skin as often as a player likes, a hero once. A paid one always gives (OfferGrant), also
+--   after the event. Its GIFT works like a pass's: SaveData.giftTarget and the message hold the offer's id in
+--   the pass's place.
 -- - SUPER LUCK's refill (EventOffers.REFILL) is a developer product too, as often as a player likes. It buys
 --   chances at a hero, so it counts as a paid random item.
 -- - The event's Doom Token packs (DoomTokens.PACKS) are developer products, as often as a player likes, sold while
 --   the event runs. One whose receipt comes after it gives Infinity Gems.
+-- - A pass's upgrades (ShopConfig.UPGRADES) are developer products too, for players who have the pass: bought
+--   up to UPGRADES_MOST times each and kept. A receipt past that (two prompts open at once) gives Infinity
+--   Gems instead.
 -- - Paid random items (Roblox's rules): PolicyService says per player whether they're restricted;
---   if so (or if it can't be asked), the Infinity recruit, 2x Recruit Luck and the refill aren't sold to them, and
+--   if so (or if it can't be asked), the Infinity recruit, 2x Recruit Luck, its upgrades and the refill aren't sold to them, and
 --   Doom Crystals stay closed (ShopService.restricted, which the recruit server and DoomService ask too).
 -- - VIP (VipRules, VipConfig): every Robux spent is VIP XP, added in the same change of the save as the
 --   receipt, or worked out from the gamepasses bought. VIP's daily gift ("ClaimVip") and each VIP
@@ -30,10 +34,12 @@
 --   every screen their level (the chat tag).
 --
 -- The "Shop" remote: the client sends "BuyPack" (pack id), "BuyPass" (pass id), "BuyOffer" (offer id), "BuyLuck",
--- "BuyTokens" (token pack id), "Gift"
+-- "BuyTokens" (token pack id), "BuyUpgrade" (pass id), "Gift"
 -- (pass or offer id, the receiver's user id), "ClaimVip", "ClaimVipLevel" (level) and "State"; it hears "State"
 -- ({ restricted }), "Bought" (pack id, gems, first buy), "PassGot" (pass id), "OfferGot" (offer id,
--- OfferGrant.Given), "LuckGot" (SUPER LUCK fights), "TokensGot" (Doom Tokens, or 0 and Infinity Gems), "GiftSent" (pass or offer id, name), "GiftReceived" (pass or offer id, from name, Infinity
+-- OfferGrant.Given), "LuckGot" (SUPER LUCK fights), "TokensGot" (Doom Tokens, or 0 and Infinity Gems),
+-- "UpgradeGot" (pass id, how many they have now, Infinity Gems if they had them all already),
+-- "GiftSent" (pass or offer id, name), "GiftReceived" (pass or offer id, from name, Infinity
 -- Gems if they had it already), "GiftRefunded" (pass or offer id, gems), "VipClaimed"
 -- (gems, Infinity Gems), "VipLevel" (the level just reached), "VipLevelClaimed" (level, Infinity
 -- Gems) and "Refused" (why).
@@ -47,6 +53,7 @@ local RunService = game:GetService("RunService")
 local DoomTokens = require(ReplicatedStorage.Features.Events.DoomTokens)
 local EventOffers = require(ReplicatedStorage.Features.Shop.EventOffers)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
+local PlayerDataConfig = require(ReplicatedStorage.Features.PlayerData.PlayerDataConfig)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local RaidsRules = require(ReplicatedStorage.Features.Raids.RaidsRules)
 local RewardsConfig = require(ReplicatedStorage.Features.Rewards.RewardsConfig)
@@ -63,6 +70,9 @@ type Pack = ShopConfig.Pack
 type Offer = EventOffers.Offer
 
 local ShopService = {}
+
+-- Studio's test save can start without the account's own gamepasses (PlayerDataConfig.STUDIO_NO_PASSES).
+local noPasses = RunService:IsStudio() and PlayerDataConfig.STUDIO_TEST_SAVE and PlayerDataConfig.STUDIO_NO_PASSES
 
 local remote: RemoteEvent? = nil
 -- Whether paid random items are restricted for each player in the server (PolicyService). A
@@ -151,7 +161,10 @@ local function checkGamePasses(player: Player, data: SaveData)
 	local pending = 0
 	local loading = true
 	local deadline = os.clock() + 5
-	for _, passId in ShopConfig.PASS_ORDER do
+	if noPasses then
+		warn(`[dev] {player.Name} starts without their gamepasses (PlayerDataConfig.STUDIO_NO_PASSES)`)
+	end
+	for _, passId in if noPasses then {} else ShopConfig.PASS_ORDER do
 		local pass = ShopConfig.PASSES[passId]
 		local previous = data.passes[passId]
 		if pass.gamePassId == 0 or previous == "Gift" then
@@ -232,6 +245,20 @@ local function grantTokens(player: Player, data: SaveData, pack: DoomTokens.Pack
 	return true
 end
 
+-- A pass upgrade's receipt: one more, or Infinity Gems for a player who has them all.
+local function grantUpgrade(player: Player, data: SaveData, passId: string): boolean
+	local gems = 0
+	if Passes.upgrades(data, passId) < ShopConfig.UPGRADES_MOST then
+		data.passUpgrades[passId] = (data.passUpgrades[passId] or 0) + 1
+	else
+		gems = ShopConfig.UPGRADES[passId].price * ShopConfig.GIFT_REFUND_PER_ROBUX
+		data.infinityGems += gems
+	end
+	log(data, "Upgrade", passId, gems, 0)
+	tell(player, "UpgradeGot", passId, Passes.upgrades(data, passId), gems)
+	return true
+end
+
 -- A gift product's receipt (the buyer's side), for a pass or for an event offer (`offer`). Returns false to
 -- have Roblox try again later (the message couldn't be stored).
 local function grantGift(player: Player, data: SaveData, id: string, offer: Offer?, purchaseId: string): boolean
@@ -289,7 +316,9 @@ local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
 		local offer, offerGift = EventOffers.product(receipt.ProductId)
 		local refill = EventOffers.REFILL.productId ~= 0 and receipt.ProductId == EventOffers.REFILL.productId
 		local tokenPack = DoomTokens.product(receipt.ProductId)
-		if not slot and not refill and pack == nil and giftPass == nil and offer == nil and tokenPack == nil then
+		local upgraded = ShopConfig.upgradeOf(receipt.ProductId)
+		local known = slot or refill or upgraded or pack or giftPass or offer or tokenPack
+		if not known then
 			warn(`[Shop] {player.UserId} bought product {receipt.ProductId}, which isn't in ShopConfig`)
 			return Enum.ProductPurchaseDecision.NotProcessedYet
 		end
@@ -307,6 +336,9 @@ local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
 			end
 			if tokenPack then
 				return grantTokens(player, data, tokenPack)
+			end
+			if upgraded then
+				return grantUpgrade(player, data, upgraded)
 			end
 			if pack then
 				return grantPack(player, data, pack)
@@ -331,6 +363,7 @@ local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
 				then ShopConfig.AUCTION_SLOT_PRICE
 				elseif refill then EventOffers.REFILL.price
 				elseif tokenPack then tokenPack.price
+				elseif upgraded then ShopConfig.UPGRADES[upgraded].price
 				elseif pack then pack.price
 				elseif offer then offer.price
 				else (giftPass :: Pass).price
@@ -427,6 +460,11 @@ local function maySell(player: Player, pass: Pass): boolean
 	return not (pass.randomItem and ShopService.restricted(player))
 end
 
+local function ownsOnRoblox(player: Player, pass: Pass): boolean
+	local ok, owns = pcall(MarketplaceService.UserOwnsGamePassAsync, MarketplaceService, player.UserId, pass.gamePassId)
+	return ok and owns == true
+end
+
 local function buyPass(player: Player, passId: unknown)
 	local pass = ShopConfig.pass(passId)
 	local data = PlayerDataService.ownSave(player)
@@ -439,6 +477,9 @@ local function buyPass(player: Player, passId: unknown)
 		refuse(player, "NOT AVAILABLE IN YOUR REGION")
 	elseif pass.gamePassId == 0 then
 		refuse(player, "THIS PASS ISN'T ON SALE YET")
+	elseif noPasses and ownsOnRoblox(player, pass) then
+		-- Roblox doesn't sell a pass twice, so the test save just gets it.
+		onGamePassPurchased(player, pass.gamePassId, true)
 	else
 		MarketplaceService:PromptGamePassPurchase(player, pass.gamePassId)
 	end
@@ -496,6 +537,27 @@ local function buyTokens(player: Player, packId: unknown)
 		refuse(player, "THIS PACK ISN'T ON SALE YET")
 	else
 		MarketplaceService:PromptProductPurchase(player, pack.productId)
+	end
+end
+
+-- One more upgrade of a pass the player has.
+local function buyUpgrade(player: Player, passId: unknown)
+	local pass = ShopConfig.pass(passId)
+	local data = PlayerDataService.ownSave(player)
+	local upgrade = if pass then ShopConfig.UPGRADES[pass.id] else nil
+	if pass == nil or upgrade == nil or data == nil then
+		return
+	end
+	if not Passes.has(data, pass.id) then
+		refuse(player, `GET {pass.name} FIRST`)
+	elseif Passes.upgrades(data, pass.id) >= ShopConfig.UPGRADES_MOST then
+		refuse(player, `YOUR {pass.name} IS MAXED ALREADY`)
+	elseif not maySell(player, pass) then
+		refuse(player, "NOT AVAILABLE IN YOUR REGION")
+	elseif upgrade.productId == 0 then
+		refuse(player, "THIS UPGRADE ISN'T ON SALE YET")
+	else
+		MarketplaceService:PromptProductPurchase(player, upgrade.productId)
 	end
 end
 
@@ -636,6 +698,8 @@ function ShopService.start()
 			buyLuck(player)
 		elseif action == "BuyTokens" then
 			buyTokens(player, value)
+		elseif action == "BuyUpgrade" then
+			buyUpgrade(player, value)
 		elseif action == "Gift" then
 			gift(player, value, extra)
 		elseif action == "ClaimVip" then

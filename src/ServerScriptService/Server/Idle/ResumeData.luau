@@ -1,9 +1,10 @@
 --!strict
--- What an idle player was doing, carried through their rejoin as teleport data (AutoRejoin): the
--- story stage or solo raid AUTO goes on with, and the recruit AUTO RECRUIT repeats. Infinite needs
--- nothing: the save keeps its next wave.
--- The data passes through the player's own client, so `read` checks its shape, and starting the fight
--- or the recruit checks the rest, as for any other request. It never holds anything worth faking.
+-- What a player was doing, for their next visit: the story stage, solo raid or World Boss AUTO goes on
+-- with (a Point). It's kept in their save when they leave, however they leave (BattleService). An idle
+-- rejoin (AutoRejoin) also carries it as teleport data, with the recruit AUTO RECRUIT repeats. Infinite
+-- needs nothing: the save keeps its next wave.
+-- Teleport data passes through the player's own client, so `read` checks its shape, and starting the
+-- fight or the recruit checks the rest, as for any other request. It never holds anything worth faking.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -19,22 +20,26 @@ local RaidsProgress = require(script.Parent.Parent.Raids.RaidsProgress)
 type SaveData = PlayerDataTypes.SaveData
 
 export type StoryAuto = "Next" | "Repeat"
+export type Point = PlayerDataTypes.ResumePoint
 export type Story = { key: string, difficulty: string, auto: StoryAuto }
 -- `squad` nil: the player's active team.
 export type Raid = { id: string, difficulty: string, squad: { string }? }
 -- `event`: the LIMITED banner it was started on. AUTO RECRUIT stops if another one is up by then.
-export type Recruit = { count: number, banner: string, pool: string, event: string? }
+-- `hidden`: it ran behind the game (HIDE AUTO on the results screen).
+export type Recruit = { count: number, banner: string, pool: string, event: string?, hidden: boolean? }
 export type Resume = {
 	-- os.time() when the rejoin was asked for.
 	at: number,
 	story: Story?,
 	raid: Raid?,
+	world: boolean?,
 	recruit: Recruit?,
 }
 
 local ResumeData = {}
 
-local function readAuto(value: unknown): StoryAuto?
+-- Story's AUTO from a client or a save; nil if it's off.
+function ResumeData.readAuto(value: unknown): StoryAuto?
 	return if value == "Next" then "Next" elseif value == "Repeat" then "Repeat" else nil
 end
 
@@ -49,7 +54,7 @@ function ResumeData.story(
 	won: boolean?,
 	auto: unknown
 ): Story?
-	local mode = readAuto(auto)
+	local mode = ResumeData.readAuto(auto)
 	if mode == nil or won == false or #save.gear >= Passes.gearBag(save) then
 		return nil
 	end
@@ -101,7 +106,13 @@ function ResumeData.recruit(value: unknown): Recruit?
 			event = limited.id
 		end
 	end
-	return { count = count, banner = banner, pool = pool, event = event }
+	return {
+		count = count,
+		banner = banner,
+		pool = pool,
+		event = event,
+		hidden = if recruit.hidden == true then true else nil,
+	}
 end
 
 local function readStory(value: unknown): Story?
@@ -109,7 +120,7 @@ local function readStory(value: unknown): Story?
 		return nil
 	end
 	local story = value :: { [string]: unknown }
-	local auto = readAuto(story.auto)
+	local auto = ResumeData.readAuto(story.auto)
 	local difficulty = StoryRules.readDifficulty(story.difficulty)
 	if auto == nil or difficulty == nil or typeof(story.key) ~= "string" then
 		return nil
@@ -129,6 +140,19 @@ local function readRaid(value: unknown): Raid?
 	return { id = raid.id, difficulty = raid.difficulty, squad = raid.squad :: any }
 end
 
+-- The fight to go on with, from a save or teleport data; empty if there is none.
+function ResumeData.point(value: unknown): Point
+	if typeof(value) ~= "table" then
+		return {}
+	end
+	local point = value :: { [string]: unknown }
+	return {
+		story = readStory(point.story),
+		raid = readRaid(point.raid),
+		world = if point.world == true then true else nil,
+	}
+end
+
 -- Teleport data as a Resume; nil if it isn't one, or if it's older than RESUME_WITHIN at `now`
 -- (os.time()).
 function ResumeData.read(value: unknown, now: number): Resume?
@@ -144,10 +168,12 @@ function ResumeData.read(value: unknown, now: number): Resume?
 	if typeof(at) ~= "number" or not (math.abs(now - at) <= IdleConfig.RESUME_WITHIN) then
 		return nil
 	end
+	local point = ResumeData.point(resume)
 	return {
 		at = at,
-		story = readStory(resume.story),
-		raid = readRaid(resume.raid),
+		story = point.story,
+		raid = point.raid,
+		world = point.world,
 		recruit = ResumeData.recruit(resume.recruit),
 	}
 end

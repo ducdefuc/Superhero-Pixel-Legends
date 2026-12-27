@@ -2,7 +2,9 @@
 local F = game:GetService("ReplicatedStorage").Features
 local Tradeable = require(F.Auction.Tradeable)
 local Gear = require(F.Gear.GearStats)
+local Heroes = require(F.Heroes.HeroDefinitions)
 local Pets = require(F.Pets.PetStats)
+local SkinDefinitions = require(F.Skins.SkinDefinitions)
 local Sheets = require(F.Sprites.SpriteSheets)
 local Icons = require(F.UI.UiIcons)
 local Kit = require(script.Parent.Parent.UI.MenuKit)
@@ -109,7 +111,7 @@ function K.describe(item)
 	local badge = if item.kind == "Gear"
 		then `{Gear.grade(q)} +{r}`
 		elseif item.kind == "Pets" then `{Pets.grade(q)} {r}★`
-		elseif item.kind == "Heroes" then nil
+		elseif item.kind == "Heroes" or item.kind == "Skins" then nil
 		else "x" .. item.count
 	return string.upper(title), Kit.RARITY_COLORS[rarity] or C.GoldLight, kind, badge
 end
@@ -131,6 +133,13 @@ function K.details(item)
 		table.insert(lines, Pets.describeSkill(id, q, r))
 	elseif item.kind == "Heroes" then
 		table.insert(lines, "UNOPENED HERO COPY • CAN BE LISTED AGAIN")
+	elseif item.kind == "Skins" then
+		local skin = SkinDefinitions[id]
+		table.insert(
+			lines,
+			`+{math.round(skin.bonus * 100)}% HP AND ATTACK • ONLY {string.upper(Heroes[skin.hero].name)} CAN WEAR IT`
+		)
+		table.insert(lines, "UNUSED SKIN • CAN BE LISTED AGAIN")
 	elseif item.kind == "Bags" then
 		table.insert(lines, "UNOPENED WORLD BOSS LOOT BAG")
 	else
@@ -154,6 +163,8 @@ function K.picture(parent: GuiObject, item, x: number, y: number, w: number, h: 
 		Kit.showGear(art, id)
 	elseif item.kind == "Heroes" then
 		Kit.showArt(art, id, true, true)
+	elseif item.kind == "Skins" then
+		Kit.showArt(art, SkinDefinitions[id].hero, true, true, id)
 	elseif item.kind == "Pets" then
 		art.Image = Sheets.pets[id].portrait.image
 	elseif item.kind == "Bags" then

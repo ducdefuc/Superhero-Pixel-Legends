@@ -18,9 +18,6 @@ local RewardsProgress = require(script.Parent.Parent.Rewards.RewardsProgress)
 
 local EmblemService = {}
 
--- The most rolls one INSTANT CREST ROLL does (its MAX is the tokens, up to this).
-local MAX_INSTANT = 10000
-
 -- The rarities a client sent for AUTO SKIP, if that's what they are: a short list of strings.
 local function readRarities(value: unknown): { string }?
 	if typeof(value) ~= "table" then
@@ -71,7 +68,7 @@ function EmblemService.start()
 				return
 			end
 			local count = if typeof(extra) == "number" and extra == extra
-				then math.clamp(math.floor(extra), 1, MAX_INSTANT)
+				then math.clamp(math.floor(extra), 1, EmblemConfig.MAX_INSTANT)
 				else 0
 			local result = if count > 0 then EmblemRolls.instant(data, value, count, random) else nil
 			if result then

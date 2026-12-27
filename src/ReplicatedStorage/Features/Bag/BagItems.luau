@@ -1,7 +1,7 @@
 --!strict
 -- The BAG's items that stack (gear is listed piece by piece from the save instead): what each is,
 -- which tab it's under, and the words the BAG shows for it. The owner asked (2026-12-10) for the
--- original tabs ALL, EGGS, SCROLLS, GEAR and MISC. HEROES holds unopened Secret+ copies.
+-- original tabs ALL, EGGS, SCROLLS, GEAR and MISC. HEROES holds unopened Secret+ copies and sealed skins.
 -- Until then `icon` is nil (the BAG draws a lettered stand-in) or a stand-in icon. The items'
 -- rarities are Claude's proposals. Each has a USE that does it right there (owner, 2026-12-10).
 -- Ore and the chapter crafting materials (owner, 2026-12-11) open GEAR instead.
@@ -11,6 +11,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local GearMaterials = require(ReplicatedStorage.Features.Gear.GearMaterials)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+local SkinDefinitions = require(ReplicatedStorage.Features.Skins.SkinDefinitions)
+local Skins = require(ReplicatedStorage.Features.Skins.Skins)
 local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local WorldBossConfig = require(ReplicatedStorage.Features.WorldBoss.WorldBossConfig)
@@ -24,7 +26,7 @@ export type Tab = "Heroes" | "Eggs" | "Scrolls" | "Gear" | "Misc"
 -- UPGRADE > GEAR on `gearTab`, and for a material on its `act` and `chapter`'s pieces; LootBag opens
 -- a World Boss loot bag right there (WorldBoss remote's "Open"); Craft opens CRAFT MYTHIC
 -- (MythicCrafter), with SummonConfig.CRAFT_TOKENS or more.
-export type Use = "Hero" | "Hatch" | "Scroll" | "Emblem" | "Gear" | "LootBag" | "Craft"
+export type Use = "Hero" | "Skin" | "Hatch" | "Scroll" | "Emblem" | "Gear" | "LootBag" | "Craft"
 
 export type BagItem = {
 	id: string,
@@ -41,6 +43,7 @@ export type BagItem = {
 	count: (view: PlayerView) -> number,
 	use: Use,
 	heroId: string?,
+	skinId: string?,
 	tradeable: boolean?,
 	scroll: string?,
 	gearTab: ("Reforge" | "Craft")?,
@@ -181,6 +184,27 @@ for id, definition in HeroDefinitions do
 			tradeable = true,
 		})
 	end
+end
+
+-- Sealed skins. An owned one is on SKINS in HEROES, never here.
+for id, skin in SkinDefinitions do
+	local skinId = id
+	local name, rarity = Skins.item(skinId)
+	table.insert(BagItems, {
+		id = `Skin:{skinId}`,
+		name = name,
+		tab = "Heroes",
+		rarity = rarity,
+		about = `{HeroDefinitions[skin.hero].name} wears it for +{math.round(skin.bonus * 100)}% HP and attack. Use one to unlock it. Used copies can't be traded.`,
+		found = skin.found,
+		letter = string.sub(name, 1, 1),
+		count = function(view: PlayerView): number
+			return view.skinItems[skinId] or 0
+		end,
+		use = "Skin",
+		skinId = skinId,
+		tradeable = true,
+	})
 end
 
 -- One for each World Boss's loot bag (docs/WORLD_BOSS.md, "Opening a bag"). Its rarity is Claude's

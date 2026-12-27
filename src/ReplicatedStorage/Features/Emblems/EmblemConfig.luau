@@ -22,6 +22,8 @@ local EmblemConfig = {
 	TEST_SAVE_TOKENS = 1000,
 	-- AUTO rolls once every this many seconds.
 	AUTO_INTERVAL = 0.3,
+	-- The most rolls one INSTANT CREST ROLL does (its MAX is the tokens, up to this).
+	MAX_INSTANT = 10000,
 }
 
 return EmblemConfig
