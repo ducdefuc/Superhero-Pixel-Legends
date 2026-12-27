@@ -164,7 +164,8 @@ local function buildCard(parent: Frame, index: number, onFight: () -> ()): Card
 			line.TextColor3 = LOOK.Sand
 			power.Text = `POWER {SuperheroTheme.powerText(rival.power, true)}`
 			tokens.Text = `+{worth.tokens}`
-			fight.setPalette(if tickets > 0 then BUTTONS.Red else BUTTONS.Disabled)
+			fight.setText(if tickets > 0 then "FIGHT" else "GET MORE")
+			fight.setPalette(if tickets > 0 then BUTTONS.Red else BUTTONS.Gold)
 		end,
 	}
 end
@@ -175,7 +176,7 @@ function RivalsPage.create(parent: Frame, context: ArenaKit.Context): ArenaKit.P
 	-- When a fight was last asked for.
 	local askedAt = -math.huge
 
-	-- With the event's, which are used once the ones that come back are gone.
+	-- With the bought ones and the event's, which are used once the ones that come back are gone.
 	local function ticketsNow(): number
 		local view = context.view
 		if view == nil then
@@ -191,8 +192,8 @@ function RivalsPage.create(parent: Frame, context: ArenaKit.Context): ArenaKit.P
 			if now - askedAt < PATIENCE then
 				return
 			elseif ticketsNow() < 1 then
-				SoundPlayer.play("ui_error")
-				context.toast("NO TICKETS LEFT. ONE COMES BACK EVERY 2 HOURS", false)
+				SoundPlayer.play("ui_click")
+				context.getTickets()
 				return
 			end
 			askedAt = now
@@ -256,7 +257,13 @@ function RivalsPage.create(parent: Frame, context: ArenaKit.Context): ArenaKit.P
 		context.send("Refresh")
 	end)
 
+	-- Whether the cards say FIGHT: they're drawn again when a ticket comes back or the last one goes.
+	local ready = false
 	local function clock()
+		if (ticketsNow() > 0) ~= ready then
+			update()
+			return
+		end
 		local left = renewIn()
 		renew.setText(if left > 0 then `NEW IN {ArenaKit.time(left)}` else "NEW RIVALS")
 		renew.setPalette(if left > 0 then BUTTONS.Disabled else BUTTONS.Cyan)
@@ -266,6 +273,7 @@ function RivalsPage.create(parent: Frame, context: ArenaKit.Context): ArenaKit.P
 		local state, view = context.state, context.view
 		local rivals = if state then state.rivals else nil
 		local tickets = ticketsNow()
+		ready = tickets > 0
 		for index, card in cards do
 			card.set(if rivals then rivals[index] else nil, rivals == nil, tickets, if state then state.season else 0)
 		end

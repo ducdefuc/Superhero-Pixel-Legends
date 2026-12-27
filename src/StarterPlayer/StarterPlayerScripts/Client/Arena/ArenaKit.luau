@@ -40,6 +40,8 @@ export type Context = {
 	-- Opens a tab by its id.
 	go: (page: string) -> (),
 	toast: (text: string, good: boolean) -> (),
+	-- Opens the tickets for Robux (TicketsWindow).
+	getTickets: () -> (),
 	-- The window's scale, for lists that measure themselves.
 	scale: UIScale,
 }

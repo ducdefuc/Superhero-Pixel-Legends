@@ -349,6 +349,26 @@ function ArenaRules.normalize(value: unknown, heroes: { [string]: any }): ArenaS
 	return save
 end
 
+-- The ticket pack with this id (anything), or nil.
+function ArenaRules.ticketPack(id: unknown): ArenaConfig.TicketPack?
+	for _, pack in ArenaConfig.TICKET_PACKS do
+		if pack.id == id then
+			return pack
+		end
+	end
+	return nil
+end
+
+-- The ticket pack a developer product sells, or nil.
+function ArenaRules.ticketProduct(productId: number): ArenaConfig.TicketPack?
+	for _, pack in ArenaConfig.TICKET_PACKS do
+		if productId ~= 0 and pack.productId == productId then
+			return pack
+		end
+	end
+	return nil
+end
+
 -- What a prize holds, one line each: "3 PET EGGS".
 function ArenaRules.prizeLines(prize: ArenaConfig.Prize): { string }
 	local lines: { string } = {}

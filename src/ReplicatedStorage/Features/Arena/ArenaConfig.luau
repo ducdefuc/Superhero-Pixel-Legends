@@ -38,6 +38,9 @@ export type Rank = {
 export type Item =
 	{ id: string, name: string, about: string, prize: Prize, cost: number, weekly: boolean, limit: number }
 
+-- Tickets for Robux: a developer product (0: not on sale yet).
+export type TicketPack = { id: string, tickets: number, price: number, productId: number, tag: string? }
+
 local DAY = 24 * 60 * 60
 local WEEK = 7 * DAY
 
@@ -55,6 +58,13 @@ local ArenaConfig = {
 	-- Tickets held at most, and the seconds until one comes back.
 	TICKETS = 5,
 	TICKET_SECONDS = 2 * 60 * 60,
+	-- More of them for Robux (owner, 2026-12-27: "monetize that as well, when people run out"), as often as a player
+	-- likes. They go with the event's (SaveData.arenaTickets). A new price is changed here and on Roblox.
+	TICKET_PACKS = {
+		{ id = "Tickets5", tickets = 5, price = 49, productId = 3753849536 },
+		{ id = "Tickets15", tickets = 15, price = 129, productId = 3753849560, tag = "POPULAR" },
+		{ id = "Tickets40", tickets = 40, price = 299, productId = 3753849582, tag = "BEST VALUE" },
+	} :: { TicketPack },
 
 	-- The three rivals, easiest first.
 	TIERS = { "Safe", "Even", "Risky" } :: { Tier },

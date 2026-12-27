@@ -3,9 +3,11 @@
 -- Roblox marketplace and pretend product ids, so nothing is bought and no save is touched. Checks what is
 -- prompted, that a receipt gives exactly once and is only confirmed once a save holds it, and the skin's GIFT
 -- from the prompt to the other player's save. Then the same for the SHOP's own skins and weekly bundle
--- (docs/SKINS.md), with the week turning between the prompt and the receipt.
+-- (docs/SKINS.md), with the week turning between the prompt and the receipt, and the arena's tickets.
 local replicated = game:GetService("ReplicatedStorage")
 local server = game:GetService("ServerScriptService").Server
+local ArenaConfig = require(replicated.Features.Arena.ArenaConfig)
+local ArenaRules = require(replicated.Features.Arena.ArenaRules)
 local DoomTokens = require(replicated.Features.Events.DoomTokens)
 local EventOffers = require(replicated.Features.Shop.EventOffers)
 local LimitedEvents = require(replicated.Features.Events.LimitedEvents)
@@ -34,6 +36,9 @@ local shop
 local function newPlayer(id, name, withHero)
 	local player = { UserId = id, Name = name, DisplayName = name, Parent = true }
 	function player.SetAttribute() end
+	function player:GetAttribute(name)
+		return if name == "ArenaTester" then self.tester else nil
+	end
 	local data = Progress.template()
 	if withHero then
 		Progress.giveAllHeroes(data)
@@ -109,7 +114,7 @@ swap("require(script.Parent.Parent.Battle.BattleService)", "TEST.battle")
 swap("require(script.Parent.Parent.PlayerData.PlayerDataService)", "TEST.saves")
 swap(
 	"\nreturn ShopService",
-	"\nreturn { processReceipt = processReceipt, onMessage = onMessage, buyOffer = buyOffer, buyTokens = buyTokens, gift = gift, closed = onProductClosed }"
+	"\nreturn { processReceipt = processReceipt, onMessage = onMessage, buyOffer = buyOffer, buyTokens = buyTokens, buyTickets = buyTickets, gift = gift, closed = onProductClosed }"
 )
 local copy = Instance.new("ModuleScript")
 copy.Name = "ZzReceiptsCheck"
@@ -128,6 +133,10 @@ local skin, bundle = EventOffers.get("EmperorGodSkin"), EventOffers.get("Emperor
 local him = EventOffers.get("DrDemise")
 if him == nil then
 	return "FAILED: Dr Demise isn't in the shop"
+end
+local realTickets = {}
+for index, pack in ArenaConfig.TICKET_PACKS do
+	realTickets[index] = pack.productId
 end
 local window = LimitedEvents[skin.event]
 local startsAt, endsAt = window.startsAt, window.endsAt
@@ -410,7 +419,52 @@ local ran, failure = pcall(function()
 	equal(bobData.skinItems[single.skin], 1, "the gifted skin in Bob's BAG")
 	equal(lastTold(-2).kind, "GiftReceived", "what Bob is told of it")
 	during()
+
+	-- 12. Arena Tickets: sold once the arena is open (or to its testers), given once each and as often as they're
+	-- bought, on top of the free ones.
+	local gus, gusData = newPlayer(-7, "Gus", false)
+	local few, most = ArenaConfig.TICKET_PACKS[1], ArenaConfig.TICKET_PACKS[3]
+	few.productId, most.productId = 0, 922
+	gus.tester = true
+	count = #prompts
+	shop.buyTickets(gus, few.id)
+	equal(lastTold(-7).args[1], "THIS PACK ISN'T ON SALE YET", "a ticket pack without a product")
+	equal(receipt(gus, 0, "g0"), LATER, "a receipt for product 0 with ticket packs around")
+	few.productId = 921
+	gus.tester = nil
+	if not ArenaRules.clock(workspace:GetServerTimeNow()).open then
+		shop.buyTickets(gus, few.id)
+		equal(lastTold(-7).args[1], "THE ARENA OPENS SOON", "tickets before the arena opens")
+	end
+	gus.tester = true
+	for _, bad in { "Nope", 5, {}, true } do
+		shop.buyTickets(gus, bad)
+	end
+	equal(#prompts, count, "prompts for tickets that can't be bought")
+	shop.buyTickets(gus, few.id)
+	equal(prompts[#prompts], "-7:921", "the ticket pack's prompt")
+	before, xp = amounts(gusData), VipRules.xp and VipRules.xp(gusData)
+	equal(receipt(gus, 921, "g1"), GRANTED, "the ticket pack's receipt")
+	equal(receipt(gus, 921, "g1"), GRANTED, "the ticket pack's receipt again")
+	equal(gusData.arenaTickets, few.tickets, "its tickets, once")
+	equal(gusData.arena.tickets, ArenaConfig.TICKETS, "the free ones after it")
+	equal(lastTold(-7).kind, "TicketsGot", "what Gus is told")
+	equal(lastTold(-7).args[1], few.tickets, "how many he's told")
+	equal(receipt(gus, 922, "g2"), GRANTED, "a second pack's receipt")
+	equal(gusData.arenaTickets, few.tickets + most.tickets, "both packs' tickets")
+	gained(gusData, before, { 0, 0, 0, 0 }, "tickets")
+	if xp then
+		equal(VipRules.xp(gusData) - xp, few.price + most.price, "the tickets' VIP XP")
+	end
+	equal(ArenaRules.ticketProduct(0), nil, "what product 0 sells")
+	for index = 2, #ArenaConfig.TICKET_PACKS do
+		local small, big = ArenaConfig.TICKET_PACKS[index - 1], ArenaConfig.TICKET_PACKS[index]
+		check(big.price / big.tickets < small.price / small.tickets, `{big.id} is a better deal than {small.id}`)
+	end
 end)
+for index, pack in ArenaConfig.TICKET_PACKS do
+	pack.productId = realTickets[index]
+end
 weekly.productId, coming.productId, single.productId, single.giftProductId = table.unpack(realWeekly)
 pouch.productId = realPouch
 skin.productId, skin.giftProductId, bundle.productId, him.productId = table.unpack(realIds)

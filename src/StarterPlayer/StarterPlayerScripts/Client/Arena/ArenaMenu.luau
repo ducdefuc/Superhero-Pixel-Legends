@@ -27,6 +27,7 @@ local RanksPage = require(script.Parent.RanksPage)
 local RivalsPage = require(script.Parent.RivalsPage)
 local ShopPage = require(script.Parent.ShopPage)
 local TeamsPage = require(script.Parent.TeamsPage)
+local TicketsWindow = require(script.Parent.TicketsWindow)
 
 type PlayerView = PlayerDataTypes.PlayerView
 
@@ -95,7 +96,9 @@ end
 
 -- `onStart`: a fight comes up, so every other menu closes. `onClose` and `onBack`: the X and BACK.
 function ArenaMenu.create(menuLayer: Frame, callbacks: { onStart: () -> (), onClose: () -> (), onBack: () -> () })
-	local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Arena") :: RemoteEvent
+	local remotes = ReplicatedStorage:WaitForChild("Remotes")
+	local remote = remotes:WaitForChild("Arena") :: RemoteEvent
+	local shopRemote = remotes:WaitForChild("Shop") :: RemoteEvent
 	local modal = SuperheroTheme.modal({
 		name = "ArenaMenu",
 		title = "ARENA",
@@ -128,12 +131,26 @@ function ArenaMenu.create(menuLayer: Frame, callbacks: { onStart: () -> (), onCl
 		end)
 	end
 
+	local ticketsWindow = TicketsWindow.create(menuLayer, function(packId: string)
+		shopRemote:FireServer("BuyTickets", packId)
+	end, toast)
+
 	local offset = 0
 	local shownPage = 1
 	local pages: { ArenaKit.Page } = {}
 	local tabs: MoreKit.TabBar
 	local refresh: () -> ()
 	local context: ArenaKit.Context
+	-- The free tickets held, the ones on top of them (bought or from the event), and seconds until the next free one.
+	local function ticketsNow(): (number, number, number?)
+		local view = context.view
+		if view == nil then
+			return 0, 0, nil
+		end
+		local now = context.now()
+		local held, nextAt = ArenaRules.tickets(view.arena.tickets, view.arena.ticketAt, now)
+		return held, view.arenaTickets, if nextAt then nextAt - now else nil
+	end
 	local function choose(index: number)
 		shownPage = index
 		tabs.select(index)
@@ -169,6 +186,10 @@ function ArenaMenu.create(menuLayer: Frame, callbacks: { onStart: () -> (), onCl
 			end
 		end,
 		toast = toast,
+		getTickets = function()
+			local held, extra, nextIn = ticketsNow()
+			ticketsWindow.open(held + extra, nextIn)
+		end,
 		scale = modal.panelScale,
 	}
 
@@ -193,7 +214,22 @@ function ArenaMenu.create(menuLayer: Frame, callbacks: { onStart: () -> (), onCl
 	purse.BackgroundTransparency = 0.52
 	SuperheroTheme.corner(purse, 4)
 	ArenaKit.icon(purse, "Ticket", UiIcons.Arena.Ticket, 0.2, 0.22, 0.4, 10)
-	local tickets = ArenaKit.text(purse, "Tickets", "", C.White, 0.4, 0.09, 0.56, 0.26, ArenaKit.LEFT, 10)
+	local tickets = ArenaKit.text(purse, "Tickets", "", C.White, 0.4, 0.09, 0.35, 0.26, ArenaKit.LEFT, 10)
+	-- More for Robux: the + shows it, and the tickets' whole half of the purse takes the tap.
+	local more = MoreKit.button("GetTickets", "+", at(0.775, 0.06), at(0.2, 0.32), purse, "Green", 10)
+	local tapTickets = Instance.new("TextButton")
+	tapTickets.Name = "TapTickets"
+	tapTickets.Text = ""
+	tapTickets.BackgroundTransparency = 1
+	tapTickets.Size = at(1, 0.62)
+	tapTickets.ZIndex = 9
+	tapTickets.Parent = purse
+	for _, button in { more.root, tapTickets } do
+		button.Activated:Connect(function()
+			SoundPlayer.play("ui_click")
+			context.getTickets()
+		end)
+	end
 	local nextTicket = ArenaKit.text(purse, "NextTicket", "", LOOK.Sand, 0.05, 0.41, 0.9, 0.17, nil, 10)
 	ArenaKit.icon(purse, "Token", UiIcons.Arena.Token, 0.2, 0.8, 0.36, 10)
 	local tokens = ArenaKit.text(purse, "Tokens", "", LOOK.Gold, 0.4, 0.675, 0.56, 0.25, ArenaKit.LEFT, 10)
@@ -302,12 +338,16 @@ function ArenaMenu.create(menuLayer: Frame, callbacks: { onStart: () -> (), onCl
 	local function clocks()
 		local view, state = context.view, context.state
 		if view then
-			local held, nextAt = ArenaRules.tickets(view.arena.tickets, view.arena.ticketAt, context.now())
-			-- The event's (view.arenaTickets) are on top of the ones that come back.
-			local extra = view.arenaTickets
-			tickets.Text = `{held}/{ArenaConfig.TICKETS}` .. (if extra > 0 then ` +{extra}` else "")
+			local held, extra, nextIn = ticketsNow()
+			-- The ones on top get a line of their own.
+			tickets.Text = `{held}/{ArenaConfig.TICKETS}` .. (if extra > 0 then `\n+{extra}` else "")
+			tickets.Position = at(0.4, if extra > 0 then 0.015 else 0.09)
+			tickets.Size = at(0.35, if extra > 0 then 0.39 else 0.26)
 			tickets.TextColor3 = if held + extra > 0 then C.White else C.CrimsonLight
-			nextTicket.Text = if nextAt then `NEXT IN {ArenaKit.time(nextAt - context.now())}` else "FULL"
+			nextTicket.Text = if nextIn then `NEXT IN {ArenaKit.time(nextIn)}` else "FULL"
+			if ticketsWindow.isOpen() then
+				ticketsWindow.set(held + extra, nextIn)
+			end
 		end
 		if state then
 			seasonLine.Text =
@@ -357,6 +397,7 @@ function ArenaMenu.create(menuLayer: Frame, callbacks: { onStart: () -> (), onCl
 		modal.shade.Visible = false
 		gift.shade.Visible = false
 		finale.shade.Visible = false
+		ticketsWindow.hide()
 	end
 	local function open()
 		modal.shade.Visible = true
@@ -436,6 +477,17 @@ function ArenaMenu.create(menuLayer: Frame, callbacks: { onStart: () -> (), onCl
 			)
 		end
 	end)
+	-- Tickets bought, or why the shop didn't sell them.
+	local shopConnection = shopRemote.OnClientEvent:Connect(function(kind: string, value: any)
+		if kind == "TicketsGot" then
+			SoundPlayer.play("prog_gems_clink")
+			SoundPlayer.play("battle_drop_special")
+			ticketsWindow.hide()
+			toast(`+{tostring(value)} ARENA TICKETS!`, true)
+		elseif kind == "Refused" and ticketsWindow.isOpen() and typeof(value) == "string" then
+			toast(value, false)
+		end
+	end)
 	task.spawn(function()
 		while modal.shade.Parent do
 			if modal.shade.Visible then
@@ -458,6 +510,7 @@ function ArenaMenu.create(menuLayer: Frame, callbacks: { onStart: () -> (), onCl
 	end)
 	menuLayer.Destroying:Connect(function()
 		connection:Disconnect()
+		shopConnection:Disconnect()
 		poses:Disconnect()
 	end)
 

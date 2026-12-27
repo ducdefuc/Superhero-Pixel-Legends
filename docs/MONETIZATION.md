@@ -76,6 +76,7 @@ The first buy of each pack is doubled, once per pack per player.
 | Pass upgrades | One product per upgradeable pass, bought up to 10 times: see "Pass upgrades" below | R$ 199, 149 or 19 (owner, 2026-12-27) |
 | +3 SUPER LUCK fights | Emperor God's SUPER LUCK, 3 more wins at 50x the chance of Dr Demise (`EventOffers.REFILL`). A paid random item: not sold where those are restricted. On sale since 2026-12-26 | R$ 49 (owner) |
 | Doom Token packs | 500, 3,000, 6,500 or 15,000 of the Emperor God event's own currency (`DoomTokens.PACKS`), while it runs. On sale since 2026-12-26. See `docs/EMPEROR_GOD.md`, "Doom Tokens" | R$ 49, 249, 499, 999 (owner) |
+| Arena Tickets | 5, 15 or 40 more arena fights (`ArenaConfig.TICKET_PACKS`), sold in the arena when they run out, once it's open. On Roblox since 2026-12-27. See `docs/ARENA.md`, "Tickets for Robux" | R$ 49, 129, 299 |
 | Emperor God skin, its gift, the bundle, and Dr Demise | A limited event's offers, in the SHOP's LIMITED tab while it runs (`EventOffers.luau`). On sale since 2026-12-26. The skin and the bundle can be bought as often as a player likes, and the skin is a sealed BAG item that can be traded (owner, 2026-12-27). See `docs/EMPEROR_GOD.md` | R$ 699 (proposal), R$ 1,499 and R$ 3,999 (owner) |
 | Six Secret heroes' skins and their gifts | Always on sale, in the SHOP's SKINS tab. On Roblox since 2026-12-27. See `docs/SKINS.md` | R$ 499 (owner, 2026-12-27) |
 | The weekly skin bundle | In LIMITED: one of those skins, a new one every week, with the same extras as the Emperor God bundle. One product per skin. On Roblox since 2026-12-27. See `docs/SKINS.md` | R$ 1,199 (owner, 2026-12-27) |
@@ -332,6 +333,9 @@ changed on 2026-12-23 with its 20 a day (it had promised full pay and no daily l
 | Doom Token Sack | 3751895377 |
 | Doom Token Chest | 3751895381 |
 | Doom Token Vault | 3751895384 |
+| 5 Arena Tickets (2026-12-27; this and the two below) | 3753849536 |
+| 15 Arena Tickets | 3753849560 |
+| 40 Arena Tickets | 3753849582 |
 
 ## Batches
 

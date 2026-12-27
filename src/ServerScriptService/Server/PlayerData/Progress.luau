@@ -440,7 +440,7 @@ function Progress.normalize(data: SaveData)
 	-- Mythic tokens: a whole number, 0 or more (0 for saves from before them).
 	local tokens = (data :: any).mythicTokens
 	data.mythicTokens = if typeof(tokens) == "number" and tokens == tokens then math.max(math.floor(tokens), 0) else 0
-	-- Lucky Recruits and the event's Arena Tickets, the same way.
+	-- Lucky Recruits and the Arena Tickets that don't come back, the same way.
 	local lucky = (data :: any).luckyRecruits
 	data.luckyRecruits = if typeof(lucky) == "number" and lucky == lucky then math.max(math.floor(lucky), 0) else 0
 	local extra = (data :: any).arenaTickets

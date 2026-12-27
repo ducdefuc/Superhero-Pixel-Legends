@@ -16,8 +16,9 @@ build it all"). Read this first for any arena work. The numbers are in
   those count as chosen: attackers play on AUTO or tap their own ultimates; one Mythic of the player's
   choice per season in the token shop; skins' extra HP and attack are off in arena fights; no tickets
   or points for Robux. (Changed for tickets the same day: next line.)
-- 2026-12-27: **Arena Tickets in the DOOMSDAY event,** in its TOKEN SHOP and Doom Crystals. Doom Tokens are sold for
-  Robux, so a few tickets can be bought that way. Points still can't.
+- 2026-12-27: **Arena Tickets in the DOOMSDAY event,** in its TOKEN SHOP and Doom Crystals.
+- 2026-12-27: **Tickets for Robux,** "monetize that as well, when people run out" ("Tickets for Robux" below). Points
+  still can't be bought.
 - 2026-12-27: **PvP only, no filler squads.** Every rival is another player's team. The villain squads that filled
   empty places are gone.
 
@@ -28,8 +29,9 @@ Every other number and name here is Claude's proposal.
 - **Fights are against saved teams.** You attack another player's DEFENSE team, whether they're online
   or not. It fights on AUTO. The live CHALLENGE (`DuelSession`) is a different thing and pays nothing.
 - **Tickets:** a fight costs one. You hold 5, and one comes back every 2 hours.
-- **Arena Tickets from the event** (`docs/EMPEROR_GOD.md`, "Doom Tokens") are a BAG item on top of those, with no limit
-  to how many you hold. They're used by themselves once your own are gone, and the count shows them as "0/5 +3". They're
+- **Arena Tickets, bought or from the event** (`docs/EMPEROR_GOD.md`, "Doom Tokens"), are a BAG item on top of those,
+  with no limit to how many you hold. They're used by themselves once your own are gone, and the count shows them as
+  "0/5" with "+3" under it. They're
   `arenaTickets` in the save, outside the arena's part, so they keep until the arena opens and a new season leaves them
   alone. Until it opens, the TOKEN SHOP and the BAG say OPENS SOON.
 - **Three rivals** to pick from, all of them players, a new list after every fight. The team's power against yours
@@ -81,6 +83,28 @@ Every other number and name here is Claude's proposal.
 - **Lucky Recruits** (owner, 2026-12-27; the numbers are proposals): two a week in the shop for 150 each, and with a
   rank's reward 1 on GOLD, 2 on DIAMOND, 3 on MASTER and 5 on CHALLENGER.
 - Points, rewards and rules only change between seasons.
+
+### Tickets for Robux
+
+| Pack | Tickets | Price | A ticket | Product |
+| --- | --- | --- | --- | --- |
+| Tickets5 | 5 | R$ 49 | 9.8 | 3753849536 |
+| Tickets15 (POPULAR) | 15 | R$ 129 | 8.6 | 3753849560 |
+| Tickets40 (BEST VALUE) | 40 | R$ 299 | 7.5 | 3753849582 |
+
+The owner said yes to these sizes and prices on 2026-12-27. R$ 49 is what SUPER LUCK's refill costs. There's no limit
+to how many a player buys (Claude's proposal).
+
+- **Where:** the ARENA TICKETS window (`TicketsWindow.luau`). With no tickets left, FIGHT on every rival turns into
+  GET MORE and opens it. The + beside the tickets opens it at any time. It says when the next free one comes.
+- **When:** only once the arena is open (`ShopService`, "BuyTickets"). Before that only testers can.
+- **Not a paid random item:** a fight pays fixed points and tokens. The price is VIP XP, like everything else for Robux.
+- **What it does to the LADDER:** more fights are more points, so whoever buys climbs faster. The ranks' rewards still
+  come once a season each, and the token shop keeps its weekly limits.
+- **The products** were made 2026-12-27 through Open Cloud, on sale (`ArenaConfig.TICKET_PACKS`). They can't be deleted.
+  A new price is changed in both places. Keep them Unlisted (`docs/SKINS.md`, "On Roblox"). Their icons:
+  `tools/ui/make_ticket_product_icons.py`, `src/assets/Arena/product_icons/`.
+- **Checks:** part 12 of `tools/events/verify_emperor_god_receipts.luau`.
 
 ## The look
 
@@ -193,7 +217,11 @@ PVP1 to PVP4 were run in Studio on 2026-12-27 on a test save, on desktop and pho
 | PVP4 | Weekly rules, Monday chest, token shop, ladder, season end, admin tools | done; the ladder's screen was seen with sample rows, the ADMIN panel's arena page used for a season's end |
 | PVP5 | The owner publishes, two-account test, season 1 opens on a Monday | needs the owner |
 
-The event's tickets, 2026-12-27: `Arena_Test` 29 of 29, and in Studio a won fight paid with one, with none of its own left.
+The event's tickets, 2026-12-27: `Arena_Test` 29 of 29, and in Studio a won fight paid with one, with none of its own
+left. Tickets for Robux, the same day: 203 receipt checks, and the window, GET MORE, the + and FIGHT coming back with a
+free ticket seen at desktop size and on the smallest phone. With the real products: names and prices match Roblox, and
+their receipts in the running game gave 5, 15 and 40 tickets, the same one twice only once. **Not seen:** Roblox's own Buy
+window. It didn't open in Studio that evening for any product, also not for a skin that had opened it hours before.
 
 What was checked: `Arena_Test` 28 of 28 (2026-12-27, players only), `Duel_Test`, `Leaderboard_Test` and
 `ModeAnalytics_Test` all passed before that change, bad messages to the Arena remote are refused, and the live

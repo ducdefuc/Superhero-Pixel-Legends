@@ -363,8 +363,8 @@ export type SaveData = {
 	mythicTokens: number,
 	-- Lucky Recruits: each pays for one INFINITY recruit (SummonConfig). 0 in saves from before them.
 	luckyRecruits: number,
-	-- Arena Tickets from the event (DoomTokens), on top of the ones that come back by themselves: used once those
-	-- are gone, whatever the season. 0 in saves from before them.
+	-- Arena Tickets bought (ArenaConfig.TICKET_PACKS) or from the event (DoomTokens), on top of the ones that come
+	-- back by themselves: used once those are gone, whatever the season. 0 in saves from before them.
 	arenaTickets: number,
 	-- Unused Secret+ copies, all alike however they were pulled. A table with `earned` because saves
 	-- used to count paid copies apart in `paid` (until 2026-12-22): Progress.normalize adds those in.
@@ -519,7 +519,7 @@ export type PlayerView = {
 	teamPresets: { { string } },
 	activePreset: number,
 	pity: number,
-	-- Mythic tokens, Lucky Recruits and the event's Arena Tickets, as in the save.
+	-- Mythic tokens, Lucky Recruits and the Arena Tickets that don't come back, as in the save.
 	mythicTokens: number,
 	luckyRecruits: number,
 	arenaTickets: number,

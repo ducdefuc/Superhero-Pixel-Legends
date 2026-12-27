@@ -22,6 +22,8 @@
 --   chances at a hero, so it counts as a paid random item.
 -- - The event's Doom Token packs (DoomTokens.PACKS) are developer products, as often as a player likes, sold while
 --   the event runs. One whose receipt comes after it gives Infinity Gems.
+-- - Arena Tickets (ArenaConfig.TICKET_PACKS) are developer products, as often as a player likes, sold once the arena
+--   is open. A fight pays fixed points and tokens, so they aren't a paid random item.
 -- - A pass's upgrades (ShopConfig.UPGRADES) are developer products too, for players who have the pass: bought
 --   up to UPGRADES_MOST times each and kept. A receipt past that (two prompts open at once) gives Infinity
 --   Gems instead.
@@ -34,10 +36,11 @@
 --   every screen their level (the chat tag).
 --
 -- The "Shop" remote: the client sends "BuyPack" (pack id), "BuyPass" (pass id), "BuyOffer" (offer id), "BuyLuck",
--- "BuyTokens" (token pack id), "BuyUpgrade" (pass id), "Gift"
+-- "BuyTokens" (token pack id), "BuyTickets" (ticket pack id), "BuyUpgrade" (pass id), "Gift"
 -- (pass or offer id, the receiver's user id), "ClaimVip", "ClaimVipLevel" (level) and "State"; it hears "State"
 -- ({ restricted }), "Bought" (pack id, gems, first buy), "PassGot" (pass id), "OfferGot" (offer id,
 -- OfferGrant.Given), "LuckGot" (SUPER LUCK fights), "TokensGot" (Doom Tokens, or 0 and Infinity Gems),
+-- "TicketsGot" (Arena Tickets; ArenaMenu shows it),
 -- "UpgradeGot" (pass id, how many they have now, Infinity Gems if they had them all already),
 -- "GiftSent" (pass or offer id, name), "GiftReceived" (pass or offer id, from name, Infinity
 -- Gems if they had it already), "GiftRefunded" (pass or offer id, gems), "VipClaimed"
@@ -50,6 +53,8 @@ local PolicyService = game:GetService("PolicyService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local ArenaConfig = require(ReplicatedStorage.Features.Arena.ArenaConfig)
+local ArenaRules = require(ReplicatedStorage.Features.Arena.ArenaRules)
 local DoomTokens = require(ReplicatedStorage.Features.Events.DoomTokens)
 local EventOffers = require(ReplicatedStorage.Features.Shop.EventOffers)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
@@ -245,6 +250,14 @@ local function grantTokens(player: Player, data: SaveData, pack: DoomTokens.Pack
 	return true
 end
 
+-- An Arena Ticket pack's receipt.
+local function grantTickets(player: Player, data: SaveData, pack: ArenaConfig.TicketPack): boolean
+	data.arenaTickets += pack.tickets
+	log(data, "Tickets", pack.id, 0, 0)
+	tell(player, "TicketsGot", pack.tickets)
+	return true
+end
+
 -- A pass upgrade's receipt: one more, or Infinity Gems for a player who has them all.
 local function grantUpgrade(player: Player, data: SaveData, passId: string): boolean
 	local gems = 0
@@ -316,8 +329,9 @@ local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
 		local offer, offerGift = EventOffers.product(receipt.ProductId)
 		local refill = EventOffers.REFILL.productId ~= 0 and receipt.ProductId == EventOffers.REFILL.productId
 		local tokenPack = DoomTokens.product(receipt.ProductId)
+		local ticketPack = ArenaRules.ticketProduct(receipt.ProductId)
 		local upgraded = ShopConfig.upgradeOf(receipt.ProductId)
-		local known = slot or refill or upgraded or pack or giftPass or offer or tokenPack
+		local known = slot or refill or upgraded or pack or giftPass or offer or tokenPack or ticketPack
 		if not known then
 			warn(`[Shop] {player.UserId} bought product {receipt.ProductId}, which isn't in ShopConfig`)
 			return Enum.ProductPurchaseDecision.NotProcessedYet
@@ -336,6 +350,9 @@ local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
 			end
 			if tokenPack then
 				return grantTokens(player, data, tokenPack)
+			end
+			if ticketPack then
+				return grantTickets(player, data, ticketPack)
 			end
 			if upgraded then
 				return grantUpgrade(player, data, upgraded)
@@ -363,6 +380,7 @@ local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
 				then ShopConfig.AUCTION_SLOT_PRICE
 				elseif refill then EventOffers.REFILL.price
 				elseif tokenPack then tokenPack.price
+				elseif ticketPack then ticketPack.price
 				elseif upgraded then ShopConfig.UPGRADES[upgraded].price
 				elseif pack then pack.price
 				elseif offer then offer.price
@@ -540,6 +558,22 @@ local function buyTokens(player: Player, packId: unknown)
 	end
 end
 
+-- An Arena Ticket pack, for the player themself, once they can fight in the arena.
+local function buyTickets(player: Player, packId: unknown)
+	local pack = ArenaRules.ticketPack(packId)
+	if pack == nil or PlayerDataService.ownSave(player) == nil then
+		return
+	end
+	local open = ArenaRules.clock(workspace:GetServerTimeNow()).open
+	if not open and player:GetAttribute("ArenaTester") ~= true then
+		refuse(player, "THE ARENA OPENS SOON")
+	elseif pack.productId == 0 then
+		refuse(player, "THIS PACK ISN'T ON SALE YET")
+	else
+		MarketplaceService:PromptProductPurchase(player, pack.productId)
+	end
+end
+
 -- One more upgrade of a pass the player has.
 local function buyUpgrade(player: Player, passId: unknown)
 	local pass = ShopConfig.pass(passId)
@@ -698,6 +732,8 @@ function ShopService.start()
 			buyLuck(player)
 		elseif action == "BuyTokens" then
 			buyTokens(player, value)
+		elseif action == "BuyTickets" then
+			buyTickets(player, value)
 		elseif action == "BuyUpgrade" then
 			buyUpgrade(player, value)
 		elseif action == "Gift" then

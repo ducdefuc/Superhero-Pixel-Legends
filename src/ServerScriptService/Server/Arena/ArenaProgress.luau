@@ -151,7 +151,7 @@ function ArenaProgress.listed(data: SaveData): boolean
 	return data.arena.fights > 0 or data.arena.points > 0
 end
 
--- Starts a fight: takes a ticket (one from the event once their own are gone), or with `revenge` today's free one.
+-- Starts a fight: takes a ticket (a bought one or the event's once their own are gone), or with `revenge` today's free one.
 -- Returns why it can't, or nil.
 function ArenaProgress.begin(data: SaveData, revenge: boolean, now: number): string?
 	local arena = data.arena

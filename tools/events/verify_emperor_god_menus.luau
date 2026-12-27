@@ -12,6 +12,7 @@ end
 if server.Shop:FindFirstChild("OfferGrant") == nil then
 	return "FAILED: the server can't give an event offer"
 end
+local ArenaConfig = require(features.Arena.ArenaConfig)
 local EventOffers = require(features.Shop.EventOffers)
 local ShopConfig = require(features.Shop.ShopConfig)
 local LimitedEvents = require(features.Events.LimitedEvents)
@@ -108,6 +109,11 @@ do
 		once(offer.giftProductId, `{offer.id}'s gift`)
 	end
 	once(EventOffers.REFILL.productId, "the refill")
+	for _, pack in ArenaConfig.TICKET_PACKS do
+		if pack.productId ~= 0 then
+			once(pack.productId, pack.id)
+		end
+	end
 	for passId, upgrade in ShopConfig.UPGRADES do
 		once(upgrade.productId, `{passId}'s upgrade`)
 	end
