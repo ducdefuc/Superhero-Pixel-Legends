@@ -57,6 +57,11 @@ local LOOT_JUMP_SCALE = 0.45
 local LOOT_DUST_SIZE = 0.09
 local LOOT_DUST_TIME = 0.4
 local LOOT_BACKGROUND = Color3.fromRGB(26, 28, 44)
+-- The screen never flashes red: red fighters flash and ring in this slate instead. Red is
+-- a hue (0 to 1) this close to 0 or 1, at least RED_SATURATION strong: pink and orange stay.
+local SLATE = Color3.fromRGB(140, 146, 172)
+local RED_HUE = 0.04
+local RED_SATURATION = 0.5
 
 local Effects = {}
 
@@ -392,8 +397,14 @@ function Effects.loot(layer: Frame, position: UDim2, options: LootOptions)
 	end)
 end
 
--- The whole screen flashes color and fades back, for an ultimate landing. transparency is how
--- see-through it starts (0.35 if not given).
+local function withoutRed(color: Color3): Color3
+	local hue, saturation = color:ToHSV()
+	local red = saturation >= RED_SATURATION and (hue <= RED_HUE or hue >= 1 - RED_HUE)
+	return if red then SLATE else color
+end
+
+-- The whole screen flashes color (red as SLATE) and fades back, for an ultimate landing.
+-- transparency is how see-through it starts (0.35 if not given).
 function Effects.flash(layer: Frame, color: Color3, duration: number, transparency: number?)
 	-- SETTINGS > FLASHING LIGHTS.
 	if not ClientSettings.on("flashes") then
@@ -404,7 +415,7 @@ function Effects.flash(layer: Frame, color: Color3, duration: number, transparen
 	flash.AnchorPoint = CENTER
 	flash.Position = UDim2.fromScale(0.5, 0.5)
 	flash.Size = UDim2.fromScale(3, 3)
-	flash.BackgroundColor3 = color
+	flash.BackgroundColor3 = withoutRed(color)
 	flash.BackgroundTransparency = transparency or 0.35
 	flash.BorderSizePixel = 0
 	flash.ZIndex = 4
@@ -437,7 +448,8 @@ function Effects.dim(layer: Frame, darkness: number, hold: number, fade: number)
 	end)
 end
 
--- A ring bursting out from position across the whole screen, thinning and fading as it goes.
+-- A ring in color (red as SLATE) bursting out from position across the whole screen, thinning and
+-- fading as it goes.
 -- delay holds it back a moment, for rings following each other.
 function Effects.shockwave(layer: Frame, position: UDim2, color: Color3, delay: number)
 	SceneClock.delay(delay, function()
@@ -459,7 +471,7 @@ function Effects.shockwave(layer: Frame, position: UDim2, color: Color3, delay: 
 		corner.Parent = ring
 
 		local edge = Instance.new("UIStroke")
-		edge.Color = color
+		edge.Color = withoutRed(color)
 		edge.Thickness = layer.AbsoluteSize.Y * RING_THICKNESS
 		edge.Parent = ring
 

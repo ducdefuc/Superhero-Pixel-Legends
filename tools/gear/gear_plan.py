@@ -192,8 +192,8 @@ G(1, "CowseyesAdamantiumSai", W("critDamage"),
   Passive("Pin Down", "Its crits pin their target: Slowed 30% and Armor broken 10% for 2 s.",
           bp=CRITS * (debuff("Slow", 2, 0.3) + debuff("ArmorBreak", 2, 0.1, focus=True))),
   Ability("Snap Decision", "Three sai throws: 1.8x attack at the front enemy, 2.2x at the one with the least HP "
-          "and 2.6x at the back one; each one hit Bleeds (8% of attack a second, 4 s).", 20,
-          hit(6.6) + debuff("Bleed", 4, 0.08, enemies=3),
+          "and 2.6x at the back one; each one hit Withers (8% of attack a second, 4 s).", 20,
+          hit(6.6) + debuff("Wither", 4, 0.08, enemies=3),
           "Three spinning sai streak out one after another, each leaving a red slash on its enemy."))
 
 # ---------------------------------------------------------------- Act 2 · Bosspin
@@ -223,7 +223,7 @@ G(2, "BosspinsEnergyCane", W("special"),
 
 # ---------------------------------------------------------------- Act 3 · Cross Skeleton
 G(3, "CombatKnife", W(),
-  Passive("Find the Seam", "Its crits make the target Bleed (18% of attack a second, 4 s).", bp=CRITS * debuff("Bleed", 4, 0.18)))
+  Passive("Find the Seam", "Its crits make the target Wither (18% of attack a second, 4 s).", bp=CRITS * debuff("Wither", 4, 0.18)))
 G(3, "TacticalHelmet", A(),
   Passive("Radio Check", "Every 8 s it calls a target: the enemy with the most HP is Armor broken 12% for 3 s.",
           bp=12 / 8 * debuff("ArmorBreak", 3, 0.12)))
@@ -1017,8 +1017,8 @@ G(0, "DeceptiveScepter", W("special"),
           "Confused."),
   boss="Deceptive God")
 G(0, "DeceptiveDagger", W("critDamage"),
-  Passive("Hidden Blade", "Every 4 s, its next attack is a hidden stab: a sure crit, and the target Bleeds (8% of "
-          "attack a second, 4 s).", bp=12 / 4 * (hit(0.5 * (1 - CRITS / ATTACKS)) + debuff("Bleed", 4, 0.08))),
+  Passive("Hidden Blade", "Every 4 s, its next attack is a hidden stab: a sure crit, and the target Withers (8% of "
+          "attack a second, 4 s).", bp=12 / 4 * (hit(0.5 * (1 - CRITS / ATTACKS)) + debuff("Wither", 4, 0.08))),
   boss="Deceptive God")
 G(0, "DeceptiveHelmet", A("dodge"),
   Passive("Silver Tongue", "Each hit it takes has a 20% chance to Confuse the attacker for 3 s: 25% of its attacks "

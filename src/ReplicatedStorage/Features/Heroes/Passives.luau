@@ -153,7 +153,7 @@ export type Stat =
 --     "LeastHpHero", "Ally" (AllyBelow's hero), "Attacker", "Caster" (the hero using its ultimate),
 --     "NotCaster", "Pair" (the hero and its team-up partner, TeamUps), "RandomEnemy", "AllEnemies",
 --     and for a Status any of the Strike's enemies, or
---     "Struck": the enemies the block's Strike before it just hit (Hellene's blade and its wound).
+--     "Struck": the enemies the block's Strike before it just hit (Hellene's blade and its Moonless).
 --     "Strongest": the hero with the most attack, this one too (Vasp Hero's Alterations).
 --   Aura: "Team" (the default), "LeastHpHero" (the hero with the least HP), "Below" (every hero
 --     below `share`) or "Linked".
@@ -473,7 +473,7 @@ end
 local ADJECTIVE: { [string]: string } = {
 	Burn = "Burning",
 	Poison = "Poisoned",
-	Bleed = "Bleeding",
+	Wither = "Withering",
 	Freeze = "Frozen",
 	Stun = "Stunned",
 	TimeStop = "Time stopped",

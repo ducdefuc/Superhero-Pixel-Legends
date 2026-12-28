@@ -753,14 +753,14 @@ check("ArmsDealersCase", function(b, h, m, e)
 	near(runner.damageScale(b, h, e, false), 1, "at 75% HP")
 end)
 check("SingedFieldJacket", function(b, h, m)
-	for _, effect in { "Burn", "Poison", "Bleed" } do
+	for _, effect in { "Burn", "Poison", "Wither" } do
 		sim.applyStatus(b, h.id, effect :: any, 2, 1)
 		sim.applyStatus(b, m.id, effect :: any, 2, 1)
 		status(m, effect)
 	end
 	none(h, "Burn")
 	none(h, "Poison")
-	status(h, "Bleed")
+	status(h, "Wither")
 end)
 check("InitiatesGi", function(b, h, _, e)
 	for i = 1, 10 do

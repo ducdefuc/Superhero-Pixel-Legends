@@ -542,7 +542,7 @@ function Mimic.copy(u: Ultimate): Ultimate?
 	end
 	for _, status in hostile do
 		local default = Status.DEFINITIONS[status.effect]
-		if status.effect == "Poison" or status.effect == "Bleed" or status.effect == "Burn" then
+		if status.effect == "Poison" or status.effect == "Wither" or status.effect == "Burn" then
 			status.strength = (status.strength or default.strength) * scale
 		else
 			status.seconds = (status.seconds or default.seconds) * scale

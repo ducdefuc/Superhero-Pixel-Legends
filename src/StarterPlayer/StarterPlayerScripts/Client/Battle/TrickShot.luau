@@ -6,7 +6,7 @@ function m.play(scene: FX.Scene)
 	local h = FX.holder(scene.effectLayer, "TrickShot", 2.5)
 	local p = scene.pieces
 	scene.holdPose(1.45)
-	Art.wash(h, Color3.fromRGB(57, 4, 14), 0.38, 1.22)
+	Art.wash(h, Color3.fromRGB(12, 13, 20), 0.38, 1.22)
 	local from = scene.heroFront
 	FX.pop(h, "Deal", p.card, from, 0, { time = 0.22 })
 	for i, hit in scene.hits do

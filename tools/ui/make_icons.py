@@ -862,20 +862,20 @@ STATUS_ICONS: dict[str, tuple[bool, list[str]]] = {
         "....ffff....",
         "............",
     ]),
-    # BLEED: drops of blood
-    "bleed": (False, [
-        "..R.........",
-        "..r......R..",
-        ".rRr.....r..",
-        ".rrr....rRr.",
-        "rRrrm...rrrm",
-        "rrrrm....m..",
-        ".rmm........",
-        "............",
-        "....R.......",
-        "...rRr......",
-        "...rrm......",
-        "....m.......",
+    # WITHER: a wilted flower dropping its petals
+    "wither": (False, [
+        "...11111....",
+        "..11...11...",
+        "..1.....1...",
+        ".31....tAt..",
+        "331...tAaAt.",
+        "..1...TtAtT.",
+        "..13..T.t.T.",
+        "..133.......",
+        "..1.....t...",
+        "..1...T..tT.",
+        "..1.........",
+        ".111.tT..t..",
     ]),
     # FREEZE: a snowflake
     "freeze": (False, [
@@ -1737,6 +1737,15 @@ ICON_PALETTES: dict[str, dict[str, tuple[int, int, int, int]]] = {
         "H": (229, 129, 69, 255),
         "j": (155, 72, 36, 255),
         "J": (82, 29, 11, 255),
+    },
+    # Wither's stem, leaf and dry petals.
+    "icon_status_wither": {
+        "1": (150, 152, 70, 255),
+        "3": (104, 98, 40, 255),
+        "a": (246, 206, 132, 255),
+        "A": (214, 158, 78, 255),
+        "t": (178, 120, 40, 255),
+        "T": (120, 76, 28, 255),
     },
     # The GEAR materials' own colours.
     "icon_mat_street_scrap": {

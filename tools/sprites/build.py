@@ -909,7 +909,7 @@ def cut_background(background: dict, grid: dict) -> np.ndarray:
 def cut_all(config: dict, out: Path, only: set[str] | None = None) -> None:
     """Cuts everything in heroes.json. With `only`, cuts just the fighters, pets and backgrounds it
     names (and "gear", "eggs" or "emblems" if it names them): the others keep their last cut and their
-    files aren't touched, so pictures swapped by hand after a cut (stash/blood) stay as they are."""
+    files aren't touched, so pictures swapped by hand after a cut (../Superhero-Pixel-Legends-old-art) stay as they are."""
     global PIXEL_FILTER
     grid = config["pixelGrid"]
     PIXEL_FILTER = grid.get("filter", True)

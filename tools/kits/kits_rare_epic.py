@@ -28,16 +28,16 @@ H("InvisibleWarrior", "Bruiser", "Replace",
   "Unseen Frenzy (five hits on one enemy, and Blind) is a Fighter's move and cost 1.6 times a Rare's budget; he's "
   "a Tank now. Thrown away for a spin with both knives that holds the enemies' attention.",
   U("Destroyer's Spin", "Spins through the enemies with both knives: 2.5x attack to every enemy in place, and they "
-    "Bleed (8% of attack a second, 4 s). Then he Taunts for 5 s and sends 30% of the damage he takes back at the "
+    "Wither (8% of attack a second, 4 s). Then he Taunts for 5 s and sends 30% of the damage he takes back at the "
     "attacker (Reflect) for 5 s.",
-    shape="all", power=2.5, enemy=[("Bleed", "hit", 4, 0.08)], self=[("Taunt", 5, None), ("Reflect", 5, 0.3)]),
+    shape="all", power=2.5, enemy=[("Wither", "hit", 4, 0.08)], self=[("Taunt", 5, None), ("Reflect", 5, 0.3)]),
   "New: the redrawn sheet's knives and spin pose; an X of knife cuts on each enemy.",
   P("Grudge", "When an enemy hits him, he hits back for 30% of his attack (at most once a second).", 13),
   U("Destroyer's Spin: Twin Blades", "Two spins of 1.5x attack each through every enemy in place, with the same "
-    "Bleed, Taunt and Reflect.",
-    shape="passes", hits=2, power=1.5, enemy=[("Bleed", "hit", 4, 0.08)],
+    "Wither, Taunt and Reflect.",
+    shape="passes", hits=2, power=1.5, enemy=[("Wither", "hit", 4, 0.08)],
     self=[("Taunt", 5, None), ("Reflect", 5, 0.3)]),
-  P("Grudge, ascended", "His hit-backs also make the attacker Bleed (8% of attack a second, 4 s).", 17))
+  P("Grudge, ascended", "His hit-backs also make the attacker Wither (8% of attack a second, 4 s).", 17))
 
 H("Mpaku", "Standard", "Replace",
   "Great Ape Spirit needs the gorilla, which the redrawn sheet doesn't have, and cost 1.7 times a Rare's budget. "
@@ -60,9 +60,9 @@ H("Reptile", "Standard", "New",
     shape="front", power=2, enemy=[("Slow", "hit", 3, 0.25)], self=[("Regen", 4, 0.03)]),
   "New: the tail and claw pieces of his sheet; a tail arc through the front enemies.",
   P("Regrowth", "While his HP is below 50%, he regenerates 3% of his max HP a second.", 12.2),
-  U("Tail and Claw", "As Tail Sweep, and his claws make every enemy hit Bleed (8% of attack a second, 4 s); the "
+  U("Tail and Claw", "As Tail Sweep, and his claws make every enemy hit Wither (8% of attack a second, 4 s); the "
     "Regen lasts 5 s.",
-    shape="front", power=2, enemy=[("Slow", "hit", 3, 0.25), ("Bleed", "hit", 4, 0.08)],
+    shape="front", power=2, enemy=[("Slow", "hit", 3, 0.25), ("Wither", "hit", 4, 0.08)],
     self=[("Regen", 5, 0.03)]),
   P("Regrowth, ascended", "It starts below 60% HP.", 16.2))
 
@@ -343,27 +343,27 @@ H("ColdSoldier", "Standard", "Retune",
 H("CorveGlavius", "Assassin", "New",
   "New hero (stand-in: Finishing Blow). Corvus Glaive: a glaive that keeps him alive.",
   U("Glaive Crescent", "Throws the glaive in a crescent through every enemy in place for 3x attack; it comes back "
-    "through them for 1.5x, and they Bleed (8% of attack a second, 4 s).",
-    shape="all", power=3, enemy=[("Bleed", "hit", 4, 0.08)], extra=[(4.5, "the glaive coming back")]),
+    "through them for 1.5x, and they Wither (8% of attack a second, 4 s).",
+    shape="all", power=3, enemy=[("Wither", "hit", 4, 0.08)], extra=[(4.5, "the glaive coming back")]),
   "New: his sheet's glaive throw and crescents.",
   P("Black Order Zeal", "Each hit on the same enemy deals 8% more than the last, up to 40% more; a new target "
     "starts over. Once a wave, when he would fall, he's left at 1 HP and can't drop below it (Undying) for 2 s.",
     15.75),
-  U("Glaive Crescent: Glaive of Immortality", "3.5x out, 1.5x back, and the same Bleed.",
-    shape="all", power=3.5, enemy=[("Bleed", "hit", 4, 0.08)], extra=[(4.5, "the glaive coming back")]),
+  U("Glaive Crescent: Glaive of Immortality", "3.5x out, 1.5x back, and the same Wither.",
+    shape="all", power=3.5, enemy=[("Wither", "hit", 4, 0.08)], extra=[(4.5, "the glaive coming back")]),
   P("Black Order Zeal, ascended", "Up to 50% more.", 19))
 
 H("DeathMonger", "Duelist", "Keep",
   "Blade Volley fits him and is on budget (1.1).",
-  U("Blade Volley", "Eight daggers and spears of 2x attack at random enemies, each making its target Bleed (8% of "
+  U("Blade Volley", "Eight daggers and spears of 2x attack at random enemies, each making its target Wither (8% of "
     "attack a second, 4 s).",
-    shape="random", hits=8, power=2, enemy=[("Bleed", "hit", 4, 0.08)]),
+    shape="random", hits=8, power=2, enemy=[("Wither", "hit", 4, 0.08)]),
   "Kept, with the redrawn sheet's dagger and spear.",
-  P("Bloodletter", "His crits make their target Bleed (8% of attack a second, 4 s), and he deals 15% more damage to "
-    "Bleeding enemies.", 16.3),
-  U("Blade Volley: Death's Harvest", "Nine blades, Bleed 10%.",
-    shape="random", hits=9, power=2, enemy=[("Bleed", "hit", 4, 0.1)]),
-  P("Bloodletter, ascended", "20% more to Bleeding enemies.", 20.5))
+  P("Withering Edge", "His crits make their target Wither (8% of attack a second, 4 s), and he deals 15% more damage to "
+    "Withering enemies.", 16.3),
+  U("Blade Volley: Death's Harvest", "Nine blades, Wither 10%.",
+    shape="random", hits=9, power=2, enemy=[("Wither", "hit", 4, 0.1)]),
+  P("Withering Edge, ascended", "20% more to Withering enemies.", 20.5))
 
 H("Deathpool", "Brawler", "Keep",
   "Katana Cyclone (damage, a big heal on himself, Undying) is exactly Deadpool (Deathpool), and on budget.",

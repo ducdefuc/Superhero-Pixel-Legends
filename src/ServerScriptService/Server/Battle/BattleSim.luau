@@ -255,12 +255,12 @@ type Status = {
 	applied: number?,
 	-- Seconds left.
 	timer: number,
-	-- The effect's strength (a share, such as 0.3 for Guard's 30%). For Burn, Poison and Bleed the
+	-- The effect's strength (a share, such as 0.3 for Guard's 30%). For Burn, Poison and Wither the
 	-- damage a tick does, for Regen the healing, and for Shield the damage it can still soak.
 	value: number,
-	-- Who gave it, if a fighter did: Burn, Poison and Bleed damage counts as theirs.
+	-- Who gave it, if a fighter did: Burn, Poison and Wither damage counts as theirs.
 	source: Fighter?,
-	-- Burn, Poison, Bleed and Regen: seconds until the next tick.
+	-- Burn, Poison, Wither and Regen: seconds until the next tick.
 	tick: number,
 }
 
@@ -1021,7 +1021,7 @@ local function syncShield(fighter: Fighter, events: { BattleEvent })
 end
 
 -- How a status effect is given (all optional): how long (its usual time if left out), how strong
--- (its usual strength), who gives it, and for Burn, Poison and Bleed the attack they go by (the
+-- (its usual strength), who gives it, and for Burn, Poison and Wither the attack they go by (the
 -- giver's if left out; the pet gives its own). `force` holds a boss too (Emperor God's broken ring).
 type StatusOptions = {
 	force: boolean?,
@@ -1031,7 +1031,7 @@ type StatusOptions = {
 	attack: number?,
 }
 
-local TICKING: { [Effect]: boolean } = { Burn = true, Poison = true, Bleed = true, Regen = true }
+local TICKING: { [Effect]: boolean } = { Burn = true, Poison = true, Wither = true, Regen = true }
 
 -- Gives the fighter a status effect. The same effect again starts its timer over (never shorter than
 -- what's left) and keeps the stronger of the two. Returns whether it took (a fallen fighter gets
@@ -1081,7 +1081,7 @@ local function applyStatus(target: Fighter, effect: Effect, events: { BattleEven
 	end
 	local attack = given.attack or (if source then source.attack else 0)
 	local value = strength
-	if effect == "Burn" or effect == "Bleed" then
+	if effect == "Burn" or effect == "Wither" then
 		value = math.max(1, math.round(attack * strength))
 	elseif effect == "Poison" then
 		value = target.maxHp * strength
@@ -4307,7 +4307,7 @@ local function countDownPetEffect(timer: number, effect: PetEffect, dt: number, 
 	return timer
 end
 
--- One tick of Burn, Poison or Bleed (damage) or Regen (healing) on the fighter.
+-- One tick of Burn, Poison or Wither (damage) or Regen (healing) on the fighter.
 local function tickEffect(battle: Battle, fighter: Fighter, effect: Effect, status: Status, events: { BattleEvent })
 	if effect == "Regen" then
 		if canHeal(fighter) and fighter.hp < fighter.maxHp then
@@ -7365,7 +7365,7 @@ local function petStun(enemy: Fighter, seconds: number, events: { BattleEvent })
 	end
 end
 
--- Gives the fighter the step's effect (PetDefinitions' status). Burn, Poison and Bleed go by the
+-- Gives the fighter the step's effect (PetDefinitions' status). Burn, Poison and Wither go by the
 -- team's average attack.
 local function petStatus(pet: PetRun, step: SkillStep, fighter: Fighter, events: { BattleEvent })
 	local given = step.status
@@ -8815,7 +8815,7 @@ end
 
 -- Gives the fighter with this id a status effect (StatusEffects), as a hero, pet or item would:
 -- `seconds` long and at `strength` (its usual ones if left out), from the fighter with sourceId (for
--- Burn, Poison and Bleed, which go by its attack). For Studio tests until something in the game
+-- Burn, Poison and Wither, which go by its attack). For Studio tests until something in the game
 -- gives the new effects. Its events come with the next step's. Returns whether it took.
 function BattleSim.applyStatus(
 	battle: Battle,
@@ -8927,7 +8927,7 @@ end
 
 -- The status tester: gives `effect`, at its usual length and strength, to every living hero
 -- ("Heroes"), every living enemy ("Enemies"), the enemy in front ("FrontEnemy") or the fighter with
--- that id. Burn, Poison and Bleed go by the attack of a living fighter on the other side. Returns
+-- that id. Burn, Poison and Wither go by the attack of a living fighter on the other side. Returns
 -- how many took it.
 function BattleSim.testStatus(battle: Battle, effect: Effect, target: string | number): number
 	if not StatusEffects.isEffect(effect) then

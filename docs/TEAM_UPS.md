@@ -26,7 +26,7 @@ status effect. 45 pairs: 23 built 2026-12-22, 22 more on 2026-12-28.
 | Royal Siblings | Shukri (Epic) + Panther Hero (Legendary) | +24% attack speed | own ultimate | Haste 15%, 5 s |
 | Old Comrades | Cold Soldier (Epic) + Shield Hero (Epic) | +23% attack | every 6th attack | Freeze, 1 s |
 | Wild Cards | Gamble (Epic) + Beasto (Rare) | +21% attack | every 4th attack | Blind 20%, 3 s |
-| Best Frenemies | Deathpool (Epic) + Claw Mutant (Legendary) | +24% attack speed | every 3rd attack | Bleed 20%, 4 s |
+| Best Frenemies | Deathpool (Epic) + Claw Mutant (Legendary) | +24% attack speed | every 3rd attack | Wither 20%, 4 s |
 | Titan's Enforcers | Cull Obsi (Epic) + Ebony Mao (Legendary) | +24% HP | every 4th attack | Weaken 20%, 4 s |
 | Till Death | Proxima Night (Epic) + Corve Glavius (Epic) | +23% attack | every 4th attack | Moonless 12%, 4 s |
 | Armored Allies | Battle Machine (Epic) + Metal Hero (Legendary) | +24% special | every 4th attack | Armor break 12%, 4 s |
@@ -38,14 +38,14 @@ status effect. 45 pairs: 23 built 2026-12-22, 22 more on 2026-12-28.
 | Self-Repair | Oracle (Secret) + Mad Robot (Mythic) | +30% attack | own ultimate | Regen 4%, 5 s |
 | Swamp Shock | Reptile (Rare) + Electric (Legendary) | +23% attack speed | every 6th attack | Stun, 1 s |
 | Skull and Crossbones | Cross Skeleton (Rare) + Red Skeleton (Rare) | +20% attack | every 3rd attack | Burn 15%, 4 s |
-| Smoke and Talons | Condor (Rare) + Enigma (Epic) | +21% attack | every 3rd attack | Bleed 15%, 4 s |
+| Smoke and Talons | Condor (Rare) + Enigma (Epic) | +21% attack | every 3rd attack | Wither 15%, 4 s |
 | Sinister Science | Dr Squid (Legendary) + Green Imp (Legendary) | +26% special | every 4th attack | Poison 1%, 4 s |
 | Red Room Sisters | Agent Hero (Rare) + Agent Sister (Rare) | +20% attack | every 6th attack | Stun, 1 s |
 | Perfect Aim | Arrow Hero (Rare) + Arrow Apprentice (Rare) | +20% attack | every 4th attack | Armor break 12%, 4 s |
 | Father and Daughter | Insect Man (Epic) + Barber (Rare) | +21% HP | wave start | Shield 12%, 10 s |
-| Devil's Romance | Dare Demon (Rare) + Elektri (Epic) | +21% special | every 3rd attack | Bleed 15%, 4 s |
+| Devil's Romance | Dare Demon (Rare) + Elektri (Epic) | +21% special | every 3rd attack | Wither 15%, 4 s |
 | Gamma Family | Angry Hero (Mythic) + Angry Woman (Legendary) | +27% attack | wave start | Might 20%, 8 s |
-| Symbiotic Bloodline | Symbiote Vigilante (Legendary) + Symbiote Father (Divine) | +30% special | own ultimate | Regen 3%, 5 s |
+| Symbiotic Bond | Symbiote Vigilante (Legendary) + Symbiote Father (Divine) | +30% special | own ultimate | Regen 3%, 5 s |
 | Aerial Legacy | Winged Hero (Epic) + Winged Juan (Rare) | +21% attack speed | wave start | Haste 20%, 6 s |
 | Marvel Legacy | Star Hero (Legendary) + Ms. Wonder (Epic) | +24% energy gain | own ultimate | Might 15%, 5 s |
 | Crimson Titanium | Red Dynamo (Legendary) + Titanium Guy (Legendary) | +26% HP | every 4th attack | Armor break 12%, 4 s |
@@ -73,7 +73,7 @@ Claude's and can change:
 
 - The first 23 names, and which stat and which effect each of the 45 pairs has.
 - **The 22 new ones stay in the first 23's range:** no effect is stronger than the strongest the first 23
-  give of it. Where a hero's own kit gives the same effect (Elektri's Bleed, Snow Tempest's Freeze, Agent
+  give of it. Where a hero's own kit gives the same effect (Elektri's Wither, Snow Tempest's Freeze, Agent
   Hero's Stun on one enemy), it's no stronger than the team-up's.
 - **The size** climbs evenly with the two rarities added up (Rare 1 to Divine 6), from 20% for two Rares
   to 30% for a Mythic with a Secret, and stays at 30% for rarer pairs (`TeamUps.share`).
@@ -154,7 +154,7 @@ Claude's and can change:
 - **Balance:** the two heroes alone at level 30, from wave 45 until they fall, 30 fights with the team-up and
   30 without. It adds 2.8 waves on average for the first 23 (0.1, Armored Allies, to 6.8, Self-Repair) and 2.7
   for the new ones (0.7, Devil's Romance, to 5.8, Ultimate Connection). These numbers don't compare with
-  2026-12-22's, which started at wave 55. Three changed on the way: Symbiotic Bloodline had +30% attack speed and
+  2026-12-22's, which started at wave 55. Three changed on the way: Symbiotic Bond had +30% attack speed and
   Regen 4% and added 8.9, now 3.3; Crimson Titanium had Stun and Ultimate Connection Haste, which their
   ultimates give already.
 - **On a PC screen:** all 22 posters, the bar at 45 / 45, the team's cards and the line under them.

@@ -12,7 +12,7 @@ local LOOK: Look = {
 	light = Color3.fromRGB(255, 213, 99),
 	lava = Color3.fromRGB(255, 141, 64),
 	crack = Color3.fromRGB(54, 17, 44),
-	shade = Color3.fromRGB(118, 34, 24),
+	shade = Color3.fromRGB(112, 60, 22),
 }
 local SKIN_LOOKS: { [string]: Look } = {
 	CrisisSecret = {

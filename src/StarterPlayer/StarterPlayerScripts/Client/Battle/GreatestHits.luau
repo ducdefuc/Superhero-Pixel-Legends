@@ -10,7 +10,7 @@ local TweenService = game:GetService("TweenService")
 local GreatestHits = {}
 
 local FEET = Vector2.new(0.5, 1)
-local DARK = Color3.fromRGB(34, 10, 8)
+local DARK = Color3.fromRGB(30, 18, 8)
 local MUZZLE = Vector2.new(0.6, 0.54)
 local FIRST, GAP = 0.52, 0.32
 local BEAM = 0.09

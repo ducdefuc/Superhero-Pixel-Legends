@@ -180,7 +180,7 @@ CelestialTheme.BOSS_STYLE = {
 		bgTop = Color3.fromRGB(16, 32, 72),
 		bgBottom = Color3.fromRGB(8, 11, 28),
 		role = "RANGED",
-		traitStatus = "Bleed",
+		traitStatus = "Wither",
 		specialStatus = "Haste",
 		galaxyScale = 1.18,
 	},

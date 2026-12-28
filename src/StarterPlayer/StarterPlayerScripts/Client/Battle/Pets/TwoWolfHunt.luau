@@ -3,7 +3,7 @@
 -- black wolf crouches and a green spirit wolf rises out of its shoulders. It leaps at the front
 -- enemy while the spirit's head takes the high road to the back one: the wolf lands on a green ring
 -- with a slash and a burst (the hit), and the spirit's jaws close on the back enemy in a second burst
--- (one enemy alone takes both). The Bleed and the Slow show with the game's markers. The wolf hops
+-- (one enemy alone takes both). The Wither and the Slow show with the game's markers. The wolf hops
 -- home in a puff of dust. Pieces: spirit, head, oval, burst, slash, dust.
 
 local FighterScene = require(script.Parent.Parent.FighterScene)

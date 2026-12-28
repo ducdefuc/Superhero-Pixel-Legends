@@ -187,7 +187,7 @@ local function measure(t: Stage)
 	retreat(t, actor, 1.24)
 end
 
--- Gameon harvests light from the line. Only wounds feed the returning
+-- Gameon harvests light from the line. Only damage feeds the returning
 -- stars. A perfect block leaves the vortex empty.
 local function harvest(t: Stage)
 	local mouth = t.core - xy(0.085, 0.05)

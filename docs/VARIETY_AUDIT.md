@@ -60,7 +60,7 @@ A hero can be in more than one row: most passives from Legendary up have two cla
 | No direct damage (10 Supports, and Gravelman's giant form) | 11 |
 
 - **Riders:** a hold in 18, Armor break 12, a Taunt on himself 9, Guard on the team 8, Slow 8,
-  Bleed 7, Burn 7, Despair 7.
+  Wither 7, Burn 7, Despair 7.
 - **At the top:** six of the seven Divine ultimates hit every enemy once and add a debuff or a team
   buff; three of them (Gauntlet Titan, Symbiote Father, Onslay) Despair the whole screen.
 
@@ -100,7 +100,7 @@ overlap with the heroes and within the gear:
 
 - **Twins within the gear:** Seismic Hammer and Electric's Lightning Core (when an enemy falls, every
   enemy in place takes about 0.4x); Mafia Suit and Titanium Plating (when hit, at most once every
-  6 s); Combat Knife and Cowseye's Adamantium Sai (crits Bleed).
+  6 s); Combat Knife and Cowseye's Adamantium Sai (crits Wither).
 - **Abilities that copy an ultimate:** Grid Restart (team Haste and energy) is Nicholas Furios's
   Field Orders; Brace for Impact (team Guard and a Taunt) is Giant Buster's Buster Barrier without
   the damage.
@@ -160,7 +160,7 @@ A changed hero's ascended version follows its new base (the same idea, one numbe
 | A12 | Infinity Mad Robot (Divine Fighter) | Every 5th attack hits every enemy in place; Regen 1% | **Gem Wheel:** his attacks turn the wheel, one gem each in turn: Power (50% more damage), Space (40% to every other enemy in place), Reality (Blind 15%, 2 s), Soul (he heals 3% of his max HP), Time (Slow 15%, 2 s), Mind (5 energy). His ultimate picks a random stone already; this ties the kit together. | 33.4 of 32 (now 32.4) | Data: six blocks, every 6th attack with offsets |
 | A13 | Mpaku (Rare Tank) | Every 5th attack slams the others for 70%: a damage passive on a Tank | **Gorilla Grip:** when an enemy hits him, 15% of the time he grabs it: Stunned 1 s (on a boss its special is pushed back). Ascended: 20%. | 10.8 of 12 (now 11.6) | Data: a chance on a hit |
 | A14 | Green Imp (Legendary Range) | Every 5th shot is a pumpkin bomb on every enemy in place | **Goblin Formula:** when a Poisoned enemy falls, its gas spreads: every enemy in place is Poisoned (1.5% of max HP a second, 4 s). 15% more to Poisoned enemies (kept). Ascended: 2%. | 12.1 for 13.5 | Data (Wildfire's block, for Poison) |
-| A15 | Hellene (Mythic Range) | 15% more to Bleeding enemies (Death Monger's feed) | Her blade when an enemy falls (150%, kept) also makes the enemy it hit Moonless 8% for 2 s (it can't heal). Moonless's first passive. Ascended: the blade deals 175% (200% was over the ceiling). | 27.5 of 24; ascended 30.9 of 28 | Engine: the wound goes on the enemy the blade hit ("Struck") |
+| A15 | Hellene (Mythic Range) | 15% more to Withering enemies (Death Monger's feed) | Her blade when an enemy falls (150%, kept) also makes the enemy it hit Moonless 8% for 2 s (it can't heal). Moonless's first passive. Ascended: the blade deals 175% (200% was over the ceiling). | 27.5 of 24; ascended 30.9 of 28 | Engine: the wound goes on the enemy the blade hit ("Struck") |
 | A16 | Onslay (Divine Range) | Every enemy deals 7% less damage (the 6th "less damage" aura) | **Psionic Dread:** while he stands, an enemy in Despair can't charge its special at all (Despair works as a Seal). His ultimate deals 8% more (kept). Every Despair kit and pet feeds it. | About 22 for ~21; a guess (other heroes' Despair) | Engine: a rule (Despair also Seals) |
 
 ### B. Hero ultimates (14)
@@ -206,7 +206,7 @@ four more abilities.
 |---|---|---|---|---|
 | D1 | Reinforced Tactical Armor (Epic) | **Last Plate:** Corve Glavius's passive | The first time each wave it drops below 30% HP, a plate breaks off and strikes the front enemy for 0.35x attack, and it gets Guard 15% for 3 s. (Not Cross Skeleton's blast on every enemy.) | 7.5 of 7.5 |
 | D2 | Tactical Helmet (Rare) | **Radio Check:** Shukri's passive | Every 8 s it calls a target: the enemy with the most HP takes 12% more damage (Armor break) for 3 s. | 5.2 of 5 |
-| D3 | Cowseye's Adamantium Sai (Mythic) | **Pin Down:** Corve's same-target stack, and Combat Knife's crit Bleed | Its crits pin the target: Slowed 30% and Armor broken 10% for 2 s. | 13.2 of 15 |
+| D3 | Cowseye's Adamantium Sai (Mythic) | **Pin Down:** Corve's same-target stack, and Combat Knife's crit Wither | Its crits pin the target: Slowed 30% and Armor broken 10% for 2 s. | 13.2 of 15 |
 | D4 | Jobmaster's Sword (Epic) | **Copycat:** Job Master's own passive | **Parry:** when it's hit (at most once every 4 s), its next attack that lands Weakens the target 13% for 2 s. (Job Master's own passive already empowers his next attack.) | 7.6 of 7.5 |
 | D5 | Rino's Horn (Legendary) | **Headlong:** Rino's own passive | **Thick Hide:** the first hit it takes each wave deals half damage and gives it 12 energy. (The opening Stun stays Rino's.) | 10.9 of 11 |
 | D6 | Electric's Lightning Core (Mythic) | **Chain Lightning:** Seismic Hammer's passive again, and Electric's ultimate's name | **Arc Relay:** when any hero uses its ultimate, lightning jumps to three random enemies, 0.3x attack each (the same one can be hit twice). Fits Electric, whom ultimates charge. | 14.6 of 15 |
@@ -296,7 +296,7 @@ All data. The abilities wait for the ability runtime (`GEAR_PLAN.md`, "What the 
 - **Engine, built** (`Passives`, `PassiveRunner`, `BattleSim`): Execute (A1), getting back up
   `uses` times a battle (A3), the one revive path (`PassiveRunner.reviveHero`, which Phoenix uses
   too), a reflect aura (A4; the stronger of it and a Reflect effect counts), a block `label` and the
-  "Nth of every N attacks" text (A12), "Struck" (A15's wound on the enemy the blade hit) and
+  "Nth of every N attacks" text (A12), "Struck" (A15's Moonless on the enemy the blade hit) and
   DespairStops (A16).
 - **Tested in Studio** (headless fights in a playtest's server, 2026-12-12):
   - all 88 drafts on their heroes at once, with pets: 22 battles, no errors;
@@ -305,7 +305,7 @@ All data. The abilities wait for the ability runtime (`GEAR_PLAN.md`, "What the 
   - the reflect aura sends back about 15%, and next to Behemoth's 60% the stronger counts;
   - with Onslay standing, an enemy in Despair doesn't charge its special at all (half speed without
     him);
-  - Hellene's wound always lands on the enemy her blade hit;
+  - Hellene's Moonless always lands on the enemy her blade hit;
   - the gem wheel fires each gem on its own attack, quietly;
   - Pizza Dog's slices reach the two heroes with the least HP share; the other five skills do what
     they say;

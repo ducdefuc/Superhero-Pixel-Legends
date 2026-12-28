@@ -136,7 +136,7 @@ pictures are for menus and keep their full resolution.
    example of a melee hero and Oracle of a ranged one.
 3. **Cut:** `python tools/sprites/build.py cut <id> <id> ...` cuts only those fighters, pets and backgrounds (and
    `gear`, `eggs` or `emblems` by those words); every other file stays as it is. `cut` alone cuts everything, which
-   also undoes the pictures swapped by hand since (`stash/blood/README.md`), so use it only when the grid changes.
+   also undoes the pictures swapped by hand since (`Superhero-Pixel-Legends-old-art/README.md`, the folder next to this one), so use it only when the grid changes.
    Check `build/sprites/preview.png`: every frame should
    be whole, with the feet on the bottom line of its cell. Check `build/sprites/scene.png` for size (a full cut).
 4. **Upload** the changed images from `build/sprites/` through Roblox Studio (Claude does this with

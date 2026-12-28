@@ -381,7 +381,7 @@ class LoopMixer:
             remaining -= chunk
             if dst_pos >= self.n_samples:
                 if self.loop_start_sample > 0:
-                    # Intro+loop mode: intro already supplies tail into loop_start_sample; do not double-stack or bleed into 0.0s
+                    # Intro+loop mode: intro already supplies tail into loop_start_sample; do not double-stack or leak into 0.0s
                     break
                 dst_pos = 0
 

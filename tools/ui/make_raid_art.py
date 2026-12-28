@@ -75,7 +75,7 @@ def banner_backdrop() -> Image.Image:
             band = min(steps, max(0, round(level))) / steps
             px[x, y] = (*mix(a, b, band), 255)
 
-    # A blood moon high in the middle, with darker seas and a red halo.
+    # A red moon high in the middle, with darker seas and a red halo.
     moon = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     draw = ImageDraw.Draw(moon)
     mx, my, mr = w // 2, int(h * 0.26), 34

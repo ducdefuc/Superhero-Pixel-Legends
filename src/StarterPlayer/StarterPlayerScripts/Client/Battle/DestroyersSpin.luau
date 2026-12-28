@@ -2,7 +2,7 @@
 -- Invisible Warrior's Destroyer's Spin (T1, 2026-12-12): crouched in his lunge (his ultimate pose),
 -- a knife flick glints at each hand. He dashes into the enemy line and spins through it front to
 -- back, a whirl of knife streaks around him; as he passes each enemy two crescent cuts sweep across
--- it and an X of knife cuts flashes on it (its hit, and its Bleed). On the last one the X bursts
+-- it and an X of knife cuts flashes on it (its hit, and its Wither). On the last one the X bursts
 -- with sparks (the impact) and dust sprays off the ground at his feet. Then he dashes home. He then
 -- Taunts and Reflects (their status icons show). Pieces: whirl, x, xBig, crescent, crescent2, flick,
 -- dust, puff.

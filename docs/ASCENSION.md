@@ -308,7 +308,7 @@ until each build batch: until then, ascended heroes fight with A1's stand-ins.
 | Beasto | Wildheart Alpha | Alpha Instinct (1.01) | **New** | Lands in the line, Taunts and dodges; claws back at every dodge | Wildheart: Each attack he dodges makes him deal 3% more damage, up to 15%, until the wave ends. |
 | Invisible Warrior | Null Specter | Null Vendetta (0.99) | **New** | Knives through the line twice; a knife back at every hit while he Taunts | Null: The first hit he takes each wave passes through him: it deals no damage. |
 | Mpaku | Apex Warchief | Roar of the Jabari (1.08) | **New** | The gorilla spirit rises and roars: Weaken and Seal (specials stop) | Chest Beat: Every 10 s he beats his chest and Taunts for 2 s. |
-| Reptile | Drakescale | Acid Mire (1.01) | **New** | An acid pool under the line for 4 s, walk-ins too; armor melts | Acid Blood: When an enemy hits him, 15% of the time his acid blood splashes it: Armor break 10% for 3 s. |
+| Reptile | Drakescale | Acid Mire (1.01) | **New** | An acid pool under the line for 4 s, walk-ins too; armor melts | Acid Hide: When an enemy hits him, 15% of the time his acid hide splashes it: Armor break 10% for 3 s. |
 | Rino | Ironhorn Colossus | Rhino Charge: Ironhorn (1.06) | Bigger | The charge, through the line and back | Gold Cracks: His Battering Ram charge also cracks its target's armor: Armor break 10% for 3 s. |
 | Trunk | Worldroot Guardian | Worldroot Cocoon (0.99) | **New** | Bark Shields on the whole team; root cage and thorns | Sapling: When he falls, a sapling grows where he stood: every hero regenerates 3% of its max HP a second for 5 s. |
 | Agent Hero | Crimson Shadow | Red Room Protocol (0.95) | **New** | Lightning ring Slows the line; her next 3 attacks are baton strikes | Vanish: The first time each wave her HP drops below 40%, she slips into the shadows: she dodges every attack for 2 s. |
@@ -317,7 +317,7 @@ until each build batch: until then, ascended heroes fight with A1's stand-ins.
 | Cross Skeleton | Skullbreaker | Dead Man's Switch (0.98) | **New** | Blows up his vest: a huge blast that costs him 15% HP | Live Wire: While his HP is below 50%, his attacks deal 10% more. |
 | Dare Demon | Crimson Vigil | Lights Out (0.97) | **New** | Blinds every enemy on the screen; chained clubs in the dark | Without Fear: Weaken and Despair don't touch him. |
 | Stinger | Deathstinger | Venom Burst (0.97) | **New** | Venom on the whole line; the sting makes its target's Poison burst | Venom Feast: When a Poisoned enemy falls, he heals 4% of his max HP. |
-| Arrow Hero | Ghost Archer | Ghost Iaido (1.03) | **New** | A katana draw; a beat later the cuts open | Iaido Draw: His first attack each wave is a sword draw: double damage, and its target Bleeds (8% of attack a second, 4 s). |
+| Arrow Hero | Ghost Archer | Ghost Iaido (1.03) | **New** | A katana draw; a beat later the cuts open | Iaido Draw: His first attack each wave is a sword draw: double damage, and its target Withers (8% of attack a second, 4 s). |
 | Cowseye | Dead Center | Trick Shot (0.94) | **New** | One card ricochets six times, harder each bounce | Target Lock: His crits mark their target: Armor break 5% for 2 s. |
 | Galaxy Lord | Nova Outlaw | Twin Blasters: Nova Outlaw (1.01) | Bigger | The volley from his jet boots, and a nova shot | Jet Dodge: The first enemy special aimed at him each wave misses: his jet boots carry him out of the way. |
 | Red Skeleton | Crimson Tyrant | Tesseract Cage (1.08) | **New** | A tesseract cage on the strongest enemy; team Might | Tesseract Pulse: Every 10 s the cube pulses and gives him 3 energy. |
@@ -338,7 +338,7 @@ until each build batch: until then, ascended heroes fight with A1's stand-ins.
 | America Maria | Stellar Paragon | Star Portal Barrage: Paragon (0.99) | Bigger | The portal punches, and a giant star crashes down | Star Trail: Her first hit on each enemy (Portal Opener) also heals her 2% of her max HP. |
 | Cold Soldier | Cryo Revenant | Winter Protocol (1.02) | **New** | The trigger words: a frozen punch, then 5 metal-arm punches | Cryo: Freeze and Slow don't touch him. |
 | Corve Glavius | Eternal Glaivemaster | Immortal Zeal (0.94) | **New** | Glaives rain twice; Undying and lifesteal for 4 s | Eternal Zeal: When he changes target, his Zeal drops to half instead of starting over. |
-| Death Monger | Grim Harvester | Harvest Moon (1.00) | **New** | Spears make them Bleed; a crescent reaps, double on the Bleeding | Kill Scars: Each enemy he finishes gives him a scar: 1% more damage for the battle, up to 5%. |
+| Death Monger | Grim Harvester | Harvest Moon (1.00) | **New** | Spears make them Wither; a crescent reaps, double on the Withering | Kill Scars: Each enemy he finishes gives him a scar: 1% more damage for the battle, up to 5%. |
 | Deathpool | Mayhem Maximus | Katana Cyclone: Maximum Mayhem (0.97) | Bigger | Guns blazing, then the cyclone, the heal and Undying | Back for More: Each time he gets back up, he deals 25% more damage for 6 s. |
 | Job Master | Grand Mimic | Mimic (1.00) | **New** | Copies the last ultimate another hero used | Mirror Guard: Every 8th hit he takes, his shield blocks half of it and he strikes back for 100% of his attack. |
 | Mister Positive | Duality Eclipse | Yin and Yang (0.96) | **New** | Black and white strikes in turn: Despair, and heals | Eclipse: When an enemy in Despair falls, the light side heals the hero with the least HP 5% of its max HP. |
@@ -412,7 +412,7 @@ stand-ins.
 | Steel Mutant | Steelborn Behemoth | Steelquake (0.98) | **New** | Three spiked rings ripple out: the front enemy takes all three | Steelborn: While he's steel (Organic Steel), every enemy that hits him cracks its armor on him: Armor break 10% for 2 s. |
 | Stone Giant | Tectonic Giant | Tectonic Mace (0.97) | **New** | Plants the mace in the line: spikes every second, each bigger; Slow | Molten Core: His attacks on Slowed enemies also Burn them (5% of attack a second, 3 s). |
 | Symbiote Vigilante | Voidbound Symbiote | Devour (0.97) | **New** | Tendrils seize the line; the symbiote devours the weakest (below 25% HP) | Lethal Protector: When another hero drops below 30% HP, he Taunts for 3 s (once each wave). |
-| Claw Mutant | Berserker Prime | Berserker Frenzy (0.97) | **New** | Slashes along the line, more the more he's hurt; claws burst out of the strongest | Adamantium Edge: His crits carve an X: their target Bleeds (8% of attack a second, 4 s). |
+| Claw Mutant | Berserker Prime | Berserker Frenzy (0.97) | **New** | Slashes along the line, more the more he's hurt; claws burst out of the strongest | Adamantium Edge: His crits carve an X: their target Withers (8% of attack a second, 4 s). |
 | Dr Squid | Kraken Overlord | Kraken Protocol (0.99) | **New** | Four tentacles, four jobs: a hold, a beam, the weakest hammered, a guard | Long Reach: When another hero drops below 30% HP, a tentacle catches it: a Shield of 8% of its max HP (once for each hero each wave). |
 | Magika | Queen of Limbo | Limbo Gates (1.02) | **New** | Limbo portals fire growing sword volleys; five converge on the strongest | Soul Cut: Her Stepping Disc cut also Seals its target for 1.5 s (no specials). |
 | Panther Hero | Vibranium Monarch | Vibranium Absorption (1.03) | **New** | Taunts and absorbs every hit for 3 s, then releases them all | King's Rally: Each time his Kinetic Release goes off, every hero deals 5% more damage (Might) for 3 s. |
@@ -527,7 +527,7 @@ the hero that uses it.
 | AS1 | A dodge buff on another hero (an ally in danger) | Enigma |
 | AT2 | A bounty: if the marked enemy falls within some seconds, every other hero gets energy | Bosspin |
 | AT2 | A team Empower from an ultimate (every hero's next attacks deal more) | Shield Hero |
-| AF2 | A burst that deals double against an enemy with an effect (Bleeding) | Death Monger |
+| AF2 | A burst that deals double against an enemy with an effect (Withering) | Death Monger |
 | AF2 | Strikes that take turns (odd and even hits differ) | Mister Positive |
 | AF2 | A buff when the hero gets back up | Deathpool |
 | AF3 | Copying the last ultimate another hero used: its damage and its effects on enemies, rescaled to his budget, played as his own scene | Job Master |
@@ -619,7 +619,7 @@ The six Rare Tanks fight with their A2 kits and their ascended sheets.
   - *The InPlace target* for an ultimate's statuses: every enemy its shape hits.
 - **The kits** (A2's, in `HeroDefinitions`): `ascendedUltimate` and `passive.ascended` (the base
   blocks plus the new line). The 2026-12-12 stand-in tweaks are gone (Beasto's heal 0.15, Mpaku's
-  chance 0.15, Trunk's shield 0.15, Grudge without Bleed).
+  chance 0.15, Trunk's shield 0.15, Grudge without Wither).
 - **The scenes**, each with its sound in `HeroAudioMap` and its word on screen:
   - Alpha Instinct ("RRRAAAWR!"): a high leap onto the middle of the line, the blue eruption,
     spikes, rocks and shock ring, a claw swipe on each enemy, a bound home.
@@ -652,7 +652,7 @@ The six Rare Tanks fight with their A2 kits and their ascended sheets.
     enemy. One video per scene; Worldroot Cocoon's tree was moved back and made smaller (it hid
     Trunk), and the ape spirit's hold shortened (it stayed into his next attack).
   - *Headless, wave 39 (boss on 40), level 12, heroes kept alive:* every new line and ultimate
-    block fires (Wildheart, the dodge claw, Null, the Taunt hit-back, Chest Beat, Acid Blood, Gold
+    block fires (Wildheart, the dodge claw, Null, the Taunt hit-back, Chest Beat, Acid Hide, Gold
     Cracks, the pool's ticks); with Trunk's HP pinned so he falls, Sapling gives the living heroes
     Regen each fall.
   - StyLua and Selene clean.
@@ -782,7 +782,7 @@ high. A second Jugg Titan run over 128 seeds gave 1.42 base and 1.48 ascended (0
 target). Kept the approved A3 numbers for a later balance pass.
 
 Studio loaded all 452 ascended images. Tested all seven casts with one, three and five dummies.
-The Devour recording uses a wounded enemy in the isolated playtest to show the execute.
+The Devour recording uses a hurt enemy in the isolated playtest to show the execute.
 Run `tools/kits/verify_ascended_tanks.luau` on a Studio playtest server for the seven kits,
 including shield ownership, late arrivals, zone expiry, ring stacks and the boss exception.
 
@@ -828,7 +828,7 @@ sheets. The individual recordings and combined reel are in `build/af2/`.
 | Fighter | Ultimate | Added passive |
 |---|---|---|
 | Cold Soldier | Winter Protocol freezes the front enemy, Slows the rest and empowers the next five attacks with Bionic Arm. | Cryo grants immunity to Freeze and Slow. |
-| Death Monger | Harvest Moon inflicts Bleed with four random strikes. The final sweep deals double damage to Bleeding targets. | Kill Scars adds 1% damage per kill, up to 5% for the battle. |
+| Death Monger | Harvest Moon inflicts Wither with four random strikes. The final sweep deals double damage to Withering targets. | Kill Scars adds 1% damage per kill, up to 5% for the battle. |
 | Deathpool | Katana Cyclone: Maximum Mayhem fires six shots, slices through the line, restores 25% of max HP and grants Undying for three seconds. | Back for More grants 25% Might for six seconds after each revival. |
 | Speedy Silver | Frozen Moment stuns the screen, sweeps eight times and grants 30% Haste for three seconds. | Afterimage absorbs the next normal attack every ten seconds of combat. Only one can be held. |
 | Mister Positive | Yin and Yang alternates three black strikes that apply Despair with three white strikes that each heal the hero with the lowest HP percentage for 6%. | Eclipse heals the most injured hero for 5% when an enemy with Despair falls. |
@@ -862,7 +862,7 @@ portrait and copied attacks are visible in Grand Mimic's scene.
 | Fighter | Ultimate | Added passive |
 |---|---|---|
 | America Maria | Star Portal Barrage: Paragon punches through five portals and drops a giant star on the line. | Star Trail heals 2% of max HP on the first hit against each enemy. |
-| Corve Glavius | Immortal Zeal rains glaives twice, applies Bleed and grants four seconds of Undying and 25% lifesteal. | Eternal Zeal keeps half of his accumulated damage bonus on a target change. |
+| Corve Glavius | Immortal Zeal rains glaives twice, applies Wither and grants four seconds of Undying and 25% lifesteal. | Eternal Zeal keeps half of his accumulated damage bonus on a target change. |
 | Job Master | Mimic copies the last allied ultimate's damage and enemy effects, scaled to 16.5 BP. | Mirror Guard halves every eighth incoming hit and counters for 100% attack. |
 | Proxima Night | Converging Spears locks four spears on the lowest-HP enemy, moving on if it falls. The spears double below 30% HP. The final burst hits the full line at normal strength. | Midnight Hunt adds 50% damage to her next attack when an enemy she hit falls. Multiple kills refresh the same charge. |
 
@@ -897,7 +897,7 @@ from the AA2 sheets. Individual clips and both reels are in `build/af45/`.
 
 | Batch | Fighter | Ultimate | Added passive |
 |---|---|---|---|
-| AF4 | Claw Mutant | Berserker Frenzy adds up to five slashes for missing HP and finishes on the enemy with the most HP. | Adamantium Edge makes critical hits inflict Bleed. |
+| AF4 | Claw Mutant | Berserker Frenzy adds up to five slashes for missing HP and finishes on the enemy with the most HP. | Adamantium Edge makes critical hits inflict Wither. |
 | AF4 | Spider Hero | Shatterweb traps the line. A second later the web shatters and breaks the armor of surviving captives. | Cosmic Sense counters dodged attacks with a shard. |
 | AF4 | Star Hero | Photon Captain sweeps the line in both directions, inflicts Burn and grants Haste. | Photon Absorption cuts special damage by 30% and restores 10 energy per special hit. |
 | AF4 | Panther Hero | Vibranium Absorption taunts for three seconds. Absorbed hits strengthen the release, which gives other heroes 8 energy. | King's Rally gives the team 5% Might for three seconds on Kinetic Release. |
@@ -946,7 +946,7 @@ individual clips and both reels are in `build/ar12/`.
 
 | Batch | Hero | Ultimate | Added passive |
 |---|---|---|---|
-| AR1 | Arrow Hero | Ghost Iaido cuts the line and reopens the cuts on surviving targets after one second. | Iaido Draw doubles his first attack each wave and inflicts Bleed. |
+| AR1 | Arrow Hero | Ghost Iaido cuts the line and reopens the cuts on surviving targets after one second. | Iaido Draw doubles his first attack each wave and inflicts Wither. |
 | AR1 | Galaxy Lord | Nova Outlaw fires six bolts at the front and finishes with a nova across the line. | Jet Dodge avoids the first special that targets him each wave, including further hits and debuffs from that cast. |
 | AR1 | Rocket Vermin | Missile Swarm sends nine armor-breaking missiles to random enemies. | Locked and Loaded triggers Big Guns on the first shot each wave, even if it is already the fourth shot. |
 | AR1 | Red Skeleton | Tesseract Cage locks and breaks the armor of the highest-HP enemy before two beams. Allies gain Might. | Tesseract Pulse restores 3 energy every 10 seconds. |

@@ -91,7 +91,7 @@ The numbers are in `tools/gear/gear_plan.py`:
   and "three ticks of burn". They're redone at half strength, with the game's effects:
   - buffs: Might, Guard and Haste;
   - debuffs: Weaken, Armor break, Blind, Slow, Seal and Despair;
-  - damage over time: Burn, Bleed and Poison;
+  - damage over time: Burn, Wither and Poison;
   - holds: Stun;
   - also shields, heals, energy, lifesteal and dodge.
 
@@ -336,7 +336,7 @@ Claude:
    itself (its gear icon) and borrows the rest from heroes' sheets, so nothing new was uploaded. The
    comic words are Codex's, from `GEAR_CONCEPTS.md`:
    - **Snap Decision** (SHIK-SHIK-SHANK!): the sai shows at the hand, then three spinning throws,
-     each landing with Deathpool's slash, slash2 or x on its enemy (the hit and its Bleed).
+     each landing with Deathpool's slash, slash2 or x on its enemy (the hit and its Wither).
    - **Protection Racket** (TAP-THOOM!): the cane drops and stands planted, with Bosspin Hero's star
      at its tip; Oracle's dome closes over each hero (the Shield); at THOOM, Bosspin Hero's ground
      blast and Oracle's glyph as a ring, then Sorcerer Hero's sigil on each enemy in place (the Seal).
@@ -384,7 +384,7 @@ Claude:
      across the enemies with Toofs' wheel spinning on its nose as the saw and Green Imp's jet behind;
      Corve Glavius's crescent cuts each enemy as it passes (the hit). Past the last one it climbs and
      swings back, and Empathy Alien's sparkle shows on the wearer (the Haste).
-   - **Black Graft** (SHLORP!): the armor shows at the chest with Symbiote Vigilante's splatter, a
+   - **Black Graft** (SHLORP!): the armor shows at the chest with Symbiote Vigilante's shards, a
      blob of it flies to each enemy in place, nearest first, and his tendrils whip up in front of it
      with his burst (the hit); then two of his tall tendrils rise on either side of the wearer (the
      Shield) with Empathy Alien's sparkle (the heal).
@@ -770,7 +770,7 @@ against the passive's budget.
 
 | Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
 |---|---|---|---|---|---|
-| Combat Knife | Weapon | Rare | +13% ATK | **Find the Seam.** Its crits make the target Bleed (18% of attack a second, 4 s). | 4.9 of 5 |
+| Combat Knife | Weapon | Rare | +13% ATK | **Find the Seam.** Its crits make the target Wither (18% of attack a second, 4 s). | 4.9 of 5 |
 | Tactical Helmet | Armor | Rare | +13% HP | **Radio Check.** Every 8 s it calls a target: the enemy with the most HP is Armor broken 12% for 3 s. | 5.2 of 5 |
 | Combat Medic Pouch | Accessory | Rare | +13% HP | **Field Dressing.** While below 50% HP, it regenerates 1.2% of its max HP a second. | 4.9 of 5 |
 | Mercenary Assault Rifle | Weapon | Epic | +14.6% ATK, 1 random (often SPEED) | **Three-Round Burst.** Each attack has an 18% chance to fire three 0.35x attack shots at random enemies. | 7.7 of 7.5 |
@@ -1188,7 +1188,7 @@ against the passive's budget.
 | Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
 |---|---|---|---|---|---|
 | Deceptive Scepter ★ | Weapon | Mythic | +20.6% ATK, 3 random (often SPECIAL) | **Glorious Purpose.** It deals 30% more damage to Blinded or Confused enemies. | 15.0 of 15 (a guess: half its damage lands on them) |
-| Deceptive Dagger | Weapon | Legendary | +17.8% ATK, 2 random (often CRIT DMG) | **Hidden Blade.** Every 4 s, its next attack is a hidden stab: a sure crit, and the target Bleeds (8% of attack a second, 4 s). | 10.1 of 11 |
+| Deceptive Dagger | Weapon | Legendary | +17.8% ATK, 2 random (often CRIT DMG) | **Hidden Blade.** Every 4 s, its next attack is a hidden stab: a sure crit, and the target Withers (8% of attack a second, 4 s). | 10.1 of 11 |
 | Deceptive Helmet ★ | Armor | Mythic | +20.6% HP, 3 random (often DODGE) | **Silver Tongue.** Each hit it takes has a 20% chance to Confuse the attacker for 3 s: 25% of its attacks strike its own side (or miss when it's alone). | 15.2 of 15 |
 | Deceptive Cape | Armor | Legendary | +17.8% HP, 2 random (often ENERGY) | **Trickster's Exit.** The first time each wave it drops below 40% HP, it slips away in an illusion: enemies can't attack it for 2 s, and it heals 4% of its max HP. | 12.0 of 11 (once a wave, priced as once a round) |
 | Deceptive Cube ★ | Accessory | Secret | +24.6% ENERGY, 4 random (often SPECIAL) | **Grand Deception.** Once a wave, when any hero would fall, it was only an illusion: that hero is left at 30% of its max HP, and the enemy that struck it is Confused 30% for 3 s. | 20.4 of 19 (a guess: how often it saves a hero) |
@@ -1241,7 +1241,7 @@ against the passive's budget.
 
 #### Cowseye's Adamantium Sai: Snap Decision
 
-- **What it does at best S:** Three sai throws: 1.8x attack at the front enemy, 2.2x at the one with the least HP and 2.6x at the back one; each one hit Bleeds (8% of attack a second, 4 s). Cooldown 20 s.
+- **What it does at best S:** Three sai throws: 1.8x attack at the front enemy, 2.2x at the one with the least HP and 2.6x at the back one; each one hit Withers (8% of attack a second, 4 s). Cooldown 20 s.
 - **Price:** 7.6 BP of 7.5 (4.5 BP a round over its cooldown).
 - **Look:** Three spinning sai streak out one after another, each leaving a red slash on its enemy.
 

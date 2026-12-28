@@ -184,7 +184,7 @@ function TwinDragonDance.play(scene: Scene)
 	scene.attackPose(0.5)
 	GearScene.popIcon(holder, scene, hands, FISTS_HEIGHT, 0, 0.7, { from = 0.4, zIndex = 6 })
 	PetScene.popOn(holder, "Roar", pieces.burst, hands, FIRST_AT - 0.04, { from = 0.3, to = 1, time = 0.3, zIndex = 5 })
-	local dusk = FighterScene.shade(ground, Color3.fromRGB(70, 16, 0))
+	local dusk = FighterScene.shade(ground, Color3.fromRGB(70, 36, 6))
 	FighterScene.tween(dusk, 0.2, { BackgroundTransparency = 0.6 })
 	FighterScene.tweenLater(COLUMNS_AT + 0.25, dusk, 0.35, { BackgroundTransparency = 1 })
 

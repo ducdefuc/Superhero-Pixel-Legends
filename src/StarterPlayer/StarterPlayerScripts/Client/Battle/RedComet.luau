@@ -22,7 +22,7 @@ function RedComet.play(scene: FX.Scene)
 	local ground = main.spot.feet
 	local body = FX.flyer(h, scene.poses.attack, home)
 	scene.setHidden(true, body)
-	Art.wash(h, Color3.fromRGB(40, 6, 2), 0.5, LAND + 0.1)
+	Art.wash(h, Color3.fromRGB(34, 18, 6), 0.5, LAND + 0.1)
 
 	local hand = FX.fromFeet(home, scene.hero.height, Vector2.new(0.4, 0.75))
 	local sky = UDim2.fromScale((hand.X.Scale + ground.X.Scale) / 2, -0.35)

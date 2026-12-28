@@ -115,11 +115,11 @@ PET("Ground", {"attack": 0.05},
 
 # ---------------------------------------------------------------- Epic
 PET("Morris", {"attackSpeed": 0.032, "critDamage": 0.08},
-    Skill("Quill Drop", "FUFF-THUNK!", 15, "Three 2.5x attack quills on the back enemy in reach; it Bleeds (10% of "
+    Skill("Quill Drop", "FUFF-THUNK!", 15, "Three 2.5x attack quills on the back enemy in reach; it Withers (10% of "
           "attack a second, 4 s) and is Moonless for 5 s (20% more damage taken, no healing).",
-          hit(7.5) + debuff("Bleed", 4, 0.1) + debuff("Moonless", 5, 0.2), "Retuned",
+          hit(7.5) + debuff("Wither", 4, 0.1) + debuff("Moonless", 5, 0.2), "Retuned",
           "Kept; the quills stay stuck in the enemy (Moonless)."),
-    "Quills that wound: the back enemy can't heal and takes more from everyone.")
+    "Quills that stick: the back enemy can't heal and takes more from everyone.")
 PET("Batty", {"dodge": 0.024, "damageReduction": 0.012},
     Skill("Ghost Step", "FOOOF!", 15, "Every enemy on the screen is Blinded 25% for 6 s.",
           debuff("Blind", 6, 0.25, VISIBLE), "Kept", "Kept."),
@@ -189,8 +189,8 @@ PET("Throggy", {"energyGain": 0.10, "special": 0.06},
     "skill the storm instead of more energy, which six of the seven Support pets gave.")
 PET("Fenris", {"attack": 0.12, "critDamage": 0.08},
     Skill("Two-Wolf Hunt", "GRR-RAAH!", 15, "6x attack on the front enemy in reach and 6x on the back one (one enemy "
-          "alone takes both); each Bleeds (12% of attack a second, 4 s) and is Slowed 30% for 4 s.",
-          hit(12) + debuff("Bleed", 4, 0.12, 2) + debuff("Slow", 4, 0.3, 2), "Retuned",
+          "alone takes both); each Withers (12% of attack a second, 4 s) and is Slowed 30% for 4 s.",
+          hit(12) + debuff("Wither", 4, 0.12, 2) + debuff("Slow", 4, 0.3, 2), "Retuned",
           "Kept; the bitten enemies limp (Slow)."),
     "Wolves hamstring their prey; it was under its price (0.56).")
 PET("HellDino", {"attack": 0.16},

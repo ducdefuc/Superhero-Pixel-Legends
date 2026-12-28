@@ -89,7 +89,7 @@ return {
 		Blind = 2.16,
 		Seal = 0.3,
 		Burn = 1,
-		Bleed = 1,
+		Wither = 1,
 		Poison = 15,
 	},
 	TEAM = {

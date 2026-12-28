@@ -283,7 +283,7 @@ function Art.proc(
 			FX.pop(h, "Feathers", p.feathers, pos, 0, { to = 1.6, time = 0.5 })
 			FX.pop(h, "Cover", p.star, pos, 0, { from = 0.2, to = 0.9, time = 0.4 })
 		end)
-	elseif cue == "RedMist" then
+	elseif cue == "BlackMist" then
 		FX.pop(h, "Mist", p.ring, hero.center, 0, { from = 1.3, to = 0.6, time = 0.5, rotation = 40 })
 		FX.pop(h, "Gone", p.petal, hero.center, 0.04, { to = 0.8, time = 0.36, rotation = 200 })
 	elseif cue == "Ring" then

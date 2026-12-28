@@ -38,9 +38,9 @@ A("InvisibleWarrior", "New",
   "now he hurls them through the line and answers every hit he takes with a thrown knife: his Grudge "
   "without its once-a-second limit while he Taunts.",
   U("Null Vendetta", "Hurls both knives through the line twice: 1.2x attack to every enemy in place each "
-    "time, and they Bleed (8% of attack a second, 4 s). Then he Taunts for 5 s, and while he Taunts every "
+    "time, and they Wither (8% of attack a second, 4 s). Then he Taunts for 5 s, and while he Taunts every "
     "hit he takes, he throws a knife back at the attacker for 50% of his attack (Grudge, with no limit).",
-    shape="passes", hits=2, power=1.2, enemy=[("Bleed", "hit", 4, 0.08)], self=[("Taunt", 5, None)],
+    shape="passes", hits=2, power=1.2, enemy=[("Wither", "hit", 4, 0.08)], self=[("Taunt", 5, None)],
     extra=[(5 * TAUNT_HITS * 0.5, "a knife back at each hit while he Taunts")]),
   "The sheet's thrown knife pairs cross the line and come back; a red X of cuts on each enemy. While he "
   "Taunts, a red knife streaks back at each attacker.",
@@ -70,7 +70,7 @@ A("Reptile", "New",
     extra=[(3 * 0.6 * 4 * 1.1, "the acid: 0.6x a second on every enemy in it, 4 s")]),
   "His claws rake the ground (the green claw slashes) and the sheet's acid fire spreads under the whole "
   "enemy line, bubbling, with the acid burst under each enemy as it walks in.",
-  P("Acid Blood", "When an enemy hits him, 15% of the time his acid blood splashes it: Armor break 10% for "
+  P("Acid Hide", "When an enemy hits him, 15% of the time his acid hide splashes it: Armor break 10% for "
     "3 s.", 8 * 0.15 * price.enemy_effect("ArmorBreak", 1, 3, 0.1) * POINTS))
 
 A("RinoHero", "Bigger",
@@ -170,12 +170,12 @@ A("ArrowHero", "New",
   "A must: his ascended sheet has no bow, only katanas (Ronin). A sword draw so fast the cuts open a beat "
   "later.",
   U("Ghost Iaido", "Draws his katana in one flash: a gold crescent cuts every enemy in place for 2x attack, "
-    "and they Bleed (8% of attack a second, 4 s). A second later the cuts open: 2.5x attack more to every "
+    "and they Wither (8% of attack a second, 4 s). A second later the cuts open: 2.5x attack more to every "
     "enemy still standing.",
-    shape="all", power=2, enemy=[("Bleed", "hit", 4, 0.08)], extra=[(2.5 * 3, "the cuts opening")]),
+    shape="all", power=2, enemy=[("Wither", "hit", 4, 0.08)], extra=[(2.5 * 3, "the cuts opening")]),
   "He stands still, hand on the hilt; a gold line flashes across the enemy line (the sheet's gold "
   "crescent), a beat of stillness, then gold X slashes burst on every enemy.",
-  P("Iaido Draw", "His first attack each wave is a sword draw: double damage, and its target Bleeds (8% of "
+  P("Iaido Draw", "His first attack each wave is a sword draw: double damage, and its target Withers (8% of "
     "attack a second, 4 s).", (1 + 0.32) / WAVE * POINTS))
 
 A("CowseyeHero", "New",
@@ -351,9 +351,9 @@ A("CorveGlavius", "New",
   "Corvus Glaive can't die while his glaive stands. The ascended sheet rains glaives (the falling glaive "
   "pieces); then the glaive keeps him alive and feeds him.",
   U("Immortal Zeal", "Glaives rain through the line twice: 1.8x attack to every enemy in place each time, and "
-    "they Bleed (8% of attack a second, 4 s). For 4 s he can't drop below 1 HP (Undying) and heals 25% of the "
+    "they Wither (8% of attack a second, 4 s). For 4 s he can't drop below 1 HP (Undying) and heals 25% of the "
     "damage his attacks deal.",
-    shape="passes", hits=2, power=1.8, enemy=[("Bleed", "hit", 4, 0.08)], self=[("Undying", 4, None)],
+    shape="passes", hits=2, power=1.8, enemy=[("Wither", "hit", 4, 0.08)], self=[("Undying", 4, None)],
     extra=[(1.0, "25% lifesteal for 4 s")]),
   "The sheet's purple glaives fall point-first along the line, twice; the glaive in his hand glows purple "
   "while he's Undying.",
@@ -361,12 +361,12 @@ A("CorveGlavius", "New",
 
 A("DeathMonger", "New",
   "Blade Volley throws blades at random. Grim Harvester sows first and reaps second: spears make the enemies "
-  "Bleed, then a gold crescent reaps the line, double on every Bleeding enemy.",
-  U("Harvest Moon", "Four spears at random enemies, 1.5x attack each, and they Bleed (8% of attack a second, "
-    "4 s). Then a gold crescent reaps every enemy in place for 2x attack, double against a Bleeding enemy.",
-    shape="random", hits=4, power=1.5, enemy=[("Bleed", "hit", 4, 0.08)],
+  "Wither, then a gold crescent reaps the line, double on every Withering enemy.",
+  U("Harvest Moon", "Four spears at random enemies, 1.5x attack each, and they Wither (8% of attack a second, "
+    "4 s). Then a gold crescent reaps every enemy in place for 2x attack, double against a Withering enemy.",
+    shape="random", hits=4, power=1.5, enemy=[("Wither", "hit", 4, 0.08)],
     extra=[(2 * 3 * 1.7, "the crescent, double on most of them")]),
-  "The sheet's gold spears fly in, then the big gold crescent sweeps the line; Bleeding enemies flash red "
+  "The sheet's gold spears fly in, then the big gold crescent sweeps the line; Withering enemies flash dark "
   "as it passes.",
   P("Kill Scars", "Each enemy he finishes gives him a scar: 1% more damage for the battle, up to 5%.", 2.5))
 

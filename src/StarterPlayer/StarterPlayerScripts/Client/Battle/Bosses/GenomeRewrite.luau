@@ -7,7 +7,7 @@ local Kit = require(script.Parent.BossKit)
 local GenomeRewrite = {}
 local xy = UDim2.fromScale
 local center = xy(0.5, 0.5)
-local colors = { Color3.fromRGB(253, 21, 53), Color3.fromRGB(255, 190, 207), Color3.fromRGB(205, 59, 255) }
+local colors = { Color3.fromRGB(44, 47, 60), Color3.fromRGB(226, 230, 242), Color3.fromRGB(205, 59, 255) }
 local LIFE = 2.45
 
 local function trap(layer: Frame, p: { [string]: FX.Piece }, height: number)
@@ -53,7 +53,7 @@ function GenomeRewrite.play(scene: FX.Scene, cast: Kit.Cast)
 	local sky = FX.holder(scene.groundLayer, "GenomeSky", LIFE)
 	local front = FX.holder(scene.effectLayer, "GenomeRewrite", LIFE)
 	scene.holdPose(1.5)
-	Kit.wash(sky, Color3.fromRGB(30, 0, 20), 0.83, 1.74)
+	Kit.wash(sky, Color3.fromRGB(12, 13, 28), 0.83, 1.74)
 	local hands = { scene.onHero(Vector2.new(-0.45, 0.75)), scene.onHero(Vector2.new(0.45, 0.75)) }
 	for i, hand in hands do
 		Kit.hold(front, "Gene", Kit.sized(p.burst, 0.11), hand, 0, 0.55, { from = 0.1 })

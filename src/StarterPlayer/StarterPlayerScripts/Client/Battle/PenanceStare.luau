@@ -38,7 +38,7 @@ function PenanceStare.play(scene: FX.Scene)
 	local sky = FX.holder(scene.groundLayer, "Penance", 2.57)
 	local layer = FX.holder(scene.effectLayer, "PenanceStare", 2.57)
 	scene.holdPose(1.95)
-	local tint = FX.shade(sky, Color3.fromRGB(57, 9, 3))
+	local tint = FX.shade(sky, Color3.fromRGB(54, 26, 6))
 	FX.tween(tint, 0.34, { BackgroundTransparency = 0.25 })
 	FX.tweenLater(1.63, tint, 0.64, { BackgroundTransparency = 1 })
 	local first = scene.hits[1]

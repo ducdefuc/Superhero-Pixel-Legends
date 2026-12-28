@@ -453,42 +453,42 @@ local function buildBackground(world: Frame, canvas: Frame): (name: string?) -> 
 
 	-- Seamless sky/floor edge extensions shown only on screens taller than 16:9 (e.g. 4:3 tablets)
 	-- so there are zero dark letterbox bars while the 16:9 battle stage and fighter footing stay locked.
-	local function makeEdgeBleed(name: string, anchorY: number, posY: number): ImageLabel
-		local bleed = Instance.new("ImageLabel")
-		bleed.Name = name
-		bleed.AnchorPoint = Vector2.new(0.5, anchorY)
-		bleed.Position = UDim2.fromScale(0.5, posY)
-		bleed.Size = UDim2.fromScale(1, 0)
-		bleed.BackgroundTransparency = 1
-		bleed.ScaleType = Enum.ScaleType.Stretch
-		bleed.ResampleMode = BattleLayout.resampleMode()
-		bleed.Visible = false
-		bleed.ZIndex = 1
-		bleed.Parent = layer
-		return bleed
+	local function makeEdgeStrip(name: string, anchorY: number, posY: number): ImageLabel
+		local strip = Instance.new("ImageLabel")
+		strip.Name = name
+		strip.AnchorPoint = Vector2.new(0.5, anchorY)
+		strip.Position = UDim2.fromScale(0.5, posY)
+		strip.Size = UDim2.fromScale(1, 0)
+		strip.BackgroundTransparency = 1
+		strip.ScaleType = Enum.ScaleType.Stretch
+		strip.ResampleMode = BattleLayout.resampleMode()
+		strip.Visible = false
+		strip.ZIndex = 1
+		strip.Parent = layer
+		return strip
 	end
-	local topBleed = makeEdgeBleed("TopBleed", 1, 0)
-	local bottomBleed = makeEdgeBleed("BottomBleed", 0, 1)
+	local topEdge = makeEdgeStrip("TopEdge", 1, 0)
+	local bottomEdge = makeEdgeStrip("BottomEdge", 0, 1)
 	local currentPicture = SpriteSheets.backgrounds.Infinite
 	local lastScaleX, lastScaleY = 1, 1
 
-	local function syncBleeds()
+	local function syncEdges()
 		local hasImg = currentPicture.image ~= ""
 		local tall = lastScaleY > 1.001
 		local extraY = math.max(0, (lastScaleY - 1) * 0.5 + 0.004)
 		local stripH = math.max(1, math.floor(currentPicture.size.Y * 0.14))
 
-		topBleed.Image = currentPicture.image
-		topBleed.ImageRectOffset = Vector2.new(0, stripH)
-		topBleed.ImageRectSize = Vector2.new(currentPicture.size.X, -stripH)
-		topBleed.Size = UDim2.fromScale(lastScaleX, extraY)
-		topBleed.Visible = hasImg and tall
+		topEdge.Image = currentPicture.image
+		topEdge.ImageRectOffset = Vector2.new(0, stripH)
+		topEdge.ImageRectSize = Vector2.new(currentPicture.size.X, -stripH)
+		topEdge.Size = UDim2.fromScale(lastScaleX, extraY)
+		topEdge.Visible = hasImg and tall
 
-		bottomBleed.Image = currentPicture.image
-		bottomBleed.ImageRectOffset = Vector2.new(0, currentPicture.size.Y)
-		bottomBleed.ImageRectSize = Vector2.new(currentPicture.size.X, -stripH)
-		bottomBleed.Size = UDim2.fromScale(lastScaleX, extraY)
-		bottomBleed.Visible = hasImg and tall
+		bottomEdge.Image = currentPicture.image
+		bottomEdge.ImageRectOffset = Vector2.new(0, currentPicture.size.Y)
+		bottomEdge.ImageRectSize = Vector2.new(currentPicture.size.X, -stripH)
+		bottomEdge.Size = UDim2.fromScale(lastScaleX, extraY)
+		bottomEdge.Visible = hasImg and tall
 	end
 
 	local function setPicture(name: string?)
@@ -496,14 +496,14 @@ local function buildBackground(world: Frame, canvas: Frame): (name: string?) -> 
 		currentPicture = picture
 		image.Image = picture.image
 		image.Visible = picture.image ~= ""
-		syncBleeds()
+		syncEdges()
 	end
 	setPicture(nil)
 
 	PixelCanvas.onViewportScaleChanged(canvas, function(scaleX: number, scaleY: number)
 		lastScaleX, lastScaleY = scaleX, scaleY
 		scene.Size = UDim2.fromScale(scaleX, 1)
-		syncBleeds()
+		syncEdges()
 	end)
 	return setPicture
 end
@@ -3057,7 +3057,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 					)
 				end
 			end
-			-- A tick of Burn, Poison or Bleed, or damage Reflect sent back: no attack to show, just the
+			-- A tick of Burn, Poison or Wither, or damage Reflect sent back: no attack to show, just the
 			-- number in the effect's color.
 			SoundPlayer.play("status_dot_tick")
 			FighterView.takeHit(target, hpAfter)

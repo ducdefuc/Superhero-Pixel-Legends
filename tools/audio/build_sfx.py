@@ -36,7 +36,7 @@ MANIFEST_PATH = AUDIO_TOOLS / "sfx-manifest.json"
 ASSET_IDS_PATH = AUDIO_TOOLS / "asset-ids.json"
 LUAU_OUT = ROOT / "src" / "ReplicatedStorage" / "Features" / "Audio" / "SoundCatalog.luau"
 
-# Padding between clips in each packed atlas (generous silence prevents any Vorbis bleed)
+# Padding between clips in each packed atlas (generous silence prevents any Vorbis leak)
 LEAD_SILENCE_S = 0.08
 GAP_SILENCE_S = 0.18
 TAIL_SILENCE_S = 0.15

@@ -49,7 +49,7 @@ Divines). `docs/KIT_PLAN.md` turns these into the rules. The proposal below was 
    | Class | Its effects and stats |
    |---|---|
    | Tank | Taunt, Guard, Shield, Reflect, Undying, Stun; damage reduction, max HP |
-   | Fighter | Bleed, crits, lifesteal, dodge; dashes to the enemies |
+   | Fighter | Wither, crits, lifesteal, dodge; dashes to the enemies |
    | Range | Burn, Poison, Armor break, Slow, Blind; attack speed |
    | Support | Regen, Haste, Might, energy, heals, shields on the team |
 
@@ -62,7 +62,7 @@ Divines). `docs/KIT_PLAN.md` turns these into the rules. The proposal below was 
      ultimate, when an ally falls, at the start of a wave;
    - conditions: against an enemy with an effect (+30% damage to a burning enemy), against a boss;
    - what it does: a stat change, an effect on itself, the team or the target, energy, a heal.
-4. **Synergies:** a few effects that other kits feed on (Burn, Bleed, Poison, Armor break, Freeze),
+4. **Synergies:** a few effects that other kits feed on (Burn, Wither, Poison, Armor break, Freeze),
    so teams can be built around them. Codex proposes which, the owner approves.
 
 ## Step 2: the engine (Claude)
@@ -109,7 +109,7 @@ in Studio before the next:
      fight, on AUTO, 8 runs of 90 fighting seconds by default; `fight = "Waves"` fights the game's
      waves instead (from `wave`, 10 by default).
    - *What a hero is worth a round* (12 fighting seconds), in multiples of its class's Rare attack:
-     its own damage (attacks, ultimates, passive hits, Burn, Bleed and Poison); what it adds to the
+     its own damage (attacks, ultimates, passive hits, Burn, Wither and Poison); what it adds to the
      stand-ins' damage, against a team of stand-ins on the same seeds (Might, Haste, Armor break,
      energy, auras); and the effects whose worth isn't damage, priced by the price list from the
      seconds the fights saw (holds, Weaken, Slow, Blind, Seal, Despair; Guard, Reflect, Regen,
@@ -259,7 +259,7 @@ The counts below reflect the branch used for each batch at the time of testing.
 - 2026-12-12: plan written; nothing built. Next: step 1, the kit rules with Codex.
 - 2026-12-12: step 1's Codex call done (GPT-6.2-Sol, high). Brief `build/codex-kits-rules-brief.md`,
   answer `build/codex-kits-rules.md`: class identities, budgets by rarity (passive points, ultimate
-  budget in multiples of attack), passive blocks, synergies (Burn, Bleed, Armor break, Freeze) and
+  budget in multiples of attack), passive blocks, synergies (Burn, Wither, Armor break, Freeze) and
   four owner questions. Waiting for the owner's approval; once approved, copy the answer into
   `docs/` (as `PET_CONCEPTS.md` was) and write the approved rules into this file.
 - 2026-12-12: the final roster is in the game (owner: "replace all character models and add all our
@@ -512,7 +512,7 @@ The counts below reflect the branch used for each batch at the time of testing.
   sheets and track the moving fighter's HP bar.
   - Star Portal Barrage follows America Maria's four random punches with a burst on
     each survivor. Portal Opener applies only to the first hit on each enemy.
-  - Glaive Crescent returns through survivors in reverse order. Bleed starts on
+  - Glaive Crescent returns through survivors in reverse order. Wither starts on
     the return. Corve Glavius builds damage on a repeated target and gets two seconds
     of Undying at 1 HP once per wave.
   - Copycat Combo follows Job Master's four shield bounces with a sword strike on the
@@ -618,11 +618,11 @@ The counts below reflect the branch used for each batch at the time of testing.
     each and apply Moonless for six seconds. Butcher of Gods adds five percentage
     points of crit chance and 40% damage against Elites and Bosses. When an enemy
     he damaged falls, a shadow strikes the weakest survivor for 1x.
-  - **Saber** draws Daywalker Cross in two passes of 3.5x with four seconds of Bleed
+  - **Saber** draws Daywalker Cross in two passes of 3.5x with four seconds of Wither
     (15% of attack per second), then heals 15% of his max HP. Daywalker allows his
     ultimate to crit, increases crit damage by 25% and gives him 15% lifesteal.
   - **Symbiote Father** casts King in Black. Tendrils rise from the dark under every
-    enemy on screen for 5x, Blind (35% for five seconds) and Bleed (8% per second
+    enemy on screen for 5x, Blind (35% for five seconds) and Wither (8% per second
     for four seconds). Hive Mind adds 3% team damage per enemy defeated, up to 15%
     for the battle.
   - **Tests.** Ran the three scenes in Studio against one, three and five dummies
@@ -813,7 +813,7 @@ The counts below reflect the branch used for each batch at the time of testing.
   ascended passive data, after the owner's review of the Range heroes. No new engine parts.
   - **Kept looks, new rules:** Conqueror's Time Rift (3x to every enemy, Time stop for 1.5 s
     instead of 2, so 20% more damage taken while stopped; Temporal Acceleration: every other hero
-    gets 3 energy when a hero uses its ultimate). Hellene's Blade Field (4.5x to every enemy, Bleed
+    gets 3 energy when a hero uses its ultimate). Hellene's Blade Field (4.5x to every enemy, Wither
     12% for 5 s and Moonless 20% for 4 s; Goddess of Death: when an enemy falls a blade strikes the
     enemy with the least HP for 150% and Moonless 8% for 2 s). Mad Robot's Annihilation Ray (18x at
     the enemy with the most HP instead of 8x, Armor break 25% for 5 s; Self-Upgrade: each ultimate
@@ -841,7 +841,7 @@ The counts below reflect the branch used for each batch at the time of testing.
     comet tail that trailed behind the board and only appeared a third of a second into the surf
     (its picture drew late): the tail now starts at the board's back and is made, hidden, during
     the charge, so it shows from the kick-off. Headless, on real waves and against enemies made 50
-    times tougher: Time stop on every enemy, Temporal Acceleration's energy, Bleed and Moonless from
+    times tougher: Time stop on every enemy, Temporal Acceleration's energy, Wither and Moonless from
     Blade Field and Goddess of Death's strikes, the ray on the enemy with the most HP in 19 of 19
     casts with Armor break, and later rays about 6% stronger each (Self-Upgrade), Slow from Thunder
     Squall and Power Cosmic, Lightning Storm every 3 s, and Herald's 6 energy on a fall. The
@@ -957,7 +957,7 @@ The counts below reflect the branch used for each batch at the time of testing.
     after a Doom's Judgement had Weaken and Seal, including the boss in all 4 of its casts. Enemies
     walking in were hit too. Every enemy hit by Psionic Cataclysm took 3 passes and had Despair. In
     Despair, with Onslay up, no special timer moved over 444 enemy steps. Over 4 seeds Dr Demise
-    took no debuffs at all, while Onslay and Mind Professor took Blind, Bleed, Armor break, Seal and
+    took no debuffs at all, while Onslay and Mind Professor took Blind, Wither, Armor break, Seal and
     Despair from the same waves. The everything-on check ran 22 battles: random teams of four with
     the 16 remaining drafts, pets and origins, R7 in 15 of them, 600 ultimates and specials, no
     errors. Selene and StyLua passed. Not on screen: a boss fight (the TEST LAB has no boss, and the

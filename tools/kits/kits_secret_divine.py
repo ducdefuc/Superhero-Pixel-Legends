@@ -29,11 +29,11 @@ H("GodKiller", "Assassin", "Keep",
 
 H("Saber", "Duelist", "New",
   "New hero (stand-in: Finishing Blow). Blade (Saber): a sword, and the only hero whose ultimate can crit.",
-  U("Daywalker Cross", "Two sword cuts in a cross through every enemy in place, 3.5x attack each, and they Bleed "
+  U("Daywalker Cross", "Two sword cuts in a cross through every enemy in place, 3.5x attack each, and they Wither "
     "(15% of attack a second, 4 s). He heals 15% of his max HP.",
-    shape="passes", hits=2, power=3.5, enemy=[("Bleed", "hit", 4, 0.15)], self_heal=0.15),
-  "Big (Secret): his sheet's sword. The screen flashes dark red; two blood-red slashes as wide as the screen cut "
-  "the battlefield in an X, glow for a beat, and the enemies bleed.",
+    shape="passes", hits=2, power=3.5, enemy=[("Wither", "hit", 4, 0.15)], self_heal=0.15),
+  "Big (Secret): his sheet's sword. The screen flashes dark; two black slashes as wide as the screen cut "
+  "the battlefield in an X, glow for a beat, and the enemies wither.",
   P("Daywalker", "His ultimate can crit, his crits deal 25% more, and he heals 15% of the damage he deals.", 28.5))
 
 H("ProfessorMagnet", "Caster", "Retune",
@@ -136,8 +136,8 @@ H("SymbioteFather", "Brawler", "New",
   "New hero (stand-in: Finishing Blow). Knull (Symbiote Father): the god of the symbiotes, and every fall feeds "
   "the hive.",
   U("King in Black", "Darkness swallows every enemy on the screen: 5x attack, they're Blinded 35% for 5 s, and "
-    "they Bleed (8% of attack a second, 4 s).",
-    shape="screen", power=5, enemy=[("Blind", "hit", 5, 0.35), ("Bleed", "hit", None, None)]),
+    "they Wither (8% of attack a second, 4 s).",
+    shape="screen", power=5, enemy=[("Blind", "hit", 5, 0.35), ("Wither", "hit", None, None)]),
   "Big (Divine): his sheet's black symbiote tendrils. Darkness creeps in from the edges and swallows the whole "
   "screen; giant tendrils rise out of it over every enemy, only their outlines and his eyes showing, before it "
   "lifts.",

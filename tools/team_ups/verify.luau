@@ -47,7 +47,7 @@ end
 -- The value the battle keeps for the status (BattleSim's applyStatus).
 local function expected(status, source, target)
 	local effect, strength = status.effect, status.strength
-	if effect == "Burn" or effect == "Bleed" then
+	if effect == "Burn" or effect == "Wither" then
 		return math.max(1, math.round(source.attack * strength))
 	elseif effect == "Poison" then
 		return math.max(1, math.round(math.min(target.maxHp * strength, source.attack * StatusEffects.POISON_CAP)))

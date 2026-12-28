@@ -3,7 +3,7 @@
 -- opens its wings (its action pose) and hops up, lofting three quills, tan, blue and tan, that fly
 -- over the field and hang tip-down above the back enemy while a gold oval marks the ground under
 -- it. They drop one after another, each landing a hit with a gold glint; after the last, the enemy
--- Bleeds and is Moonless (the game's status markers show them). A loose feather flutters down as
+-- Withers and is Moonless (the game's status markers show them). A loose feather flutters down as
 -- Morris lands in a puff of dust. Pieces: quill, quillBlue, mark, glint, feather, dust.
 
 local BattleLayout = require(script.Parent.Parent.BattleLayout)

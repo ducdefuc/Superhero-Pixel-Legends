@@ -14,7 +14,7 @@ local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 
 -- A status effect the enemy's attacks give the hero they hit (StatusEffects): on every `every`th
 -- attack, or else with `chance` on each attack that lands (always if neither). `seconds` and
--- `strength` are the effect's usual ones if left out; Burn, Poison and Bleed go by its attack.
+-- `strength` are the effect's usual ones if left out; Burn, Poison and Wither go by its attack.
 export type AttackStatus = {
 	effect: StatusEffects.Effect,
 	chance: number?,
@@ -125,8 +125,8 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 	Thug = {
 		name = "Thug",
 		color = Color3.fromRGB(110, 140, 90),
-		-- A knife: a quarter of its attacks make the hero Bleed.
-		attackStatus = { effect = "Bleed", chance = 0.25 },
+		-- A knife: a quarter of its attacks make the hero Wither.
+		attackStatus = { effect = "Wither", chance = 0.25 },
 		stats = {
 			maxHp = 260,
 			attack = 28,
@@ -169,11 +169,11 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 	-- src/assets/Story_Mode/Act_1/Chapter_1. Their names, stats and moves are Claude's proposals.
 	-- Stats are for level 1; StoryRules.statScale makes them stronger on higher levels.
 
-	-- A knife punk: quick and frail, and a quarter of his cuts make the hero Bleed.
+	-- A knife punk: quick and frail, and a quarter of his cuts make the hero Wither.
 	StreetPunk = {
 		name = "Street Punk",
 		color = Color3.fromRGB(70, 70, 84),
-		attackStatus = { effect = "Bleed", chance = 0.25 },
+		attackStatus = { effect = "Wither", chance = 0.25 },
 		stats = {
 			maxHp = 240,
 			attack = 26,
@@ -220,21 +220,21 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 			critChance = 0.05,
 		},
 	},
-	-- Chapter 1's boss: throws knives from the back, and every third one makes the hero Bleed. 4 s in
-	-- and then every 9 s he throws his whole deck: each hero takes 1.2 times his attack and Bleeds.
+	-- Chapter 1's boss: throws knives from the back, and every third one makes the hero Wither. 4 s in
+	-- and then every 9 s he throws his whole deck: each hero takes 1.2 times his attack and Withers.
 	-- (On Normal he falls in about 5 s, so the first throw comes early.)
 	Cowseye = {
 		name = "Cowseye",
 		color = Color3.fromRGB(40, 44, 90),
 		origin = "Skill",
 		boss = true,
-		attackStatus = { effect = "Bleed", every = 3 },
+		attackStatus = { effect = "Wither", every = 3 },
 		special = {
 			cooldown = 9,
 			first = 4,
 			hit = 1.2,
 			statuses = {
-				{ effect = "Bleed", to = "Team" },
+				{ effect = "Wither", to = "Team" },
 			},
 		},
 		stats = {
@@ -255,11 +255,11 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 	-- stages' levels make them tougher (StoryRules.statScale).
 
 	-- Chapter 2, Criminal Empire: Bosspin's mob.
-	-- A gunman in a suit: shoots from the back line, and a fifth of his shots make the hero Bleed.
+	-- A gunman in a suit: shoots from the back line, and a fifth of his shots make the hero Wither.
 	MobGunman = {
 		name = "Mob Gunman",
 		color = Color3.fromRGB(40, 40, 48),
-		attackStatus = { effect = "Bleed", chance = 0.2 },
+		attackStatus = { effect = "Wither", chance = 0.2 },
 		stats = { maxHp = 200, attack = 24, attackInterval = 1.4, range = 30, moveSpeed = 13, critChance = 0.05 },
 	},
 	-- Bosspin's bodyguard in front: lots of HP, and every 4th punch stuns the hero for 0.6 s.
@@ -372,7 +372,7 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 		},
 		stats = { maxHp = 200, attack = 16, attackInterval = 1.6, range = 30, moveSpeed = 13, critChance = 0.05 },
 	},
-	-- Chapter 4's elite, a sword and shield: every 3rd cut makes the hero Bleed. 3 s in and then
+	-- Chapter 4's elite, a sword and shield: every 3rd cut makes the hero Wither. 3 s in and then
 	-- every 8 s he throws his shield at every hero (1.1 times his attack), and the hero closest to an
 	-- ultimate is Sealed (no energy or ultimate for 4 s).
 	Jobmaster = {
@@ -380,7 +380,7 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 		color = Color3.fromRGB(230, 110, 30),
 		origin = "Skill",
 		elite = true,
-		attackStatus = { effect = "Bleed", every = 3 },
+		attackStatus = { effect = "Wither", every = 3 },
 		special = {
 			cooldown = 8,
 			first = 3,
@@ -389,7 +389,7 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 		},
 		stats = { maxHp = 2600, attack = 46, attackInterval = 1.3, range = 6, moveSpeed = 9, critChance = 0.15 },
 	},
-	-- Chapter 4's boss: a knife, and a third of his cuts Bleed. 4 s in and then every 9 s his metal
+	-- Chapter 4's boss: a knife, and a third of his cuts Wither. 4 s in and then every 9 s his metal
 	-- arm punches out a cold blast: every hero takes 1.3 times his attack and attacks 40% slower for
 	-- 4 s (Slow), and the hero closest to an ultimate is frozen for 1.5 s.
 	ColdSoldierBoss = {
@@ -397,7 +397,7 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 		color = Color3.fromRGB(150, 160, 175),
 		origin = "Skill",
 		boss = true,
-		attackStatus = { effect = "Bleed", chance = 0.3 },
+		attackStatus = { effect = "Wither", chance = 0.3 },
 		special = {
 			cooldown = 9,
 			first = 4,
@@ -556,20 +556,20 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 		attackStatus = { effect = "Blind", every = 4, seconds = 3, strength = 0.3 },
 		stats = { maxHp = 170, attack = 20, attackInterval = 1.3, range = 30, moveSpeed = 14, critChance = 0.05 },
 	},
-	-- Chapter 7's first elite, mechanical wings: a third of his swipes make the hero Bleed. 3 s in and
+	-- Chapter 7's first elite, mechanical wings: a third of his swipes make the hero Wither. 3 s in and
 	-- then every 8 s he dives and throws his blade feathers: every hero takes 1.2 times his attack
-	-- and Bleeds.
+	-- and Withers.
 	Condor = {
 		name = "Condor",
 		color = Color3.fromRGB(80, 160, 230),
 		origin = "Tech",
 		elite = true,
-		attackStatus = { effect = "Bleed", chance = 0.3 },
+		attackStatus = { effect = "Wither", chance = 0.3 },
 		special = {
 			cooldown = 8,
 			first = 3,
 			hit = 1.2,
-			statuses = { { effect = "Bleed", to = "Team" } },
+			statuses = { { effect = "Wither", to = "Team" } },
 		},
 		stats = { maxHp = 2600, attack = 46, attackInterval = 1.3, range = 8, moveSpeed = 11, critChance = 0.12 },
 	},
@@ -712,11 +712,11 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 		},
 		stats = { maxHp = 200, attack = 14, attackInterval = 1.6, range = 30, moveSpeed = 13, critChance = 0.05 },
 	},
-	-- An Inner Demon with a sword: quick, and a third of his cuts Bleed.
+	-- An Inner Demon with a sword: quick, and a third of his cuts Wither.
 	DemonBlade = {
 		name = "Demon Blade",
 		color = Color3.fromRGB(30, 30, 34),
-		attackStatus = { effect = "Bleed", chance = 0.3 },
+		attackStatus = { effect = "Wither", chance = 0.3 },
 		stats = { maxHp = 250, attack = 28, attackInterval = 1.1, range = 5, moveSpeed = 13, critChance = 0.05 },
 	},
 	-- An Inner Demon heavy in front: every 3rd punch Weakens.
@@ -741,7 +741,7 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 		},
 		stats = { maxHp = 200, attack = 16, attackInterval = 1.6, range = 30, moveSpeed = 13, critChance = 0.05 },
 	},
-	-- Chapter 9's elite, the Inner Demons' leader: a dark blade, every 3rd cut Bleeds. 3 s in
+	-- Chapter 9's elite, the Inner Demons' leader: a dark blade, every 3rd cut Withers. 3 s in
 	-- and then every 9 s he throws it at every hero (1.3 times his attack) and they fall into Despair
 	-- for 4 s.
 	MisterPositive = {
@@ -749,7 +749,7 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 		color = Color3.fromRGB(235, 235, 240),
 		origin = "Mystic",
 		elite = true,
-		attackStatus = { effect = "Bleed", every = 3 },
+		attackStatus = { effect = "Wither", every = 3 },
 		special = {
 			cooldown = 9,
 			first = 3,
@@ -758,21 +758,21 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 		},
 		stats = { maxHp = 2600, attack = 46, attackInterval = 1.3, range = 6, moveSpeed = 10, critChance = 0.12 },
 	},
-	-- Chapter 10's first elite, an Oscorp experiment gone wild: every 2nd claw Bleeds. 3 s in and then
-	-- every 9 s he sweeps his tail at every hero (1.2 times his attack, and Bleed) and regrows (every
+	-- Chapter 10's first elite, an Oscorp experiment gone wild: every 2nd claw Withers. 3 s in and then
+	-- every 9 s he sweeps his tail at every hero (1.2 times his attack, and Wither) and regrows (every
 	-- enemy heals 2% of its max HP a second for 4 s).
 	Gecko = {
 		name = "Gecko",
 		color = Color3.fromRGB(60, 150, 50),
 		origin = "Mutant",
 		elite = true,
-		attackStatus = { effect = "Bleed", every = 2 },
+		attackStatus = { effect = "Wither", every = 2 },
 		special = {
 			cooldown = 9,
 			first = 3,
 			hit = 1.2,
 			statuses = {
-				{ effect = "Bleed", to = "Team" },
+				{ effect = "Wither", to = "Team" },
 				{ effect = "Regen", to = "Allies", seconds = 4, strength = 0.02 },
 			},
 		},
@@ -814,7 +814,7 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 		},
 		stats = { maxHp = 5000, attack = 52, attackInterval = 1.3, range = 32, moveSpeed = 8, critChance = 0.15 },
 	},
-	-- Chapter 9's boss, in Chinatown: claws, and a third of them Bleed. 4 s in and
+	-- Chapter 9's boss, in Chinatown: claws, and a third of them Wither. 4 s in and
 	-- then every 9 s tendrils burst up under every hero (1.4 times his attack): they take 20% more
 	-- damage and can't be healed for 6 s (Moonless).
 	Symbiote = {
@@ -822,7 +822,7 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 		color = Color3.fromRGB(30, 34, 50),
 		origin = "Cosmic",
 		boss = true,
-		attackStatus = { effect = "Bleed", chance = 0.3 },
+		attackStatus = { effect = "Wither", chance = 0.3 },
 		special = {
 			cooldown = 9,
 			first = 4,
@@ -1690,7 +1690,7 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 		color = Color3.fromRGB(240, 120, 70),
 		origin = "Science",
 		boss = true,
-		attackStatus = { effect = "Bleed", chance = 0.3 },
+		attackStatus = { effect = "Wither", chance = 0.3 },
 		special = { cooldown = 10, first = 5, hit = 1.3, statuses = {} },
 		stats = { maxHp = 6200, attack = 56, attackInterval = 1.3, range = 28, moveSpeed = 8, critChance = 0.14 },
 	},

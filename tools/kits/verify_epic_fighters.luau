@@ -89,16 +89,16 @@ for n = 1, 7 do
 end
 b, h, a, enemies, hits = cast(2)
 assert(#hits == 9 and hits[4].pass == nil, "Four throws then five reaps")
-local bleeding = {}
+local withering = {}
 for i = 1, 4 do
-	bleeding[hits[i].target] = true
+	withering[hits[i].target] = true
 end
 for i, f in enemies do
-	local bonus = bleeding[f.id] == true
-	assert((f.statuses.Bleed ~= nil) == bonus, "Only spears apply Bleed")
+	local bonus = withering[f.id] == true
+	assert((f.statuses.Wither ~= nil) == bonus, "Only spears apply Wither")
 	local reap = hits[i + 4]
 	assert(reap.target == f.id and reap.pass == (if bonus then 3 else 2), "Reap bonus per target")
-	assert((reap.damage > h.attack * 3) == bonus, "Double damage on Bleed")
+	assert((reap.damage > h.attack * 3) == bonus, "Double damage on Wither")
 end
 b, h, a, enemies, hits = cast(2, "kills")
 assert(#hits == 5 and passives.damageScale(b, h, a, false) == 1.05, "Five Kill Scars")

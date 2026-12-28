@@ -251,7 +251,7 @@ export type Snapshot = {
 -- the normal attack). matchup says the attacker's origin beat the target's (Strong) or lost to it
 -- (Weak), and is left out when neither or when origins don't count. pet is true for a hit from the
 -- pet's skill; its source is 0, as the pet isn't a fighter. status is set for damage from a status
--- effect: a tick of Burn, Poison or Bleed (source is who gave it, 0 if they're gone), or what
+-- effect: a tick of Burn, Poison or Wither (source is who gave it, 0 if they're gone), or what
 -- Reflect sent back (source is the fighter that reflected it). There's no attack to show for those.
 -- Energy: a hero's energy changed (whole numbers only).
 -- UltimateStart: a hero fires its ultimate; the fight stands still while the client shows the

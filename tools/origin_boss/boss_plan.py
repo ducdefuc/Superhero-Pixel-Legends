@@ -48,10 +48,10 @@ CELESTIAL_ATTACK = 0.3
 CELESTIAL_SPEED = 0.2
 
 # Status effects' usual numbers (StatusEffects.luau).
-SECONDS = {"Burn": 5, "Poison": 6, "Bleed": 4, "Stun": 1, "Slow": 4, "Weaken": 5, "ArmorBreak": 5,
+SECONDS = {"Burn": 5, "Poison": 6, "Wither": 4, "Stun": 1, "Slow": 4, "Weaken": 5, "ArmorBreak": 5,
            "Blind": 4, "Seal": 4, "Despair": 6, "Moonless": 6, "Flattened": 6, "Shield": 10,
            "Regen": 4, "Haste": 5, "Might": 5, "Guard": 5}
-STRENGTH = {"Burn": 0.05, "Poison": 0.01, "Bleed": 0.08, "Slow": 0.4, "Weaken": 0.25, "ArmorBreak": 0.2,
+STRENGTH = {"Burn": 0.05, "Poison": 0.01, "Wither": 0.08, "Slow": 0.4, "Weaken": 0.25, "ArmorBreak": 0.2,
             "Blind": 0.5, "Despair": 0.25, "Moonless": 0.2, "Flattened": 0.2, "Shield": 0.2,
             "Regen": 0.03, "Haste": 0.3, "Might": 0.25, "Guard": 0.3}
 # Red Witch's curses (HeroDefinitions CURSES): what each costs the squad, and Armor break's damage.
@@ -140,7 +140,7 @@ def status_suppression(effect, strength, share):
 
 
 AMP_EFFECTS = ("ArmorBreak", "Moonless", "Flattened")
-DOT_EFFECTS = ("Burn", "Bleed", "Poison")
+DOT_EFFECTS = ("Burn", "Wither", "Poison")
 
 
 def dot_rate(effect, strength):
@@ -325,7 +325,7 @@ CELESTIALS = [
                                                         {"effect": "Shield", "to": "Self", "seconds": 8, "strength": 0.15}]}),
     celestial("Ezzon", 6100, 55, 1.5, 0.14, {"effect": "Blind", "every": 4, "seconds": 3, "strength": 0.3},
               {"cooldown": 10, "hit": 1.5, "statuses": [{"effect": "Despair", "to": "Team", "seconds": 4}]}),
-    celestial("Nezzran", 6200, 56, 1.3, 0.14, {"effect": "Bleed", "chance": 0.3},
+    celestial("Nezzran", 6200, 56, 1.3, 0.14, {"effect": "Wither", "chance": 0.3},
               {"cooldown": 10, "hit": 1.3, "statuses": [{"effect": "Slow", "to": "Team", "seconds": 4},
                                                         {"effect": "Haste", "to": "Self", "seconds": 6, "strength": 0.3}]}),
     celestial("Onege", 6300, 57, 1.4, 0.15, {"effect": "Burn", "chance": 0.35},

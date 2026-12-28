@@ -226,7 +226,7 @@ Effects that some kits apply and others feed on, so teams can be built around th
 | Family | Apply it | Feed on it |
 |---|---|---|
 | Burn | Arrow Hero, Gamble (clubs), Star Hero, Flame Hero, Skull Rider, Jean Gravy | Flame Hero, Skull Rider |
-| Bleed | Invisible Warrior, Reptile, Corve Glavius, Death Monger, Claw Mutant, Saber, Hellene, Symbiote Father | Death Monger |
+| Wither | Invisible Warrior, Reptile, Corve Glavius, Death Monger, Claw Mutant, Saber, Hellene, Symbiote Father | Death Monger |
 | Poison | Stinger, Symbiote Vigilante, Green Imp | Green Imp (and the Poison spreads when a Poisoned enemy falls) |
 | Armor break | Akoya, Rocket Vermin, Cull Obsi, Battle Machine, Job Master, Steel Mutant, Gamble (diamonds), Dr Squid, Spider Hero, Mad Robot, Senti Robot, Professor Magnet, Azure Marvel; Nicholas Furios's mark | Everyone (it's damage taken) |
 | Blind | Dare Demon, Enigma, Deceptive God, Invisible Hero, Symbiote Father, Infinity Mad Robot (Reality) | Dare Demon |
@@ -245,7 +245,7 @@ versions count.
 | Effect | Ultimates | Passives | Its place |
 |---|---|---|---|
 | Burn | Arrow Hero, Gamble, Star Hero, Flame Hero, Jean Gravy, Skull Rider | Flame Hero, Skull Rider, Jean Gravy | Fire and explosions; the commonest damage over time |
-| Bleed | Invisible Warrior, Reptile, Corve Glavius, Death Monger, Claw Mutant, Hellene, Saber, Symbiote Father | Death Monger, Invisible Warrior | Blades and claws, mostly Fighters |
+| Wither | Invisible Warrior, Reptile, Corve Glavius, Death Monger, Claw Mutant, Hellene, Saber, Symbiote Father | Death Monger, Invisible Warrior | Blades and claws, mostly Fighters |
 | Poison | Stinger, Symbiote Vigilante, Green Imp | Stinger, Symbiote Vigilante, Green Imp | Venom. A share of max HP a second, so it's the damage over time that hurts bosses most; kept to three heroes |
 | Freeze | Cold Soldier | | A hold. He's the roster's only cold hero |
 | Stun (and roots, webs, grabs, sleep, Limbo) | Agent Hero, Rino, Trunk, Zapper, Bosspin, Cull Obsi, Insect Man, Shield Hero, Dr Squid, Electric, Magika, Laser Eye, Spider Hero, Symbiote Vigilante, Thunder Hero, Crisis, Professor Magnet, Red Witch | Rino, Mpaku, Empathy Alien | Tanks and controllers. Short (0.5 to 2 s) and always beside damage or a debuff; on a boss it delays its special |
@@ -323,7 +323,7 @@ The model is good to about 20%; the kit lab tunes it ("Build order and testing")
   | Slow | 2.175 | |
   | Blind | 2.16 | |
   | Seal | 0.3 | no strength |
-  | Burn, Bleed | 1.0 | strength is a share of attack a second |
+  | Burn, Wither | 1.0 | strength is a share of attack a second |
   | Poison | 15 | strength is a share of the enemy's max HP a second |
   | Flattened, Time stop | their parts | Armor break and Slow; a hold and Armor break |
 
@@ -506,12 +506,12 @@ Budgets: Ultimate 12, passive 12 (15 for a Support); ascended: ultimate 14, pass
 #### Invisible Warrior (`InvisibleWarrior`): Rare Tank, Cosmic
 
 - **Verdict: Replace.** Unseen Frenzy (five hits on one enemy, and Blind) is a Fighter's move and cost 1.6 times a Rare's budget; he's a Tank now. Thrown away for a spin with both knives that holds the enemies' attention.
-- **Now:** Destroyer's Spin (DestroyersSpin: 2.5x, Bleed to hit, Taunt to self, Reflect to self), worth 11.8 of 12.
+- **Now:** Destroyer's Spin (DestroyersSpin: 2.5x, Wither to hit, Taunt to self, Reflect to self), worth 11.8 of 12.
 - **Stats** (Bruiser: -8% HP, attacks every 1.15 s): 1380 HP, 52 attack, an attack every 1.15 s, 8% crit, range 6 (in the game).
-- **Ultimate: Destroyer's Spin** (11.8 of 12). Spins through the enemies with both knives: 2.5x attack to every enemy in place, and they Bleed (8% of attack a second, 4 s). Then he Taunts for 5 s and sends 30% of the damage he takes back at the attacker (Reflect) for 5 s.
+- **Ultimate: Destroyer's Spin** (11.8 of 12). Spins through the enemies with both knives: 2.5x attack to every enemy in place, and they Wither (8% of attack a second, 4 s). Then he Taunts for 5 s and sends 30% of the damage he takes back at the attacker (Reflect) for 5 s.
 - **Look:** New: the redrawn sheet's knives and spin pose; an X of knife cuts on each enemy.
 - **Passive: Grudge** (13.0 of 12). When an enemy hits him, he hits back for 30% of his attack (at most once a second).
-- **Ascended as Null Specter: Null Vendetta** (13.9 of 14; a new move). Hurls both knives through the line twice: 1.2x attack to every enemy in place each time, and they Bleed (8% of attack a second, 4 s). Then he Taunts for 5 s, and while he Taunts every hit he takes, he throws a knife back at the attacker for 50% of his attack (Grudge, with no limit).
+- **Ascended as Null Specter: Null Vendetta** (13.9 of 14; a new move). Hurls both knives through the line twice: 1.2x attack to every enemy in place each time, and they Wither (8% of attack a second, 4 s). Then he Taunts for 5 s, and while he Taunts every hit he takes, he throws a knife back at the attacker for 50% of his attack (Grudge, with no limit).
   - *Why:* Destroyer's Spin spins and sends back a share of the damage. The ascended sheet throws its knives, so now he hurls them through the line and answers every hit he takes with a thrown knife: his Grudge without its once-a-second limit while he Taunts.
   - *Look:* The sheet's thrown knife pairs cross the line and come back; a red X of cuts on each enemy. While he Taunts, a red knife streaks back at each attacker.
 - **Ascended passive: Grudge + Null** (16.8 of 15). The first hit he takes each wave passes through him: it deals no damage.
@@ -540,7 +540,7 @@ Budgets: Ultimate 12, passive 12 (15 for a Support); ascended: ultimate 14, pass
 - **Ascended as Drakescale: Acid Mire** (14.2 of 14; a new move). Slashes the ground and acid floods the enemy line for 4 s: every enemy in it, and every one that walks in, takes 0.6x attack a second and is Armor broken 15%. He regenerates 3% of his max HP a second while it lasts (Regen).
   - *Why:* The ascended sheet is acid: green flames in the grass and an acid burst. A pool that eats the enemies' armor is a new shape: it hurts the ones walking in too.
   - *Look:* His claws rake the ground (the green claw slashes) and the sheet's acid fire spreads under the whole enemy line, bubbling, with the acid burst under each enemy as it walks in.
-- **Ascended passive: Regrowth + Acid Blood** (15.7 of 15). When an enemy hits him, 15% of the time his acid blood splashes it: Armor break 10% for 3 s.
+- **Ascended passive: Regrowth + Acid Hide** (15.7 of 15). When an enemy hits him, 15% of the time his acid hide splashes it: Armor break 10% for 3 s.
 
 #### Rino (`RinoHero`): Rare Tank, Science
 
@@ -654,10 +654,10 @@ Budgets: Ultimate 12, passive 12 (15 for a Support); ascended: ultimate 14, pass
 - **Ultimate: Explosive Arrow** (11.5 of 12). An arrow bursts on the front enemy: 6x attack, 2x to every enemy behind it, and they all Burn (10% of attack a second, 5 s).
 - **Look:** Kept as it is (the owner's review, 2026-12-13: good already).
 - **Passive: Trick Arrows** (10.8 of 12). Every 5th shot is an explosive arrow: 60% more damage to its target, and 30% of his attack to every other enemy in place.
-- **Ascended as Ghost Archer: Ghost Iaido** (14.5 of 14; a new move). Draws his katana in one flash: a gold crescent cuts every enemy in place for 2x attack, and they Bleed (8% of attack a second, 4 s). A second later the cuts open: 2.5x attack more to every enemy still standing.
+- **Ascended as Ghost Archer: Ghost Iaido** (14.5 of 14; a new move). Draws his katana in one flash: a gold crescent cuts every enemy in place for 2x attack, and they Wither (8% of attack a second, 4 s). A second later the cuts open: 2.5x attack more to every enemy still standing.
   - *Why:* A must: his ascended sheet has no bow, only katanas (Ronin). A sword draw so fast the cuts open a beat later.
   - *Look:* He stands still, hand on the hilt; a gold line flashes across the enemy line (the sheet's gold crescent), a beat of stillness, then gold X slashes burst on every enemy.
-- **Ascended passive: Trick Arrows + Iaido Draw** (14.8 of 15). His first attack each wave is a sword draw: double damage, and its target Bleeds (8% of attack a second, 4 s).
+- **Ascended passive: Trick Arrows + Iaido Draw** (14.8 of 15). His first attack each wave is a sword draw: double damage, and its target Withers (8% of attack a second, 4 s).
 
 #### Cowseye (`CowseyeHero`): Rare Range, Skill
 
@@ -848,12 +848,12 @@ Budgets: Ultimate 14, passive 15 (18.75 for a Support); ascended: ultimate 16.5,
 #### Corve Glavius (`CorveGlavius`): Epic Fighter, Cosmic
 
 - **Verdict: New.** New hero (stand-in: Finishing Blow). Corvus Glaive: a glaive that keeps him alive.
-- **Now:** Glaive Crescent (GlaiveCrescent: 3x, Bleed to return), worth 10.0 of 14.
+- **Now:** Glaive Crescent (GlaiveCrescent: 3x, Wither to return), worth 10.0 of 14.
 - **Stats** (Assassin: -12% HP, +10% attack, 20% crit): 1000 HP, 76 attack, an attack every 1 s, 20% crit, range 6 (in the game).
-- **Ultimate: Glaive Crescent** (14.5 of 14). Throws the glaive in a crescent through every enemy in place for 3x attack; it comes back through them for 1.5x, and they Bleed (8% of attack a second, 4 s).
+- **Ultimate: Glaive Crescent** (14.5 of 14). Throws the glaive in a crescent through every enemy in place for 3x attack; it comes back through them for 1.5x, and they Wither (8% of attack a second, 4 s).
 - **Look:** New: his sheet's glaive throw and crescents.
 - **Passive: Black Order Zeal** (15.8 of 15). Each hit on the same enemy deals 8% more than the last, up to 40% more; a new target starts over. Once a wave, when he would fall, he's left at 1 HP and can't drop below it (Undying) for 2 s.
-- **Ascended as Eternal Glaivemaster: Immortal Zeal** (15.6 of 16.5; a new move). Glaives rain through the line twice: 1.8x attack to every enemy in place each time, and they Bleed (8% of attack a second, 4 s). For 4 s he can't drop below 1 HP (Undying) and heals 25% of the damage his attacks deal.
+- **Ascended as Eternal Glaivemaster: Immortal Zeal** (15.6 of 16.5; a new move). Glaives rain through the line twice: 1.8x attack to every enemy in place each time, and they Wither (8% of attack a second, 4 s). For 4 s he can't drop below 1 HP (Undying) and heals 25% of the damage his attacks deal.
   - *Why:* Corvus Glaive can't die while his glaive stands. The ascended sheet rains glaives (the falling glaive pieces); then the glaive keeps him alive and feeds him.
   - *Look:* The sheet's purple glaives fall point-first along the line, twice; the glaive in his hand glows purple while he's Undying.
 - **Ascended passive: Black Order Zeal + Eternal Zeal** (19.1 of 18). When he changes target, his Zeal drops to half instead of starting over.
@@ -861,15 +861,15 @@ Budgets: Ultimate 14, passive 15 (18.75 for a Support); ascended: ultimate 16.5,
 #### Death Monger (`DeathMonger`): Epic Fighter, Skill
 
 - **Verdict: Keep.** Blade Volley fits him and is on budget (1.1).
-- **Now:** Blade Volley (DaggerVolley: 2x x8 hits, Bleed to hit), worth 15.4 of 14.
+- **Now:** Blade Volley (DaggerVolley: 2x x8 hits, Wither to hit), worth 15.4 of 14.
 - **Stats** (Duelist: -5% attack, 22% crit): 1130 HP, 66 attack, an attack every 1 s, 22% crit, range 6 (in the game).
-- **Ultimate: Blade Volley** (15.4 of 14). Eight daggers and spears of 2x attack at random enemies, each making its target Bleed (8% of attack a second, 4 s).
+- **Ultimate: Blade Volley** (15.4 of 14). Eight daggers and spears of 2x attack at random enemies, each making its target Wither (8% of attack a second, 4 s).
 - **Look:** Kept, with the redrawn sheet's dagger and spear.
-- **Passive: Bloodletter** (16.3 of 15). His crits make their target Bleed (8% of attack a second, 4 s), and he deals 15% more damage to Bleeding enemies.
-- **Ascended as Grim Harvester: Harvest Moon** (16.6 of 16.5; a new move). Four spears at random enemies, 1.5x attack each, and they Bleed (8% of attack a second, 4 s). Then a gold crescent reaps every enemy in place for 2x attack, double against a Bleeding enemy.
-  - *Why:* Blade Volley throws blades at random. Grim Harvester sows first and reaps second: spears make the enemies Bleed, then a gold crescent reaps the line, double on every Bleeding enemy.
-  - *Look:* The sheet's gold spears fly in, then the big gold crescent sweeps the line; Bleeding enemies flash red as it passes.
-- **Ascended passive: Bloodletter + Kill Scars** (18.8 of 18). Each enemy he finishes gives him a scar: 1% more damage for the battle, up to 5%.
+- **Passive: Withering Edge** (16.3 of 15). His crits make their target Wither (8% of attack a second, 4 s), and he deals 15% more damage to Withering enemies.
+- **Ascended as Grim Harvester: Harvest Moon** (16.6 of 16.5; a new move). Four spears at random enemies, 1.5x attack each, and they Wither (8% of attack a second, 4 s). Then a gold crescent reaps every enemy in place for 2x attack, double against a Withering enemy.
+  - *Why:* Blade Volley throws blades at random. Grim Harvester sows first and reaps second: spears make the enemies Wither, then a gold crescent reaps the line, double on every Withering enemy.
+  - *Look:* The sheet's gold spears fly in, then the big gold crescent sweeps the line; Withering enemies flash dark as it passes.
+- **Ascended passive: Withering Edge + Kill Scars** (18.8 of 18). Each enemy he finishes gives him a scar: 1% more damage for the battle, up to 5%.
 
 #### Deathpool (`Deathpool`): Epic Fighter, Mutant
 
@@ -1098,16 +1098,16 @@ Budgets: Ultimate 16.5, passive 18 (22.5 for a Support); ascended: ultimate 18.5
 
 #### Claw Mutant (`ClawMutant`): Legendary Fighter, Mutant
 
-- **Verdict: Keep.** Feral Lunge (one huge hit, Bleed, Regen) is Wolverine (Claw Mutant), on budget, and suits his new Fighter class.
-- **Now:** Feral Lunge (FeralLunge: 17x, Bleed to hit, Regen to self), worth 18.8 of 16.5.
+- **Verdict: Keep.** Feral Lunge (one huge hit, Wither, Regen) is Wolverine (Claw Mutant), on budget, and suits his new Fighter class.
+- **Now:** Feral Lunge (FeralLunge: 17x, Wither to hit, Regen to self), worth 18.8 of 16.5.
 - **Stats** (Brawler: +15% HP, -5% attack): 1410 HP, 71 attack, an attack every 1 s, 15% crit, range 6 (in the game).
-- **Ultimate: Feral Lunge** (18.8 of 16.5). Leaps at the enemy with the most HP and carves an X: 17x attack, Bleed 16% for 4 s; he regenerates (Regen) for 4 s.
+- **Ultimate: Feral Lunge** (18.8 of 16.5). Leaps at the enemy with the most HP and carves an X: 17x attack, Wither 16% for 4 s; he regenerates (Regen) for 4 s.
 - **Look:** Kept, with the redrawn sheet's claws.
 - **Passive: Berserker** (18.0 of 18). He regenerates 1.5% of his max HP a second; below 50% HP he deals 25% more damage and attacks 10% faster.
-- **Ascended as Berserker Prime: Berserker Frenzy** (21.0 of 18.5; a new move). Tears along the line: 8 claw slashes, front to back and back, 1.5x attack each, plus one more slash for every 10% of HP he's missing (up to 5 more); each Bleeds its target (8% of attack a second, 4 s). The last buries both claws in the enemy with the most HP: 5x, and the claws burst out of it.
+- **Ascended as Berserker Prime: Berserker Frenzy** (21.0 of 18.5; a new move). Tears along the line: 8 claw slashes, front to back and back, 1.5x attack each, plus one more slash for every 10% of HP he's missing (up to 5 more); each Withers its target (8% of attack a second, 4 s). The last buries both claws in the enemy with the most HP: 5x, and the claws burst out of it.
   - *Why:* Feral Lunge is one leap. The ascended sheet is a berserker's: gold claw slashes, X slashes and the huge claw starburst. He tears through the line, and the more he's hurt the more he slashes, as his Berserker passive is.
   - *Look:* Gold claw slashes and X slashes flash along the line, faster and faster; the last plunges into the biggest enemy and the sheet's claw starburst explodes out of it, sparks flying.
-- **Ascended passive: Berserker + Adamantium Edge** (21.6 of 21). His crits carve an X: their target Bleeds (8% of attack a second, 4 s).
+- **Ascended passive: Berserker + Adamantium Edge** (21.6 of 21). His crits carve an X: their target Withers (8% of attack a second, 4 s).
 
 #### Dr Squid (`DrSquidHero`): Legendary Fighter, Tech
 
@@ -1349,12 +1349,12 @@ Budgets: Ultimate 21, passive 24 (30 for a Support); ascended: ultimate 24.5, pa
 
 #### Hellene (`Hellene`): Mythic Range, Cosmic
 
-- **Verdict: Retune.** Blades from the ground across the screen with Bleed are Hela (Hellene) and her redrawn sheet; it was 0.68 of a Mythic's budget. Stronger, and her wounds don't heal.
-- **Now:** Blade Field (BladeField: 4.5x, Bleed to hit, Moonless to hit), worth 22.8 of 21.
+- **Verdict: Retune.** Blades from the ground across the screen with Wither are Hela (Hellene) and her redrawn sheet; it was 0.68 of a Mythic's budget. Stronger, and her targets don't heal.
+- **Now:** Blade Field (BladeField: 4.5x, Wither to hit, Moonless to hit), worth 22.8 of 21.
 - **Stats** (Sniper: +21% attack, attacks every 1.45 s, 20% crit): 1000 HP, 121 attack, an attack every 1.45 s, 20% crit, range 32 (in the game).
-- **Ultimate: Blade Field** (22.8 of 21). Swords burst up under every enemy on the screen: 4.5x attack, Bleed 12% for 5 s, and Moonless for 4 s (20% more damage taken, no healing).
+- **Ultimate: Blade Field** (22.8 of 21). Swords burst up under every enemy on the screen: 4.5x attack, Wither 12% for 5 s, and Moonless for 4 s (20% more damage taken, no healing).
 - **Look:** Kept as it is (the owner's review, 2026-12-13: good already).
-- **Passive: Goddess of Death** (21.5 of 24). When an enemy falls, a blade erupts under the enemy with the least HP for 105% of her attack, and its wound can't heal: Moonless 8% for 2 s.
+- **Passive: Goddess of Death** (21.5 of 24). When an enemy falls, a blade erupts under the enemy with the least HP for 105% of her attack, and it can't heal: Moonless 8% for 2 s.
 - **Ascended as Helheim Empress: Army of Hel** (24.5 of 24.5; a new move). Her thorn crown blazes and Helheim opens under the battlefield: swords burst up under every enemy on the screen (3.5x attack), and they're Moonless for 4 s (20% more damage taken, no healing). For 6 s every enemy that falls (not a boss) rises as one of her dead and fights the others for 4 s. Then the big sword falls on the enemy with the most HP: 3x.
   - *Why:* Blade Field brings the swords up. Hela's power is the dead: the Helheim Empress raises the ones she kills, with the ascended sheet's thorn crown, swords from the ground and the big sword. The dead fighting their own side is new.
   - *Look:* Big: the screen goes black and green, green ghost light in the sky; her thorn crown flares; swords burst up under every enemy (the sheet's fans of 3 and 5), the ground turning to Helheim's black stone; the fallen rise as green shades and turn on their own, each with its own idle and attack poses: it winds up, dashes in or shoots, lands its hit and goes back (`FallenShades`, 2026-12-25); the big sword with its small ones drops from the sky onto the biggest enemy.
@@ -1489,10 +1489,10 @@ Budgets: Ultimate 24.5, passive 28 (35 for a Support). Stats: 1.45x the class's 
 #### Saber (`Saber`): Secret Fighter, Skill
 
 - **Verdict: New.** New hero (stand-in: Finishing Blow). Blade (Saber): a sword, and the only hero whose ultimate can crit.
-- **Now:** Daywalker Cross (DaywalkerCross: 3.5x x2 hits, 0.15 heal, Bleed to hit), worth 24.6 of 24.5.
+- **Now:** Daywalker Cross (DaywalkerCross: 3.5x x2 hits, 0.15 heal, Wither to hit), worth 24.6 of 24.5.
 - **Stats** (Duelist: -5% attack, 22% crit): 1520 HP, 88 attack, an attack every 1 s, 22% crit, range 6 (in the game).
-- **Ultimate: Daywalker Cross** (24.6 of 24.5). Two sword cuts in a cross through every enemy in place, 3.5x attack each, and they Bleed (15% of attack a second, 4 s). He heals 15% of his max HP.
-- **Look:** Big (Secret): his sheet's sword. The screen flashes dark red; two blood-red slashes as wide as the screen cut the battlefield in an X, glow for a beat, and the enemies bleed.
+- **Ultimate: Daywalker Cross** (24.6 of 24.5). Two sword cuts in a cross through every enemy in place, 3.5x attack each, and they Wither (15% of attack a second, 4 s). He heals 15% of his max HP.
+- **Look:** Big (Secret): his sheet's sword. The screen flashes dark; two black slashes as wide as the screen cut the battlefield in an X, glow for a beat, and the enemies wither.
 - **Passive: Daywalker** (28.5 of 28). His ultimate can crit, his crits deal 25% more, and he heals 15% of the damage he deals.
 
 #### Professor Magnet (`ProfessorMagnet`): Secret Range, Mutant
@@ -1574,9 +1574,9 @@ Budgets: Ultimate 28, passive 32 (40 for a Support). Stats: 1.6x the class's Rar
 #### Symbiote Father (`SymbioteFather`): Divine Fighter, Cosmic
 
 - **Verdict: New.** New hero (stand-in: Finishing Blow). Knull (Symbiote Father): the god of the symbiotes, and every fall feeds the hive.
-- **Now:** King in Black (KingInBlack: 5x, Blind to hit, Bleed to hit), worth 30.0 of 28.
+- **Now:** King in Black (KingInBlack: 5x, Blind to hit, Wither to hit), worth 30.0 of 28.
 - **Stats** (Brawler: +15% HP, -5% attack): 1930 HP, 97 attack, an attack every 1 s, 15% crit, range 6 (in the game).
-- **Ultimate: King in Black** (30.0 of 28). Darkness swallows every enemy on the screen: 5x attack, they're Blinded 35% for 5 s, and they Bleed (8% of attack a second, 4 s).
+- **Ultimate: King in Black** (30.0 of 28). Darkness swallows every enemy on the screen: 5x attack, they're Blinded 35% for 5 s, and they Wither (8% of attack a second, 4 s).
 - **Look:** Big (Divine): his sheet's black symbiote tendrils. Darkness creeps in from the edges and swallows the whole screen; giant tendrils rise out of it over every enemy, only their outlines and his eyes showing, before it lifts.
 - **Passive: Hive Mind** (35.0 of 32). Each enemy that falls gives every hero 3% more damage until the battle ends (up to 15% more).
 
@@ -1611,7 +1611,7 @@ Budgets: Ultimate 28, passive 32 (40 for a Support). Stats: 1.6x the class's Rar
   hits); HP first below a share each wave; the start of a wave or a battle; for N s after its own
   ultimate; when any hero uses its ultimate; when another hero drops below a share (once per hero
   per wave, or a cooldown); every N seconds; once a wave or once a battle (Undying, getting back up).
-- **Conditions:** the target has an effect (Burning, Bleeding, Poisoned, Blinded, Stunned, Frozen or
+- **Conditions:** the target has an effect (Burning, Withering, Poisoned, Blinded, Stunned, Frozen or
   Slowed, Flattened, two or more debuffs); the target is below a share of HP; a boss or an elite; the
   target has more max HP; the hero's own HP below a share, or HP missing; seconds since last hit;
   hits on the same target; the first hit on each target; the first attack of a wave.

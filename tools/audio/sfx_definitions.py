@@ -830,7 +830,7 @@ def _death_hero() -> np.ndarray:
 
 
 def _status_dot_tick() -> np.ndarray:
-    # Subtle short sizzling/acid/bleed/reflect DoT tick
+    # Subtle short sizzling/acid/wither/reflect DoT tick
     sizz = fft_filter(lfsr_noise(0.055, freq_sweep(0.055, 13000, 5000, "exp"), short_mode=True, amp=0.55) * env_exp(0.055, 0.001, 0.018), low_hz=1200)
     blip = pulse(0.045, freq_sweep(0.045, 760, 320, "exp"), duty=0.125, amp=0.52) * env_exp(0.045, 0.001, 0.014)
     return master(mix(sizz, blip), target_peak=0.68)
@@ -1298,7 +1298,7 @@ ALL_SFX: list[SfxDef] = [
     SfxDef("death_enemy", "SfxCombat", 0.52, 0.06, 0.06, "Villain enemy KO crunch-poof", _death_enemy),
     SfxDef("death_boss", "SfxCombat", 0.86, 0.30, 0.0, "Boss cascading multi-explosion KO", _death_boss),
     SfxDef("death_hero", "SfxCombat", 0.68, 0.15, 0.0, "Hero K.O. descending power-down", _death_hero),
-    SfxDef("status_dot_tick", "SfxCombat", 0.28, 0.09, 0.06, "Burn / Poison / Bleed / Reflect DoT tick", _status_dot_tick),
+    SfxDef("status_dot_tick", "SfxCombat", 0.28, 0.09, 0.06, "Burn / Poison / Wither / Reflect DoT tick", _status_dot_tick),
     SfxDef("status_freeze_stun", "SfxCombat", 0.52, 0.10, 0.04, "Freeze / Stun / TimeStop hold inflicted", _status_freeze_stun),
     SfxDef("status_debuff", "SfxCombat", 0.40, 0.10, 0.04, "Debuff status applied downward cue", _status_debuff),
     SfxDef("status_buff", "SfxCombat", 0.42, 0.10, 0.04, "Buff status applied upward chime", _status_buff),

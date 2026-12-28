@@ -704,7 +704,7 @@ local function run(
 	events: Events,
 	onEffect: ((index: number) -> ())?
 )
-	-- The enemies the last Strike hit ("Struck": Hellene's wound goes on the enemy her blade hit,
+	-- The enemies the last Strike hit ("Struck": Hellene's Moonless goes on the enemy her blade hit,
 	-- even if the blade changed which enemy has the least HP).
 	local struck: { Fighter } = {}
 	for index, effect in effects do

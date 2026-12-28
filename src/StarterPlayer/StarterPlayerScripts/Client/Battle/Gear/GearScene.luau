@@ -33,7 +33,7 @@ type Piece = FighterScene.Piece
 type Spot = FighterScene.Spot
 
 -- One fighter an effect reaches (PetScene's, with the fighter's id, to find the same fighter in
--- another step: the Bleed on the enemy a throw hit).
+-- another step: the Wither on the enemy a throw hit).
 export type Contact = PetScene.Contact
 export type Step = PetScene.Step
 

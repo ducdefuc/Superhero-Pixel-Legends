@@ -6,7 +6,7 @@ function m.play(scene: FX.Scene)
 	local h = FX.holder(scene.effectLayer, "CrimsonGaze", 2.5)
 	local p = scene.pieces
 	scene.holdPose(1.45)
-	Art.wash(h, Color3.fromRGB(67, 3, 14), 0.54, 1.2)
+	Art.wash(h, Color3.fromRGB(14, 15, 23), 0.54, 1.2)
 	local eye = scene.onHero(Vector2.new(0.19, 0.729))
 	local front = scene.hits[1].spot.center
 	local far = scene.targets[#scene.targets].center + UDim2.fromScale(0.14, 0)

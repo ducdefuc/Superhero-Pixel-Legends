@@ -213,11 +213,11 @@ local GearDefinitions: { [string]: GearDefinition } = {
 			cooldown = 20,
 			effects = {
 				{ kind = "Strike", to = "Front", power = 1.8 },
-				{ kind = "Status", effect = "Bleed", to = "Struck", strength = 0.08, seconds = 4 },
+				{ kind = "Status", effect = "Wither", to = "Struck", strength = 0.08, seconds = 4 },
 				{ kind = "Strike", to = "LeastHp", power = 2.2 },
-				{ kind = "Status", effect = "Bleed", to = "Struck", strength = 0.08, seconds = 4 },
+				{ kind = "Status", effect = "Wither", to = "Struck", strength = 0.08, seconds = 4 },
 				{ kind = "Strike", to = "Back", power = 2.6 },
-				{ kind = "Status", effect = "Bleed", to = "Struck", strength = 0.08, seconds = 4 },
+				{ kind = "Status", effect = "Wither", to = "Struck", strength = 0.08, seconds = 4 },
 			},
 		},
 	},
@@ -371,7 +371,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 			blocks = {
 				{
 					on = "Crit",
-					effects = { { kind = "Status", effect = "Bleed", to = "Target", strength = 0.18, seconds = 4 } },
+					effects = { { kind = "Status", effect = "Wither", to = "Target", strength = 0.18, seconds = 4 } },
 				},
 			},
 		},
@@ -5478,7 +5478,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 							refresh = true,
 							effects = {
 								{ kind = "Crit" },
-								{ kind = "Status", effect = "Bleed", to = "Target", strength = 0.08, seconds = 4 },
+								{ kind = "Status", effect = "Wither", to = "Target", strength = 0.08, seconds = 4 },
 							},
 						},
 					},

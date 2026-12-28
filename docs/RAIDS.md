@@ -449,7 +449,7 @@ RD3 (2026-12-15) cut and uploaded all of it; the names below are the pieces the 
   green-lit castle terrace). Each boss would fight on his.
 - **The RAIDS banner:** drawn from the four bosses' idle poses, as the Origin and World Boss cards
   are (`banner_raids_bosses.png`, `tools/ui/make_raid_art.py`: each boss before a pillar of light in
-  his color under a blood moon). It's `UiIcons.Banners.Raids` (decided 9); the UI overhaul's painted
+  his color under a red moon). It's `UiIcons.Banners.Raids` (decided 9); the UI overhaul's painted
   one (`banner_raids.png`) stays in the folder.
 - **The four ultimate scenes are new** (decided 4), in `Client/Battle/Bosses/` like the Origin
   Bosses' (O7 to O9): the boss acts the move out on the right and the hits land on the heroes as

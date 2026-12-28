@@ -110,7 +110,7 @@ local TeamUpDefinitions: { TeamUp } = {
 		name = "Best Frenemies",
 		heroes = { "Deathpool", "ClawMutant" },
 		stat = "attackSpeed",
-		status = { on = "Attack", every = 3, effect = "Bleed", seconds = 4, strength = 0.2 },
+		status = { on = "Attack", every = 3, effect = "Wither", seconds = 4, strength = 0.2 },
 	},
 	{
 		id = "TitansEnforcers",
@@ -194,7 +194,7 @@ local TeamUpDefinitions: { TeamUp } = {
 		name = "Smoke and Talons",
 		heroes = { "CondorHero", "EnigmaHero" },
 		stat = "attack",
-		status = { on = "Attack", every = 3, effect = "Bleed", seconds = 4, strength = 0.15 },
+		status = { on = "Attack", every = 3, effect = "Wither", seconds = 4, strength = 0.15 },
 	},
 	{
 		id = "SinisterScience",
@@ -231,7 +231,7 @@ local TeamUpDefinitions: { TeamUp } = {
 		name = "Devil's Romance",
 		heroes = { "DareDemon", "Elektri" },
 		stat = "special",
-		status = { on = "Attack", every = 3, effect = "Bleed", seconds = 4, strength = 0.15 },
+		status = { on = "Attack", every = 3, effect = "Wither", seconds = 4, strength = 0.15 },
 	},
 	{
 		id = "GammaFamily",
@@ -241,8 +241,8 @@ local TeamUpDefinitions: { TeamUp } = {
 		status = { on = "WaveStart", effect = "Might", seconds = 8, strength = 0.2 },
 	},
 	{
-		id = "SymbioticBloodline",
-		name = "Symbiotic Bloodline",
+		id = "SymbioticBond",
+		name = "Symbiotic Bond",
 		heroes = { "SymbioteVigilante", "SymbioteFather" },
 		stat = "special",
 		status = { on = "Ultimate", effect = "Regen", seconds = 5, strength = 0.03 },

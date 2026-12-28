@@ -319,7 +319,7 @@ export type UltimateKind =
 --   "Screen": every enemy on the screen, including the ones still walking in.
 --   "InPlace": every enemy in place, whichever its shape hits (Roar of the Jabari hits the front
 --   enemies and cows them all).
--- `seconds` and `strength` are the effect's usual ones if left out. Burn, Poison and Bleed go by the
+-- `seconds` and `strength` are the effect's usual ones if left out. Burn, Poison and Wither go by the
 -- hero's attack. (docs/STATUS_EFFECTS_REVIEW.md has why each hero has its own.)
 export type UltimateStatus = {
 	effect: StatusEffects.Effect,
@@ -1115,7 +1115,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			pick = "MostHp",
 			power = 17,
 			statuses = {
-				{ effect = "Bleed", to = "Hit", strength = 0.16, seconds = 4 },
+				{ effect = "Wither", to = "Hit", strength = 0.16, seconds = 4 },
 				{
 					effect = "Regen",
 					to = "Self",
@@ -1131,7 +1131,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			hits = 8,
 			power = 1.5,
 			missingHits = { step = 0.1, max = 5 },
-			statuses = { { effect = "Bleed", to = "Hit", strength = 0.08, seconds = 4 } },
+			statuses = { { effect = "Wither", to = "Hit", strength = 0.08, seconds = 4 } },
 			finisher = { pick = "MostHp", power = 5 },
 		},
 		passive = {
@@ -1163,7 +1163,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 					effects = {
 						{
 							kind = "Status",
-							effect = "Bleed",
+							effect = "Wither",
 							to = "Target",
 							strength = 0.08,
 							seconds = 4,
@@ -1835,7 +1835,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			shape = "Random",
 			power = 2,
 			hits = 8,
-			statuses = { { effect = "Bleed", to = "Hit", strength = 0.08, seconds = 4 } },
+			statuses = { { effect = "Wither", to = "Hit", strength = 0.08, seconds = 4 } },
 		},
 		ascendedUltimate = {
 			name = "Harvest Moon",
@@ -1844,30 +1844,30 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			hits = 4,
 			power = 1.5,
 			burstPower = 2,
-			burstDoubleOn = "Bleed",
-			statuses = { { effect = "Bleed", to = "OpeningHit", strength = 0.08, seconds = 4 } },
+			burstDoubleOn = "Wither",
+			statuses = { { effect = "Wither", to = "OpeningHit", strength = 0.08, seconds = 4 } },
 		},
 		passive = {
-			name = "Bloodletter",
+			name = "Withering Edge",
 			blocks = {
 				{
 					on = "Crit",
-					effects = { { kind = "Status", effect = "Bleed", to = "Target", strength = 0.08, seconds = 4 } },
+					effects = { { kind = "Status", effect = "Wither", to = "Target", strength = 0.08, seconds = 4 } },
 				},
 				{
 					on = "Always",
-					when = { targetHas = { "Bleed" } },
+					when = { targetHas = { "Wither" } },
 					effects = { { kind = "Mod", stat = "damage", value = 0.15 } },
 				},
 			},
 			ascended = {
 				{
 					on = "Crit",
-					effects = { { kind = "Status", effect = "Bleed", to = "Target", strength = 0.08, seconds = 4 } },
+					effects = { { kind = "Status", effect = "Wither", to = "Target", strength = 0.08, seconds = 4 } },
 				},
 				{
 					on = "Always",
-					when = { targetHas = { "Bleed" } },
+					when = { targetHas = { "Wither" } },
 					effects = { { kind = "Mod", stat = "damage", value = 0.15 } },
 				},
 				{
@@ -1958,7 +1958,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			statuses = { { effect = "Moonless", to = "Hit" } },
 		},
 		passive = {
-			name = "Butcher of Gods",
+			name = "Bane of Gods",
 			blocks = {
 				{ on = "Always", effects = { { kind = "Stat", stat = "critChance", value = 0.05 } } },
 				{
@@ -1980,7 +1980,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		},
 	},
 	-- A Tank since 2026-12-12 (owner), a Bruiser. His kit (T1, 2026-12-12): a spin with both knives
-	-- through every enemy that makes them Bleed, then he holds their attention (Taunt) and sends back
+	-- through every enemy that makes them Wither, then he holds their attention (Taunt) and sends back
 	-- some of what they deal him (Reflect); his passive hits back whoever hits him.
 	InvisibleWarrior = {
 		name = "Invisible Warrior",
@@ -1995,7 +1995,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			shape = "InPlace",
 			power = 2.5,
 			statuses = {
-				{ effect = "Bleed", to = "Hit", seconds = 4, strength = 0.08 },
+				{ effect = "Wither", to = "Hit", seconds = 4, strength = 0.08 },
 				{ effect = "Taunt", to = "Self", seconds = 5 },
 				{ effect = "Reflect", to = "Self", seconds = 5, strength = 0.3 },
 			},
@@ -2009,7 +2009,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			hits = 2,
 			power = 1.2,
 			statuses = {
-				{ effect = "Bleed", to = "Hit", seconds = 4, strength = 0.08 },
+				{ effect = "Wither", to = "Hit", seconds = 4, strength = 0.08 },
 				{ effect = "Taunt", to = "Self", seconds = 5 },
 			},
 			blocks = {
@@ -3065,7 +3065,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			name = "Ghost Iaido",
 			shape = "InPlace",
 			power = 2,
-			statuses = { { effect = "Bleed", to = "Hit", strength = 0.08, seconds = 4 } },
+			statuses = { { effect = "Wither", to = "Hit", strength = 0.08, seconds = 4 } },
 			delayedBlast = { seconds = 1, power = 2.5, originals = true },
 		},
 		passive = {
@@ -3097,7 +3097,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 						{ kind = "Mod", stat = "damage", value = 1 },
 						{
 							kind = "Status",
-							effect = "Bleed",
+							effect = "Wither",
 							strength = 0.08,
 							seconds = 4,
 							to = "Target",
@@ -3469,7 +3469,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			critChance = 0.15,
 		},
 	},
-	-- Black blades bursting up under every enemy on the screen: Bleed, and wounds that don't heal (Moonless).
+	-- Black blades bursting up under every enemy on the screen: Wither, and no healing (Moonless).
 	Hellene = {
 		name = "Hellene",
 		ascendedName = "Helheim Empress",
@@ -3484,7 +3484,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			byPosition = true,
 			power = 4.5,
 			statuses = {
-				{ effect = "Bleed", to = "Hit", strength = 0.12, seconds = 5 },
+				{ effect = "Wither", to = "Hit", strength = 0.12, seconds = 5 },
 				{ effect = "Moonless", to = "Hit", strength = 0.2, seconds = 4 },
 			},
 		},
@@ -4345,7 +4345,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			shape = "InPlace",
 			power = 3,
 			returnPower = 1.5,
-			statuses = { { effect = "Bleed", to = "Return", strength = 0.08, seconds = 4 } },
+			statuses = { { effect = "Wither", to = "Return", strength = 0.08, seconds = 4 } },
 		},
 		ascendedUltimate = {
 			name = "Immortal Zeal",
@@ -4354,7 +4354,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			power = 1.8,
 			hits = 2,
 			statuses = {
-				{ effect = "Bleed", to = "Hit", strength = 0.08, seconds = 4 },
+				{ effect = "Wither", to = "Hit", strength = 0.08, seconds = 4 },
 				{
 					effect = "Undying",
 					to = "Self",
@@ -5600,7 +5600,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 				{
 					on = "Hit",
 					when = { chance = 0.15 },
-					label = "Acid Blood",
+					label = "Acid Hide",
 					effects = {
 						{ kind = "Status", effect = "ArmorBreak", to = "Attacker", seconds = 3, strength = 0.1 },
 					},
@@ -5765,7 +5765,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			hits = 2,
 			power = 3.5,
 			selfHeal = 0.15,
-			statuses = { { effect = "Bleed", to = "Hit", strength = 0.15, seconds = 4 } },
+			statuses = { { effect = "Wither", to = "Hit", strength = 0.15, seconds = 4 } },
 		},
 		passive = {
 			name = "Daywalker",
@@ -6016,7 +6016,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			power = 5,
 			statuses = {
 				{ effect = "Blind", to = "Hit", strength = 0.35, seconds = 5 },
-				{ effect = "Bleed", to = "Hit", strength = 0.08, seconds = 4 },
+				{ effect = "Wither", to = "Hit", strength = 0.08, seconds = 4 },
 			},
 		},
 		passive = {
@@ -6402,7 +6402,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			shape = "InPlace",
 			power = 1.5,
 			followUp = { hits = 4, power = 5.5, pick = "LeastHp", whileKills = true },
-			statuses = { { effect = "Bleed", to = "Finisher", strength = 0.15, seconds = 5 } },
+			statuses = { { effect = "Wither", to = "Finisher", strength = 0.15, seconds = 5 } },
 		},
 		ascendedUltimate = {
 			name = "Blade Lotus",
@@ -6412,7 +6412,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			power = 1.1,
 			burstPower = 1.2,
 			burstPerHit = 1.1,
-			statuses = { { effect = "Bleed", to = "Burst", strength = 0.08, seconds = 4 } },
+			statuses = { { effect = "Wither", to = "Burst", strength = 0.08, seconds = 4 } },
 		},
 		passive = {
 			name = "Unseen Blade",
@@ -6427,7 +6427,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 					on = "Always",
 					effects = { { kind = "Mod", stat = "damage", value = 0.18, when = { targetBusy = true } } },
 				},
-				{ on = "Kill", label = "Red Mist", effects = { { kind = "Hide", seconds = 1, cue = "RedMist" } } },
+				{ on = "Kill", label = "Black Mist", effects = { { kind = "Hide", seconds = 1, cue = "BlackMist" } } },
 			},
 		},
 		color = Color3.fromRGB(215, 30, 50),
