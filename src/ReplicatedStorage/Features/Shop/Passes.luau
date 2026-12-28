@@ -13,6 +13,7 @@ local PetConfig = require(ReplicatedStorage.Features.Pets.PetConfig)
 local ShopConfig = require(script.Parent.ShopConfig)
 local VipConfig = require(script.Parent.VipConfig)
 local VipRules = require(script.Parent.VipRules)
+local VipSeason = require(script.Parent.VipSeason)
 
 export type Owner = { passes: { [string]: string }, pendingTrade: TradeConfig.Pending? }
 
@@ -135,6 +136,11 @@ function Passes.gems(owner: Owner?, gems: number): number
 	return math.floor(gems * Passes.gemTimes(owner) + 1e-6)
 end
 
+-- `gems` the playtime streak pays, doubled with its own pass. The other gem boosts don't count there.
+function Passes.playtimeGems(owner: Owner?, gems: number): number
+	return if Passes.has(owner, "DoublePlaytime") then gems * ShopConfig.PLAYTIME_TIMES else gems
+end
+
 -- What the hero XP heroes earn by fighting is multiplied by: 2x Hero XP (its upgrades too) and the VIP level.
 function Passes.heroXpTimes(owner: Owner?): number
 	local perks = VipRules.perks(owner)
@@ -164,10 +170,15 @@ function Passes.playerXp(owner: Owner?, xp: number): number
 	return boosted(xp, if perks then perks.playerXp else 0)
 end
 
--- Whether something in the shop's VIP tab waits: the daily gift (the PlayerView's vipGiftReady) or a
+-- Whether something on the shop's VIP LEVELS page waits: the daily gift (the PlayerView's vipGiftReady) or a
 -- reached level's Infinity Gems.
-function Passes.vipWaiting(view: Owner?): boolean
+function Passes.vipLevelsWaiting(view: Owner?): boolean
 	return view ~= nil and ((view :: any).vipGiftReady == true or VipRules.claimable(view) ~= nil)
+end
+
+-- The same for the whole VIP tab, the season's rewards too.
+function Passes.vipWaiting(view: Owner?): boolean
+	return Passes.vipLevelsWaiting(view) or VipSeason.waiting(view, VipSeason.now())
 end
 
 -- What every gear drop chance (and World Boss loot bags) is multiplied by: 2x Gear & Boss Drops, its

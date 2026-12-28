@@ -4,9 +4,10 @@
 -- through RewardsProgress and Summoning. PlayerDataService sends updated numbers.
 --
 -- From the client: ("ClaimDaily"), ("ClaimQuest", id or nil for all), ("ClaimAchievement", id or nil
--- for all), ("Redeem", code), ("Setting", key, value), ("Refresh") at a new day, ("CommunityShown") once the
--- community window has opened.
--- To the client: ("Claimed", reward, what) after a claim or a code, ("Refused", reason, what).
+-- for all), ("ClaimPlaytime") for the playtime bar, ("Redeem", code), ("Setting", key, value), ("Refresh") at a
+-- new day or a full playtime bar, ("CommunityShown") once the community window has opened.
+-- To the client: ("Claimed", reward, what) after a claim or a code, ("DailyHero", result) after the calendar
+-- gave a hero, ("Refused", reason, what).
 -- CheckLoyaltyGroup and VerifyLoyaltyLike advance the two steps. Only ClaimLoyalty grants a hero.
 
 local GroupService = game:GetService("GroupService")
@@ -17,6 +18,7 @@ local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataServ
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local RewardsConfig = require(ReplicatedStorage.Features.Rewards.RewardsConfig)
 local RewardsProgress = require(script.Parent.RewardsProgress)
+local SummonTypes = require(ReplicatedStorage.Features.Summon.SummonTypes)
 local Summoning = require(script.Parent.Parent.Summon.Summoning)
 local VipPrivacy = require(script.Parent.Parent.Players.VipPrivacy)
 
@@ -126,7 +128,21 @@ function RewardsService.start()
 			end
 			return
 		elseif action == "ClaimDaily" then
-			reward, reason = RewardsProgress.claimDaily(data, now)
+			local given: { SummonTypes.SummonResult } = {}
+			reward, reason = RewardsProgress.claimDaily(data, now, function(rarity: string): boolean
+				local result = Summoning.freeHero(data, rng, rarity, now)
+				if result then
+					table.insert(given, result)
+				end
+				return result ~= nil
+			end)
+			if given[1] then
+				PlayerDataService.changed(player)
+				remote:FireClient(player, "DailyHero", given[1])
+				return
+			end
+		elseif action == "ClaimPlaytime" then
+			reward, reason = RewardsProgress.claimPlaytime(data)
 		elseif action == "ClaimQuest" then
 			local ok, id = optionalId(value)
 			if not ok then

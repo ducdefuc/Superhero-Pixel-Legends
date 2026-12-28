@@ -9,6 +9,8 @@
 -- far too many): at most GEMS_BACK of what the Robux from the level before would buy at the best
 -- pack's rate. tools/tests/Vip_Test.luau checks it. The daily gifts are the first ones (owner).
 
+local VipSeasonConfig = require(script.Parent.VipSeasonConfig)
+
 export type Level = {
 	name: string,
 	-- VIP XP (Robux spent in all) the level takes.
@@ -43,9 +45,11 @@ export type VipSave = {
 	-- Whether purchases from before the VIP levels have been counted (VipRules.normalize).
 	counted: boolean,
 	-- The levels whose border and crown the player picked for their picture, 0 to follow their own
-	-- level (VipRules.setLook).
+	-- level, or a season's look (VipRules.setLook).
 	border: number,
 	crown: number,
+	-- The VIP season: what they spent in it and what it gave (VipSeason).
+	season: VipSeasonConfig.Save,
 }
 
 local VipConfig = {

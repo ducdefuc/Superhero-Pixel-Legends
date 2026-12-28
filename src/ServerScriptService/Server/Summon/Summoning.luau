@@ -42,25 +42,30 @@ local function bindHero(data: SaveData, heroId: string, pity: boolean): SummonRe
 	return { heroId = heroId, outcome = "Maxed", grade = hero.grade, pity = pity }
 end
 
--- One free Legendary per save. The membership check yields in RewardsService,
--- so check the receipt again here and bind the hero without yielding. This
--- grant never spends currency, changes pity or counts toward summon quests.
-function Summoning.claimLoyalty(data: SaveData, rng: Random, now: number): (SummonResult?, string)
-	if data.rewards.loyaltyHero then
-		return nil, "REWARD ALREADY CLAIMED"
-	end
+-- Gives a random hero of `rarity`, never one at the top grade: nil, and nothing changes, if they all are.
+-- It never spends currency, changes pity or counts toward summon quests.
+function Summoning.freeHero(data: SaveData, rng: Random, rarity: string, now: number): SummonResult?
 	local maxed = {}
 	for id, hero in data.heroes do
 		if hero.grade >= SummonConfig.MAX_GRADE then
 			maxed[id] = true
 		end
 	end
-	local id = SummonOdds.roll(rng, "Legendary", maxed, nil, nil, now)
-	if not id then
+	local id = SummonOdds.roll(rng, rarity, maxed, nil, nil, now)
+	return if id then bindHero(data, id, false) else nil
+end
+
+-- One free Legendary per save. The membership check yields in RewardsService,
+-- so check the receipt again here and bind the hero without yielding.
+function Summoning.claimLoyalty(data: SaveData, rng: Random, now: number): (SummonResult?, string)
+	if data.rewards.loyaltyHero then
+		return nil, "REWARD ALREADY CLAIMED"
+	end
+	local result = Summoning.freeHero(data, rng, "Legendary", now)
+	if not result then
 		return nil, "ALL LEGENDARIES MAXED. REWARD SAVED."
 	end
-	local result = bindHero(data, id, false)
-	data.rewards.loyaltyHero = id
+	data.rewards.loyaltyHero = result.heroId
 	return result, ""
 end
 

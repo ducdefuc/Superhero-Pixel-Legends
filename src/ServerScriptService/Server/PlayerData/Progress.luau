@@ -343,6 +343,8 @@ function Progress.normalize(data: SaveData)
 		loose.level = if typeof(loose.level) == "number"
 			then math.clamp(math.floor(loose.level), 0, GearConfig.MAX_LEVEL)
 			else 0
+		-- Pieces from before locks (2026-12-28) are unlocked.
+		loose.locked = if loose.locked == true then true else nil
 		-- Pieces from before their stats were rolled one by one (2026-12-22) get the ones their quality
 		-- rolls, the same every time, and so does a piece whose stats don't fit the game any more.
 		if not GearRolls.valid(piece.gearId, loose.rolls) then

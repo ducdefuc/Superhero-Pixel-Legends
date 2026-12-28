@@ -24,9 +24,11 @@ local AuctionService = require(script.Auction.AuctionService)
 local ShopService = require(script.Shop.ShopService)
 local SummonService = require(script.Summon.SummonService)
 local TradeService = require(script.Trade.TradeService)
+local VipSeasonService = require(script.Shop.VipSeasonService)
 local WorldBossService = require(script.WorldBoss.WorldBossService)
 
 -- Register the shop's ownership and receipt hooks before the first save can load.
+VipSeasonService.start()
 ShopService.start()
 AuctionService.start()
 PlayerDataService.start(BattleService.playerRemoving)

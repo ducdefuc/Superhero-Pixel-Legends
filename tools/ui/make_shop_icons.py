@@ -468,6 +468,17 @@ PASSES: dict[str, dict] = {
         "symbol": lambda: game_icon("icon_gem"),
         "tag": "2X",
     },
+    "DoublePlaytime": {
+        "top": (98, 96, 240),
+        "deep": (34, 26, 112),
+        # The PLAYTIME board's clock with the gems the streak pays.
+        "symbol": lambda: Image.new("RGBA", (1, 1), CLEAR),
+        "extras": [
+            lambda: (game_icon("icon_board_playtime"), 8, 5),
+            lambda: (from_rows(MINI_GEM, MINI_GEM_COLORS), 22, 18),
+        ],
+        "tag": "2X",
+    },
     "DoubleLuck": {
         "top": (44, 164, 92),
         "deep": (14, 70, 38),
@@ -593,6 +604,13 @@ def save(image: Image.Image, name: str) -> Image.Image:
     return upscaled
 
 
+def save_icon(badge: Image.Image, name: str) -> None:
+    """The badge as a pass's or product's icon on Roblox."""
+    icon = Image.new("RGBA", (512, 512), CLEAR)
+    icon.alpha_composite(badge.resize((480, 480), Image.NEAREST), (16, 16))
+    icon.save(OUT_DIR / f"{name}.png")
+
+
 def main() -> None:
     made: list[tuple[str, Image.Image]] = []
     made.append(("icon_infinity_gem", save(infinity_gem(), "icon_infinity_gem")))
@@ -600,12 +618,11 @@ def main() -> None:
         made.append((f"shop_pack_{pack_id}", save(pack_picture(pack_id), f"shop_pack_{pack_id}")))
     for pass_id in PASSES:
         made.append((f"shop_pass_{pass_id}", save(pass_badge(PASSES[pass_id]), f"shop_pass_{pass_id}")))
+    save_icon(pass_badge(PASSES["DoublePlaytime"]), "shop_pass_DoublePlaytime_512")
     for pass_id in UPGRADES:
         badge = upgrade_badge(pass_id)
         made.append((f"shop_upgrade_{pass_id}", badge.resize((160, 160), Image.NEAREST)))
-        icon = Image.new("RGBA", (512, 512), CLEAR)
-        icon.alpha_composite(badge.resize((480, 480), Image.NEAREST), (16, 16))
-        icon.save(OUT_DIR / f"shop_upgrade_{pass_id}_512.png")
+        save_icon(badge, f"shop_upgrade_{pass_id}_512")
 
     # Preview: every picture at upload size on the shop's card colours.
     cell = 180

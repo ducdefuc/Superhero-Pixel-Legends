@@ -29,6 +29,7 @@ local PlayerPortrait = require(script.Parent.Parent.UI.PlayerPortrait)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local VipConfig = require(ReplicatedStorage.Features.Shop.VipConfig)
+local VipSeason = require(ReplicatedStorage.Features.Shop.VipSeason)
 
 type PlayerCardData = PlayerDataTypes.PlayerCard
 type CardHero = PlayerDataTypes.CardHero
@@ -389,18 +390,22 @@ function PlayerCardModule.open(card: PlayerCard, data: PlayerCardData, mine: boo
 		else `VIP {data.vip}  {vip.name}`
 	local headingColor = if vip then vip.light else COLORS.GoldLight
 	text("ProfileTitle", heading, headingColor, UDim2.new(), UDim2.fromScale(1, 0.055), left)
+	-- The best of their VIP seasons gets a line of its own under the name, from the picture's height.
+	local season = if data.vipTitle then VipSeason.titleText(data.vipTitle) else nil
+	local lift = if season then 0.045 else 0
 	local shown = data.icon
-	local portrait = PlayerPortrait.create(UDim2.fromScale(0.5, CARD_TOP), UDim2.fromScale(0.62, 0.32), left, 0.45)
+	local portrait =
+		PlayerPortrait.create(UDim2.fromScale(0.5, CARD_TOP), UDim2.fromScale(0.62, 0.32 - lift), left, 0.45)
 	local portraitBox = portrait.root
 	portraitBox.AnchorPoint = Vector2.new(0.5, 0)
 	portrait.show(shown, data.vipBorder or data.vip, data.vipCrown or data.vip)
 	if mine and seen == nil then
 		-- A strip along the bottom of the picture, under a VIP's metal trim.
 		local strip =
-			MenuKit.frame("Change", COLORS.Ink, UDim2.fromScale(0, 0.78), UDim2.fromScale(1, 0.22), portraitBox)
+			MenuKit.frame("Change", COLORS.Ink, UDim2.fromScale(0.05, 0.78), UDim2.fromScale(0.9, 0.18), portraitBox)
 		strip.BackgroundTransparency = 0.2
 		strip.ZIndex = 7
-		text("Label", "CHANGE LOOK", COLORS.GoldLight, UDim2.fromScale(0.09, 0.12), UDim2.fromScale(0.82, 0.56), strip)
+		text("Label", "CHANGE LOOK", COLORS.GoldLight, UDim2.fromScale(0.05, 0.12), UDim2.fromScale(0.9, 0.66), strip)
 		tap(portraitBox, "ChangeLook", card.picker.open)
 	elseif shown then
 		-- Only a hero on the team has a build to inspect.
@@ -418,7 +423,7 @@ function PlayerCardModule.open(card: PlayerCard, data: PlayerCardData, mine: boo
 		"Name",
 		string.upper(data.displayName),
 		COLORS.White,
-		UDim2.fromScale(0, 0.408),
+		UDim2.fromScale(0, 0.408 - lift),
 		UDim2.fromScale(1, 0.07),
 		left
 	)
@@ -426,10 +431,14 @@ function PlayerCardModule.open(card: PlayerCard, data: PlayerCardData, mine: boo
 		"Who",
 		`LEVEL {data.level}   @{string.upper(data.name)}`,
 		MenuKit.MUTED,
-		UDim2.fromScale(0, 0.484),
+		UDim2.fromScale(0, 0.484 - lift),
 		UDim2.fromScale(1, 0.045),
 		left
 	)
+	if season then
+		local color = VipSeason.colorOf(data.vipTitle :: number)
+		text("Season", season, color, UDim2.fromScale(0, 0.49), UDim2.fromScale(1, 0.04), left)
+	end
 	statRow(UiIcons.Power, "TEAM POWER", PlayerCardModule.short(data.power), 1, left)
 	statRow(UiIcons.Boss, "BEST WAVE", MenuKit.withCommas(data.bestWave), 2, left)
 	statRow(UiIcons.Speed, "PLAYTIME", playtimeText(data.playtime), 3, left)

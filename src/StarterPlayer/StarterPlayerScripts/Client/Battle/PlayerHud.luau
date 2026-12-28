@@ -1,6 +1,7 @@
 --!strict
 -- The player's own Comic-Tech HUD readouts from their save:
 -- - Top-left (clear of Roblox topbar icons): Player Level crest + beveled XP bar with live XP/next text.
+-- - Under it: the playtime bar (PlaytimeBar), while Infinite runs.
 -- - Top-right: the currency panel: rainbow Infinity Gems (bought with Robux) with the shop's +, then gems,
 --   with the SETTINGS gear beside it.
 -- Floating comic pop-ups fire when a cleared wave pays out gems or grants a level up.
@@ -12,6 +13,7 @@ local TweenService = game:GetService("TweenService")
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local BattleLayout = require(script.Parent.BattleLayout)
+local PlaytimeBar = require(script.Parent.PlaytimeBar)
 local PixelCanvas = require(script.Parent.Parent.UI.PixelCanvas)
 local ShopGlow = require(script.Parent.Parent.UI.ShopGlow)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
@@ -43,6 +45,7 @@ export type PlayerHud = {
 	plusButton: SuperheroTheme.ArcadeButton,
 	-- The gear beside the gems: SETTINGS (MoreMenu's page; BattleView connects it).
 	settingsButton: SuperheroTheme.ArcadeButton,
+	playtimeBar: PlaytimeBar.PlaytimeBar,
 	lastInfinity: number?,
 	levelPopupX: number,
 	gemsPopupX: number,
@@ -289,7 +292,9 @@ local function buildGemsPanel(
 		}
 end
 
-function PlayerHud.create(layer: Frame): PlayerHud
+-- `modeBar` is the battle HUD's LEAVE row: the playtime bar has its place while it's hidden. The bar's window
+-- opens in `menuLayer`, and sells its pass through `shop`.
+function PlayerHud.create(layer: Frame, modeBar: GuiObject, menuLayer: Frame, shop: PlaytimeBar.PassShop): PlayerHud
 	local initial = BattleLayout.adaptiveHudLayout(PixelCanvas.hudMetrics(layer))
 	local levelPanel, levelLabel, xpMeter = buildLevelPanel(layer, initial)
 	local gemsPanel, gemsLabel, currency = buildGemsPanel(layer, initial)
@@ -301,6 +306,9 @@ function PlayerHud.create(layer: Frame): PlayerHud
 		zIndex = 4,
 	})
 	settingsButton.root.Visible = false
+	local gemIcon = gemsPanel.root:FindFirstChild("GemIcon", true) :: GuiObject
+	local playtimeBar = PlaytimeBar.create(layer, modeBar, menuLayer, gemIcon, shop)
+	playtimeBar.place(initial)
 
 	local hud: PlayerHud = {
 		layer = layer,
@@ -313,6 +321,7 @@ function PlayerHud.create(layer: Frame): PlayerHud
 		infinityButton = currency.infinityButton,
 		plusButton = currency.plusButton,
 		settingsButton = settingsButton,
+		playtimeBar = playtimeBar,
 		lastInfinity = nil,
 		levelPopupX = initial.levelPopupX,
 		gemsPopupX = initial.gemsPopupX,
@@ -341,6 +350,7 @@ function PlayerHud.create(layer: Frame): PlayerHud
 			gemsPanel.root.Position = UDim2.fromOffset(layout.gemsRightX, panelY)
 			gemsPanel.root.Size = UDim2.fromOffset(layout.gemsW, layout.gemsH)
 			BattleLayout.put(settingsButton.root, BattleLayout.topRight(layout).settings)
+			playtimeBar.place(layout)
 			hud.levelPopupX = layout.levelPopupX
 			hud.gemsPopupX = layout.gemsPopupX
 			hud.infinityPopupX = layout.infinityPopupX
@@ -382,6 +392,7 @@ function PlayerHud.show(hud: PlayerHud, view: PlayerView, rewards: WaveRewards?)
 	hud.levelPanel.root.Visible = true
 	hud.gemsPanel.root.Visible = true
 	hud.settingsButton.root.Visible = true
+	hud.playtimeBar.setData(view)
 	hud.levelLabel.Text = tostring(view.level)
 	hud.gemsLabel.Text = SuperheroTheme.withCommas(view.gems)
 	local infinity = view.infinityGems or 0

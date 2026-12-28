@@ -323,6 +323,36 @@ function MenuKit.showHeroBadge(
 	end
 end
 
+-- The padlock a locked piece of gear wears in every list and on its details (hidden until shown):
+-- `position` is its top right corner. Set Visible from the piece's `locked`.
+function MenuKit.lockBadge(parent: Instance, position: UDim2, size: UDim2, zIndex: number): Frame
+	local root = Instance.new("Frame")
+	root.Name = "Locked"
+	root.AnchorPoint = Vector2.new(1, 0)
+	root.Position = position
+	root.Size = size
+	root.SizeConstraint = Enum.SizeConstraint.RelativeXX
+	root.BackgroundColor3 = Color3.fromRGB(11, 16, 32)
+	root.BorderSizePixel = 0
+	root.Visible = false
+	root.ZIndex = zIndex
+	root.Parent = parent
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 3)
+	corner.Parent = root
+
+	MenuKit.stroke(root, MenuKit.GOLD, 1.6)
+
+	local icon = MenuKit.portrait("Padlock", UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.86, 0.86), root, false)
+	icon.AnchorPoint = Vector2.new(0.5, 0.5)
+	icon.Image = UiIcons.Lock
+	icon.BackgroundTransparency = 1
+	icon.ScaleType = Enum.ScaleType.Fit
+	icon.ZIndex = zIndex + 1
+	return root
+end
+
 -- The gem mark: a small diamond, as on the gems counter.
 function MenuKit.gem(position: UDim2, size: UDim2, parent: Instance): Frame
 	local made = MenuKit.frame("Gem", MenuKit.GEM_COLOR, position, size, parent)

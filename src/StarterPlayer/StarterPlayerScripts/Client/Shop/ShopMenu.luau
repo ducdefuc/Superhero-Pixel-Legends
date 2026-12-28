@@ -2,14 +2,14 @@
 -- The SHOP menu (docs/MONETIZATION.md, owner 2026-12-16), opened from the left rail's SHOP tile and
 -- the + on the currency panel. Its tabs:
 -- - LIMITED: a limited event's offers while it runs, and the weekly bundle (EventPage). A tag on the tab counts down.
--- - SKINS: the skins that are always on sale (SkinsPage), with a NEW SKINS! tag on the tab.
+-- - SKINS: the skins that are always on sale (SkinsPage), with a NEW SKINS! tag on the tab. VIP's says NEW INCENTIVES!
 -- - INFINITY GEMS: the balance, what Infinity Gems are for, and the five packs (the first buy of
 --   each doubled).
 -- - GAMEPASSES: a card per pass with its badge, what it does, BUY (OWNED once owned; VIP's opens the
 --   VIP tab) and GIFT, which opens a picker of the other players here. A pass with upgrades
 --   (ShopConfig.UPGRADES) shows its total, the next one and a light for each upgrade once it's owned, and BUY
 --   buys the next.
--- - VIP: the 15 VIP levels, their rewards and the daily gift (VipPage).
+-- - VIP: the 15 VIP levels, their rewards and the daily gift, and the VIP seasons (VipTab).
 --
 -- It talks to the server itself on the "Shop" remote (Server/Shop/ShopService): every purchase is
 -- prompted by the server, which checks it first (a pass already owned, a paid random item where
@@ -39,7 +39,7 @@ local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local EventPage = require(script.Parent.EventPage)
 local OfferBanner = require(script.Parent.OfferBanner)
 local SkinsPage = require(script.Parent.SkinsPage)
-local VipPage = require(script.Parent.VipPage)
+local VipTab = require(script.Parent.VipTab)
 
 type PlayerView = PlayerDataTypes.PlayerView
 
@@ -55,6 +55,8 @@ export type Callbacks = {
 	onHero: (heroId: string) -> (),
 	-- Why the server wouldn't sell something, while the shop is closed (the event screen's refill).
 	onRefused: (why: string) -> (),
+	-- The layers a window that opens by itself waits for (a VIP season's results).
+	layers: { Frame },
 }
 
 type PackCard = {
@@ -104,7 +106,7 @@ export type ShopMenu = {
 	balance: TextLabel,
 	packs: { [string]: PackCard },
 	passes: { [string]: PassCard },
-	vip: VipPage.VipPage,
+	vip: VipTab.VipTab,
 	event: EventPage.EventPage,
 	skins: SkinsPage.SkinsPage,
 	-- What only LIMITED shows: the rainbow around the window and on its title, and on the tab itself.
@@ -114,6 +116,8 @@ export type ShopMenu = {
 	limitedTab: LimitedTab?,
 	-- NEW SKINS! on the SKINS tab.
 	skinsTag: HopTag.Tag?,
+	-- NEW INCENTIVES! on the VIP tab.
+	vipTag: HopTag.Tag?,
 	giftLayer: TextButton,
 	giftTitle: TextLabel,
 	giftList: ScrollingFrame,
@@ -138,7 +142,8 @@ local TAB_LABELS = {
 	Vip = "VIP",
 }
 
--- The tags on LIMITED and SKINS (owner, 2026-12-28), on their top edge: between the window's title and their words.
+-- The tags on LIMITED, SKINS and VIP (owner, 2026-12-28), on their top edge: between the window's title and their
+-- words. They hop in turns.
 local TAG_PLACE, TAG_TILT = UDim2.fromScale(0.56, -0.16), -3
 local LIMITED_TAG: HopTag.Look = {
 	name = "TimeLeft",
@@ -155,6 +160,16 @@ local SKINS_TAG: HopTag.Look = {
 	tilt = TAG_TILT,
 	lines = { { text = "NEW SKINS!", color = COLORS.GoldLight } },
 	after = 1.4,
+}
+-- For the VIP seasons' rewards and prizes. Longer than its tab, over the free place on the right, so its letters are as
+-- big as the others'.
+local VIP_TAG: HopTag.Look = {
+	name = "NewIncentives",
+	place = UDim2.fromScale(0.64, -0.16),
+	size = UDim2.fromScale(1.34, 0.52),
+	tilt = TAG_TILT,
+	lines = { { text = "NEW INCENTIVES!", color = COLORS.GoldLight } },
+	after = 0.7,
 }
 
 local function rainbow(): ColorSequence
@@ -444,6 +459,8 @@ local function syncTabs(menu: ShopMenu): boolean
 	end
 	local skins = table.find(ids, EventOffers.SKINS_TAB)
 	menu.skinsTag = if skins then HopTag.add(menu.tabs.buttons[skins].root, SKINS_TAG) else nil
+	local vip = table.find(ids, "Vip")
+	menu.vipTag = if vip then HopTag.add(menu.tabs.buttons[vip].root, VIP_TAG) else nil
 	return true
 end
 
@@ -691,6 +708,7 @@ end
 local PASS_ART: { [string]: { x: number, y: number, w: number, h: number, caption: number } } = {
 	VIP = { x = 12, y = 11, w = 18, h = 11, caption = 15 },
 	DoubleGems = { x = 12, y = 10, w = 16, h = 13, caption = 9 },
+	DoublePlaytime = { x = 10, y = 6, w = 21, h = 20, caption = 9 },
 	DoubleLuck = { x = 13, y = 9, w = 15, h = 15, caption = 9 },
 	TripleSpeed = { x = 13, y = 10, w = 15, h = 12, caption = 9 },
 	SkipReveal = { x = 13, y = 11, w = 15, h = 11, caption = 17 },
@@ -706,7 +724,7 @@ local PASS_ART: { [string]: { x: number, y: number, w: number, h: number, captio
 }
 
 -- The wider crops, whose corners would show the badge's ring.
-local TRIMMED_ART = { "AutoEquip", "BiggerPetBag", "AutoSell", "MultiSell", "InstantEmblem" }
+local TRIMMED_ART = { "AutoEquip", "BiggerPetBag", "AutoSell", "MultiSell", "InstantEmblem", "DoublePlaytime" }
 
 local function centerPassArt(badge: ImageLabel, passId: string)
 	local art, colors = PASS_ART[passId], ShopConfig.PASSES[passId]
@@ -1121,7 +1139,7 @@ local function onServer(menu: ShopMenu, kind: string, a: any, b: any, c: any)
 		SoundPlayer.play("prog_gems_clink")
 		SoundPlayer.play("battle_drop_special")
 		tell(menu, `VIP {tostring(a)} REWARD: +{SuperheroTheme.withCommas(tonumber(b) or 0)} INFINITY GEMS!`, true)
-		menu.vip.focus()
+		menu.vip.levelClaimed()
 	elseif kind == "Refused" then
 		SoundPlayer.play("ui_error")
 		local why = if typeof(a) == "string" then a else "CAN'T DO THAT RIGHT NOW"
@@ -1171,6 +1189,7 @@ function ShopMenu.create(menuLayer: Frame, callbacks: Callbacks): ShopMenu
 		limitedPlaque = nil :: any,
 		limitedTab = nil,
 		skinsTag = nil,
+		vipTag = nil,
 		giftLayer = nil :: any,
 		giftTitle = nil :: any,
 		giftList = nil :: any,
@@ -1190,7 +1209,7 @@ function ShopMenu.create(menuLayer: Frame, callbacks: Callbacks): ShopMenu
 	syncTabs(menu)
 	buildInfinity(menu, pages.Infinity)
 	buildPasses(menu, pages.Passes)
-	menu.vip = VipPage.create(pages.Vip, {
+	menu.vip = VipTab.create(pages.Vip, modal.content, {
 		buyPass = function()
 			ShopMenu.buyPass(menu, "VIP")
 		end,
@@ -1204,6 +1223,13 @@ function ShopMenu.create(menuLayer: Frame, callbacks: Callbacks): ShopMenu
 				remote:FireServer("ClaimVipLevel", level)
 			end
 		end,
+		tell = function(text: string, good: boolean)
+			tell(menu, text, good)
+		end,
+		hint = function(text: string)
+			showToast(menu, text, true)
+		end,
+		layers = callbacks.layers,
 	})
 	local offerCallbacks: OfferBanner.Callbacks = {
 		buy = function(offerId: string)
@@ -1279,6 +1305,9 @@ function ShopMenu.create(menuLayer: Frame, callbacks: Callbacks): ShopMenu
 		if menu.skinsTag then
 			HopTag.step(menu.skinsTag, elapsed)
 		end
+		if menu.vipTag then
+			HopTag.step(menu.vipTag, elapsed)
+		end
 		if menu.tab == EventOffers.TAB then
 			menu.limitedTitle.Color = flow
 			for _, gradient in menu.limitedPlaque.gradients do
@@ -1347,16 +1376,22 @@ function ShopMenu.close(menu: ShopMenu)
 		return
 	end
 	menu.modal.shade.Visible = false
+	menu.vip.close()
 	SoundPlayer.play("ui_modal_close")
 	menu.callbacks.onClose()
 end
 
 -- Opens Roblox's purchase for `passId` without the shop (SKIP ROLL during a recruit,
--- MULTI SELL in the Pets menu, AUTO SELL in the BAG).
+-- MULTI SELL in the Pets menu, AUTO SELL in the BAG, 2X GEMS in PLAYTIME STREAK).
 function ShopMenu.buyPass(menu: ShopMenu, passId: string)
 	if menu.remote then
 		menu.remote:FireServer("BuyPass", passId)
 	end
+end
+
+-- `passId`'s price, as Roblox has it once it's read.
+function ShopMenu.passPrice(menu: ShopMenu, passId: string): number
+	return price(menu, `Pass:{passId}`, ShopConfig.PASSES[passId].price)
 end
 
 function ShopMenu.isOpen(menu: ShopMenu): boolean

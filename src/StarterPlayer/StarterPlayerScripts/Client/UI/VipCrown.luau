@@ -1,10 +1,12 @@
 --!strict
 -- A VIP level's crown (tools/ui/make_vip_crowns.py): one picture out of the sheet with all 15, for
--- the shop's VIP tab, PLAYERS and the player card.
+-- the shop's VIP tab, PLAYERS and the player card. A VIP season's crown or a champion's goes in the same place
+-- (SeasonLook).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
+local SeasonLook = require(script.Parent.SeasonLook)
 local SuperheroTheme = require(script.Parent.SuperheroTheme)
 
 local SHEET = UiIcons.VipCrowns
@@ -14,8 +16,12 @@ local VipCrown = {}
 -- Width over height, for a layout that has to leave room for one.
 VipCrown.ASPECT = SHEET.cell.X / SHEET.cell.Y
 
--- Shows level `level`'s crown in `label`.
+-- Shows level `level`'s crown in `label`, or the season's look with that number.
 function VipCrown.show(label: ImageLabel, level: number)
+	if SeasonLook.show(label, level) then
+		return
+	end
+	SeasonLook.clear(label)
 	local index = math.max(level, 1) - 1
 	label.Image = SHEET.image
 	label.ImageRectSize = SHEET.cell

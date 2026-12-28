@@ -11,11 +11,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local AuctionConfig = require(ReplicatedStorage.Features.Auction.AuctionConfig)
 local ShopConfig = require(script.Parent.ShopConfig)
 local VipConfig = require(script.Parent.VipConfig)
+local VipSeason = require(script.Parent.VipSeason)
 
 export type Owner = { passes: { [string]: string } }
 type VipSave = VipConfig.VipSave
 type Level = VipConfig.Level
--- What a VIP can pick any reached level's version of (their picture on the player card).
+-- What a VIP can pick any reached level's version of (their picture on the player card), or a season's they have
+-- (VipSeason): those are numbers past every level's.
 export type Look = "border" | "crown"
 
 local LEVELS = VipConfig.LEVELS
@@ -30,7 +32,7 @@ local function saveOf(owner: Owner?): VipSave?
 end
 
 function VipRules.newSave(): VipSave
-	return { xp = 0, passXp = {}, claimed = {}, counted = false, border = 0, crown = 0 }
+	return { xp = 0, passXp = {}, claimed = {}, counted = false, border = 0, crown = 0, season = VipSeason.newSave() }
 end
 
 -- VIP XP in all, counted with or without the VIP pass.
@@ -85,33 +87,38 @@ function VipRules.claimable(owner: Owner?): number?
 	return nil
 end
 
--- The level whose border or crown the player picked, or 0 to follow their own (also when they no
--- longer reach the one they picked, or have no VIP pass).
+-- The level (or season's look) whose border or crown the player picked, or 0 to follow their own level (also when
+-- they no longer reach the one they picked, or have no VIP pass).
 function VipRules.pickedLook(owner: Owner?, look: Look): number
 	local vip = saveOf(owner)
 	if vip == nil then
 		return 0
 	end
 	local picked = if look == "border" then vip.border else vip.crown
-	return if picked <= VipRules.level(owner) then picked else 0
+	local level = VipRules.level(owner)
+	if level > 0 and VipSeason.fits(picked, look) and VipSeason.owns(owner, picked) then
+		return picked
+	end
+	return if picked <= level then picked else 0
 end
 
--- The level whose border or crown the player shows, 0 for none (no VIP pass).
+-- The level (or season's look) whose border or crown the player shows, 0 for none (no VIP pass).
 function VipRules.look(owner: Owner?, look: Look): number
 	local picked = VipRules.pickedLook(owner, look)
 	return if picked > 0 then picked else VipRules.level(owner)
 end
 
--- Picks level `level`'s border or crown, if the player reaches it. Their own level's is saved as 0:
--- it goes on following their level when they level up. Returns whether it was picked. `level` comes
--- from the client.
+-- Picks level `level`'s border or crown, if the player reaches it, or a season's they have. Their own level's is
+-- saved as 0: it goes on following their level when they level up. Returns whether it was picked. `level` comes from
+-- the client.
 function VipRules.setLook(data: Owner, look: Look, level: unknown): boolean
 	local vip = saveOf(data)
 	local own = VipRules.level(data)
 	if vip == nil or own == 0 or typeof(level) ~= "number" or level ~= level then
 		return false
 	end
-	if level < 0 or level > own or level % 1 ~= 0 then
+	local seasons = VipSeason.fits(level, look) and VipSeason.owns(data, level)
+	if not seasons and (level < 0 or level > own or level % 1 ~= 0) then
 		return false
 	end
 	local picked = if level == own then 0 else level
@@ -121,6 +128,14 @@ function VipRules.setLook(data: Owner, look: Look, level: unknown): boolean
 		vip.crown = picked
 	end
 	return true
+end
+
+-- A border or crown off a stored card of a player on level `level` (LeaderboardRules): theirs, or a season's.
+function VipRules.cleanLook(value: unknown, look: Look, level: number): number
+	if typeof(value) ~= "number" or value ~= value or level < 1 then
+		return 0
+	end
+	return if VipSeason.fits(value, look) then value else math.clamp(math.floor(value), 0, level)
 end
 
 -- Extra Auction House slots.
@@ -220,8 +235,9 @@ function VipRules.normalize(data: Owner)
 	local vip = VipRules.newSave()
 	vip.xp = wholeNumber(old.xp)
 	vip.counted = old.counted == true
-	vip.border = math.min(wholeNumber(old.border), VipRules.MAX_LEVEL)
-	vip.crown = math.min(wholeNumber(old.crown), VipRules.MAX_LEVEL)
+	vip.season = VipSeason.normalize(old.season, data.passes)
+	vip.border = VipRules.cleanLook(old.border, "border", VipRules.MAX_LEVEL)
+	vip.crown = VipRules.cleanLook(old.crown, "crown", VipRules.MAX_LEVEL)
 	for passId, xp in if typeof(old.passXp) == "table" then old.passXp else {} do
 		if ShopConfig.PASSES[passId] then
 			vip.passXp[passId] = wholeNumber(xp)
@@ -250,6 +266,7 @@ function VipRules.view(data: Owner): VipSave
 		counted = vip.counted,
 		border = vip.border,
 		crown = vip.crown,
+		season = VipSeason.copy(vip.season),
 	}
 end
 

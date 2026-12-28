@@ -11,6 +11,7 @@ local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
 local RaidsDefinitions = require(ReplicatedStorage.Features.Raids.RaidsDefinitions)
+local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitions)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local RewardsConfig = require(ReplicatedStorage.Features.Rewards.RewardsConfig)
@@ -43,6 +44,11 @@ function RewardsProgress.newSave(): RewardsSave
 		achievements = {},
 		codes = {},
 		communityShown = false,
+		playDay = 0,
+		playSeconds = 0,
+		playReached = 0,
+		playStreak = 1,
+		playGems = 0,
 	}
 end
 
@@ -118,6 +124,11 @@ function RewardsProgress.normalize(data: SaveData)
 			return #code <= RewardsProgress.CODE_LENGTH
 		end),
 		communityShown = loose.communityShown == true,
+		playDay = wholeNumber(loose.playDay, 0),
+		playSeconds = wholeNumber(loose.playSeconds, 0, RewardsConfig.DAY_SECONDS),
+		playReached = wholeNumber(loose.playReached, 0),
+		playStreak = wholeNumber(loose.playStreak, 1, #RewardsConfig.PLAYTIME_GEMS),
+		playGems = wholeNumber(loose.playGems, 0),
 	}
 end
 
@@ -166,6 +177,51 @@ function RewardsProgress.track(data: SaveData, stat: string, amount: number, now
 	end
 end
 
+-- Which day of the playtime streak `day` is: the one after the last filled day (after the last of the round, day
+-- 1), and one back for each day missed since.
+local function streakOn(rewards: RewardsSave, day: number): number
+	if day <= rewards.playDay then
+		return rewards.playStreak
+	end
+	local streak, missed = rewards.playStreak, day - rewards.playDay
+	if rewards.playReached == rewards.playDay then
+		streak = streak % #RewardsConfig.PLAYTIME_GEMS + 1
+		missed -= 1
+	end
+	return math.max(streak - missed, 1)
+end
+
+-- Adds `seconds` to the playtime bar's day. Returns whether that reached the goal.
+local function addPlaytime(rewards: RewardsSave, seconds: number): boolean
+	rewards.playSeconds = math.min(rewards.playSeconds + seconds, RewardsConfig.DAY_SECONDS)
+	if rewards.playSeconds < RewardsConfig.PLAYTIME_GOAL or rewards.playReached == rewards.playDay then
+		return false
+	end
+	rewards.playReached = rewards.playDay
+	rewards.playGems += RewardsConfig.PLAYTIME_GEMS[rewards.playStreak]
+	return true
+end
+
+-- The playtime bar: the player was here for the `seconds` up to `now`. Time from before midnight
+-- goes to the day before, so a goal reached in its last minute still counts. Returns whether a
+-- reward was reached.
+function RewardsProgress.played(data: SaveData, seconds: number, now: number): boolean
+	local rewards = data.rewards
+	local today = RewardsConfig.dayOf(now)
+	local reached = false
+	if rewards.playDay < today then
+		local sinceMidnight = now % RewardsConfig.DAY_SECONDS
+		if rewards.playDay == today - 1 and seconds > sinceMidnight then
+			reached = addPlaytime(rewards, seconds - sinceMidnight)
+		end
+		rewards.playStreak = streakOn(rewards, today)
+		rewards.playDay = today
+		rewards.playSeconds = 0
+		seconds = math.min(seconds, sinceMidnight)
+	end
+	return addPlaytime(rewards, seconds) or reached
+end
+
 -- Pays `reward` into the save.
 function RewardsProgress.grant(data: SaveData, reward: Reward)
 	data.gems += reward.gems or 0
@@ -176,6 +232,7 @@ function RewardsProgress.grant(data: SaveData, reward: Reward)
 	data.emblemTokens += reward.emblemTokens or 0
 	data.ore += reward.ore or 0
 	data.luckyRecruits += reward.luckyRecruits or 0
+	data.mythicTokens += reward.mythicTokens or 0
 end
 
 -- Adds `reward` to `total` (for a CLAIM ALL's summary).
@@ -328,18 +385,39 @@ function RewardsProgress.measure(data: SaveData, measure: string): number
 end
 
 -- LOGIN CALENDAR > CLAIM: pays today's day, if it wasn't claimed today. Returns what it paid, or nil
--- and why not.
-function RewardsProgress.claimDaily(data: SaveData, now: number): (Reward?, string)
+-- and why not. A hero day's hero comes from `giveHero` (Summoning.freeHero): false if every hero of that
+-- rarity is at the top grade.
+function RewardsProgress.claimDaily(
+	data: SaveData,
+	now: number,
+	giveHero: (rarity: string) -> boolean
+): (Reward?, string)
 	local rewards = data.rewards
 	local today = RewardsConfig.dayOf(now)
 	if rewards.dailyLast >= today then
 		return nil, "ALREADY CLAIMED TODAY - COME BACK TOMORROW!"
 	end
 	local reward = RewardsConfig.DAILY[rewards.dailyNext]
+	if reward.hero and not giveHero(reward.hero) then
+		reward = RewardsConfig.DAILY_HEROES_MAXED[reward.hero]
+	end
 	RewardsProgress.grant(data, reward)
 	rewards.dailyLast = today
 	rewards.dailyNext = rewards.dailyNext % #RewardsConfig.DAILY + 1
 	rewards.stats.dailyClaims = (rewards.stats.dailyClaims or 0) + 1
+	return reward, ""
+end
+
+-- The playtime streak's CLAIM: pays the gems that wait, doubled for whoever has the 2x Playtime Streak pass by
+-- now. Returns what it paid, or nil and why not.
+function RewardsProgress.claimPlaytime(data: SaveData): (Reward?, string)
+	local rewards = data.rewards
+	if rewards.playGems <= 0 then
+		return nil, "KEEP PLAYING TO FILL THE BAR FIRST!"
+	end
+	local reward: Reward = { gems = Passes.playtimeGems(data, rewards.playGems) }
+	rewards.playGems = 0
+	RewardsProgress.grant(data, reward)
 	return reward, ""
 end
 
@@ -528,6 +606,10 @@ function RewardsProgress.view(data: SaveData, now: number): RewardsView
 		codes = codes,
 		communityGems = communityGems,
 		communityInvite = data.doom.introSeen and not rewards.communityShown,
+		playSeconds = if rewards.playDay == today then rewards.playSeconds else 0,
+		playReached = rewards.playReached == today,
+		playStreak = streakOn(rewards, today),
+		playGems = rewards.playGems,
 	}
 end
 

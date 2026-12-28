@@ -69,6 +69,7 @@ local ShopConfig = {
 		"BiggerPetBag",
 		"AutoSell",
 		"MultiSell",
+		"DoublePlaytime",
 	},
 
 	PASSES = {
@@ -91,6 +92,17 @@ local ShopConfig = {
 			giftProductId = 3747383810,
 			top = Color3.fromRGB(32, 138, 236),
 			deep = Color3.fromRGB(14, 48, 112),
+		},
+		-- The playtime streak's gems (docs/PLAYTIME.md; owner, 2026-12-28).
+		DoublePlaytime = {
+			id = "DoublePlaytime",
+			name = "2X PLAYTIME STREAK",
+			blurb = "DOUBLE THE GEMS OF ALL 7 PLAYTIME STREAK DAYS: 300,000 UP TO 2,000,000 A DAY",
+			price = 499,
+			gamePassId = 2134140167,
+			giftProductId = 3754563680,
+			top = Color3.fromRGB(98, 96, 240),
+			deep = Color3.fromRGB(34, 26, 112),
 		},
 		DoubleLuck = {
 			id = "DoubleLuck",
@@ -253,6 +265,8 @@ local ShopConfig = {
 	-- FRIEND_MAX of them (+25%). Not a pass, but it stacks with them the same way (Passes.gemTimes).
 	FRIEND_GEMS = 0.05,
 	FRIEND_MAX = 5,
+	-- What DoublePlaytime makes of the playtime streak's gems. Its blurb above says the numbers too.
+	PLAYTIME_TIMES = 2,
 	-- 2x Recruit Luck multiplies these rarities' chances; Rare gives up the difference.
 	LUCK_RARITIES = { "Legendary", "Mythic", "Secret", "Divine" },
 	-- The battle speed the free player tops out at (3x needs TripleSpeed).

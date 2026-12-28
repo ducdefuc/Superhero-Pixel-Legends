@@ -58,7 +58,8 @@ function Tradeable.list(data: Save, auction: boolean): { Item }
 	end
 	for _, g in data.gear do
 		local def = Gear[g.gearId]
-		if def and g.id ~= data.reforgeId and (if auction then high[def.rarity] else g.hero == "") then
+		-- A locked piece can't be auctioned or traded until the player unlocks it.
+		if def and not g.locked and g.id ~= data.reforgeId and (if auction then high[def.rarity] else g.hero == "") then
 			table.insert(items, {
 				key = "G" .. g.id,
 				kind = "Gear",

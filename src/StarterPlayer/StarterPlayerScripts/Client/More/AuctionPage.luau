@@ -14,7 +14,7 @@ local P = Theme.COLORS
 local Page = {}
 local help = {
 	{ "ENTER AT LV 30", "Trading must be available in your region. Admin saves cannot trade." },
-	{ "GEAR & PETS", "Legendary gear or better and all pets keep their stats. Finish reforging first." },
+	{ "GEAR & PETS", "Legendary+ gear and all pets keep their stats. Unlock it and finish reforging first." },
 	{ "EQUIPPED ITEMS", "Listing a worn piece takes it off. Your equipped pet can't be listed." },
 	{ "SEALED ITEMS", "Sell eggs, loot bags, unused skins and unopened Secret or Divine hero copies." },
 	{ "HEROES & SKINS", "List one unopened copy at a time. Heroes and skins you've used stay with you." },

@@ -67,6 +67,7 @@ local PetView = require(script.Parent.Pets.PetView)
 local PetsMenu = require(script.Parent.Parent.Pets.PetsMenu)
 local BagMenu = require(script.Parent.Parent.Bag.BagMenu)
 local PlayerHud = require(script.Parent.PlayerHud)
+local PlaytimeMenu = require(script.Parent.PlaytimeMenu)
 local PlayersList = require(script.Parent.Parent.Players.PlayersList)
 local HeroesMenu = require(script.Parent.Parent.Heroes.HeroesMenu)
 local PlayMenu = require(script.Parent.Parent.Play.PlayMenu)
@@ -695,8 +696,9 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		SoundPlayer.setBossFight(rushing or hud.bossId ~= nil)
 	end
 
-	-- Closes MORE and the SHOP (every other menu calls this as it opens).
+	-- Closes MORE, the SHOP and PLAYTIME STREAK (every other menu calls this as it opens).
 	local function closeMore()
+		PlaytimeMenu.close()
 		if loyalty then
 			loyalty.close()
 		end
@@ -829,6 +831,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 
 	-- MORE, or with `page` the gear's SETTINGS in the same window: opens it, or closes it if it's open.
 	local function toggleMore(page: MoreMenu.Page?)
+		PlaytimeMenu.close()
 		if loyalty then
 			loyalty.close()
 		end
@@ -1049,7 +1052,16 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		end,
 	})
 
-	local playerHud = PlayerHud.create(hudLayer)
+	local playerHud = PlayerHud.create(hudLayer, hud.modeBar, menuLayer, {
+		buy = function(passId: string)
+			if shopMenu then
+				ShopMenu.buyPass(shopMenu, passId)
+			end
+		end,
+		price = function(passId: string): number
+			return if shopMenu then ShopMenu.passPrice(shopMenu, passId) else ShopConfig.PASSES[passId].price
+		end,
+	})
 	-- PLAYERS and STATS, under the gems: one drop-down open at a time.
 	local playersList: PlayersList.PlayersList? = nil
 	local battleStats: BattleStats.BattleStats? = nil
@@ -1133,6 +1145,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				raids.event("ShopRefused", why)
 			end
 		end,
+		layers = { menuLayer, revealLayer },
 	})
 	playerHud.plusButton.root.Activated:Connect(function()
 		SoundPlayer.play("ui_click")
@@ -1594,6 +1607,9 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		onGearSell = function(ids: { number })
 			gearRemote:FireServer("Sell", ids)
 		end,
+		onGearLock = function(id: number, locked: boolean)
+			gearRemote:FireServer("Lock", id, locked)
+		end,
 		onEquipBest = function(team: { string })
 			gearRemote:FireServer("EquipBest", team)
 		end,
@@ -1640,12 +1656,12 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			HeroesMenu.emblemAnswered(heroesMenu, kind, heroId, emblemId, kept, rolls)
 		end
 	end)
-	gearRemote.OnClientEvent:Connect(function(kind: string, value: any)
+	gearRemote.OnClientEvent:Connect(function(kind: string, value: any, extra: any)
 		if heroesMenu then
-			HeroesMenu.gearAnswered(heroesMenu, kind, value)
+			HeroesMenu.gearAnswered(heroesMenu, kind, value, extra)
 		end
 		if bagMenu then
-			BagMenu.gearAnswered(bagMenu, kind, value)
+			BagMenu.gearAnswered(bagMenu, kind, value, extra)
 		end
 	end)
 	forgeRemote.OnClientEvent:Connect(function(kind: string, first: any, second: any, third: any)
@@ -1869,6 +1885,9 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		-- BagMenu.gearAnswered.
 		onSell = function(ids: { number })
 			gearRemote:FireServer("Sell", ids)
+		end,
+		onLock = function(pieceId: number, locked: boolean)
+			gearRemote:FireServer("Lock", pieceId, locked)
 		end,
 		onOpenBag = function(bagId: string, all: boolean)
 			worldBossRemote:FireServer("Open", bagId, all)

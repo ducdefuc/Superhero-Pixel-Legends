@@ -1,13 +1,15 @@
 --!strict
--- VIP players' chat tag: "[VIP 5]" in their level's color in front of the name (VipConfig). The level
--- comes from the player's "VipLevel" attribute, which only the server sets (VipPrivacy). A player who hides their
--- level (HIDE MY VIP) has no tag, on their own screen neither. Only admins are told it: "[VIP 5 HIDDEN]".
+-- VIP players' chat tag: "[VIP 5]" in their level's color in front of the name (VipConfig), or "[S2 #1]" for one of a
+-- VIP season's first three (VipSeason). They come from the player's "VipLevel" and "VipChampion" attributes, which only
+-- the server sets (VipPrivacy). A player who hides their level (HIDE MY VIP) has no tag, on their own screen neither.
+-- Only admins are told it: "[VIP 5 HIDDEN]".
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextChatService = game:GetService("TextChatService")
 
 local VipConfig = require(ReplicatedStorage.Features.Shop.VipConfig)
+local VipSeason = require(ReplicatedStorage.Features.Shop.VipSeason)
 
 local VipChat = {}
 
@@ -35,9 +37,14 @@ function VipChat.start()
 		if info == nil then
 			return nil
 		end
+		local champion = if player and not secret then player:GetAttribute("VipChampion") else nil
+		local kind, season = VipSeason.lookOf(champion)
+		local tag, color = if secret then `[VIP {level} HIDDEN]` else `[VIP {level}]`, info.light
+		if kind and kind.place then
+			tag, color = `[S{season} #{kind.place}]`, VipSeason.colorOf(champion :: number)
+		end
 		local properties = Instance.new("TextChatMessageProperties")
-		local tag = if secret then `[VIP {level} HIDDEN]` else `[VIP {level}]`
-		properties.PrefixText = `<font color="#{info.light:ToHex()}">{tag}</font> {message.PrefixText}`
+		properties.PrefixText = `<font color="#{color:ToHex()}">{tag}</font> {message.PrefixText}`
 		return properties
 	end
 end

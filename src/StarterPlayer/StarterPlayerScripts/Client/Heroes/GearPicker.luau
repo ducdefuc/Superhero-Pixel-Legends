@@ -4,12 +4,12 @@
 -- - The top bar: whose gear it is and which slot, how full the bag is (GearConfig.BAG) and the gems.
 -- - Left: every piece the player owns for that slot: what the hero wears first, then the bag, then
 --   pieces other heroes wear; by rarity, grade and name within each. A tile shows the piece, its
---   rarity, its grade and who wears it.
+--   rarity, its grade, who wears it and, on a locked piece, a padlock.
 -- - Right: the chosen piece's details: its picture, rarity, act and grade, its stats at its grade
 --   (GearStats), its passive and (Mythic and up) its ability's name and cooldown (docs/GEAR_PLAN.md),
---   who wears it, and EQUIP or UNEQUIP and SELL (a second tap sells; a
---   worn piece can't be sold).
--- The server equips and sells (GearService); the buttons wait for its answer before they work
+--   who wears it, and EQUIP or UNEQUIP, LOCK or UNLOCK, and SELL (a second tap sells; a worn or
+--   locked piece can't be sold).
+-- The server equips, locks and sells (GearService); the buttons wait for its answer before they work
 -- again. New gear joins the battle when the Heroes menu closes, like a level-up.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -21,11 +21,13 @@ local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
+local GearUpgrade = require(ReplicatedStorage.Features.Gear.GearUpgrade)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local OriginBossConfig = require(ReplicatedStorage.Features.OriginBoss.OriginBossConfig)
 local Origins = require(ReplicatedStorage.Features.Origins.Origins)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
+local GearTile = require(script.Parent.Parent.Gear.GearTile)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local StatChips = require(script.Parent.Parent.UI.StatChips)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
@@ -94,6 +96,7 @@ export type Callbacks = {
 	onEquip: (id: number, heroId: string) -> (),
 	onUnequip: (id: number) -> (),
 	onSell: (ids: { number }) -> (),
+	onLock: (id: number, locked: boolean) -> (),
 }
 
 type Tile = {
@@ -102,6 +105,7 @@ type Tile = {
 	rimStroke: UIStroke,
 	wornBadge: Frame,
 	heroBadge: MenuKit.HeroBadge,
+	lockBadge: Frame,
 	wornBy: TextLabel,
 	-- The grade and power-up level (HEROES > UPGRADE > GEAR can change them).
 	gradeBadge: Frame,
@@ -128,6 +132,7 @@ type Details = {
 	levelBadge: Frame,
 	levelBadgeText: TextLabel,
 	heroBadge: MenuKit.HeroBadge,
+	lockBadge: Frame,
 	rarityBadge: SuperheroTheme.RarityBadge,
 	kindPillStroke: UIStroke,
 	kindText: TextLabel,
@@ -148,6 +153,7 @@ type Details = {
 	abilityCooldown: TextLabel,
 	abilityDesc: TextLabel,
 	equipButton: ArcadeButton,
+	lockButton: ArcadeButton,
 	sellButton: ArcadeButton,
 	fitDescriptions: () -> (),
 	resetScroll: (shown: string) -> (),
@@ -426,6 +432,9 @@ local function buildTile(piece: GearSave, list: ScrollingFrame): Tile
 	check.AnchorPoint = Vector2.new(0.5, 0.5)
 	check.ZIndex = 13
 
+	-- Under it: the padlock of a locked piece.
+	local lockBadge = MenuKit.lockBadge(plate, GearTile.LOCK_POSITION, GearTile.LOCK_SIZE, 10)
+
 	-- Who else wears it, if anyone.
 	local wornBy = SuperheroTheme.text(
 		"WornBy",
@@ -452,6 +461,7 @@ local function buildTile(piece: GearSave, list: ScrollingFrame): Tile
 		rimStroke = rimStroke,
 		wornBadge = wornBadge,
 		heroBadge = heroBadge,
+		lockBadge = lockBadge,
 		wornBy = wornBy,
 		gradeBadge = gradeBadge,
 		gradeLetter = gradeLetter,
@@ -474,6 +484,7 @@ local function styleTile(tile: Tile, piece: GearSave, heroId: string, view: Play
 		if heroSave then heroSave.skin else nil
 	)
 	tile.wornBadge.Visible = piece.hero == heroId
+	tile.lockBadge.Visible = piece.locked == true
 	tile.wornBy.Text = if piece.hero ~= "" and piece.hero ~= heroId then `ON {heroName(piece.hero)}` else ""
 	local grade = GearStats.grade(piece.quality)
 	tile.gradeBadge.BackgroundColor3 = GRADE_COLORS[grade]
@@ -743,6 +754,7 @@ local function buildDetails(parent: Frame): Details
 
 	local heroBadge =
 		MenuKit.heroBadge(pedestalPlate, UDim2.fromScale(0.95, 0.05), UDim2.fromScale(0.34, 0.34), 11, COLORS.Cyan)
+	local lockBadge = MenuKit.lockBadge(pedestalPlate, UDim2.fromScale(0.95, 0.42), UDim2.fromScale(0.27, 0.27), 11)
 
 	local headerRight = Instance.new("Frame")
 	headerRight.Name = "HeaderRight"
@@ -987,16 +999,25 @@ local function buildDetails(parent: Frame): Details
 		name = "Equip",
 		text = "EQUIP",
 		position = UDim2.fromScale(0.032, 0.864),
-		size = UDim2.fromScale(0.515, 0.114),
+		size = UDim2.fromScale(0.44, 0.114),
 		parent = filled,
 		palette = EMERALD,
+		zIndex = 8,
+	})
+	local lockButton = SuperheroTheme.arcadeButton({
+		name = "Lock",
+		text = "LOCK",
+		position = UDim2.fromScale(0.484, 0.864),
+		size = UDim2.fromScale(0.236, 0.114),
+		parent = filled,
+		palette = SuperheroTheme.BUTTONS.Cyan,
 		zIndex = 8,
 	})
 	local sellButton = SuperheroTheme.arcadeButton({
 		name = "Sell",
 		text = "SELL",
-		position = UDim2.fromScale(0.568, 0.864),
-		size = UDim2.fromScale(0.400, 0.114),
+		position = UDim2.fromScale(0.732, 0.864),
+		size = UDim2.fromScale(0.236, 0.114),
 		parent = filled,
 		palette = CRIMSON,
 		icon = UiIcons.Gem,
@@ -1043,6 +1064,7 @@ local function buildDetails(parent: Frame): Details
 		levelBadge = levelBadge,
 		levelBadgeText = levelBadgeText,
 		heroBadge = heroBadge,
+		lockBadge = lockBadge,
 		rarityBadge = rarityBadge,
 		kindPillStroke = kindPillStroke,
 		kindText = kindText,
@@ -1063,6 +1085,7 @@ local function buildDetails(parent: Frame): Details
 		abilityCooldown = abilityCooldown,
 		abilityDesc = abilityDesc,
 		equipButton = equipButton,
+		lockButton = lockButton,
 		sellButton = sellButton,
 		fitDescriptions = fitDescriptions,
 		resetScroll = resetScroll,
@@ -1122,6 +1145,7 @@ local function refreshDetails(picker: GearPicker, view: PlayerView, heroId: stri
 		if wornHere then COLORS.EmeraldLight else COLORS.Gold,
 		if heroSave then heroSave.skin else nil
 	)
+	details.lockBadge.Visible = piece.locked == true
 	if wornHere then
 		details.kindText.Text = "EQUIPPED"
 		details.kindText.TextColor3 = COLORS.EmeraldLight
@@ -1215,9 +1239,18 @@ local function refreshDetails(picker: GearPicker, view: PlayerView, heroId: stri
 	else
 		setButton(details.equipButton, "EQUIP", EMERALD, not picker.busy)
 	end
+	setButton(
+		details.lockButton,
+		if piece.locked then "UNLOCK" else "LOCK",
+		SuperheroTheme.BUTTONS.Cyan,
+		not picker.busy
+	)
 	local gems = GearConfig.SELL_GEMS[definition.rarity] or 0
+	details.sellButton.setIcon(if GearUpgrade.canSell(piece) then UiIcons.Gem else "")
 	if piece.hero ~= "" then
 		setButton(details.sellButton, "WORN", CRIMSON, false)
+	elseif piece.locked then
+		setButton(details.sellButton, "LOCKED", CRIMSON, false)
 	elseif picker.sellArmed == piece.id then
 		setButton(details.sellButton, "SURE?", GOLD, not picker.busy)
 	else
@@ -1433,14 +1466,28 @@ function GearPicker.create(parent: GuiObject, callbacks: Callbacks): GearPicker
 		end
 	end)
 
+	details.lockButton.root.Activated:Connect(function()
+		local view = picker.view
+		local piece = if view then findPiece(view, picker.selected) else nil
+		if piece == nil or picker.busy then
+			return
+		end
+		picker.sellArmed = nil
+		SoundPlayer.play(if piece.locked then "ui_toggle_off" else "ui_toggle_on")
+		callbacks.onLock(piece.id, not piece.locked)
+	end)
+
 	details.sellButton.root.Activated:Connect(function()
 		local view = picker.view
 		local piece = if view then findPiece(view, picker.selected) else nil
 		if piece == nil or picker.busy then
 			return
 		end
-		if piece.hero ~= "" then
+		if not GearUpgrade.canSell(piece) then
 			SoundPlayer.play("ui_error")
+			if piece.hero == "" then
+				popUp(picker, "UNLOCK IT FIRST", COLORS.CrimsonLight)
+			end
 			return
 		end
 		if picker.sellArmed ~= piece.id then
@@ -1515,8 +1562,19 @@ function GearPicker.setData(picker: GearPicker, view: PlayerView)
 end
 
 -- The server's answer to an equip, unequip or sale (GearService): "Equipped", "Unequipped",
--- "Sold" (with the gems) or "Refused". The buttons work again.
-function GearPicker.answered(picker: GearPicker, kind: string, value: any)
+-- "Sold" (with the gems) or "Refused". The buttons work again. Also to LOCK: "Locked" (with the
+-- piece's id and whether it's locked now) or "LockRefused", which leave an equip or sale waiting for
+-- its own answer.
+function GearPicker.answered(picker: GearPicker, kind: string, value: any, extra: any)
+	if kind == "Locked" or kind == "LockRefused" then
+		refresh(picker)
+		if picker.modal.shade.Visible and kind == "Locked" then
+			popUp(picker, if extra then "LOCKED!" else "UNLOCKED", COLORS.GoldLight)
+		elseif picker.modal.shade.Visible then
+			SoundPlayer.play("ui_error")
+		end
+		return
+	end
 	picker.busy = false
 	refresh(picker)
 	if not picker.modal.shade.Visible then

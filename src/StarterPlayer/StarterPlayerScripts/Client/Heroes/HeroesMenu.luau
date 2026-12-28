@@ -149,6 +149,7 @@ export type Callbacks = {
 	onGearEquip: (id: number, heroId: string) -> (),
 	onGearUnequip: (id: number) -> (),
 	onGearSell: (ids: { number }) -> (),
+	onGearLock: (id: number, locked: boolean) -> (),
 	-- Emblems (EmblemsPage); emblemAnswered passes the server's answer back.
 	onEmblemRoll: (heroId: string, target: string?) -> (),
 	-- INSTANT CREST ROLL (the Instant Emblem Roll pass): `count` rolls at once, or until the emblem `target`.
@@ -2797,6 +2798,7 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		onGearEquip = callbacks.onGearEquip,
 		onGearUnequip = callbacks.onGearUnequip,
 		onGearSell = callbacks.onGearSell,
+		onGearLock = callbacks.onGearLock,
 		onOpenEmblems = function(heroId: string)
 			HeroesMenu.openEmblems(menu, heroId)
 		end,
@@ -3353,7 +3355,7 @@ function HeroesMenu.forgeAnswered(menu: HeroesMenu, kind: string, first: any, se
 end
 
 -- The server's answer to the gear picker and EQUIP BEST (GearService).
-function HeroesMenu.gearAnswered(menu: HeroesMenu, kind: string, value: any)
+function HeroesMenu.gearAnswered(menu: HeroesMenu, kind: string, value: any, extra: any)
 	if kind == "BestTeam" then
 		menu.equipBestBusy = false
 		-- The team shown, filled with the strongest heroes; it's saved with the others on close.
@@ -3375,7 +3377,7 @@ function HeroesMenu.gearAnswered(menu: HeroesMenu, kind: string, value: any)
 		popUp(menu, if typeof(value) == "string" then value else "CAN'T DO THAT RIGHT NOW")
 		return
 	end
-	HeroDetailView.gearAnswered(menu.detailView, kind, value)
+	HeroDetailView.gearAnswered(menu.detailView, kind, value, extra)
 end
 
 return HeroesMenu

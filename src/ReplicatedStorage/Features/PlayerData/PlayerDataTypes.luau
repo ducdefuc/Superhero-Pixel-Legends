@@ -236,6 +236,14 @@ export type RewardsSave = {
 	codes: { string },
 	-- Whether the community window was shown (Client/More/CommunityInvite).
 	communityShown: boolean,
+	-- The playtime streak (docs/PLAYTIME.md): the day its bar is for (RewardsConfig.dayOf), the seconds
+	-- played that day, the last day the goal was reached (0 for never), which day of the streak playDay is
+	-- (1 to 7), and the gems earned but not claimed yet, which a new day doesn't take away.
+	playDay: number,
+	playSeconds: number,
+	playReached: number,
+	playStreak: number,
+	playGems: number,
 }
 
 -- What the menu is told about MORE > REWARDS (RewardsProgress.view).
@@ -265,6 +273,12 @@ export type RewardsView = {
 	-- get the window about it: they've seen the event's film, and not this.
 	communityGems: number?,
 	communityInvite: boolean,
+	-- The playtime streak: the seconds played today, whether today's goal was reached, which day of the
+	-- streak today is, and the gems that wait to be claimed.
+	playSeconds: number,
+	playReached: boolean,
+	playStreak: number,
+	playGems: number,
 }
 
 -- One Robux purchase or gift, for support questions (ShopService): when, what (a pack id, "Pass", "Offer",
@@ -603,9 +617,12 @@ export type IconChoices = {
 	leader: CardIcon?,
 	-- Their VIP level (0 without the VIP pass): they can pick any border and crown up to it.
 	vip: number,
-	-- The levels whose border and crown they picked, 0 to follow their own level.
+	-- The levels whose border and crown they picked, 0 to follow their own level, or a VIP season's look.
 	border: number,
 	crown: number,
+	-- The VIP seasons' borders and crowns they have (VipSeason.looksFor).
+	borders: { number },
+	crowns: { number },
 }
 
 -- A player's picture as others see it: PlayersService's answer to a pick.
@@ -630,13 +647,15 @@ export type PlayerCard = {
 	pet: PetTypes.PetSave?,
 	-- Their VIP level (VipRules.level), 0 without the VIP pass.
 	vip: number,
-	-- The VIP levels whose border and crown they show (VipRules.look). A leaderboard card from before
-	-- these could be picked has none: their own level's.
+	-- The VIP levels whose border and crown they show (VipRules.look), or a VIP season's look. A leaderboard card
+	-- from before these could be picked has none: their own level's.
 	vipBorder: number?,
 	vipCrown: number?,
-	-- With HIDE MY VIP on the three above are 0, and this has them. Only the server and the leaderboards' store
+	-- Their best VIP season (VipSeason.title), nil for none.
+	vipTitle: number?,
+	-- With HIDE MY VIP on the four above are 0 or nil, and this has them. Only the server and the leaderboards' store
 	-- ever have it: a screen's card went through VipPrivacy.cardFor.
-	hiddenVip: { level: number, border: number, crown: number }?,
+	hiddenVip: { level: number, border: number, crown: number, title: number? }?,
 	-- On a card for someone who sees a hidden level: the player themselves, or an admin.
 	vipHidden: boolean?,
 	-- The arena rank they reached last season, nil for none.

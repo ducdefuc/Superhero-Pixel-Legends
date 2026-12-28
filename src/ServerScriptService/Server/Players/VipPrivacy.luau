@@ -1,7 +1,8 @@
 --!strict
 -- HIDE MY VIP (SETTINGS; docs/MONETIZATION.md, "Hiding it"): who sees a player's VIP level. While it's on, nothing
--- about the level leaves the server but to the player and to admins (AdminConfig.USER_IDS): not the "VipLevel"
--- attribute behind the chat tag, not the player card (PlayersService) and not the VIP board (LeaderboardService).
+-- about the level or the VIP seasons leaves the server but to the player and to admins (AdminConfig.USER_IDS): not the
+-- "VipLevel" and "VipChampion" attributes behind the chat tag, not the player card (PlayersService), not the VIP board
+-- (LeaderboardService) and not TOP SPENDERS (VipSeasonService).
 -- A card carries what's hidden in `hiddenVip`, and has to go through `cardFor` on its way to a screen.
 --
 -- Players remote: an admin's screen asks with "HiddenVips" and gets it back, now and whenever it changes, with
@@ -14,6 +15,7 @@ local RunService = game:GetService("RunService")
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local SettingsConfig = require(ReplicatedStorage.Features.Settings.SettingsConfig)
 local VipRules = require(ReplicatedStorage.Features.Shop.VipRules)
+local VipSeason = require(ReplicatedStorage.Features.Shop.VipSeason)
 local AdminConfig = require(script.Parent.Parent.Admin.AdminConfig)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
 
@@ -49,6 +51,7 @@ function VipPrivacy.cardFor(card: PlayerCard, sees: boolean): PlayerCard
 		shown.vip = secret.level
 		shown.vipBorder = secret.border
 		shown.vipCrown = secret.crown
+		shown.vipTitle = secret.title
 		shown.vipHidden = true
 	end
 	return shown
@@ -83,6 +86,8 @@ function VipPrivacy.update(player: Player, own: SaveData)
 	local level = VipRules.level(own)
 	local hides = VipPrivacy.hides(own)
 	player:SetAttribute("VipLevel", if hides then 0 else level)
+	-- The champion's crown behind the tag of a VIP season's first three, 0 for none.
+	player:SetAttribute("VipChampion", if hides or level == 0 then 0 else VipSeason.champion(own))
 	-- Their gamepasses can come in after they left.
 	setHidden(player, if hides and player.Parent == Players then level else nil)
 end

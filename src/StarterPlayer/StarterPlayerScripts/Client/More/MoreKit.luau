@@ -123,6 +123,7 @@ function MoreKit.rewardParts(reward: RewardsConfig.Reward): { RewardPart }
 	add(reward.medium, UiIcons.Scrolls.medium, "MEDIUM SCROLL", "MEDIUM SCROLLS")
 	add(reward.small, UiIcons.Scrolls.small, "SMALL SCROLL", "SMALL SCROLLS")
 	add(reward.emblemTokens, UiIcons.Emblem, "EMBLEM TOKEN", "EMBLEM TOKENS")
+	add(reward.mythicTokens, UiIcons.MythicToken, "MYTHIC TOKEN", "MYTHIC TOKENS")
 	add(reward.ore, UiIcons.Ore, "ORE", "ORE")
 	return parts
 end

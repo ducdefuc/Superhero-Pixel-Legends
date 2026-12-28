@@ -161,8 +161,8 @@ local BagItems: { BagItem } = {
 		about = `One free INFINITY recruit, with {INFINITY_LUCK} times the Mythic chance of a NORMAL one. Use 10 for an x10. USE opens RECRUIT, where you pick the banner.`,
 		-- The arena once players can get in, not before.
 		found = if ArenaConfig.SEASON_ONE
-			then "Claiming every weekly quest, the arena and some limited events."
-			else "Claiming every weekly quest, and some limited events.",
+			then "The login calendar, claiming every weekly quest, the arena and some limited events."
+			else "The login calendar, claiming every weekly quest, and some limited events.",
 		icon = UiIcons.LuckyRecruit,
 		letter = "L",
 		count = function(view: PlayerView): number

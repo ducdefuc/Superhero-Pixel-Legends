@@ -33,6 +33,7 @@
 --   "Lab" (command, value): the TEST LAB (BattleService.lab): "Start" with { kind = "Hero" or "Pet",
 --     id, dummies = 1 to 5, allies, repeats, ascended, teamActive, teamAscended }, "Fire", "Repeat"
 --     (on) and "Exit".
+--   "VipSpend" (Robux; Studio only): counted as if they had bought something at that price (ShopService.testSpend).
 -- Server to client: "Allowed" (bool), "State" ({ on, unkillable, lab }: lab says whether the TEST
 -- LAB runs), and after a command "Done" or "Refused" with a line to show.
 
@@ -52,6 +53,7 @@ local BattleService = require(script.Parent.Parent.Battle.BattleService)
 local DoomProgress = require(script.Parent.Parent.Events.DoomProgress)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
 local Progress = require(script.Parent.Parent.PlayerData.Progress)
+local ShopService = require(script.Parent.Parent.Shop.ShopService)
 local AdminConfig = require(script.Parent.AdminConfig)
 local OriginBossDefinitions = require(ReplicatedStorage.Features.OriginBoss.OriginBossDefinitions)
 local OriginBossConfig = require(ReplicatedStorage.Features.OriginBoss.OriginBossConfig)
@@ -222,7 +224,12 @@ function AdminService.start()
 			)
 			return
 		end
-		-- The tools only work on the throwaway save.
+		if action == "VipSpend" then
+			-- Spending is always the player's own save's.
+			answer(player, ShopService.testSpend(player, if typeof(value) == "number" then math.floor(value) else 0))
+			return
+		end
+		-- The other tools only work on the throwaway save.
 		local save = saves[player]
 		if not on[player] or save == nil then
 			answer(player, false, "TURN ADMIN MODE ON FIRST")

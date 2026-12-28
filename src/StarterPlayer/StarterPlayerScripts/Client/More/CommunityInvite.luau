@@ -6,7 +6,6 @@
 -- Mind the words: Roblox lets a game say "join us in our community server, links on our game's page", but not
 -- show an invite or a handle. So no other platform is named or linked here.
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TeleportService = game:GetService("TeleportService")
@@ -17,6 +16,7 @@ local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerData
 local Icons = require(ReplicatedStorage.Features.UI.UiIcons)
 local Sound = require(script.Parent.Parent.Audio.SoundPlayer)
 local AssetLoader = require(script.Parent.Parent.UI.AssetLoader)
+local ClearScreen = require(script.Parent.Parent.UI.ClearScreen)
 local Kit = require(script.Parent.Parent.UI.MenuKit)
 local ResultKit = require(script.Parent.Parent.UI.ResultKit)
 local Theme = require(script.Parent.Parent.UI.SuperheroTheme)
@@ -191,18 +191,6 @@ local function show(layer: Frame, gems: number, onCodes: () -> ())
 	task.delay(0.15, Sound.play, "reveal_star_pop")
 end
 
--- Whether a window, a menu or a scene fills one of the layers.
-local function covered(layers: { Frame }): boolean
-	for _, layer in layers do
-		for _, child in layer:GetChildren() do
-			if child:IsA("GuiObject") and child.Visible and child.Size.X.Scale >= 1 and child.Size.Y.Scale >= 1 then
-				return true
-			end
-		end
-	end
-	return false
-end
-
 -- Call with the visit's first view: shows the window once the screen has been clear for a moment, if this
 -- visit is the one. `layers` are the ones whose windows it waits for; it opens in the first.
 function CommunityInvite.start(view: PlayerView, layers: { Frame }, onCodes: () -> ())
@@ -212,16 +200,7 @@ function CommunityInvite.start(view: PlayerView, layers: { Frame }, onCodes: () 
 	end
 	local gems = view.rewards.communityGems :: number
 	task.spawn(function()
-		local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
-		local clear = 0
-		while clear < CLEAR_FOR do
-			local waited = task.wait(0.1)
-			local busy = playerGui:FindFirstChild("LoadingCover")
-				or playerGui:FindFirstChild("LoadingSky")
-				or playerGui:FindFirstChild("EmperorIntro")
-				or covered(layers)
-			clear = if busy then 0 else clear + waited
-		end
+		ClearScreen.wait(layers, CLEAR_FOR)
 		-- A picture that's late doesn't hold it up for long.
 		AssetLoader.need({ Icons.Community }, 3)
 		show(layers[1], gems, onCodes)

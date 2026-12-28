@@ -30,6 +30,9 @@ export type Reward = {
 	emblemTokens: number?,
 	ore: number?,
 	luckyRecruits: number?,
+	mythicTokens: number?,
+	-- The login calendar only (DAILY): a random hero of this rarity.
+	hero: string?,
 }
 
 -- A quest: `goal` of `stat` (a counter the server keeps, see STATS) in one day (a daily quest) or
@@ -65,6 +68,13 @@ RewardsConfig.LOYALTY_FINISH = 0.45
 
 -- The days start at 00:00 UTC, for everyone at once.
 RewardsConfig.DAY_SECONDS = 86400
+
+-- The playtime streak on the battle screen (docs/PLAYTIME.md): PLAYTIME_GOAL seconds in the game in one day fill
+-- that day's bar, which pays the streak day's PLAYTIME_GEMS. A filled day moves the streak on (the last one starts
+-- a new round), a missed one drops it back a day. The goal and the first and last amounts are the owner's
+-- (2026-12-28), the ones between are Claude's proposal.
+RewardsConfig.PLAYTIME_GOAL = 8 * 3600
+RewardsConfig.PLAYTIME_GEMS = { 150000, 250000, 350000, 450000, 600000, 800000, 1000000 } :: { number }
 
 -- The lifetime counters the save keeps (RewardsSave.stats), and what moves them:
 -- waves: an Infinite wave cleared. bossWaves: an Infinite boss wave cleared. enemies: an enemy beaten
@@ -206,15 +216,22 @@ RewardsConfig.HERO_COUNT = heroCount
 -- The login calendar: day 1 to 7, one claim a day. After day 7 it starts over at day 1.
 -- Proposal for a missed day: nothing is lost. The calendar waits, and the next claim is the next
 -- day of it (a gentler rule than a streak that starts over; the owner may prefer that).
+-- One thing a day, as its card has room for one (the owner's seven, 2026-12-28).
 RewardsConfig.DAILY = {
-	{ gems = 300 },
-	{ eggs = 2 },
-	{ gems = 500, medium = 3 },
-	{ emblemTokens = 3 },
-	{ gems = 800, ore = 100 },
-	{ eggs = 3, large = 1 },
-	{ gems = 1500, eggs = 5 },
+	{ gems = 2000 },
+	{ hero = "Legendary" },
+	{ gems = 50000 },
+	{ luckyRecruits = 1 },
+	{ gems = 100000 },
+	{ luckyRecruits = 2 },
+	{ hero = "Mythic" },
 } :: { Reward }
+-- A hero day never gives a hero at the top grade. Once every hero of its rarity is there, it pays this
+-- instead, so the calendar goes on (Claude's proposal): day 3's gems, or the token a maxed Mythic gives.
+RewardsConfig.DAILY_HEROES_MAXED = {
+	Legendary = { gems = 50000 },
+	Mythic = { mythicTokens = 1 },
+} :: { [string]: Reward }
 
 -- The daily quests: QUESTS_PER_DAY of them each day, the first always clearing waves and the rest
 -- picked from the pool by the day (the same for every player that day). Each pays QUEST_GEMS (the

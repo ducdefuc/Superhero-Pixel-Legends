@@ -1,6 +1,6 @@
 --!strict
 -- Right-side FREE HERO reward. A like is self-reported. Only the server can confirm
--- group membership, roll the reward and write the receipt.
+-- group membership, roll the reward and write the receipt. The login calendar's heroes open in the same gift.
 local GroupService = game:GetService("GroupService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -315,7 +315,7 @@ function LoyaltyReward.create(hud: Frame, menuLayer: Frame, revealLayer: Frame, 
 		Theme.modal({ name = "Loyalty", title = "LOYALTY REWARDS", parent = menuLayer, size = at(0.79, 0.78) })
 	Theme.cardBevel(modal.panel.root, Icons.Slices.Raid.Gold, 8, 0.92)
 	local scene = Scene.create(revealLayer)
-	scene.Name = "LegendaryReward"
+	scene.Name = "GiftReward"
 	local parent = modal.content
 	local shineCard = rewardCard(parent)
 	local claim = Kit.button("Claim", "CLAIM", at(0.603, 0.795), at(0.383, 0.185), parent, "Slate")
@@ -508,8 +508,14 @@ function LoyaltyReward.create(hud: Frame, menuLayer: Frame, revealLayer: Frame, 
 			Sound.play("ui_click")
 		end
 	end
+	local function reveal(reward: SummonTypes.SummonResult)
+		Scene.preload(reward.heroId, true)
+		Scene.play(scene, reward.heroId, reward.grade)
+	end
 	remote.OnClientEvent:Connect(function(kind: string, value: any, reason: string?)
-		if kind == "LoyaltyStep" then
+		if kind == "DailyHero" then
+			reveal(value)
+		elseif kind == "LoyaltyStep" then
 			if value == busy and not claimed then
 				animate(value == "Group")
 			end
@@ -517,8 +523,7 @@ function LoyaltyReward.create(hud: Frame, menuLayer: Frame, revealLayer: Frame, 
 			local reward: SummonTypes.SummonResult? = value
 			if reward then
 				setClaim(reward.heroId)
-				Scene.preload(reward.heroId, true)
-				Scene.play(scene, reward.heroId, reward.grade)
+				reveal(reward)
 			elseif not claimed then
 				if reason == "NotMember" or reason == "CheckGroup" then
 					completed = 0

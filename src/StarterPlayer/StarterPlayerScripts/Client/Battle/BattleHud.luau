@@ -600,17 +600,12 @@ local function setModeText(hud: Hud, button: SuperheroTheme.ArcadeButton, text: 
 	button.setText(if hud.modeNarrow then (string.gsub(text, " (%S+)$", "\n%1")) else text)
 end
 
--- Under the level box, right of the rail, and always short of PAUSE. On phones and tablets that's
--- narrower than the level box (owner, 2026-12-24: the row ran over PAUSE on their phone), so the
--- buttons get two lines. The hint has the space under the row, down to the boss bar.
+-- Under the level box (BattleLayout.underLevel). Where the row is narrower than that, the buttons get
+-- two lines. The hint has the space under the row, down to the boss bar.
 local function placeModeBar(hud: Hud, layout: BattleLayout.HudLayout)
-	local gap = math.max(6, math.round(layout.viewH * 0.012))
-	local left = math.max(layout.levelX, layout.railX + layout.tileW + gap)
-	local right = layout.controlsCenterX - layout.controlsW * 0.5 - gap
-	local width = math.clamp(math.floor(right - left), 0, math.round(layout.levelW * 1.5))
-	local top = layout.topY + layout.levelH + gap
-	hud.modeBar.Position = UDim2.fromOffset(left, top)
-	hud.modeBar.Size = UDim2.fromOffset(width, layout.controlsH)
+	local row = BattleLayout.underLevel(layout, layout.levelW * 1.5)
+	local width, top = row.w, row.y
+	BattleLayout.put(hud.modeBar, row)
 	local hintGap = math.max(2, math.round(layout.viewH * 0.006))
 	local hintTop = layout.controlsH + hintGap
 	hud.modeHintLabel.Position = UDim2.fromOffset(0, hintTop)

@@ -7,6 +7,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local RewardsConfig = require(ReplicatedStorage.Features.Rewards.RewardsConfig)
+local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
+local SummonOdds = require(ReplicatedStorage.Features.Summon.SummonOdds)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
@@ -25,6 +27,11 @@ type DayCard = {
 	stroke: UIStroke,
 	tag: TextLabel,
 	check: ImageLabel,
+	-- A hero day's rarity, the picture that goes through the heroes it can give (tick), and the next one,
+	-- loading unseen: the picture only changes to a loaded one.
+	rarity: string?,
+	portrait: ImageLabel?,
+	upcoming: ImageLabel?,
 }
 
 export type RewardsPage = {
@@ -68,6 +75,9 @@ local ACHIEVEMENTS_TAB = 3
 local DAILY_ORDER = 0
 local WEEKLY_ORDER = 100
 
+-- Seconds each hero stays on a hero day's card.
+local HERO_SECONDS = 2
+
 -- Seconds as "3D 05H" (or MoreKit.duration under a day).
 local function longDuration(seconds: number): string
 	if seconds < RewardsConfig.DAY_SECONDS then
@@ -75,6 +85,30 @@ local function longDuration(seconds: number): string
 	end
 	local total = math.floor(seconds)
 	return string.format("%dD %02dH", total // RewardsConfig.DAY_SECONDS, (total % RewardsConfig.DAY_SECONDS) // 3600)
+end
+
+-- A hero day's art: its rarity's light and rays, with a hero in front (the hub's gift until the first one
+-- has loaded). Returns the hero's picture and the next one's.
+local function heroPicture(card: Frame, rarity: string): (ImageLabel, ImageLabel)
+	local glow = MoreKit.frame("Glow", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), card, 7)
+	glow.ClipsDescendants = true
+	SuperheroTheme.styleRarityGlow(glow, rarity, true)
+	local rays =
+		SuperheroTheme.icon("Rays", UiIcons.Pets.Sunburst, UDim2.fromScale(0.5, 0.4), UDim2.fromScale(1.7, 1.1), glow)
+	rays.AnchorPoint = Vector2.new(0.5, 0.5)
+	rays.ImageColor3 = COLORS.Rarity[rarity]
+	rays.ImageTransparency = 0.55
+	rays.ZIndex = 7
+	local function picture(name: string, image: string): ImageLabel
+		local made = SuperheroTheme.icon(name, image, UDim2.fromScale(0.5, 0.4), UDim2.fromScale(0.94, 0.42), card)
+		made.AnchorPoint = Vector2.new(0.5, 0.5)
+		made.ZIndex = 8
+		return made
+	end
+	local upcoming = picture("NextHero", "")
+	-- Not quite unseen, or it wouldn't load.
+	upcoming.ImageTransparency = 0.996
+	return picture("Hero", UiIcons.MoreMenu.Rewards), upcoming
 end
 
 local function buildDaily(page: RewardsPage, parent: Frame)
@@ -112,38 +146,31 @@ local function buildDaily(page: RewardsPage, parent: Frame)
 			card,
 			{ strokeThickness = 1.6, zIndex = 8 }
 		)
-		local parts = MoreKit.rewardParts(reward)
-		local first = parts[1]
-		if first then
+		local portrait: ImageLabel?, upcoming: ImageLabel? = nil, nil
+		local top, bottom, tint = "", "", COLORS.GoldLight
+		if reward.hero then
+			portrait, upcoming = heroPicture(card, reward.hero)
+			top, bottom, tint = string.upper(reward.hero), "HERO", COLORS.Rarity[reward.hero]
+		else
+			-- One thing a day: "2,000" over "GEMS", "x1 LUCKY" over "RECRUIT".
+			local part = MoreKit.rewardParts(reward)[1]
+			local words = string.split(part.name, " ")
+			bottom = table.remove(words) :: string
+			top = table.concat({ part.amount, table.unpack(words) }, " ")
 			local icon =
-				SuperheroTheme.icon("Icon", first.icon, UDim2.fromScale(0.5, 0.4), UDim2.fromScale(0.62, 0.32), card)
+				SuperheroTheme.icon("Icon", part.icon, UDim2.fromScale(0.5, 0.4), UDim2.fromScale(0.68, 0.34), card)
 			icon.AnchorPoint = Vector2.new(0.5, 0.5)
 			icon.ZIndex = 8
 		end
-		for index = 1, math.min(#parts, 2) do
-			local part = parts[index]
-			-- The first reward's picture is above; a second one without its name in words gets its own.
-			local pictured = index > 1 and part.name ~= "GEMS" and part.name ~= "ORE"
-			local y = 0.6 + (index - 1) * 0.12
-			if pictured then
-				local small = SuperheroTheme.icon(
-					"SecondIcon",
-					part.icon,
-					UDim2.fromScale(0.34, y + 0.065),
-					UDim2.fromScale(0.3, 0.16),
-					card
-				)
-				small.AnchorPoint = Vector2.new(0.5, 0.5)
-				small.ZIndex = 8
-			end
+		for index, line in { top, bottom } do
 			SuperheroTheme.text(
 				`Line{index}`,
-				`{part.amount} {if part.name == "GEMS" or part.name == "ORE" then part.name else ""}`,
-				if index == 1 then COLORS.GoldLight else COLORS.CyanLight,
-				UDim2.fromScale(if pictured then 0.5 else 0.06, y),
-				UDim2.fromScale(if pictured then 0.36 else 0.88, 0.11),
+				line,
+				if index == 1 then tint else COLORS.White,
+				UDim2.fromScale(0.06, 0.48 + index * 0.12),
+				UDim2.fromScale(0.88, 0.11),
 				card,
-				{ strokeThickness = 1.3, zIndex = 8 }
+				{ strokeThickness = 1.3, zIndex = 9 }
 			)
 		end
 		local tag = SuperheroTheme.text(
@@ -160,7 +187,15 @@ local function buildDaily(page: RewardsPage, parent: Frame)
 		check.AnchorPoint = Vector2.new(0.5, 0.5)
 		check.ZIndex = 9
 		check.Visible = false
-		table.insert(page.dayCards, { root = card, stroke = stroke, tag = tag, check = check })
+		table.insert(page.dayCards, {
+			root = card,
+			stroke = stroke,
+			tag = tag,
+			check = check,
+			rarity = reward.hero,
+			portrait = portrait,
+			upcoming = upcoming,
+		})
 	end
 	page.dailyClaim = MoreKit.button(
 		"Claim",
@@ -442,10 +477,15 @@ function RewardsPage.setData(page: RewardsPage, view: RewardsView)
 			isToday,
 			if isTomorrow then COLORS.CyanLight elseif claimed then COLORS.EmeraldLight else nil
 		)
+		if card.rarity and not (isToday or isTomorrow or claimed) then
+			SuperheroTheme.rarityTrim(card.root:FindFirstChild("Bevel") :: ImageLabel, card.rarity)
+		end
 		card.tag.Text = if isToday then "TODAY!" elseif isTomorrow then "TOMORROW" elseif claimed then "CLAIMED" else ""
 		card.tag.TextColor3 = if isToday then COLORS.GoldLight else COLORS.EmeraldLight
 	end
 	page.dailyClaim.root.Visible = not view.dailyClaimed
+	-- Once claimed, the countdown takes the button's place, clear of the "+2,000 GEMS" message at the bottom.
+	page.dailyStatus.Position = UDim2.fromScale(0.1, if view.dailyClaimed then 0.77 else 0.9)
 	page.tabs.setNotify(DAILY_TAB, not view.dailyClaimed)
 
 	-- QUESTS: rebuilt when the day's or week's quests change.
@@ -526,8 +566,21 @@ function RewardsPage.setData(page: RewardsPage, view: RewardsView)
 	page.tabs.setNotify(ACHIEVEMENTS_TAB, readyTotal > 0)
 end
 
--- Updates the countdowns to the next day (`now`: the server's time).
+-- Updates the countdowns to the next day (`now`: the server's time) and the hero days' pictures.
 function RewardsPage.tick(page: RewardsPage, now: number)
+	local heroes = SummonOdds.heroesByRarity(nil, now)
+	for _, card in page.dayCards do
+		local pool = if card.rarity then heroes[card.rarity] else nil
+		if pool and card.portrait and card.upcoming then
+			local image = SpriteSheets.heroes[pool[now // HERO_SECONDS % #pool + 1]].card.image
+			if card.upcoming.Image ~= image then
+				if card.upcoming.IsLoaded then
+					card.portrait.Image = card.upcoming.Image
+				end
+				card.upcoming.Image = image
+			end
+		end
+	end
 	local left = MoreKit.duration(RewardsConfig.secondsToNextDay(now))
 	local view = page.view
 	page.dailyStatus.Text = if view and view.dailyClaimed

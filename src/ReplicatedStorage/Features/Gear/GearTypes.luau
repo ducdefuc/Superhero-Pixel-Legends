@@ -62,6 +62,9 @@ export type GearSave = {
 	hero: string,
 	-- Its power-up level, +0 to GearConfig.MAX_LEVEL: each adds GearConfig.LEVEL_GAIN of its stats.
 	level: number,
+	-- True while the player has it locked (Armory.setLocked): it can't be sold, used up by a limit break,
+	-- traded or auctioned until they unlock it. Nil when it isn't, as on every piece from before locks.
+	locked: boolean?,
 }
 
 -- One gain or sale in the save's gear log, so a support question ("my sword is gone") can be

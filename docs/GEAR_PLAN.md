@@ -73,6 +73,25 @@ The numbers are in `tools/gear/gear_plan.py`:
     - **"No lock for now":** nothing keeps one stat through a reforge.
 
     How it works is in "Stats and rolls" below.
+12. **Locking gear** (owner, 2026-12-28): "lock and unlock their gears to prevent accidentally auto
+    selling multi selling, or using them as Limit Break materials [...] excluded from all selling and
+    material selection options until manually unlocked." (Item 11's "no lock" is about one stat; this
+    locks the piece.)
+    - **LOCK / UNLOCK** is in a piece's details in the BAG and in a hero's gear picker. A locked piece has
+      a padlock in both, and in the GEAR screen (`MenuKit.lockBadge`).
+    - **A locked piece can't be** sold, ticked by MULTI SELL (a rarity's button skips it and doesn't count
+      it) or used up by a limit break. **It can still be** worn, powered up, limit broken and reforged, and
+      stays locked through all of it.
+    - **Trades and the Auction House are blocked too** (asked, the owner chose "Keep it blocked",
+      2026-12-28). A locked piece can't be offered or listed until it's unlocked, and one locked during a
+      trade stops that trade ("ITEMS CHANGED. PLEASE TRADE AGAIN.").
+    - **The server decides:** `GearSave.locked` (true or nothing, so older saves load unlocked), set by
+      `Armory.setLocked` (Gear remote, "Lock"). `GearUpgrade.canSell`, `GearUpgrade.spareCopy` and
+      `Tradeable.list` are the three rules, and the menus read the same ones. Any new way for a piece to
+      leave a save must check one of them.
+    - AUTO SELL only ever sells new drops, which are never locked.
+    - **Tested in Studio:** `tools/tests/GearLock_Test.luau` (8 tests), and on screen on PC and on the
+      smallest phone, with requests the server must refuse.
 
 ## What changes
 

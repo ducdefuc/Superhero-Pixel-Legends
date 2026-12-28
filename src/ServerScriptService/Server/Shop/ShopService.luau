@@ -30,8 +30,8 @@
 -- - Paid random items (Roblox's rules): PolicyService says per player whether they're restricted;
 --   if so (or if it can't be asked), the Infinity recruit, 2x Recruit Luck, its upgrades and the refill aren't sold to them, and
 --   Doom Crystals stay closed (ShopService.restricted, which the recruit server and DoomService ask too).
--- - VIP (VipRules, VipConfig): every Robux spent is VIP XP, added in the same change of the save as the
---   receipt, or worked out from the gamepasses bought. VIP's daily gift ("ClaimVip") and each VIP
+-- - VIP (VipRules, VipConfig): every Robux spent is VIP XP, and points of the VIP season (VipSeasonService), added in
+--   the same change of the save as the receipt, or worked out from the gamepasses bought. VIP's daily gift ("ClaimVip") and each VIP
 --   level's Infinity Gems ("ClaimVipLevel") are claimed here. The player's "VipLevel" attribute (VipPrivacy) tells
 --   every screen their level (the chat tag).
 --
@@ -67,6 +67,8 @@ local VipRules = require(ReplicatedStorage.Features.Shop.VipRules)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
 local DoomProgress = require(script.Parent.Parent.Events.DoomProgress)
 local OfferGrant = require(script.Parent.OfferGrant)
+local ShopLog = require(script.Parent.ShopLog)
+local VipSeasonService = require(script.Parent.VipSeasonService)
 local VipPrivacy = require(script.Parent.Parent.Players.VipPrivacy)
 
 type SaveData = PlayerDataTypes.SaveData
@@ -98,12 +100,7 @@ local function refuse(player: Player, reason: string)
 	tell(player, "Refused", reason)
 end
 
-local function log(data: SaveData, kind: string, id: string, gems: number, userId: number)
-	table.insert(data.shopLog, { time = os.time(), kind = kind, id = id, gems = gems, userId = userId })
-	while #data.shopLog > ShopConfig.LOG_LENGTH do
-		table.remove(data.shopLog, 1)
-	end
-end
+local log = ShopLog.add
 
 local function rememberReceipt(data: SaveData, purchaseId: string)
 	table.insert(data.receipts, purchaseId)
@@ -122,9 +119,11 @@ local function givePass(data: SaveData, passId: string, how: string): boolean
 end
 
 -- Brings the player's VIP up to date after their own save's passes or VIP XP changed: the gamepasses'
--- VIP XP and the "VipLevel" attribute (VipPrivacy). `before` is the level they had, to tell them of a new one.
-local function vipChanged(player: Player, data: SaveData, before: number?)
+-- VIP XP and the "VipLevel" attribute (VipPrivacy), and the season. `before` is the level they had, to tell them of a
+-- new one; `bought` is the pass they just bought.
+local function vipChanged(player: Player, data: SaveData, before: number?, bought: string?)
 	VipRules.syncPasses(data)
+	VipSeasonService.sync(player, data, bought)
 	local level = VipRules.level(data)
 	VipPrivacy.update(player, data)
 	if before and level > before then
@@ -373,19 +372,18 @@ local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
 			return Enum.ProductPurchaseDecision.NotProcessedYet
 		end
 		rememberReceipt(data, purchaseId)
-		-- The Robux it cost are VIP XP (a gift's too, for the buyer).
-		VipRules.addRobux(
-			data,
-			if slot
-				then ShopConfig.AUCTION_SLOT_PRICE
-				elseif refill then EventOffers.REFILL.price
-				elseif tokenPack then tokenPack.price
-				elseif ticketPack then ticketPack.price
-				elseif upgraded then ShopConfig.UPGRADES[upgraded].price
-				elseif pack then pack.price
-				elseif offer then offer.price
-				else (giftPass :: Pass).price
-		)
+		-- The Robux it cost are VIP XP and season points (a gift's too, for the buyer).
+		local robux = if slot
+			then ShopConfig.AUCTION_SLOT_PRICE
+			elseif refill then EventOffers.REFILL.price
+			elseif tokenPack then tokenPack.price
+			elseif ticketPack then ticketPack.price
+			elseif upgraded then ShopConfig.UPGRADES[upgraded].price
+			elseif pack then pack.price
+			elseif offer then offer.price
+			else (giftPass :: Pass).price
+		VipRules.addRobux(data, robux)
+		VipSeasonService.spent(player, data, robux)
 		vipChanged(player, data, vipBefore)
 		PlayerDataService.changed(player)
 		profile:Save()
@@ -461,7 +459,7 @@ local function onGamePassPurchased(player: Player, gamePassId: number, purchased
 		log(profile.Data, "Pass", pass.id, 0, 0)
 	end
 	tell(player, "PassGot", pass.id)
-	vipChanged(player, profile.Data, vipBefore)
+	vipChanged(player, profile.Data, vipBefore, pass.id)
 	PlayerDataService.changed(player)
 end
 
@@ -692,6 +690,20 @@ local function claimVipLevel(player: Player, level: unknown)
 	log(data, "VipLevel", tostring(level), gems, 0)
 	PlayerDataService.changed(player)
 	tell(player, "VipLevelClaimed", level, gems)
+end
+
+-- Studio only (AdminService): counts `robux` as if a product at that price had been bought.
+function ShopService.testSpend(player: Player, robux: number): (boolean, string)
+	local data = PlayerDataService.ownSave(player)
+	if data == nil or not RunService:IsStudio() then
+		return false, "ONLY IN STUDIO"
+	end
+	local before = VipRules.level(data)
+	VipRules.addRobux(data, robux)
+	VipSeasonService.spent(player, data, robux)
+	vipChanged(player, data, before)
+	PlayerDataService.changed(player)
+	return true, `R$ {robux} COUNTED`
 end
 
 function ShopService.start()

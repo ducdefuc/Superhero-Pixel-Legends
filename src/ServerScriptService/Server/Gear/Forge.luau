@@ -53,8 +53,8 @@ function Forge.pending(data: SaveData): (GearSave?, number)
 end
 
 -- Takes the piece with this id up one level: gems up to +GEM_LEVELS, then a spare copy of the same
--- piece (LIMIT BREAK) up to +MAX_LEVEL. Returns the new level, or nil (and nothing changes) if the
--- player doesn't own it, it's maxed, or they can't pay.
+-- piece (LIMIT BREAK) up to +MAX_LEVEL; a locked copy is never used up. Returns the new level, or nil
+-- (and nothing changes) if the player doesn't own it, it's maxed, or they can't pay.
 function Forge.powerUp(data: SaveData, id: number): number?
 	local piece = find(data, id)
 	if piece == nil or GearDefinitions[piece.gearId] == nil then

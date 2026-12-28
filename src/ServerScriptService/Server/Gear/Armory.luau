@@ -1,6 +1,7 @@
 --!strict
 -- Gear, worked out on plain save data (no Roblox instances) so it can be tested on its own: adding
--- a piece to the bag, putting it on a hero and taking it off, selling pieces, and the gear log.
+-- a piece to the bag, putting it on a hero and taking it off, locking it, selling pieces, and the
+-- gear log.
 -- Powering up, reforging and crafting are in Forge.
 -- Story stages drop gear (Story/StoryProgress, 2026-12-11), with `give` and `rollQuality`, and sell
 -- what drops into a full bag (`sellDrop`). Studio's
@@ -14,6 +15,7 @@ local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearRolls = require(ReplicatedStorage.Features.Gear.GearRolls)
 local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
 local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
+local GearUpgrade = require(ReplicatedStorage.Features.Gear.GearUpgrade)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 
@@ -135,8 +137,20 @@ function Armory.unequip(data: SaveData, id: number): boolean
 	return true
 end
 
--- Sells the pieces with these ids for gems (GearConfig.SELL_GEMS, by rarity). Returns the gems.
--- Nil, and nothing is sold, if any id isn't an owned piece, is listed twice or is worn by a hero.
+-- Locks the piece with this id, or unlocks it. While it's locked it can't be sold (`sell`), used up by
+-- a limit break (GearUpgrade.spareCopy), traded or auctioned (Tradeable.list); it can still be worn,
+-- powered up and reforged. False, and nothing changes, if the player doesn't own it.
+function Armory.setLocked(data: SaveData, id: number, locked: boolean): boolean
+	local piece = find(data, id)
+	if piece == nil then
+		return false
+	end
+	piece.locked = if locked then true else nil
+	return true
+end
+
+-- Sells the pieces with these ids for gems (GearConfig.SELL_GEMS, by rarity). Returns the gems. Nil,
+-- and nothing is sold, if any id isn't an owned piece, is listed twice, is worn by a hero or is locked.
 function Armory.sell(data: SaveData, ids: { number }): number?
 	if #ids == 0 or #ids > Passes.gearBag(data) then
 		return nil
@@ -146,7 +160,7 @@ function Armory.sell(data: SaveData, ids: { number }): number?
 	local gems = 0
 	for _, id in ids do
 		local piece = find(data, id)
-		if piece == nil or seen[id] or piece.hero ~= "" then
+		if piece == nil or seen[id] or not GearUpgrade.canSell(piece) then
 			return nil
 		end
 		seen[id] = true

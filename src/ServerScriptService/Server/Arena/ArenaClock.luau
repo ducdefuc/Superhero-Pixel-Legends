@@ -21,6 +21,8 @@ end
 function ArenaClock.skip(seconds: number)
 	if RunService:IsStudio() then
 		offset += math.max(0, math.floor(seconds))
+		-- For the screens (VipSeason.now).
+		workspace:SetAttribute("ArenaClockOffset", offset)
 	end
 end
 

@@ -416,6 +416,12 @@ Until the owner says otherwise, the plan's decisions stand.
   each set with an all-claimed bonus) and 57 ACHIEVEMENTS in 10 categories, among them story
   chapters and difficulties, Mythic/Secret/Divine heroes, gear and pets, Bond, Divine crafts,
   CELESTIAL SEEDS and Secret emblems (Claude's list and numbers, which the owner took).
+  **The login calendar's seven days** (owner, 2026-12-28; `RewardsConfig.DAILY`): 2,000 gems, a random
+  Legendary hero, 50,000 gems, 1 Lucky Recruit, 100,000 gems, 2 Lucky Recruits, a random Mythic hero.
+  The heroes come from the STANDARD banner, never one at the top grade, and change neither pity nor the
+  summon log (`Summoning.freeHero`). With every hero of the rarity maxed, the day pays 50,000 gems
+  (Legendary) or 1 mythic token (Mythic) instead, Claude's proposal. The hero opens in the community
+  reward's gift scene, pink for a Mythic. Tests: `tools/tests/Calendar_Test.luau`.
   SETTINGS (`Features/Settings/SettingsConfig`, `Client/More/SettingsPage`; opened from the HUD's
   gear, not from MORE, since 2026-12-23): GAME has BATTLE SPEED
   and AUTO (the battle's own, asked for like its buttons), INFINITE: RESTART AT WAVE (clear that
@@ -3353,7 +3359,7 @@ act has 46 stages: "Ten chapters an act".)
   - **Power up** (`Forge.powerUp`): levels 1 to 5 cost gems, the rarity's price times the level
     being bought (`GearConfig.POWER_UP_GEMS`): a Rare's five levels cost 10, 20, 30, 40 and 50
     (150 in all). Levels 6 to 10 are limit breaks: each uses up one spare copy, the same piece,
-    not worn and not waiting on a reforge, the lowest level and worst grade first
+    not worn, not locked and not waiting on a reforge, the lowest level and worst grade first
     (`GearUpgrade.spareCopy`), shown before the tap. No gems. It goes in the gear log as
     "LimitBreak".
   - **Reforge** (`Forge.reforge`, `Forge.choose`): costs ore by rarity (`GearConfig.REFORGE_ORE`).
@@ -4551,6 +4557,8 @@ act has 46 stages: "Ten chapters an act".)
   on one ticks all of that rarity and scrolls to it, a second tap unticks them. With a search, the row
   covers only what it finds; pieces ticked before stay ticked. MULTI SELL becomes CANCEL, and SELL takes
   AUTO SELL's place too, with the count and the gems. Worn gear can't be ticked ("TAKE IT OFF FIRST").
+- **Locked gear can't be sold** either ("UNLOCK IT FIRST"; owner, 2026-12-28): `GEAR_PLAN.md`,
+  "Decided", item 12.
 - **After a sale** the piece that takes the sold one's place is chosen, not the best piece at the top, so
   quick taps can't sell a top piece.
 - **AUTO SELL needs the Auto Sell Gear pass** (R$ 39, `MONETIZATION.md`). Without it the button has a lock,

@@ -50,6 +50,7 @@ In the order the shop shows them (owner, 2026-12-27; `ShopConfig.PASS_ORDER`).
 | Bigger Pet Bag | +100 pet slots (100 to 200). Upgrades to 400 | R$ 39 |
 | Auto Sell Gear | AUTO SELL in the BAG's GEAR tab: tick rarities (Rare to Legendary) and grades, and that gear is sold for its gems the moment it drops, in every mode. It was free until 2026-12-24. Without the pass the button has a lock, a tap opens the pass's purchase right there, the server refuses the boxes and boxes ticked before do nothing (they stay saved). Selling gear by hand, one piece or many, is free (owner, 2026-12-24; `PLAN.md`, "Selling gear") | R$ 39 |
 | Multi Sell Pets | MULTI SELL in the Pets menu's MY PETS tab: tick any number of pets, or a whole rarity with one tap, and sell them in one go. Without the pass the button has a lock, and a tap opens the pass's purchase right there; selling one pet at a time stays free, and the server refuses more than one without the pass (owner, 2026-12-22) | R$ 39 |
+| 2x Playtime Streak | Doubles the gems of the playtime streak's seven days (`docs/PLAYTIME.md`): 300,000 up to 2,000,000 a day. Also sold in the PLAYTIME STREAK window. The other gem boosts don't count there, and this one counts nowhere else | R$ 499 (owner, 2026-12-28) |
 
 Every pass also has a **gift product** at the same price (owner: yes to GIFT).
 
@@ -146,6 +147,7 @@ tier, on LIMITED or STANDARD: the same odds, 100 pity a recruit, luck passes, AU
 
   | Where | How many |
   |---|---|
+  | The login calendar (`RewardsConfig.DAILY`; owner, 2026-12-28) | 1 on day 4, 2 on day 6 |
   | Claiming every weekly quest (`RewardsConfig.WEEKLY_BONUS`) | 1 a week |
   | The DOOMSDAY event's TOKEN SHOP, 250 Doom Tokens each | 10 in the event |
   | Doom Crystals | 1 (8%) or 3 (2%) |
@@ -154,8 +156,8 @@ tier, on LIMITED or STANDARD: the same odds, 100 pity a recruit, luck passes, AU
 
   A code can give them too (`luckyRecruits` in its reward). `BagItems`' `found` names the arena.
 - **Where paid random items are restricted:** they aren't sold for Robux or Infinity Gems, but Doom Tokens are, so the
-  event's shop and crystals don't give them there (`DoomTokens.paidRandom`, `DoomService`). The ones from quests and the
-  arena work there: the INFINITY card shows while the player has any. Put them in anything else that Robux can buy, and
+  event's shop and crystals don't give them there (`DoomTokens.paidRandom`, `DoomService`). The ones from the
+  calendar, quests and the arena work there: the INFINITY card shows while the player has any. Put them in anything else that Robux can buy, and
   the server has to refuse that there too.
 - **In the code:** `luckyRecruits` in the save; `Summoning.summon`'s `lucky`, the Summon remote's last argument;
   `SummonMenu`'s `priceOf`. Admin mode has 100, Studio's test save 25. The icon is `tools/ui/make_lucky_icon.py`.
@@ -322,6 +324,7 @@ changed on 2026-12-23 with its 20 a day (it had promised full pay and no daily l
 | Bigger Pet Bag | 2132648285 | 3747384190 |
 | Multi Sell Pets (2026-12-22) | 2132748113 | 3749742875 |
 | Auto Sell Gear (2026-12-24; its icon is the 160x160 badge) | 2129717656 | 3750981051 |
+| 2x Playtime Streak (2026-12-28; **both off sale** until the update with it is published, so nobody pays for it before) | 2134140167 | 3754563680 |
 
 | Developer product | Id |
 |---|---|

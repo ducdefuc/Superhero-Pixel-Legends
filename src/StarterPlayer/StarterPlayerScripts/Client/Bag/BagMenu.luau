@@ -14,10 +14,12 @@
 --     CRAFT with that chapter's pieces (owner, 2026-12-11);
 --   - USE on mythic tokens, with SummonConfig.CRAFT_TOKENS or more, opens CRAFT MYTHIC
 --     (MythicCrafter), and the hero a craft gives gets the summon reveal (owner, 2026-12-16).
+--   Gear also has LOCK (UNLOCK on a locked piece; owner, 2026-12-28): a locked piece has a padlock
+--   and can't be sold, ticked, used as a Limit Break copy or traded until it's unlocked.
 -- - The GEAR tab's bar sells gear the way the Pets menu sells pets (owner, 2026-12-24), all of it
 --   free: SELL (the chosen piece) and MULTI SELL (tick pieces, or a whole rarity with the row that
---   opens under the bar, then SELL sells them all). SELL asks "SURE?" first; a worn piece can't be
---   sold. MULTI SELL is CANCEL while it's on.
+--   opens under the bar, then SELL sells them all). SELL asks "SURE?" first; a worn or locked piece
+--   can't be sold. MULTI SELL is CANCEL while it's on.
 -- - The bar's AUTO SELL needs the Auto Sell pass (owner, 2026-12-24): without it the button has a
 --   lock and a tap opens the pass's purchase. It opens the AUTO SELL screen: the rarity-by-grade
 --   grid (AutoSellGrid) of drops sold the moment they drop.
@@ -33,6 +35,8 @@ local GearConfig = require(ReplicatedStorage.Features.Gear.GearConfig)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
+local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
+local GearUpgrade = require(ReplicatedStorage.Features.Gear.GearUpgrade)
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local SkinDefinitions = require(ReplicatedStorage.Features.Skins.SkinDefinitions)
@@ -47,6 +51,7 @@ local StatusTip = require(script.Parent.Parent.UI.StatusTip)
 local RarityTicks = require(script.Parent.Parent.UI.RarityTicks)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 local AutoSellGrid = require(script.Parent.Parent.Gear.AutoSellGrid)
+local GearTile = require(script.Parent.Parent.Gear.GearTile)
 local ArenaMenu = require(script.Parent.Parent.Arena.ArenaMenu)
 local BagArt = require(script.Parent.BagArt)
 local GearCompare = require(script.Parent.GearCompare)
@@ -133,6 +138,9 @@ export type Callbacks = {
 	-- SELL on one piece or the ticked ones. gearAnswered passes the server's answer back ("Sold" or
 	-- "Refused").
 	onSell: (ids: { number }) -> (),
+	-- LOCK or UNLOCK on a piece. gearAnswered passes the server's answer back ("Locked" or
+	-- "LockRefused").
+	onLock: (pieceId: number, locked: boolean) -> (),
 	-- Loot is granted by the server, once per accepted request.
 	onOpenBag: (bagId: string, all: boolean) -> (),
 	-- USE on a Lucky Recruit: close the BAG and open RECRUIT, where the player picks the banner.
@@ -159,6 +167,8 @@ type Tile = {
 	gradeLetter: TextLabel?,
 	-- A piece's equipped hero portrait icon in the top-right corner.
 	heroBadge: MenuKit.HeroBadge?,
+	-- A piece's padlock, shown while it's locked.
+	lockBadge: Frame?,
 	-- A piece's MULTI SELL tick box, and the tick in it.
 	markBox: Frame?,
 	markTick: ImageLabel?,
@@ -177,6 +187,7 @@ type Details = {
 	levelBadge: Frame,
 	levelBadgeText: TextLabel,
 	heroBadge: MenuKit.HeroBadge,
+	lockBadge: Frame,
 	rarityBadge: SuperheroTheme.RarityBadge,
 	kindPill: Frame,
 	kindPillStroke: UIStroke,
@@ -207,6 +218,7 @@ type Details = {
 	found: TextLabel,
 	action: SuperheroTheme.ArcadeButton,
 	openAll: SuperheroTheme.ArcadeButton,
+	lockButton: SuperheroTheme.ArcadeButton,
 	forgeButton: SuperheroTheme.ArcadeButton,
 	fitDescriptions: () -> (),
 	resetScroll: (shown: string) -> (),
@@ -414,6 +426,7 @@ local function buildTile(entry: Entry, list: ScrollingFrame): Tile
 	local tileGrade: Frame? = nil
 	local tileLetter: TextLabel? = nil
 	local tileHeroBadge: MenuKit.HeroBadge? = nil
+	local tileLockBadge: Frame? = nil
 	if piece then
 		local grade = GearStats.grade(piece.quality)
 		local gradeBadge = Instance.new("Frame")
@@ -438,6 +451,7 @@ local function buildTile(entry: Entry, list: ScrollingFrame): Tile
 		)
 		tileHeroBadge =
 			MenuKit.heroBadge(plate, UDim2.fromScale(0.96, 0.03), UDim2.fromScale(0.32, 0.32), 10, COLORS.Cyan)
+		tileLockBadge = MenuKit.lockBadge(plate, GearTile.LOCK_POSITION, GearTile.LOCK_SIZE, 10)
 	end
 
 	-- How many (a stack), or power-up level under grade (a piece).
@@ -507,6 +521,7 @@ local function buildTile(entry: Entry, list: ScrollingFrame): Tile
 		gradeBadge = tileGrade,
 		gradeLetter = tileLetter,
 		heroBadge = tileHeroBadge,
+		lockBadge = tileLockBadge,
 		markBox = markBox,
 		markTick = markTick,
 	}
@@ -540,9 +555,13 @@ local function styleTile(tile: Tile, entry: Entry, view: PlayerView, selected: b
 		)
 	end
 	tile.wornBy.Text = if piece and piece.hero ~= "" then `ON {BagArt.heroName(piece.hero)}` else ""
+	local lockBadge = tile.lockBadge
+	if lockBadge then
+		lockBadge.Visible = piece ~= nil and piece.locked == true
+	end
 	local markBox, markTick = tile.markBox, tile.markTick
 	if piece and markBox and markTick then
-		markBox.Visible = marked ~= nil and piece.hero == ""
+		markBox.Visible = marked ~= nil and GearUpgrade.canSell(piece)
 		markBox.BackgroundColor3 = if marked then COLORS.Crimson else COLORS.Ink
 		markBox.BackgroundTransparency = if marked then 0 else 0.35
 		markTick.Visible = marked == true
@@ -791,6 +810,7 @@ local function buildDetails(parent: Frame): Details
 
 	local heroBadge =
 		MenuKit.heroBadge(pedestalPlate, UDim2.fromScale(0.95, 0.05), UDim2.fromScale(0.34, 0.34), 11, COLORS.Cyan)
+	local lockBadge = MenuKit.lockBadge(pedestalPlate, UDim2.fromScale(0.95, 0.42), UDim2.fromScale(0.27, 0.27), 11)
 
 	-- Right Identity Column
 	local headerRight = Instance.new("Frame")
@@ -1105,13 +1125,13 @@ local function buildDetails(parent: Frame): Details
 	)
 
 	--------------------------------------------------------------------------------------------
-	-- Bottom Action Row (EQUIP + FORGE for gear; single USE/OPEN for items)
+	-- Bottom Action Row (EQUIP, LOCK + FORGE for gear; single USE/OPEN for items)
 	--------------------------------------------------------------------------------------------
 	local action = SuperheroTheme.arcadeButton({
 		name = "Action",
 		text = "EQUIP",
 		position = UDim2.fromScale(0.032, 0.876),
-		size = UDim2.fromScale(0.57, 0.106),
+		size = UDim2.fromScale(0.336, 0.106),
 		parent = filled,
 		palette = ACTION,
 		zIndex = 8,
@@ -1126,11 +1146,20 @@ local function buildDetails(parent: Frame): Details
 		zIndex = 8,
 	})
 	openAll.root.Visible = false
+	local lockButton = SuperheroTheme.arcadeButton({
+		name = "Lock",
+		text = "LOCK",
+		position = UDim2.fromScale(0.384, 0.876),
+		size = UDim2.fromScale(0.268, 0.106),
+		parent = filled,
+		palette = SuperheroTheme.BUTTONS.Cyan,
+		zIndex = 8,
+	})
 	local forgeButton = SuperheroTheme.arcadeButton({
 		name = "Forge",
 		text = "FORGE",
-		position = UDim2.fromScale(0.622, 0.876),
-		size = UDim2.fromScale(0.346, 0.106),
+		position = UDim2.fromScale(0.668, 0.876),
+		size = UDim2.fromScale(0.3, 0.106),
 		parent = filled,
 		palette = FORGE_ACTION,
 		icon = UiIcons.Forge,
@@ -1176,6 +1205,7 @@ local function buildDetails(parent: Frame): Details
 		levelBadge = levelBadge,
 		levelBadgeText = levelBadgeText,
 		heroBadge = heroBadge,
+		lockBadge = lockBadge,
 		rarityBadge = rarityBadge,
 		kindPill = kindPill,
 		kindPillStroke = kindPillStroke,
@@ -1206,6 +1236,7 @@ local function buildDetails(parent: Frame): Details
 		found = found,
 		action = action,
 		openAll = openAll,
+		lockButton = lockButton,
 		forgeButton = forgeButton,
 		fitDescriptions = fitDescriptions,
 		resetScroll = resetScroll,
@@ -1267,6 +1298,7 @@ local function refreshDetails(menu: BagMenu, entry: Entry?)
 			nil,
 			if heroSave then heroSave.skin else nil
 		)
+		details.lockBadge.Visible = piece.locked == true
 		if equippedHero then
 			details.kindText.Text = `ON {BagArt.heroName(equippedHero)}`
 			details.kindText.TextColor3 = COLORS.CyanLight
@@ -1348,14 +1380,17 @@ local function refreshDetails(menu: BagMenu, entry: Entry?)
 		details.abilityCard.Size = UDim2.fromScale(1, half)
 
 		details.action.root.Position = UDim2.fromScale(0.032, 0.876)
-		details.action.root.Size = UDim2.fromScale(0.57, 0.106)
+		details.action.root.Size = UDim2.fromScale(0.336, 0.106)
 		details.action.setText("EQUIP")
 		details.action.setPalette(SuperheroTheme.BUTTONS.Green)
+		details.lockButton.setText(if piece.locked then "UNLOCK" else "LOCK")
+		details.lockButton.root.Visible = true
 		details.forgeButton.root.Visible = true
 	elseif item then
 		details.gradeBadge.Visible = false
 		details.levelBadge.Visible = false
 		MenuKit.showHeroBadge(details.heroBadge, nil)
+		details.lockBadge.Visible = false
 		details.kindText.Text = string.upper(item.tab)
 		details.kindText.TextColor3 = COLORS.OffWhite
 		details.kindPillStroke.Color = COLORS.Steel
@@ -1412,6 +1447,7 @@ local function refreshDetails(menu: BagMenu, entry: Entry?)
 				else "USE"
 		)
 		details.action.setPalette(if tooFew or maxed or unusable or shut then ACTION_LOCKED else ACTION)
+		details.lockButton.root.Visible = false
 		details.forgeButton.root.Visible = false
 	end
 end
@@ -1449,16 +1485,22 @@ local function showScreen(menu: BagMenu, screen: Screen?)
 end
 
 -- The pieces SELL would sell now, in the grid's order: the ticked ones during MULTI SELL (whatever the
--- search shows), else the chosen one. A worn piece can't be sold.
+-- search shows), else the chosen one. A worn or locked piece can't be sold.
 local function toSell(menu: BagMenu, all: { Entry }): { Entry }
 	local list: { Entry } = {}
 	for _, entry in all do
 		local wanted = if menu.multi then menu.marked[entry.key] == true else entry.key == menu.selected
-		if wanted and entry.piece and entry.piece.hero == "" then
+		if wanted and entry.piece and GearUpgrade.canSell(entry.piece) then
 			table.insert(list, entry)
 		end
 	end
 	return list
+end
+
+-- Says why a piece can't be sold.
+local function sayUnsellable(menu: BagMenu, piece: GearTypes.GearSave)
+	local why = if piece.hero ~= "" then "TAKE IT OFF FIRST" else "UNLOCK IT FIRST"
+	BagArt.popUp(menu.details.body, why, COLORS.CrimsonLight, 0.8)
 end
 
 -- What SELL asks "SURE?" about: any change to the pieces to sell makes it ask again.
@@ -1478,11 +1520,11 @@ local function saleGems(list: { Entry }): number
 	return gems
 end
 
--- The pieces a rarity button ticks: that rarity's pieces showing, never a worn one.
+-- The pieces a rarity button ticks: that rarity's pieces showing, never a worn or locked one.
 local function rarityKeys(menu: BagMenu, all: { Entry }, rarity: string): { string }
 	local keys: { string } = {}
 	for _, entry in shown(menu, all) do
-		if entry.rarity == rarity and entry.piece and entry.piece.hero == "" then
+		if entry.rarity == rarity and entry.piece and GearUpgrade.canSell(entry.piece) then
 			table.insert(keys, entry.key)
 		end
 	end
@@ -1544,7 +1586,14 @@ local function refreshBar(menu: BagMenu, view: PlayerView, all: { Entry })
 	if menu.sellPending then
 		setBarButton(menu.sellButton, "SELLING...", SELL_PALETTE, false)
 	elseif #list == 0 then
-		setBarButton(menu.sellButton, if menu.multi then "PICK GEAR" else "SELL", SELL_PALETTE, false)
+		local chosen = if menu.selected then findEntry(view, menu.selected) else nil
+		local locked = chosen ~= nil and chosen.piece ~= nil and chosen.piece.locked == true
+		setBarButton(
+			menu.sellButton,
+			if menu.multi then "PICK GEAR" elseif locked then "LOCKED" else "SELL",
+			SELL_PALETTE,
+			false
+		)
 	elseif menu.sellArmed == saleKey(list) then
 		setBarButton(menu.sellButton, if menu.multi then `SURE? ({#list})` else "SURE?", ACTION, true)
 	elseif menu.multi then
@@ -1596,16 +1645,16 @@ local function refresh(menu: BagMenu)
 				local current = if nowView then findEntry(nowView, key) else nil
 				local piece = if current then current.piece else nil
 				if menu.multi and piece then
-					-- MULTI SELL: a tap ticks or unticks the piece (a worn one can't be sold).
+					-- MULTI SELL: a tap ticks or unticks the piece (a worn or locked one can't be sold).
 					if menu.sellPending then
 						return
 					end
 					menu.selected = key
 					menu.sellArmed = nil
-					if piece.hero ~= "" then
+					if not GearUpgrade.canSell(piece) then
 						SoundPlayer.play("ui_error")
 						refresh(menu)
-						BagArt.popUp(menu.details.body, "TAKE IT OFF FIRST", COLORS.CrimsonLight, 0.8)
+						sayUnsellable(menu, piece)
 						return
 					end
 					SoundPlayer.play("ui_click")
@@ -1623,11 +1672,11 @@ local function refresh(menu: BagMenu)
 			menu.tiles[entry.key] = tile
 		end
 	end
-	-- A ticked piece that was sold, used up or put on a hero since isn't for sale any more.
+	-- A ticked piece that was sold, used up, put on a hero or locked since isn't for sale any more.
 	for key in menu.marked do
 		local entry = present[key]
 		local piece = if entry then entry.piece else nil
-		if piece == nil or piece.hero ~= "" then
+		if piece == nil or not GearUpgrade.canSell(piece) then
 			menu.marked[key] = nil
 		end
 	end
@@ -2072,6 +2121,17 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks, revealLayer: Fra
 	list:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		sizeGrid(menu)
 	end)
+	details.lockButton.root.Activated:Connect(function()
+		local view = menu.view
+		local entry = if view and menu.selected then findEntry(view, menu.selected) else nil
+		local piece = if entry then entry.piece else nil
+		if piece == nil or menu.sellPending then
+			return
+		end
+		menu.sellArmed = nil
+		SoundPlayer.play(if piece.locked then "ui_toggle_off" else "ui_toggle_on")
+		callbacks.onLock(piece.id, not piece.locked)
+	end)
 	details.forgeButton.root.Activated:Connect(function()
 		SoundPlayer.play("ui_click")
 		callbacks.onGear("Reforge")
@@ -2197,8 +2257,9 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks, revealLayer: Fra
 		local list = toSell(menu, entries(view))
 		if #list == 0 then
 			SoundPlayer.play("ui_error")
-			if not menu.multi and menu.selected then
-				BagArt.popUp(menu.details.body, "TAKE IT OFF FIRST", COLORS.CrimsonLight, 0.8)
+			local entry = if menu.selected then findEntry(view, menu.selected) else nil
+			if not menu.multi and entry and entry.piece then
+				sayUnsellable(menu, entry.piece)
 			end
 			return
 		end
@@ -2410,8 +2471,21 @@ function BagMenu.craftAnswered(menu: BagMenu, kind: string, value: any)
 	end)
 end
 
--- The server's answer to the compare screen's EQUIP: back to the BAG, on the piece.
-function BagMenu.gearAnswered(menu: BagMenu, kind: string, value: any)
+-- The server's answer to SELL, to LOCK ("Locked" with the piece's id and whether it's locked now, or
+-- "LockRefused"), and to the compare screen's EQUIP: back to the BAG, on the piece.
+function BagMenu.gearAnswered(menu: BagMenu, kind: string, value: any, extra: any)
+	if kind == "Locked" or kind == "LockRefused" then
+		-- A sale or an EQUIP may still be waiting for its own answer.
+		if menu.screen == "Bag" then
+			refresh(menu)
+			if kind == "Locked" then
+				BagArt.popUp(menu.details.body, if extra then "LOCKED!" else "UNLOCKED", COLORS.GoldLight, 0.8)
+			else
+				SoundPlayer.play("ui_error")
+			end
+		end
+		return
+	end
 	if menu.sellPending and (kind == "Sold" or kind == "Refused") then
 		menu.sellPending = false
 		if kind == "Sold" then

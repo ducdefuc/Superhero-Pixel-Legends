@@ -81,6 +81,7 @@ export type Callbacks = {
 	onGearEquip: (id: number, heroId: string) -> (),
 	onGearUnequip: (id: number) -> (),
 	onGearSell: (ids: { number }) -> (),
+	onGearLock: (id: number, locked: boolean) -> (),
 	-- The EMBLEM slot was tapped on a recruited hero: open Heroes > UPGRADE > EMBLEMS on it.
 	onOpenEmblems: (heroId: string) -> (),
 	-- The BOND button was tapped on a recruited hero: open the BOND sub-screen on it.
@@ -1685,6 +1686,9 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 		onSell = function(ids: { number })
 			callbacks.onGearSell(ids)
 		end,
+		onLock = function(id: number, locked: boolean)
+			callbacks.onGearLock(id, locked)
+		end,
 	})
 
 	detail = {
@@ -1912,9 +1916,9 @@ function HeroDetailView.sync(detail: HeroDetailView, view: PlayerView, draftTeam
 end
 
 -- The server's answer to the gear picker (GearService): "Equipped", "Unequipped", "Sold" (with the
--- gems) or "Refused".
-function HeroDetailView.gearAnswered(detail: HeroDetailView, kind: string, value: any)
-	GearPicker.answered(detail.gearPicker, kind, value)
+-- gems), "Locked" (with the piece's id and whether it's locked now), "LockRefused" or "Refused".
+function HeroDetailView.gearAnswered(detail: HeroDetailView, kind: string, value: any, extra: any)
+	GearPicker.answered(detail.gearPicker, kind, value, extra)
 end
 
 return HeroDetailView

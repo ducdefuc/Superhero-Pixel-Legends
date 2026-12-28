@@ -1,10 +1,12 @@
 --!strict
 -- Awakening. Portrait changes, light and audio all follow the same heartbeat.
--- Server-confirmed ascensions use violet. Loyalty reveals use gold and the awarded base card.
+-- Server-confirmed ascensions use violet. A gift's reveal (the loyalty reward and the login calendar's heroes)
+-- uses the awarded base card and its rarity's colors: gold for a Legendary, pink for a Mythic.
 local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local Stats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local Art = require(ReplicatedStorage.Features.Sprites.HeroArt)
 local Sheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
@@ -20,6 +22,7 @@ local WHITE = rgb(255, 255, 255)
 type Palette = { glow: Color3, light: Color3 }
 local ASCENSION = { glow = rgb(137, 55, 255), light = rgb(219, 170, 255) }
 local LEGENDARY = { glow = rgb(255, 139, 12), light = rgb(255, 231, 125) }
+local MYTHIC = { glow = rgb(255, 92, 176), light = rgb(255, 196, 226) }
 local BLOOM = "rbxasset://textures/glow.png"
 local GLOW = "rbxasset://textures/particles/sparkles_main.dds"
 local HAZE = "rbxasset://textures/particles/smoke_main.dds"
@@ -151,8 +154,8 @@ function Scene.create(parent: Frame): TextButton
 	return scene
 end
 
-function Scene.preload(id: string, legendary: boolean?)
-	local alternate = if legendary then Icons.MoreMenu.Rewards else Sheets.heroes[Art.id(id, true)].card.image
+function Scene.preload(id: string, gift: boolean?)
+	local alternate = if gift then Icons.MoreMenu.Rewards else Sheets.heroes[Art.id(id, true)].card.image
 	local assets = { Sheets.heroes[id].card.image, alternate, BLOOM, GLOW, HAZE }
 	task.spawn(function()
 		local labels = {}
@@ -339,6 +342,7 @@ end
 -- The present stays intact until impact. Both the rocking frequency and the
 -- lateral travel build continuously, independent of the render frame rate.
 local function giftReveal(stage: Frame, world: Frame, id: string)
+	local burst = if HeroDefinitions[id].rarity == "Mythic" then "summon_burst_mythic" else "summon_burst_legendary"
 	local gift = sprite(world, "Gift", Icons.MoreMenu.Rewards, 5, WHITE)
 	local hero = sprite(world, "Reward", Sheets.heroes[id].card.image, 5, WHITE)
 	local ticks = { 1.03, 1.87, 2.54, 3.09, 3.54, 3.92, 4.23, 4.49, 4.71 }
@@ -353,7 +357,7 @@ local function giftReveal(stage: Frame, world: Frame, id: string)
 		if open then
 			if not popped and age < 0.18 then
 				Sound.play("hatch_pop_big", { reveal = stage, force = true })
-				Sound.play("summon_burst_legendary", { reveal = stage, force = true, pitch = 0.94 })
+				Sound.play(burst, { reveal = stage, force = true, pitch = 0.94 })
 			end
 			popped = true
 			return
@@ -383,10 +387,9 @@ local function giftReveal(stage: Frame, world: Frame, id: string)
 	end
 end
 
-local function particles(stage: Frame, palette: Palette)
+local function particles(stage: Frame, palette: Palette, gift: boolean)
 	local rng = Random.new(771)
 	local pixels = {}
-	local gift = palette == LEGENDARY
 	local fadeStart = if gift then FLASH else BLACKOUT
 	for i = 1, 129 do
 		local tint = if i % 7 == 0 then WHITE elseif i % 3 == 0 then palette.light else palette.glow
@@ -441,7 +444,8 @@ local function titles(stage: Frame, id: string, palette: Palette, grade: number?
 		txt.AnchorPoint = V(0.5, 0.5)
 		return txt
 	end
-	local rarity = if grade then "L E G E N D A R Y" else "A S C E N D E D"
+	local word = if grade then string.upper(HeroDefinitions[id].rarity) else "ASCENDED"
+	local rarity = table.concat(string.split(word, ""), " ")
 	local name = string.upper(Stats.displayName(id, grade == nil))
 	if grade and grade > 0 then
 		name ..= " +" .. grade
@@ -464,8 +468,8 @@ end
 
 -- A reward's grade is zero for a new hero and positive for an upgrade.
 function Scene.play(scene: TextButton, id: string, rewardGrade: number?)
-	local legendary = rewardGrade ~= nil
-	local palette = if legendary then LEGENDARY else ASCENSION
+	local gift = rewardGrade ~= nil
+	local palette = if not gift then ASCENSION elseif HeroDefinitions[id].rarity == "Mythic" then MYTHIC else LEGENDARY
 	local stage = frame(scene, "Stage", 1)
 	stage.Size = UDim2.fromScale(1 / 3, 1 / 3)
 	local world = frame(stage, "World", 4)
@@ -474,8 +478,8 @@ function Scene.play(scene: TextButton, id: string, rewardGrade: number?)
 	local core = light(world, BLOOM, 3, palette.light)
 	local upper = light(world, BLOOM, 3, palette.glow)
 	local lower = light(world, BLOOM, 3, palette.glow)
-	local drawHero = if legendary then giftReveal(stage, world, id) else portraits(world, id, palette)
-	local drawPixels = particles(stage, palette)
+	local drawHero = if gift then giftReveal(stage, world, id) else portraits(world, id, palette)
+	local drawPixels = particles(stage, palette, gift)
 	local drawTitle = titles(stage, id, palette, rewardGrade)
 	local flash = frame(stage, "Flash", 7, WHITE)
 	flash.Size = UDim2.fromScale(4, 4)
@@ -487,10 +491,10 @@ function Scene.play(scene: TextButton, id: string, rewardGrade: number?)
 	scene.BackgroundColor3 = BLACK
 	local function draw(t: number)
 		local age = t - FLASH
-		local arrival = if legendary then ease(t, 0.63, 1.12) else ease(t, 0.89, 1.54)
-		local tension = if legendary then ramp(t, 0.8, FLASH) ^ 2 else ease(t, 1.64, 4)
+		local arrival = if gift then ease(t, 0.63, 1.12) else ease(t, 0.89, 1.54)
+		local tension = if gift then ramp(t, 0.8, FLASH) ^ 2 else ease(t, 1.64, 4)
 		local transformed, pulse = false, 0
-		if legendary then
+		if gift then
 			pulse = if age < 0 then tension else 0
 		else
 			transformed, pulse = beat(t)
@@ -500,7 +504,7 @@ function Scene.play(scene: TextButton, id: string, rewardGrade: number?)
 		local reveal = ease(t, FLASH - 0.045, FLASH)
 		local y = (-12 + 2.7 * math.sin(t * 2.7)) * reveal
 		world.Position = pos(V(math.sin(78 * t) * shake, y + math.cos(65 * t) * shake))
-		local diameter = if t < (if legendary then FLASH else RETURN)
+		local diameter = if t < (if gift then FLASH else RETURN)
 			then 175 + arrival * 17 + 46 * tension + 14 * pulse
 			else 207 + impact * 78
 		local power = if age >= 0 then 0.40 + impact * 0.46 else 0.59 + 0.12 * tension + pulse * 0.27
@@ -523,7 +527,7 @@ function Scene.play(scene: TextButton, id: string, rewardGrade: number?)
 		drawPixels(t, pulse)
 		drawTitle(t)
 		flash.BackgroundTransparency = 1 - reveal * (1 - ease(age, 0, 0.33))
-		local brightness = if legendary
+		local brightness = if gift
 			then arrival
 			elseif t < BLACKOUT then arrival * (1 - ease(t, 3.94, BLACKOUT))
 			else ease(t, RETURN, 4.65)

@@ -285,6 +285,21 @@ function BattleLayout.topRight(layout: HudLayout): {
 	}
 end
 
+-- The row under the level box, right of the rail and always short of PAUSE, at most `most` wide: the LEAVE
+-- row (BattleHud) in the modes, the playtime bar (PlaytimeBar) in Infinite. On phones and tablets that's
+-- narrower than the level box (owner, 2026-12-24: the LEAVE row ran over PAUSE on their phone).
+function BattleLayout.underLevel(layout: HudLayout, most: number): HudBox
+	local gap = math.max(6, math.round(layout.viewH * 0.012))
+	local left = math.max(layout.levelX, layout.railX + layout.tileW + gap)
+	local right = layout.controlsCenterX - layout.controlsW * 0.5 - gap
+	return {
+		x = left,
+		y = layout.topY + layout.levelH + gap,
+		w = math.clamp(math.floor(right - left), 0, math.round(most)),
+		h = layout.controlsH,
+	}
+end
+
 -- Puts `button` at `box`.
 function BattleLayout.put(button: GuiObject, box: HudBox)
 	button.Position = UDim2.fromOffset(box.x, box.y)

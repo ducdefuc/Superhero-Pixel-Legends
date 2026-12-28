@@ -154,6 +154,7 @@ type Details = {
 	levelText: TextLabel,
 	levelScale: UIScale,
 	heroBadge: MenuKit.HeroBadge,
+	lockBadge: Frame,
 	rarityBadge: SuperheroTheme.RarityBadge,
 	kindPillStroke: UIStroke,
 	kindText: TextLabel,
@@ -634,6 +635,7 @@ local function buildDetails(body: Frame): Details
 
 	local heroBadge =
 		MenuKit.heroBadge(stage, UDim2.fromScale(0.95, 0.05), UDim2.fromScale(0.34, 0.34), 10, COLORS.Cyan)
+	local lockBadge = MenuKit.lockBadge(stage, UDim2.fromScale(0.95, 0.42), UDim2.fromScale(0.27, 0.27), 10)
 
 	-- Right Header Identity Column
 	local headerRight = Instance.new("Frame")
@@ -1134,6 +1136,7 @@ local function buildDetails(body: Frame): Details
 		levelText = levelText,
 		levelScale = levelScale,
 		heroBadge = heroBadge,
+		lockBadge = lockBadge,
 		rarityBadge = rarityBadge,
 		kindPillStroke = kindPillStroke,
 		kindText = kindText,
@@ -1479,6 +1482,7 @@ local function showPieceGrid(page: GearPage, view: PlayerView)
 			heroId = heroId,
 			heroAscended = if heroSave then heroSave.ascended else nil,
 			heroSkin = if heroSave then heroSave.skin else nil,
+			locked = piece.locked,
 			note = note,
 			noteColor = noteColor,
 			selected = id == page.selected,
@@ -1723,7 +1727,12 @@ local function showPowerUp(page: GearPage, view: PlayerView, piece: GearSave)
 			details.costText.Text = `USES 1 COPY: GRADE {colored(grade, GRADE_COLORS[grade])}{copyLevel}`
 				.. `   {colored(`{spare} SPARE`, COLORS.Muted)}`
 		else
-			details.costText.Text = colored("NEEDS A SPARE COPY OF THIS PIECE", COLORS.CrimsonLight)
+			-- A locked copy is never used up (GearUpgrade.spareCopy).
+			local locked = GearUpgrade.hasLockedCopy(view.gear, piece, reforgeId)
+			details.costText.Text = colored(
+				if locked then "YOUR SPARE COPY IS LOCKED" else "NEEDS A SPARE COPY OF THIS PIECE",
+				COLORS.CrimsonLight
+			)
 		end
 		setButton(details.mainButton, if busy then "..." else "LIMIT BREAK", PURPLE, copy ~= nil and not busy)
 	else
@@ -1927,6 +1936,7 @@ function GearPage.refresh(page: GearPage)
 	sizeGrid(page)
 
 	local details = page.details
+	details.lockBadge.Visible = false
 	details.pipRow.Visible = false
 	details.oddsRow.Visible = false
 	details.craftNote.Visible = false
@@ -1983,6 +1993,7 @@ function GearPage.refresh(page: GearPage)
 		if heroSave then heroSave.ascended else nil,
 		if heroSave then heroSave.skin else nil
 	)
+	details.lockBadge.Visible = piece.locked == true
 	if tab == "PowerUp" then
 		showPowerUp(page, view, piece)
 	else
@@ -2376,7 +2387,8 @@ function GearPage.create(parent: Frame, overlay: Instance, callbacks: Callbacks)
 					return
 				elseif nextStep == "Copy" and GearUpgrade.spareCopy(view.gear, piece, reforgeId) == nil then
 					SoundPlayer.play("ui_error")
-					pop(page, "NEEDS A SPARE COPY", COLORS.CrimsonLight)
+					local locked = GearUpgrade.hasLockedCopy(view.gear, piece, reforgeId)
+					pop(page, if locked then "UNLOCK IT IN THE BAG" else "NEEDS A SPARE COPY", COLORS.CrimsonLight)
 					return
 				end
 				send(page)

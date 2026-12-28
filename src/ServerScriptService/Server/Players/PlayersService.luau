@@ -20,6 +20,7 @@ local PlayerDataConfig = require(ReplicatedStorage.Features.PlayerData.PlayerDat
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
 local VipRules = require(ReplicatedStorage.Features.Shop.VipRules)
+local VipSeason = require(ReplicatedStorage.Features.Shop.VipSeason)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
 local Progress = require(script.Parent.Parent.PlayerData.Progress)
 local VipPrivacy = require(script.Parent.VipPrivacy)
@@ -88,6 +89,8 @@ local function choicesOf(data: SaveData): IconChoices
 		vip = VipRules.level(data),
 		border = VipRules.pickedLook(data, "border"),
 		crown = VipRules.pickedLook(data, "crown"),
+		borders = VipSeason.looksFor(data, "border"),
+		crowns = VipSeason.looksFor(data, "crown"),
 	}
 end
 
@@ -140,6 +143,7 @@ function PlayersService.cardOf(player: Player, data: SaveData): PlayerCard
 	end
 	local look = lookOf(data)
 	local level = VipRules.level(data)
+	local title = if level > 0 then VipSeason.title(data) else 0
 	-- The switch is always their own save's.
 	local hides = VipPrivacy.hides(PlayerDataService.ownSave(player) or data)
 	return {
@@ -157,7 +161,15 @@ function PlayersService.cardOf(player: Player, data: SaveData): PlayerCard
 		vip = if hides then 0 else level,
 		vipBorder = if hides then 0 else look.vipBorder,
 		vipCrown = if hides then 0 else look.vipCrown,
-		hiddenVip = if hides then { level = level, border = look.vipBorder, crown = look.vipCrown } else nil,
+		vipTitle = if hides or title == 0 then nil else title,
+		hiddenVip = if hides
+			then {
+				level = level,
+				border = look.vipBorder,
+				crown = look.vipCrown,
+				title = if title > 0 then title else nil,
+			}
+			else nil,
 		arena = data.arena.title,
 	}
 end

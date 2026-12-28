@@ -18,6 +18,7 @@ local PlayerDataConfig = require(ReplicatedStorage.Features.PlayerData.PlayerDat
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local Skins = require(ReplicatedStorage.Features.Skins.Skins)
 local VipRules = require(ReplicatedStorage.Features.Shop.VipRules)
+local VipSeason = require(ReplicatedStorage.Features.Shop.VipSeason)
 
 -- What a save scores with (LeaderboardProgress.numbers).
 export type Numbers = {
@@ -442,11 +443,21 @@ local function cleanIcon(raw: any, lead: PlayerDataTypes.CardHero?): PlayerDataT
 	return { heroId = PlayerDataConfig.DEFAULT_ICON_HERO }
 end
 
+-- A stored card's best VIP season, nil for none.
+local function cleanVipTitle(raw: any): number?
+	return if VipSeason.titleText(raw) then raw else nil
+end
+
 -- A stored card's hidden VIP level, nil for none.
-local function cleanHiddenVip(raw: any): { level: number, border: number, crown: number }?
+local function cleanHiddenVip(raw: any): { level: number, border: number, crown: number, title: number? }?
 	local level = if typeof(raw) == "table" then whole(raw.level, VipRules.MAX_LEVEL) else 0
 	return if level > 0
-		then { level = level, border = whole(raw.border, level), crown = whole(raw.crown, level) }
+		then {
+			level = level,
+			border = VipRules.cleanLook(raw.border, "border", level),
+			crown = VipRules.cleanLook(raw.crown, "crown", level),
+			title = cleanVipTitle(raw.title),
+		}
 		else nil
 end
 
@@ -502,8 +513,9 @@ function LeaderboardRules.cleanCard(raw: any): Card?
 				then pet
 				else nil,
 			vip = vip,
-			vipBorder = if player.vipBorder == nil then nil else whole(player.vipBorder, vip),
-			vipCrown = if player.vipCrown == nil then nil else whole(player.vipCrown, vip),
+			vipBorder = if player.vipBorder == nil then nil else VipRules.cleanLook(player.vipBorder, "border", vip),
+			vipCrown = if player.vipCrown == nil then nil else VipRules.cleanLook(player.vipCrown, "crown", vip),
+			vipTitle = cleanVipTitle(player.vipTitle),
 			hiddenVip = cleanHiddenVip(player.hiddenVip),
 			arena = ArenaRules.cleanTitle(player.arena),
 		},

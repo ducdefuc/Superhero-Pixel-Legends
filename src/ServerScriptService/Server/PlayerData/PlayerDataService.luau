@@ -80,21 +80,32 @@ local function dataOf(player: Player): SaveData?
 end
 
 -- Adds the whole seconds the player has been here since the last count to their own save's
--- playtime (admin mode's throwaway save doesn't get it).
-local function countPlaytime(player: Player)
+-- playtime (admin mode's throwaway save doesn't get it) and to the playtime bar's day (admin mode's
+-- save gets that too, so its bar moves). Returns whether that filled the bar.
+local function countPlaytime(player: Player): boolean
 	local profile = profiles[player]
 	local since = counted[player]
 	if profile == nil or since == nil then
-		return
+		return false
 	end
 	local seconds = math.floor(os.clock() - since)
-	if seconds > 0 then
-		profile.Data.playtime += seconds
-		counted[player] = since + seconds
+	if seconds <= 0 then
+		return false
 	end
+	counted[player] = since + seconds
+	profile.Data.playtime += seconds
+	local now = os.time()
+	local filled = RewardsProgress.played(profile.Data, seconds, now)
+	local adminSave = adminSaves[player]
+	if adminSave then
+		filled = RewardsProgress.played(adminSave, seconds, now)
+	end
+	return filled
 end
 
 local function push(player: Player, rewards: WaveRewards?)
+	-- The screen counts the playtime bar on from here, so it's told the time up to now.
+	countPlaytime(player)
 	local data = dataOf(player)
 	if data then
 		remote:FireClient(player, "Data", Progress.view(data), rewards)
@@ -624,7 +635,9 @@ function PlayerDataService.start(beforeRelease: (Player) -> ())
 		while true do
 			task.wait(PLAYTIME_EVERY)
 			for player in profiles do
-				countPlaytime(player)
+				if countPlaytime(player) then
+					push(player)
+				end
 			end
 		end
 	end)

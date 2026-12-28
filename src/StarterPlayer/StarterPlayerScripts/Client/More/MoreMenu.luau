@@ -661,6 +661,10 @@ function MoreMenu.setData(menu: MoreMenu, view: PlayerView)
 		return
 	end
 	RewardsPage.setData(menu.rewards, rewards)
+	if MoreMenu.isOpen(menu) then
+		-- The countdown's words change with the claim, not a second later.
+		RewardsPage.tick(menu.rewards, serverNow())
+	end
 	setCodes(menu, rewards.codes or {})
 	menu.rewardsBadge.Visible = rewards.claimable > 0
 	menu.rewardsBadgeLabel.Text = tostring(math.min(rewards.claimable, 99))

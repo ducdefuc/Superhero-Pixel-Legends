@@ -295,6 +295,7 @@ local UiIcons = {
 		Passes = {
 			VIP = "rbxassetid://89622648175596",
 			DoubleGems = "rbxassetid://102121126247550",
+			DoublePlaytime = "rbxassetid://90427565243263",
 			DoubleLuck = "rbxassetid://101189150910797",
 			TripleSpeed = "rbxassetid://117303895437224",
 			SkipReveal = "rbxassetid://122896767182836",
@@ -382,6 +383,24 @@ local UiIcons = {
 	-- The 15 VIP crowns in one sheet, VIP 1 top-left and row by row (tools/ui/make_vip_crowns.py);
 	-- the client's UI/VipCrown shows one.
 	VipCrowns = { image = "rbxassetid://138134591909609", cell = Vector2.new(176, 144), columns = 5 },
+	-- The VIP seasons' looks (tools/ui/make_season_looks.py); the client's UI/SeasonLook shows one. The champions'
+	-- crowns, first to third; then a sheet for each of VipSeasonConfig.THEMES: `columns` cells a row, the crowns first
+	-- and the borders from `bordersAt` pixels down, each with the plain one and then the animated one's `frames`.
+	ChampionCrowns = { image = "rbxassetid://98007420260435", cell = Vector2.new(224, 184) },
+	Seasons = {
+		images = {
+			"rbxassetid://72479896017522",
+			"rbxassetid://137001883660352",
+			"rbxassetid://84460080603921",
+			"rbxassetid://71975158849908",
+			"rbxassetid://82361717344555",
+		},
+		crown = Vector2.new(176, 144),
+		border = Vector2.new(192, 192),
+		columns = 5,
+		bordersAt = 288,
+		frames = 8,
+	},
 }
 
 return UiIcons

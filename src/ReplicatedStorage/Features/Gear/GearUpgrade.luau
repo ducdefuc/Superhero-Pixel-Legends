@@ -32,13 +32,24 @@ function GearUpgrade.nextStep(piece: GearSave): (Step, number)
 	return "Gems", GearConfig.POWER_UP_GEMS[level + 1] or 0
 end
 
+-- Whether the player can sell the piece: no hero wears it and it isn't locked (GearSave.locked).
+function GearUpgrade.canSell(piece: GearSave): boolean
+	return piece.hero == "" and not piece.locked
+end
+
+-- Whether `other` is a copy of `piece` lying in the bag, locked or not: the same gear, worn by no hero
+-- and not waiting on a reforge choice (`reforgeId`).
+local function isCopy(other: GearSave, piece: GearSave, reforgeId: number?): boolean
+	return other.id ~= piece.id and other.gearId == piece.gearId and other.hero == "" and other.id ~= reforgeId
+end
+
 -- The copy of `piece` its limit break would use up: another piece of the same gear that no hero
--- wears and isn't waiting on a reforge choice (`reforgeId`), the lowest level first, then the
--- worst roll, then the newest. Nil if there's none.
+-- wears, isn't locked and isn't waiting on a reforge choice (`reforgeId`), the lowest level first,
+-- then the worst roll, then the newest. Nil if there's none.
 function GearUpgrade.spareCopy(pieces: { GearSave }, piece: GearSave, reforgeId: number?): GearSave?
 	local best: GearSave? = nil
 	for _, other in pieces do
-		if other.id ~= piece.id and other.gearId == piece.gearId and other.hero == "" and other.id ~= reforgeId then
+		if isCopy(other, piece, reforgeId) and not other.locked then
 			local pick = best
 			if
 				pick == nil
@@ -57,11 +68,22 @@ end
 function GearUpgrade.spareCount(pieces: { GearSave }, piece: GearSave, reforgeId: number?): number
 	local count = 0
 	for _, other in pieces do
-		if other.id ~= piece.id and other.gearId == piece.gearId and other.hero == "" and other.id ~= reforgeId then
+		if isCopy(other, piece, reforgeId) and not other.locked then
 			count += 1
 		end
 	end
 	return count
+end
+
+-- Whether a copy of `piece` would be a spare one if it weren't locked, so the screen can say why a
+-- limit break finds none.
+function GearUpgrade.hasLockedCopy(pieces: { GearSave }, piece: GearSave, reforgeId: number?): boolean
+	for _, other in pieces do
+		if other.locked and isCopy(other, piece, reforgeId) then
+			return true
+		end
+	end
+	return false
 end
 
 -- The ore a reforge of the piece costs, by its rarity (GearConfig.REFORGE_ORE; 0 if there's no

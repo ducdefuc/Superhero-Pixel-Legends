@@ -1,8 +1,9 @@
 --!strict
 -- A tile in Heroes > UPGRADE > GEAR's grids: a piece's picture on its rarity's plate, its grade in
 -- the top-left corner (none for a craft tile), its power-up level under it, a short line under the
--- picture (who wears it, or what crafting it costs) and its name. A tile is made once and shown
--- with any piece (GearTile.show), so a grid reuses its tiles as the gear changes.
+-- picture (who wears it, or what crafting it costs) and its name. A locked piece has a padlock on
+-- the right. A tile is made once and shown with any piece (GearTile.show), so a grid reuses its tiles
+-- as the gear changes.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -22,6 +23,7 @@ export type GearTile = {
 	gradeBadge: Frame,
 	gradeLetter: TextLabel,
 	heroBadge: MenuKit.HeroBadge,
+	lockBadge: Frame,
 	level: TextLabel,
 	note: TextLabel,
 	name: TextLabel,
@@ -38,6 +40,8 @@ export type Look = {
 	heroId: string?,
 	heroAscended: boolean?,
 	heroSkin: string?,
+	-- Shows the padlock.
+	locked: boolean?,
 	note: string,
 	noteColor: Color3,
 	selected: boolean,
@@ -45,6 +49,11 @@ export type Look = {
 }
 
 local GearTile = {}
+
+-- Where a gear tile's padlock goes, in every grid: under the hero portrait or tick box, over the
+-- line that says who wears it.
+GearTile.LOCK_POSITION = UDim2.fromScale(0.96, 0.4)
+GearTile.LOCK_SIZE = UDim2.fromScale(0.28, 0.28)
 
 function GearTile.create(name: string, parent: Instance): GearTile
 	local button = Instance.new("TextButton")
@@ -109,6 +118,8 @@ function GearTile.create(name: string, parent: Instance): GearTile
 	-- Top right: the equipped hero's portrait icon.
 	local heroBadge =
 		MenuKit.heroBadge(plate, UDim2.fromScale(0.96, 0.03), UDim2.fromScale(0.32, 0.32), 10, COLORS.Cyan)
+	-- Under it: the padlock of a locked piece.
+	local lockBadge = MenuKit.lockBadge(plate, GearTile.LOCK_POSITION, GearTile.LOCK_SIZE, 10)
 
 	-- Under the grade: the power-up level, once it has one.
 	local level = SuperheroTheme.text(
@@ -161,6 +172,7 @@ function GearTile.create(name: string, parent: Instance): GearTile
 		gradeBadge = gradeBadge,
 		gradeLetter = gradeLetter,
 		heroBadge = heroBadge,
+		lockBadge = lockBadge,
 		level = level,
 		note = note,
 		name = nameLabel,
@@ -184,6 +196,7 @@ function GearTile.show(tile: GearTile, look: Look)
 	end
 	tile.level.Text = if look.level > 0 then `+{look.level}` else ""
 	MenuKit.showHeroBadge(tile.heroBadge, look.heroId, look.heroAscended, nil, look.heroSkin)
+	tile.lockBadge.Visible = look.locked == true
 	tile.note.Text = look.note
 	tile.note.TextColor3 = look.noteColor
 	tile.name.Text = string.upper(if definition then definition.name else look.gearId)

@@ -1,8 +1,11 @@
 --!strict
--- Takes gear requests from the hero details' gear picker (Gear remote): "Equip" with a piece's id
--- and a hero id, "Unequip" with a piece's id and "Sell" with a list of pieces' ids. The server does
--- it (Armory), tells the screen the new numbers (PlayerDataService), then answers "Equipped",
--- "Unequipped", "Sold" with the gems, or "Refused" if it couldn't, so the picker can be used again.
+-- Takes gear requests from the hero details' gear picker, the BAG and the GEAR screen (Gear remote):
+-- "Equip" with a piece's id and a hero id, "Unequip" with a piece's id and "Sell" with a list of
+-- pieces' ids. The server does it (Armory), tells the screen the new numbers (PlayerDataService), then
+-- answers "Equipped", "Unequipped", "Sold" with the gems, or "Refused" if it couldn't, so the picker
+-- can be used again.
+-- "Lock" with a piece's id and true or false locks or unlocks it, answered "Locked" with the id and
+-- which, or "LockRefused": its own word, as a sale or an EQUIP may be waiting for "Refused".
 -- EQUIP BEST (the Auto Equip Best pass) comes here too, as it began as a gear button: "EquipBest"
 -- with the team shown is answered "BestTeam" with that team filled with the player's strongest
 -- heroes (Progress.equipBest; owner 2026-12-18), which the Heroes menu saves with its other teams.
@@ -47,13 +50,13 @@ function GearService.start()
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
 	local remote = remotes:WaitForChild("Gear") :: RemoteEvent
 
-	remote.OnServerEvent:Connect(function(player: Player, action: unknown, value: unknown, heroId: unknown)
+	remote.OnServerEvent:Connect(function(player: Player, action: unknown, value: unknown, extra: unknown)
 		local data = PlayerDataService.get(player)
 		if data == nil then
 			return
 		end
-		if action == "Equip" and isId(value) and typeof(heroId) == "string" then
-			if Armory.equip(data, value :: number, heroId) then
+		if action == "Equip" and isId(value) and typeof(extra) == "string" then
+			if Armory.equip(data, value :: number, extra) then
 				PlayerDataService.changed(player)
 				remote:FireClient(player, "Equipped", value)
 				return
@@ -64,6 +67,14 @@ function GearService.start()
 				remote:FireClient(player, "Unequipped", value)
 				return
 			end
+		elseif action == "Lock" then
+			if isId(value) and typeof(extra) == "boolean" and Armory.setLocked(data, value :: number, extra) then
+				PlayerDataService.changed(player)
+				remote:FireClient(player, "Locked", value, extra)
+			else
+				remote:FireClient(player, "LockRefused")
+			end
+			return
 		elseif action == "EquipBest" and typeof(value) == "table" then
 			if not Passes.has(data, "AutoEquip") then
 				remote:FireClient(player, "Refused", "EQUIP BEST NEEDS THE AUTO EQUIP BEST PASS")
