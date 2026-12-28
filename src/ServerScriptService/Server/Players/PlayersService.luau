@@ -6,7 +6,8 @@
 -- on), except the time played, which is always their own save's. "Icon" with a hero's id (or "" for
 -- the team's lead hero) picks the player's own icon, if they own that hero; "Border" and "Crown" with
 -- a VIP level (or 0 for their own) pick that level's border or crown for it, if they reach it. The
--- answer to each is "Look" with their picture as it is now (CardLook) and their choices.
+-- answer to each is "Look" with their picture as it is now (CardLook) and their choices. "HiddenVips" is an
+-- admin's screen asking who hides their VIP level (VipPrivacy).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -21,6 +22,7 @@ local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
 local VipRules = require(ReplicatedStorage.Features.Shop.VipRules)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
 local Progress = require(script.Parent.Parent.PlayerData.Progress)
+local VipPrivacy = require(script.Parent.VipPrivacy)
 
 type SaveData = PlayerDataTypes.SaveData
 type PlayerCard = PlayerDataTypes.PlayerCard
@@ -113,7 +115,8 @@ function PlayersService.heroCard(data: SaveData, heroId: string): CardHero?
 	}
 end
 
--- The player's card from `data`: the save the game plays with, or their own (the leaderboards).
+-- The player's card from `data`: the save the game plays with, or their own (the leaderboards). It may hold a hidden
+-- VIP level, so it goes to a screen through VipPrivacy.cardFor.
 function PlayersService.cardOf(player: Player, data: SaveData): PlayerCard
 	local bonuses = EmblemStats.heroBonuses(
 		data.gear,
@@ -136,6 +139,9 @@ function PlayersService.cardOf(player: Player, data: SaveData): PlayerCard
 		end
 	end
 	local look = lookOf(data)
+	local level = VipRules.level(data)
+	-- The switch is always their own save's.
+	local hides = VipPrivacy.hides(PlayerDataService.ownSave(player) or data)
 	return {
 		userId = player.UserId,
 		name = player.Name,
@@ -148,20 +154,23 @@ function PlayersService.cardOf(player: Player, data: SaveData): PlayerCard
 		icon = look.icon,
 		team = team,
 		pet = pet,
-		vip = VipRules.level(data),
-		vipBorder = look.vipBorder,
-		vipCrown = look.vipCrown,
+		vip = if hides then 0 else level,
+		vipBorder = if hides then 0 else look.vipBorder,
+		vipCrown = if hides then 0 else look.vipCrown,
+		hiddenVip = if hides then { level = level, border = look.vipBorder, crown = look.vipCrown } else nil,
 		arena = data.arena.title,
 	}
 end
 
--- Every player in the server whose save is loaded, as a card.
-function PlayersService.cards(): { PlayerCard }
+-- Every player in the server whose save is loaded, as a card for `viewer`.
+function PlayersService.cards(viewer: Player): { PlayerCard }
+	local sees = VipPrivacy.sees(viewer)
 	local cards: { PlayerCard } = {}
 	for _, player in Players:GetPlayers() do
 		local data = PlayerDataService.get(player)
 		if data then
-			table.insert(cards, PlayersService.cardOf(player, data))
+			local card = PlayersService.cardOf(player, data)
+			table.insert(cards, VipPrivacy.cardFor(card, sees or player == viewer))
 		end
 	end
 	return cards
@@ -181,6 +190,9 @@ function PlayersService.start()
 				remote:FireClient(player, "Look", lookOf(data), choicesOf(data))
 			end
 			return
+		elseif action == "HiddenVips" then
+			VipPrivacy.tell(player)
+			return
 		elseif action ~= "List" then
 			return
 		end
@@ -190,10 +202,11 @@ function PlayersService.start()
 			return
 		end
 		lastAsked[player] = now
-		remote:FireClient(player, "List", PlayersService.cards(), if data then choicesOf(data) else nil)
+		remote:FireClient(player, "List", PlayersService.cards(player), if data then choicesOf(data) else nil)
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		lastAsked[player] = nil
+		VipPrivacy.left(player)
 	end)
 end
 

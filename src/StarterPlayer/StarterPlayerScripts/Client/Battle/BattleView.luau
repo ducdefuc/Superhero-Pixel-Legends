@@ -311,6 +311,8 @@ local RESULT_DELAY = 1.4
 local AUTO_SECONDS = 3
 -- How often the server is told if Story's or World Boss's AUTO changed, in seconds.
 local AUTOS_EVERY = 0.5
+-- How often a result AUTO keeps behind a menu looks if the menus are closed, in seconds.
+local HELD_EVERY = 0.2
 -- After an idle rejoin, AUTO RECRUIT goes on this long after the battle screen starts: the loading screen
 -- is up for 5 s at most (LoadingScreen's LIMIT).
 local RESUME_WAIT = 6
@@ -815,6 +817,14 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		end,
 	})
 
+	-- Whether AUTO goes on behind an open menu with the last fight's result kept off the screen (Story, the raids
+	-- and World Boss; owner, 2026-12-28).
+	local function resultWaits(): boolean
+		return (storyMenu ~= nil and StoryMenu.resultHeld(storyMenu))
+			or (raids ~= nil and raids.waits())
+			or (worldMenu ~= nil and worldMenu.waits())
+	end
+
 	SoundPlayer.preload()
 
 	-- MORE, or with `page` the gear's SETTINGS in the same window: opens it, or closes it if it's open.
@@ -1113,9 +1123,9 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				SummonMenu.setRestricted(summonMenu, restricted)
 			end
 		end,
-		onHero = function(heroId: string, grade: number)
+		onHero = function(heroId: string)
 			if summonMenu then
-				SummonMenu.showBought(summonMenu, heroId, grade)
+				SummonMenu.showBought(summonMenu, heroId)
 			end
 		end,
 		onRefused = function(why: string)
@@ -1216,6 +1226,9 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				PlayMenu.open(playMenu)
 			end
 		end,
+		onOffer = function(passId: string)
+			offerPass(passId, "BEST NEEDS THE AUTO EQUIP BEST PASS")
+		end,
 	})
 	raids = RaidsMenu.create(menuLayer, {
 		refill = function()
@@ -1239,6 +1252,9 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		end,
 		refillBlocked = function()
 			return shopMenu == nil or ShopMenu.restricted(shopMenu)
+		end,
+		covered = function()
+			return RevivePrompt.covered(revivePrompt)
 		end,
 		bag = function()
 			manageBag("Gear")
@@ -1304,7 +1320,9 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			worldBossRemote:FireServer("Watch", on, window)
 		end,
 		fight = function(window)
-			BattleHud.setActiveTab(hud, "Play")
+			if not resultWaits() then
+				BattleHud.setActiveTab(hud, "Play")
+			end
 			battleRequest:FireServer("StartWorldBoss", window)
 		end,
 		back = function()
@@ -1410,7 +1428,10 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		end,
 		-- The server starts the stage (or says why not: StageRefused) and sends its snapshot.
 		onFight = function(key: string, difficulty: StoryConfig.Difficulty)
-			BattleHud.setActiveTab(hud, "Play")
+			-- AUTO's next stage can start behind a menu, whose tab stays lit.
+			if not RevivePrompt.covered(revivePrompt) then
+				BattleHud.setActiveTab(hud, "Play")
+			end
 			rushAsked = false
 			battleRequest:FireServer("StartStage", key, difficulty)
 		end,
@@ -1429,16 +1450,16 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				end
 			end
 		end,
-		-- Closing the map after a stage ended goes back to the Infinite run; closing it mid-stage
-		-- goes back to the stage.
+		-- Closing the map after a stage ended goes back to the Infinite run; closing it mid-stage, or while
+		-- AUTO goes on behind it, goes back to the stage.
 		onClose = function()
 			BattleHud.setActiveTab(hud, "Play")
-			if stage and stageDone then
+			if stage and stageDone and not resultWaits() then
 				battleRequest:FireServer("LeaveStage")
 			end
 		end,
 		onBack = function()
-			if stage and stageDone then
+			if stage and stageDone and not resultWaits() then
 				battleRequest:FireServer("LeaveStage")
 			end
 			if playMenu then
@@ -1448,7 +1469,9 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			end
 		end,
 		onInfinite = function()
-			BattleHud.setActiveTab(hud, "Play")
+			if not RevivePrompt.covered(revivePrompt) then
+				BattleHud.setActiveTab(hud, "Play")
+			end
 			battleRequest:FireServer("LeaveStage")
 		end,
 	})
@@ -1550,6 +1573,12 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		onWearSkin = function(heroId: string, skinId: string)
 			playerData:FireServer("WearSkin", heroId, skinId)
 		end,
+		onGetSkin = function(skinId: string)
+			openShop("Skins", false)
+			if shopMenu then
+				ShopMenu.showSkin(shopMenu, skinId)
+			end
+		end,
 		-- The saved teams and the one that fights; the server restarts the wave if the team, its
 		-- levels, its gear or its emblems changed (TeamChanged).
 		onClose = function(teams: { { string } }, active: number)
@@ -1577,11 +1606,11 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				BattleHud.setActiveTab(hud, "Bag")
 			end
 		end,
-		onEmblemRoll = function(heroId: string, minRarity: string?)
-			emblemsRemote:FireServer("Roll", heroId, minRarity)
+		onEmblemRoll = function(heroId: string, target: string?)
+			emblemsRemote:FireServer("Roll", heroId, target)
 		end,
-		onEmblemInstant = function(heroId: string, count: number)
-			emblemsRemote:FireServer("Instant", heroId, count)
+		onEmblemInstant = function(heroId: string, count: number, target: string?)
+			emblemsRemote:FireServer("Instant", heroId, count, target)
 		end,
 		onSetBondHero = function(heroId: string)
 			playerData:FireServer("SetBondHero", heroId)
@@ -6535,7 +6564,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			task.delay(if result.instant then 0 else RESULT_DELAY, function()
 				if loaded == loadCount and storyMenu then
 					local mode: "Off" | "Next" | "Repeat" = if result.instant then "Off" else storyAuto
-					StoryMenu.showResult(storyMenu, result)
+					StoryMenu.showResult(storyMenu, result, mode ~= "Off" and RevivePrompt.covered(revivePrompt))
 					if mode ~= "Off" then
 						StoryMenu.autoContinue(storyMenu, mode, AUTO_SECONDS)
 					end
@@ -6601,7 +6630,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			local loaded = loadCount
 			task.delay(RESULT_DELAY, function()
 				if loaded == loadCount and worldMenu then
-					worldMenu.result(payload)
+					worldMenu.result(payload, worldMenu.autoOn() and RevivePrompt.covered(revivePrompt))
 				end
 			end)
 		elseif kind == "WorldBossRefused" and typeof(payload) == "string" then
@@ -6708,6 +6737,24 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			if storyAuto ~= toldStory or world ~= toldWorld then
 				toldStory, toldWorld = storyAuto, world
 				battleRequest:FireServer("ModeAutos", storyAuto, world)
+			end
+		end
+	end)
+
+	-- A result kept behind a menu shows once the menus are closed, if AUTO has stopped by then.
+	task.spawn(function()
+		while true do
+			task.wait(HELD_EVERY)
+			if resultWaits() and not RevivePrompt.covered(revivePrompt) then
+				if storyMenu then
+					StoryMenu.releaseResult(storyMenu)
+				end
+				if raids then
+					raids.release()
+				end
+				if worldMenu then
+					worldMenu.release()
+				end
 			end
 		end
 	end)

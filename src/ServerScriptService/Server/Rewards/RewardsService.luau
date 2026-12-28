@@ -18,6 +18,7 @@ local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerData
 local RewardsConfig = require(ReplicatedStorage.Features.Rewards.RewardsConfig)
 local RewardsProgress = require(script.Parent.RewardsProgress)
 local Summoning = require(script.Parent.Parent.Summon.Summoning)
+local VipPrivacy = require(script.Parent.Parent.Players.VipPrivacy)
 
 local RewardsService = {}
 
@@ -150,6 +151,9 @@ function RewardsService.start()
 			lastRedeem[player] = clock
 			reward, reason = RewardsProgress.redeem(data, value, now)
 		elseif action == "Setting" then
+			if value == "hideVip" then
+				VipPrivacy.set(player, extra)
+			end
 			-- Kept in the save; the screen already applied it.
 			PlayerDataService.saveSetting(player, value, extra)
 			return

@@ -514,14 +514,12 @@ local function faceOf(
 ): Face
 	local hero = row.hero
 	local vip = if board == "Vip" then VipConfig.LEVELS[row.value] else nil
+	local called = if vip == nil then nil elseif row.value == #VipConfig.LEVELS then VipConfig.TITLE else vip.name
 	return {
 		rank = row.rank,
 		-- The HERO board is about the hero, with its owner under it.
 		name = if hero then string.upper(HeroStats.displayName(hero.heroId, hero.ascended)) else name,
-		sub = if hero
-			then name
-			elseif vip then if row.value == #VipConfig.LEVELS then VipConfig.TITLE else vip.name
-			else nil,
+		sub = if hero then name elseif called and row.hidden then `{called}  (HIDDEN)` else called,
 		value = LeaderboardRules.text(board, row.value),
 		look = row.look,
 		hero = hero,
@@ -673,6 +671,7 @@ function LeaderboardPage.create(root: Frame, layer: Frame, scale: UIScale): Lead
 			local last = list.last
 			face.sub = if list.board == "Vip" and own.value == 0
 				then "GET THE VIP PASS TO JOIN"
+				elseif own.hidden then "HIDDEN FROM OTHERS IN SETTINGS"
 				elseif last then `TOP {LeaderboardConfig.SIZE} STARTS AT {LeaderboardRules.text(list.board, last)}`
 				else "NOT ON THIS BOARD YET"
 		end

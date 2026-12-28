@@ -45,11 +45,11 @@ local DAY = 24 * 60 * 60
 local WEEK = 7 * DAY
 
 local ArenaConfig = {
-	-- When season 1 starts, in seconds (os.time): a Monday at 00:00 UTC. nil keeps the arena closed to players:
-	-- only admins and Studio get in, on a test season that's thrown away. Mondays to use: 2027-01-04 is
-	-- 1799020800, and each one after it is 604800 more (docs/ARENA.md, "Opening it").
-	SEASON_ONE = nil :: number?,
-	-- The Monday the test seasons count from.
+	-- When season 1 started, in seconds (os.time): Monday 2026-12-28, 00:00 UTC. The arena is open to everyone since
+	-- (owner, 2026-12-28). Every season counts from it, so it never changes again: moving it would shift the weeks and
+	-- the ladder under everyone's points (docs/ARENA.md, "Opening it").
+	SEASON_ONE = 1798416000 :: number?,
+	-- The Monday the test seasons before it counted from. Only tests go there now.
 	TEST_FROM = 1797811200,
 	DAY = DAY,
 	WEEK = WEEK,
@@ -221,6 +221,10 @@ local ArenaConfig = {
 	-- A fight: seconds before it starts, how long it lasts at most, and how long its result waits for a tap.
 	INTRO_SECONDS = 2,
 	FIGHT_SECONDS = 90,
+	-- Every hero's health in a fight is times this, on both teams (owner, 2026-12-28: "why are fights so quick? maybe we
+	-- should scale hp"). Heroes' numbers are made for beating waves, so without it a team fell in about 10 seconds. The
+	-- 2 is Claude's, from tools/arena/fight_length.luau: about 20 seconds, and the same chances to win.
+	HEALTH = 2,
 	RESULT_SECONDS = 45,
 
 	-- One OrderedDataStore a season (this and the season's number) and one for power, one DataStore for the defense cards and one for

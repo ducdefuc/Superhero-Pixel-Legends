@@ -9,14 +9,12 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local EventOffers = require(ReplicatedStorage.Features.Shop.EventOffers)
-local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local MoreKit = require(script.Parent.Parent.More.MoreKit)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 local Rainbow = require(script.Parent.Parent.UI.Rainbow)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local OfferBanner = require(script.Parent.OfferBanner)
 
-type PlayerView = PlayerDataTypes.PlayerView
 type Offer = EventOffers.Offer
 type Banner = OfferBanner.Banner
 
@@ -30,8 +28,8 @@ local BANNERS_HEIGHT = 0.904
 local SETTLE_SECONDS, SLIP = 0.16, 0.04
 
 export type EventPage = {
-	-- Shows the latest data; `priceOf` gives an offer's Robux price.
-	refresh: (view: PlayerView?, priceOf: (offer: Offer) -> number) -> (),
+	-- Shows the prices; `priceOf` gives an offer's Robux price.
+	refresh: (priceOf: (offer: Offer) -> number) -> (),
 	-- Moves everything and counts down, each frame the shop is open on this tab.
 	step: (dt: number) -> (),
 	-- The tab was just opened: `offerId`'s banner (the first if nil) makes its entrance.
@@ -163,14 +161,13 @@ function EventPage.create(page: Frame, callbacks: OfferBanner.Callbacks): EventP
 		end
 	end
 
-	local latest: PlayerView? = nil
 	local priceNow = function(offer: Offer): number
 		return offer.price
 	end
-	local function refresh(view: PlayerView?, priceOf: (offer: Offer) -> number)
-		latest, priceNow = view, priceOf
+	local function refresh(priceOf: (offer: Offer) -> number)
+		priceNow = priceOf
 		for _, banner in banners do
-			OfferBanner.refresh(banner, view, priceOf(banner.offer))
+			OfferBanner.refresh(banner, priceOf(banner.offer))
 		end
 	end
 
@@ -209,7 +206,7 @@ function EventPage.create(page: Frame, callbacks: OfferBanner.Callbacks): EventP
 		window.Size = scale(1, if count > 1 then BANNERS_HEIGHT else 1)
 		scroll.CanvasPosition = Vector2.new(0, (settled - 1) * scroll.AbsoluteWindowSize.Y)
 		showNext()
-		refresh(latest, priceNow)
+		refresh(priceNow)
 	end
 
 	local elapsed, waited = 0, 0

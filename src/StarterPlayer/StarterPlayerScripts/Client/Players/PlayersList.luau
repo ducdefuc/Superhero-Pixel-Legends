@@ -229,7 +229,8 @@ local function tradeLocked(list: PlayersList, data: PlayerCardData): boolean
 end
 
 -- What a row says about its player: their picture in the border they picked, their crown and name,
--- their VIP level (VIP 15's title) and level, and their power on the right. Yours is tagged YOU.
+-- their VIP level (VIP 15's title) and level, and their power on the right. Yours is tagged YOU. A hidden VIP level
+-- only comes on your own card, or if you're an admin, and says so.
 local function fillRow(top: Frame, data: PlayerCardData, mine: boolean, rowH: number)
 	local vip = VipConfig.LEVELS[data.vip]
 	local picture = PlayerPortrait.create(UDim2.new(0, ROW_EDGE, 0.13, 0), UDim2.fromScale(0.5, 0.74), top, 0.24)
@@ -282,7 +283,10 @@ local function fillRow(top: Frame, data: PlayerCardData, mine: boolean, rowH: nu
 
 	local level = `<font color="#{COLORS.SteelLight:ToHex()}">LV {data.level}</font>`
 	if vip then
-		local called = if data.vip == #VipConfig.LEVELS then VipConfig.TITLE else `VIP {data.vip}`
+		local called = if data.vipHidden
+			then `VIP {data.vip} HIDDEN`
+			elseif data.vip == #VipConfig.LEVELS then VipConfig.TITLE
+			else `VIP {data.vip}`
 		level = `<font color="#{vip.light:ToHex()}">{called}</font>   {level}`
 	end
 	local levels = SuperheroTheme.text(

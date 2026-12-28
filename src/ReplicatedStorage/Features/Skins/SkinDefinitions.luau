@@ -4,8 +4,6 @@
 -- its sheet in SpriteSheets.heroes, cut like a hero's (tools/sprites), and what sells it (Shop/EventOffers).
 -- Saves keep these ids, so never rename one; `name` is free to change.
 
-local ArenaConfig = require(script.Parent.Parent.Arena.ArenaConfig)
-
 export type Skin = {
 	name: string,
 	-- The hero it's for.
@@ -58,15 +56,16 @@ local SkinDefinitions: { [string]: Skin } = {
 	SaberSecret = secret("Crimson Beast", "Saber", "SaberSecret", Color3.fromRGB(255, 54, 58)),
 	InvisibleHeroSecret = secret("Ace Field", "InvisibleHero", "InvisibleHeroSecret", Color3.fromRGB(74, 208, 255)),
 	OracleSecret = secret("Spectral Oracle", "Oracle", "OracleSecret", Color3.fromRGB(140, 246, 250)),
-	-- The arena's season 1 (ArenaConfig.SKINS), and nowhere else: it isn't sold.
+	-- CHALLENGER's reward in the arena's season 1 (ArenaConfig.SKINS), and in SKINS too (owner, 2026-12-28), but in
+	-- no weekly bundle.
 	GodKillerSecret = {
 		name = "Slayer of Gods",
 		hero = "GodKiller",
 		art = "GodKillerSecret",
 		bonus = 0.25,
 		color = Color3.fromRGB(184, 78, 255),
-		from = if ArenaConfig.SEASON_ONE then "ARENA'S SEASON 1" else "ARENA, COMING SOON",
-		found = "The Arena: CHALLENGER's reward in season 1. Or from another player.",
+		from = "SHOP'S SKINS TAB",
+		found = "The SHOP: the SKINS tab. The Arena: CHALLENGER's reward in season 1. Or from another player.",
 	},
 }
 

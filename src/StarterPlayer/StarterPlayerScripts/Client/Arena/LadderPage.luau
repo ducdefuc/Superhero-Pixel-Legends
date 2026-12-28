@@ -1,6 +1,6 @@
 --!strict
 -- The arena's LADDER tab: the season's top players by points, a stone tablet each, with the team they defend with.
--- The first three have a wreath in gold, silver and bronze.
+-- The first three have a wreath in gold, silver and bronze. A tap on a player shows their team up close (PlayerWindow).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -30,7 +30,7 @@ export type LadderPage = ArenaKit.Page & { show: (page: ArenaTeams.Ladder?) -> (
 
 local LadderPage = {}
 
-local function buildRow(list: MoreKit.List, order: number): (place: ArenaTeams.Place?) -> ()
+local function buildRow(list: MoreKit.List, order: number, context: ArenaKit.Context): (place: ArenaTeams.Place?) -> ()
 	local root = ArenaTheme.card(`Place{order}`, UDim2.new(), UDim2.fromOffset(10, 10), list.frame, 6, 0.28)
 	root.LayoutOrder = order
 	local laurel = ArenaTheme.laurel(root, 0.043, 0.5, 0.86, C.White, 8)
@@ -44,7 +44,16 @@ local function buildRow(list: MoreKit.List, order: number): (place: ArenaTeams.P
 	local crest, showCrest = ArenaKit.rankBadge(root, at(0.79, 0.5), at(0.06, 0.9), 8)
 	crest.AnchorPoint = Vector2.new(0, 0.5)
 	local points = ArenaKit.text(root, "Points", "", LOOK.Gold, 0.855, 0.27, 0.125, 0.46, ArenaKit.RIGHT)
+	local shown: ArenaTeams.Place? = nil
+	ArenaKit.veil(root, 12, function()
+		if shown and shown.card then
+			context.showPlayer({ card = shown.card, points = shown.points })
+		else
+			context.toast("THEIR TEAM CAN'T BE READ RIGHT NOW", false)
+		end
+	end)
 	return function(place: ArenaTeams.Place?)
+		shown = place
 		root.Visible = place ~= nil
 		if place == nil then
 			return
@@ -76,7 +85,7 @@ function LadderPage.create(parent: Frame, context: ArenaKit.Context): LadderPage
 	local list = MoreKit.list(frame, at(0, 0.145), at(1, 0.855), context.scale, 0.085, 46, 78)
 	local rows: { (place: ArenaTeams.Place?) -> () } = {}
 	for index = 1, PAGE do
-		rows[index] = buildRow(list, index)
+		rows[index] = buildRow(list, index, context)
 		rows[index](nil)
 	end
 	list.layout()

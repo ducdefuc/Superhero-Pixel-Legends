@@ -14,6 +14,7 @@ local LimitedEvents = require(replicated.Features.Events.LimitedEvents)
 local ShopConfig = require(replicated.Features.Shop.ShopConfig)
 local VipRules = require(replicated.Features.Shop.VipRules)
 local Progress = require(server.PlayerData.Progress)
+local Summoning = require(server.Summon.Summoning)
 
 local checks, problems = 0, {}
 local function check(passed, what)
@@ -30,7 +31,7 @@ local SKIN, HERO = "EmperorGod", "DrDemice"
 local GRANTED, LATER = Enum.ProductPurchaseDecision.PurchaseGranted, Enum.ProductPurchaseDecision.NotProcessedYet
 
 -- The pretend world.
-local players, profiles, prompts, told, refreshed = {}, {}, {}, {}, {}
+local players, profiles, prompts, told = {}, {}, {}, {}
 local storeWorks = true
 local shop
 local function newPlayer(id, name, withHero)
@@ -76,11 +77,6 @@ local TEST = {
 			table.insert(told, { to = player.UserId, kind = kind, args = { ... } })
 		end,
 	},
-	battle = {
-		refresh = function(player)
-			table.insert(refreshed, player.UserId)
-		end,
-	},
 	saves = {
 		profileOf = function(player)
 			return profiles[player]
@@ -110,7 +106,6 @@ end
 swap('game:GetService("MarketplaceService")', "TEST.market")
 swap('game:GetService("Players")', "TEST.players")
 swap("local remote: RemoteEvent? = nil", "local remote = TEST.remote")
-swap("require(script.Parent.Parent.Battle.BattleService)", "TEST.battle")
 swap("require(script.Parent.Parent.PlayerData.PlayerDataService)", "TEST.saves")
 swap(
 	"\nreturn ShopService",
@@ -171,7 +166,10 @@ end
 local realIds = { skin.productId, skin.giftProductId, bundle.productId, him.productId }
 local thisWeek = EventOffers.turn()
 local weekly, coming, single
-local weeks = #EventOffers.inTab(EventOffers.SKINS_TAB)
+local weeks = 0
+for _, offer in EventOffers.LIST do
+	weeks = math.max(weeks, offer.turn or 0)
+end
 for _, offer in EventOffers.LIST do
 	if offer.turn == thisWeek then
 		weekly = offer
@@ -225,8 +223,6 @@ local ran, failure = pcall(function()
 	if xp then
 		equal(VipRules.xp(annData) - xp, 1499, "the bundle's VIP XP")
 	end
-	task.wait()
-	equal(refreshed[#refreshed], -1, "whose battle changed")
 	before = amounts(annData)
 	equal(receipt(ann, 903, "a1"), GRANTED, "the same receipt again")
 	gained(annData, before, { 0, 0, 0, 0 }, "the same receipt again")
@@ -309,7 +305,7 @@ local ran, failure = pcall(function()
 	end
 	equal(receipt(cid, 987654321, "c4"), LATER, "an unknown product")
 
-	-- 9. Dr Demise himself: prompted, given once, and refused to someone who has him.
+	-- 9. Dr Demise himself: prompted, one sealed copy a receipt, and sold again to someone who has him.
 	local dan, danData = newPlayer(-4, "Dan", false)
 	shop.buyOffer(dan, him.id)
 	equal(lastTold(-4).args[1], "THIS ISN'T ON SALE YET", "Dr Demise without a product")
@@ -321,21 +317,24 @@ local ran, failure = pcall(function()
 	before, xp = amounts(danData), VipRules.xp and VipRules.xp(danData)
 	equal(receipt(dan, 905, "d1"), GRANTED, "his receipt")
 	gained(danData, before, { 0, 0, 0, 0 }, "Dr Demise")
-	check(danData.heroes[HERO] ~= nil and danData.heroes[HERO].grade == 0, "he didn't join at +0")
+	equal(danData.heroItems[HERO].earned, 1, "his copies in the BAG")
+	equal(danData.heroes[HERO], nil, "he joined by himself")
 	equal(lastTold(-4).kind, "OfferGot", "what Dan is told")
-	equal(lastTold(-4).args[2].new, true, "told as new")
+	equal(lastTold(-4).args[1], him.id, "which offer he's told of")
 	if xp then
 		equal(VipRules.xp(danData) - xp, 3999, "his VIP XP")
 	end
 	equal(receipt(dan, 905, "d1"), GRANTED, "his receipt again")
-	equal(danData.heroes[HERO].grade, 0, "his grade after the same receipt")
+	equal(danData.heroItems[HERO].earned, 1, "his copies after the same receipt")
+	check(Summoning.useHeroItem(danData, HERO, -1) ~= nil, "the bought copy can't be used")
 	count = #prompts
 	shop.buyOffer(dan, him.id)
-	equal(#prompts, count, "prompts for someone who has him")
-	equal(lastTold(-4).args[1], "YOU HAVE DR DEMISE ALREADY", "what they're told")
+	equal(#prompts, count + 1, "prompts for someone who has him")
+	equal(prompts[#prompts], "-4:905", "his prompt for someone who has him")
 	over()
 	equal(receipt(dan, 905, "d2"), GRANTED, "a second receipt, after the event")
-	equal(danData.heroes[HERO].grade, 1, "his grade after a second receipt")
+	equal(danData.heroItems[HERO].earned, 1, "his copies after a second receipt")
+	equal(danData.heroes[HERO].grade, 0, "his grade with the second copy still sealed")
 	during()
 
 	-- 10. Doom Token packs: prompted while the event runs, given once each and as often as they're bought, and
@@ -435,8 +434,9 @@ local ran, failure = pcall(function()
 	if not ArenaRules.clock(workspace:GetServerTimeNow()).open then
 		shop.buyTickets(gus, few.id)
 		equal(lastTold(-7).args[1], "THE ARENA OPENS SOON", "tickets before the arena opens")
+		gus.tester = true
 	end
-	gus.tester = true
+	-- With the arena open Gus buys as any player does.
 	for _, bad in { "Nope", 5, {}, true } do
 		shop.buyTickets(gus, bad)
 	end

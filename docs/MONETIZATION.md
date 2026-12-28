@@ -44,7 +44,7 @@ In the order the shop shows them (owner, 2026-12-27; `ShopConfig.PASS_ORDER`).
 | Skip Recruit Animation | The recruit reveal goes straight to the results (a switch on the Summon menu, so it can be turned off). During a recruit SKIP ROLL shows top-right for everyone (owner, 2026-12-22): without the pass it has a lock, and a tap opens the purchase over the reveal; bought there, it skips that roll too. A new player's 10 free recruits always play one by one, with no SKIP, even with the pass (owner, 2026-12-22). It also has HIDE AUTO on the results screen (owner, 2026-12-27), with the same lock: AUTO RECRUIT goes on behind the game, see "Hidden AUTO RECRUIT" in `docs/PLAN.md` | R$ 49 |
 | Skip Fight | SKIP on any Story stage already cleared on that difficulty: an instant win at the stage's best stars, with a normal win's pay and drops (no first-clear bonus again) but no player XP (owner, 2026-12-23: `PLAN.md`, "Story pays player XP at Infinite's rate"). At most 20 a day (UTC; owner, 2026-12-23, it had no limit before) | R$ 99 |
 | Instant Emblem Roll | The emblem menu's INSTANT tab: spend many emblem tokens at once and keep the best roll (it still spends tokens) | R$ 69 |
-| Auto Equip Best | EQUIP BEST in the Heroes menu fills the team shown with the player's 4 strongest heroes by power (with gear, emblems and pet), not gear (owner, 2026-12-18). A hero already on the team keeps its place; the others take the open places front first, tanks before ranged heroes (proposal, as the team picked for new players). The menu saves it with its other teams on close | R$ 49 |
+| Auto Equip Best | EQUIP BEST in the Heroes menu fills the team shown with the player's 4 strongest heroes by power (with gear, emblems and pet), not gear (owner, 2026-12-18). A hero already on the team keeps its place; the others take the open places front first, tanks before ranged heroes (proposal, as the team picked for new players). The menu saves it with its other teams on close. BEST in the arena's team editor needs it too (owner, 2026-12-28) | R$ 49 |
 | 2x Hero XP | Doubles the hero XP heroes earn by fighting (`HERO_XP_SHARE`). Upgrades to 4x | R$ 29 |
 | Bigger Bag | +200 gear slots (100 to 300). Upgrades to 500 | R$ 39 |
 | Bigger Pet Bag | +100 pet slots (100 to 200). Upgrades to 400 | R$ 39 |
@@ -74,10 +74,10 @@ The first buy of each pack is doubled, once per pack per player.
 |---|---|---|
 | +1 Auction Slot | One more Auction House listing slot, kept for good; bought again for each slot, up to 10 slots in all (1 free; the cap is a proposal). See `docs/AUCTION_HOUSE.md`, "Extra slots" | R$ 50 (owner, 2026-12-17) |
 | Pass upgrades | One product per upgradeable pass, bought up to 10 times: see "Pass upgrades" below | R$ 199, 149 or 19 (owner, 2026-12-27) |
-| +3 SUPER LUCK fights | Emperor God's SUPER LUCK, 3 more wins at 50x the chance of Dr Demise (`EventOffers.REFILL`). A paid random item: not sold where those are restricted. On sale since 2026-12-26 | R$ 49 (owner) |
+| +3 SUPER LUCK fights | Emperor God's SUPER LUCK, 3 more wins at 50x the chance of Dr Demise and, since 2026-12-28, Nightmare's gear odds (`EventOffers.REFILL`). A paid random item: not sold where those are restricted. On sale since 2026-12-26 | R$ 49 (owner) |
 | Doom Token packs | 500, 3,000, 6,500 or 15,000 of the Emperor God event's own currency (`DoomTokens.PACKS`), while it runs. On sale since 2026-12-26. See `docs/EMPEROR_GOD.md`, "Doom Tokens" | R$ 49, 249, 499, 999 (owner) |
 | Arena Tickets | 5, 15 or 40 more arena fights (`ArenaConfig.TICKET_PACKS`), sold in the arena when they run out, once it's open. On Roblox since 2026-12-27. See `docs/ARENA.md`, "Tickets for Robux" | R$ 49, 129, 299 |
-| Emperor God skin, its gift, the bundle, and Dr Demise | A limited event's offers, in the SHOP's LIMITED tab while it runs (`EventOffers.luau`). On sale since 2026-12-26. The skin and the bundle can be bought as often as a player likes, and the skin is a sealed BAG item that can be traded (owner, 2026-12-27). See `docs/EMPEROR_GOD.md` | R$ 699 (proposal), R$ 1,499 and R$ 3,999 (owner) |
+| Emperor God skin, its gift, the bundle, and Dr Demise | A limited event's offers, in the SHOP's LIMITED tab while it runs (`EventOffers.luau`). On sale since 2026-12-26. All of them can be bought as often as a player likes, and the skin and Dr Demise are sealed BAG items that can be traded (owner, 2026-12-27 and 2026-12-28). See `docs/EMPEROR_GOD.md` | R$ 699 (proposal), R$ 1,499 and R$ 3,999 (owner) |
 | Six Secret heroes' skins and their gifts | Always on sale, in the SHOP's SKINS tab. On Roblox since 2026-12-27. See `docs/SKINS.md` | R$ 499 (owner, 2026-12-27) |
 | The weekly skin bundle | In LIMITED: one of those skins, a new one every week, with the same extras as the Emperor God bundle. One product per skin. On Roblox since 2026-12-27. See `docs/SKINS.md` | R$ 1,199 (owner, 2026-12-27) |
 
@@ -152,7 +152,7 @@ tier, on LIMITED or STANDARD: the same odds, 100 pity a recruit, luck passes, AU
   | The arena's shop, 150 arena tokens each | 2 a week |
   | The arena's ranks, once a season | GOLD 1, DIAMOND 2, MASTER 3, CHALLENGER 5 |
 
-  A code can give them too (`luckyRecruits` in its reward). `BagItems`' `found` names the arena once `SEASON_ONE` is set.
+  A code can give them too (`luckyRecruits` in its reward). `BagItems`' `found` names the arena.
 - **Where paid random items are restricted:** they aren't sold for Robux or Infinity Gems, but Doom Tokens are, so the
   event's shop and crystals don't give them there (`DoomTokens.paidRandom`, `DoomService`). The ones from quests and the
   arena work there: the INFINITY card shows while the player has any. Put them in anything else that Robux can buy, and
@@ -242,6 +242,12 @@ Gems cut ("The one-time Infinity Gems follow the packs" below). The numbers are 
   in PLAYERS and the chat tag always show the true level. Claude's choices, for the owner to change:
   picking your own level's follows your level as it goes up, higher levels show locked, and without
   the pass every one is locked with a line about the VIP pass.
+- **Hiding it** (owner, 2026-12-28: "add so u can hide everything about your VIP level to others (toggle in
+  settings). (make so the admins can still see it)"): SETTINGS > GAME > HIDE MY VIP, off at first. While it's on, others
+  see a player without VIP: no level, crown or border in PLAYERS, on the card or on any leaderboard, no chat tag, and
+  no row on the VIP board. The perks stay. The player still sees their own level, marked HIDDEN, except in the chat,
+  which shows what others see. Admins (`AdminConfig.USER_IDS`; in Studio everyone) see every hidden level the same way,
+  marked HIDDEN, also in the chat and on the VIP board. The switch says that admins still see it.
 - Left out from the recording: guild perks, because the game has no guilds.
 
 How it's built: `Features/Shop/VipRules.luau` (levels, claims, counting; plain functions on the save's
@@ -253,6 +259,13 @@ the player's level): `VipRules.setLook` checks each pick, `VipRules.look` says w
 and `PlayersService` takes the "Border" and "Crown" requests. `Client/UI/PlayerPortrait.luau` draws the
 picture on the card and in the window (`Client/Players/HeroIconPicker.luau`). The 15 crowns are one sheet drawn by `tools/ui/make_vip_crowns.py`
 (`UiIcons.VipCrowns`). Tests: `tools/tests/Vip_Test.luau`. No new product was needed on Roblox.
+
+HIDE MY VIP is `settings.hideVip`, always the player's own save's, and `Server/Players/VipPrivacy.luau`: the hiding is
+done on the server, so other players' games are never sent the level. A player card has 0 for the level, border and
+crown, and the real ones in `hiddenVip`; `VipPrivacy.cardFor` puts them back for the player and for admins, and takes
+them off for everyone else. **Every new way to send a card to a screen has to go through it.** A server still running a
+version from before it knows neither the switch nor `hiddenVip`: it shows a stored card as one without VIP, but a player
+who joins it is shown with their VIP again and loses the switch. So restart the servers after publishing.
 
 ## How it's built
 
@@ -267,7 +280,7 @@ picture on the card and in the window (`Client/Players/HeroIconPicker.luau`). Th
   remote (buy, gift, claim the VIP gift). Other code asks `Passes.has(save, "VIP")`
   (`Features/Shop/Passes.luau`) on plain save data, so the rules stay testable.
 - The client: the HUD's Infinity Gem counter (rainbow) with a + that opens the shop, and the SHOP
-  menu (INFINITY GEMS, GAMEPASSES, SKINS and VIP tabs, GIFT with a player picker).
+  menu (LIMITED, SKINS, INFINITY GEMS, GAMEPASSES and VIP tabs, GIFT with a player picker).
 - Spending Infinity Gems goes through `Server/Shop/InfinitySpend.luau` (checked, and logged in
   `shopLog` as a negative amount). SKIP and BEAT are `Server/Shop/StageSkips.luau` (rules on plain
   save data) and `BattleService.instantStage`; the Story menu's stage details show them as a
@@ -360,4 +373,5 @@ changed on 2026-12-23 with its 20 a day (it had promised full pay and no daily l
 | M5 | Built 2026-12-16 and tested in Studio the same day. Solo, in Infinite: the prompt and its countdown, REVIVE (15 gems, the team back up, the REVIVED! banner), the second offer at 30, the clock running out, GIVE UP, the costs starting again after a defeat, and GET GEMS (the battle held, the shop on its Infinity tab with a hint, the prompt back on RESUME with the time it had left). Party raids, through `RaidParty` with a stand-in adapter: both members get each offer, a member without the gems is refused, the other pays and all four heroes get up, and the offer ends only once both give up. Not seen: a party revive with two real clients. Proposals: the 8-second wait; Infinite gets revives too; closing the panel is GIVE UP; GET GEMS pauses a solo battle while the shop is open, and REVIVE or GIVE UP resumes it; a party's offer ends early only when every player has given up |
 | M6 | 2026-12-18, the owner's yes and prices: the 12 game passes and 18 developer products created on Roblox, on sale ("On Roblox" above), their ids in `ShopConfig`; pack amounts set for the new prices; Auto Equip Best changed to the strongest heroes (`Progress.equipBest`; the gear EQUIP BEST is gone). Tested in Studio the same day: the shop shows Roblox's prices; test purchases of the Infinity Pouch (0 to 400, first buy doubled), the +1 Auction Slot (`AuctionSlotsBought` 1) and a gift with nobody picked (2x Hero XP: the buyer has it, so 29 Infinity Gems); EQUIP BEST refilled an open place, swapped a level 1 hero out for the stronger one in the same place, and said "already your strongest team" on a second tap; no errors. A pass purchase can't be tried on the owner's account: Roblox says it owns all 12 (the game's owner), so they show OWNED, which also confirms the 12 pass ids. Not tested: a gift to a second player (needs two players in a server) |
 | VIP levels | Built 2026-12-22 and tested in Studio the same day. The rules: `Vip_Test.luau`'s 13 tests pass. In the running game, with receipts sent straight to `processReceipt`: packs count without the pass (level 0), a repeated receipt counts once, the pass then opens VIP 3 at once, each reward pays once, and claims without the pass, too early or twice are refused; crossing 1,400 XP gives VIP 4. Seen on screen: the VIP tab with and without the pass and at VIP 15, a claim and the daily gift, the red dots, the PLAYERS list, the player card, the chat tag, and a phone-sized shop. Picking a border and crown: seen at VIP 3, 9 and 15, without the pass and phone-sized, on the card and in PLAYERS; the server refused higher levels, levels without the pass and broken requests. World Boss bags show 150 ore without VIP and 203 at VIP 15. The smaller one-time Infinity Gems (same day): VIP 1's claim paid 100 in the running game, and VIP 3's daily gift 7. Not tested: a real Robux purchase, a gift between two players, and another player's border, crown and tag as seen from a second screen |
+| HIDE MY VIP | Built 2026-12-28 and tested in Studio the same day. `Vip_Test` (14) and `Leaderboard_Test` (37) pass. In the running game with VIP 6: switched on in SETTINGS, the chat tag's attribute, the PLAYERS list, the card, the VIP board and the other boards gave someone who isn't an admin nothing of it, an admin all of it with HIDDEN, and asking for the hidden scores was refused; broken values were refused; admin mode on and off kept it; switched off, everything was back. Seen on screen: the switch (also on the smallest phone), PLAYERS and the VIP board as an admin and as someone else, a hidden player's card. The other players were made-up ones. Not tested: two real players on two screens |
 | Pass upgrades | Built 2026-12-27 and tested in Studio the same day: the 1,219 checks of `verify_pass_upgrades.luau` pass (every total and step, what each one changes and leaves alone, broken and older saves, Gem Multipliers carried over, wave and Story pay, luck on every tier and pool, drop chances against the rolls, World Boss bags, 60 purchases with repeated receipts, an 11th of each, refusals, and every other product still going through). In the running game, Studio test purchases of a luck, a gems and a gear bag upgrade went through Roblox's window: 2.1X, 2.4X and 320 SLOTS on the cards, 2.1x in the recruit menu's odds. The cards were also looked at with pretend saves (not owned, part way, maxed, VIP 15). The products are on Roblox, on sale. Not tested: a real Robux purchase, and the other three products' purchase windows |

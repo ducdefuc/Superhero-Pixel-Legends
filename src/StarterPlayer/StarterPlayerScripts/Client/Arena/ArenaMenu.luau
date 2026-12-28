@@ -1,7 +1,8 @@
 --!strict
 -- The ARENA (docs/ARENA.md), opened from the PLAY menu: your standard with your rank, tickets and tokens on the left,
--- the week's rule on top, and under it FIGHT, TEAMS, LOG, RANKS, SHOP and LADDER, each its own module here. It also shows what a claim gave,
--- how last season ended, and the fights (ArenaFight). What happened comes on the Arena remote (ArenaService lists
+-- the week's rule on top, and under it FIGHT, TEAMS, LOG, RANKS, SHOP and LADDER, each its own module here, as are the
+-- windows over them (TeamEditor, PlayerWindow, SkinWindow, ChestWindow, TicketsWindow). It also shows what a claim gave, how last
+-- season ended, and the fights (ArenaFight). What happened comes on the Arena remote (ArenaService lists
 -- its messages); points, tokens, tickets and the log come with the save's view (setData).
 
 local Players = game:GetService("Players")
@@ -21,11 +22,15 @@ local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local ArenaFight = require(script.Parent.ArenaFight)
 local ArenaKit = require(script.Parent.ArenaKit)
 local ArenaTheme = require(script.Parent.ArenaTheme)
+local ChestWindow = require(script.Parent.ChestWindow)
 local LadderPage = require(script.Parent.LadderPage)
 local LogPage = require(script.Parent.LogPage)
+local PlayerWindow = require(script.Parent.PlayerWindow)
 local RanksPage = require(script.Parent.RanksPage)
 local RivalsPage = require(script.Parent.RivalsPage)
 local ShopPage = require(script.Parent.ShopPage)
+local SkinWindow = require(script.Parent.SkinWindow)
+local TeamEditor = require(script.Parent.TeamEditor)
 local TeamsPage = require(script.Parent.TeamsPage)
 local TicketsWindow = require(script.Parent.TicketsWindow)
 
@@ -94,8 +99,12 @@ function ArenaMenu.locked(): string?
 	return nil
 end
 
--- `onStart`: a fight comes up, so every other menu closes. `onClose` and `onBack`: the X and BACK.
-function ArenaMenu.create(menuLayer: Frame, callbacks: { onStart: () -> (), onClose: () -> (), onBack: () -> () })
+-- `onStart`: a fight comes up, so every other menu closes. `onClose` and `onBack`: the X and BACK. `onOffer`: a button
+-- that needs a gamepass was pressed without it.
+function ArenaMenu.create(
+	menuLayer: Frame,
+	callbacks: { onStart: () -> (), onClose: () -> (), onBack: () -> (), onOffer: (passId: string) -> () }
+)
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
 	local remote = remotes:WaitForChild("Arena") :: RemoteEvent
 	local shopRemote = remotes:WaitForChild("Shop") :: RemoteEvent
@@ -141,6 +150,10 @@ function ArenaMenu.create(menuLayer: Frame, callbacks: { onStart: () -> (), onCl
 	local tabs: MoreKit.TabBar
 	local refresh: () -> ()
 	local context: ArenaKit.Context
+	local teamEditor: ArenaKit.Window, skinWindow: ArenaKit.Window, chestWindow: ArenaKit.Window
+	local playerWindow: ArenaKit.Window
+	local editTeam: (kind: ArenaKit.TeamKind) -> ()
+	local showPlayer: (player: ArenaKit.Scouted) -> ()
 	-- The free tickets held, the ones on top of them (bought or from the event), and seconds until the next free one.
 	local function ticketsNow(): (number, number, number?)
 		local view = context.view
@@ -178,20 +191,35 @@ function ArenaMenu.create(menuLayer: Frame, callbacks: { onStart: () -> (), onCl
 			SoundPlayer.play(if on then "ui_toggle_on" else "ui_toggle_off")
 			refresh()
 		end,
-		go = function(id: string)
-			for index, tab in TABS do
-				if tab.id == id then
-					choose(index)
-				end
-			end
-		end,
 		toast = toast,
 		getTickets = function()
 			local held, extra, nextIn = ticketsNow()
 			ticketsWindow.open(held + extra, nextIn)
 		end,
+		tickets = function(): number
+			local held, extra = ticketsNow()
+			return held + extra
+		end,
+		editTeam = function(kind: ArenaKit.TeamKind)
+			editTeam(kind)
+		end,
+		showPlayer = function(player: ArenaKit.Scouted)
+			showPlayer(player)
+		end,
+		showSkin = function()
+			skinWindow.show()
+		end,
+		showChest = function()
+			chestWindow.show()
+		end,
+		offerPass = callbacks.onOffer,
 		scale = modal.panelScale,
 	}
+	teamEditor, editTeam = TeamEditor.create(menuLayer, context)
+	playerWindow, showPlayer = PlayerWindow.create(menuLayer, context)
+	skinWindow = SkinWindow.create(menuLayer, context)
+	chestWindow = ChestWindow.create(menuLayer, context)
+	local windows = { teamEditor, playerWindow, skinWindow, chestWindow }
 
 	-- Your standard on the left, in your rank's color: its crest, the way to the next one, tickets and tokens.
 	local standard, dye = ArenaTheme.standard(at(-0.004, -0.045), at(SIDE, 1.055), content, 6)
@@ -390,6 +418,11 @@ function ArenaMenu.create(menuLayer: Frame, callbacks: { onStart: () -> (), onCl
 			ruleText.Text = string.upper(rule.text)
 		end
 		pages[shownPage].update()
+		for _, window in windows do
+			if window.update and window.isOpen() then
+				window.update()
+			end
+		end
 		clocks()
 	end
 
@@ -398,6 +431,9 @@ function ArenaMenu.create(menuLayer: Frame, callbacks: { onStart: () -> (), onCl
 		gift.shade.Visible = false
 		finale.shade.Visible = false
 		ticketsWindow.hide()
+		for _, window in windows do
+			window.hide()
+		end
 	end
 	local function open()
 		modal.shade.Visible = true
@@ -506,6 +542,11 @@ function ArenaMenu.create(menuLayer: Frame, callbacks: { onStart: () -> (), onCl
 		local page = pages[shownPage]
 		if page.animate then
 			page.animate(now)
+		end
+		for _, window in windows do
+			if window.animate and window.isOpen() then
+				window.animate(now)
+			end
 		end
 	end)
 	menuLayer.Destroying:Connect(function()

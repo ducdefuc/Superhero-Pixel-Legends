@@ -24,6 +24,7 @@ local LeaderboardProgress = require(script.Parent.LeaderboardProgress)
 local LeaderboardStore = require(script.Parent.LeaderboardStore)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
 local PlayersService = require(script.Parent.Parent.Players.PlayersService)
+local VipPrivacy = require(script.Parent.Parent.Players.VipPrivacy)
 
 type SaveData = PlayerDataTypes.SaveData
 
@@ -37,6 +38,9 @@ local sentAt: { [Player]: number } = {}
 -- Players whose save is loaded and whose last numbers haven't been taken yet: a closing server waits
 -- for them.
 local open: { [Player]: boolean } = {}
+-- When a player's numbers were last sent because they switched HIDE MY VIP, and who waits for the next time.
+local resentAt: { [Player]: number } = {}
+local resending: { [Player]: boolean } = {}
 -- Requests in the current second.
 local asked: { [Player]: { since: number, count: number } } = {}
 
@@ -81,6 +85,30 @@ local function follow(player: Player)
 	end
 end
 
+-- Sends the player's card and scores after they switched HIDE MY VIP, without waiting for POST_EVERY. Yields.
+local function resend(player: Player)
+	if resending[player] then
+		return
+	end
+	resending[player] = true
+	task.wait(math.max(0, (resentAt[player] or -math.huge) + Config.RESEND_GAP - os.clock()))
+	resending[player] = nil
+	local data = PlayerDataService.ownSave(player)
+	if data == nil or not open[player] or player.Parent ~= Players then
+		return
+	end
+	resentAt[player] = os.clock()
+	sentAt[player] = os.clock()
+	note(player, data)
+	LeaderboardStore.send(store, player.UserId)
+end
+
+-- A card as this player may see it (VipPrivacy).
+local function cardFor(card: Rules.Card, viewer: Player): Rules.Card
+	local sees = card.player.userId == viewer.UserId or VipPrivacy.sees(viewer)
+	return { player = VipPrivacy.cardFor(card.player, sees), heroes = card.heroes, seen = card.seen }
+end
+
 local function mayAsk(player: Player): boolean
 	local now = os.clock()
 	local window = asked[player]
@@ -108,8 +136,11 @@ local function answerBoard(remote: RemoteEvent, player: Player, value: unknown, 
 			task.spawn(LeaderboardStore.send, store, player.UserId)
 		end
 	end
-	local isHeroes = board.id == "Hero"
-	local rows = if isHeroes then LeaderboardStore.heroRows(store) else (LeaderboardStore.rows(store, board.id))
+	local isHeroes, isVip = board.id == "Hero", board.id == "Vip"
+	local rows = if isHeroes
+		then LeaderboardStore.heroRows(store)
+		elseif isVip and VipPrivacy.sees(player) then LeaderboardStore.vipRows(store)
+		else (LeaderboardStore.rows(store, board.id))
 	if player.Parent ~= Players then
 		return
 	elseif rows == nil then
@@ -121,27 +152,39 @@ local function answerBoard(remote: RemoteEvent, player: Player, value: unknown, 
 		table.insert(userIds, rows[index].userId)
 	end
 	local score = LeaderboardStore.scoreOf(store, player.UserId, board.id)
+	if isVip and score == 0 then
+		-- Their own level, also while they hide it from others.
+		score = LeaderboardStore.scoreOf(store, player.UserId, Config.HIDDEN_VIP)
+	end
 	local cards, missing = LeaderboardStore.known(store, userIds)
 	-- Their own picture, for their row at the bottom.
 	local own = LeaderboardStore.known(store, { player.UserId })[player.UserId]
-	cards[player.UserId] = cards[player.UserId] or own
-	local view = Rules.view(board.id, rows, from, cards, player.UserId, score)
+	local function viewOf(some: { [number]: Rules.Card }): Rules.BoardView
+		some[player.UserId] = some[player.UserId] or own
+		local seen: { [number]: Rules.Card } = {}
+		for userId, card in some do
+			seen[userId] = cardFor(card, player)
+		end
+		return Rules.view(board.id, rows, from, seen, player.UserId, score)
+	end
+	local view = viewOf(cards)
 	-- The HERO board has read what it could already.
 	view.waiting = #missing > 0 and not isHeroes
 	remote:FireClient(player, "Board", view)
 	if view.waiting then
 		LeaderboardStore.readCards(store, missing)
 		if player.Parent == Players then
-			cards = LeaderboardStore.known(store, userIds)
-			cards[player.UserId] = cards[player.UserId] or own
-			remote:FireClient(player, "Board", Rules.view(board.id, rows, from, cards, player.UserId, score))
+			remote:FireClient(player, "Board", viewOf((LeaderboardStore.known(store, userIds))))
 		end
 	end
 end
 
 local function answerCard(remote: RemoteEvent, player: Player, userId: unknown, heroId: unknown)
 	-- Only players on the boards, and their own: nobody can have the server read any card they like.
-	if typeof(userId) ~= "number" or (userId ~= player.UserId and not LeaderboardStore.listed(store, userId)) then
+	if
+		typeof(userId) ~= "number"
+		or (userId ~= player.UserId and not LeaderboardStore.listed(store, userId, VipPrivacy.sees(player)))
+	then
 		remote:FireClient(player, "Failed", "Card", userId)
 		return
 	end
@@ -156,7 +199,7 @@ local function answerCard(remote: RemoteEvent, player: Player, userId: unknown, 
 	local card = cards[userId]
 	if card then
 		local view: Rules.CardView = {
-			player = card.player,
+			player = cardFor(card, player).player,
 			hero = if typeof(heroId) == "string" then Rules.heroOn(card, heroId) else nil,
 			seen = card.seen,
 		}
@@ -180,6 +223,7 @@ function LeaderboardService.start()
 		end
 	end)
 
+	VipPrivacy.onChanged(resend)
 	Players.PlayerAdded:Connect(follow)
 	for _, player in Players:GetPlayers() do
 		task.spawn(follow, player)
@@ -194,6 +238,7 @@ function LeaderboardService.start()
 	Players.PlayerRemoving:Connect(function(player: Player)
 		asked[player] = nil
 		sentAt[player] = nil
+		resentAt[player] = nil
 		-- After the leaving handler above, which may come later.
 		task.delay(Config.BOARD_KEEP, function()
 			notedAt[player] = nil

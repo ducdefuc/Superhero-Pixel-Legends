@@ -85,7 +85,8 @@ local ran, failure = pcall(function()
 	for key, amount in Rules.pay(boss, 1) do
 		equal(Rules.pay(boss, LUCK)[key], amount, `its {key}`)
 	end
-	for piece, chance in Rules.dropChances(boss, 1) do
+	-- Its gear drops like Nightmare's (owner, 2026-12-28).
+	for piece, chance in Rules.dropChances(boss, 3) do
 		equal(Rules.dropChances(boss, LUCK)[piece], chance, `its odds of {piece}`)
 	end
 	local chance = Rules.heroChance(boss, LUCK)
@@ -276,7 +277,6 @@ local shopRan, shopFailure = pcall(function()
 				told = { kind, value }
 			end,
 		},
-		battle = { refresh = function() end },
 		saves = {
 			profileOf = function()
 				return profile
@@ -299,7 +299,6 @@ local shopRan, shopFailure = pcall(function()
 	swap('game:GetService("MarketplaceService")', "TEST.market")
 	swap('game:GetService("Players")', "TEST.players")
 	swap("local remote: RemoteEvent? = nil", "local remote = TEST.remote")
-	swap("require(script.Parent.Parent.Battle.BattleService)", "TEST.battle")
 	swap("require(script.Parent.Parent.PlayerData.PlayerDataService)", "TEST.saves")
 	swap(
 		"\nreturn ShopService",

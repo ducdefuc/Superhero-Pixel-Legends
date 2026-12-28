@@ -22,9 +22,9 @@ local ArenaProgress = require(server.Arena.ArenaProgress)
 local OfferGrant = require(server.Shop.OfferGrant)
 local Progress = require(server.PlayerData.Progress)
 
--- The ones on sale, in the order they're shown and take their weeks.
+-- The ones with a weekly bundle, in the order they're shown and take their weeks.
 local HEROES = { "RedWitch", "ProfessorMagnet", "Crisis", "Saber", "InvisibleHero", "Oracle" }
--- The arena's season 1 has the seventh, and it's nowhere in the shop.
+-- The arena's season 1 has the seventh. SKINS sells it too, after the others, but no bundle has it.
 local ARENA = "GodKiller"
 local ALL = table.clone(HEROES)
 table.insert(ALL, ARENA)
@@ -114,7 +114,7 @@ for _, hero in ALL do
 	check(share > 0.85 and share < 1.4, `{id} is {share} times as tall as {hero}`)
 end
 
--- 2. What's sold: a skin and a bundle each, where and for how much.
+-- 2. What's sold: a skin each, and a bundle for all but the arena's, where and for how much.
 local single, bundle = {}, {}
 for _, offer in EventOffers.LIST do
 	if offer.turn then
@@ -124,41 +124,45 @@ for _, offer in EventOffers.LIST do
 		table.insert(single, offer)
 	end
 end
-equal(#single, #HEROES, "skins on sale")
+equal(#single, #ALL, "skins on sale")
 equal(#bundle, #HEROES, "weekly bundles")
 equal(EventOffers.LIST[1].id, "EmperorGodBundle", "the first offer")
 equal(EventOffers.LIST[2], bundle[1], "what comes after the Emperor God bundle")
-for index, hero in HEROES do
+for index, hero in ALL do
 	local id = `{hero}Secret`
-	local skin, set = single[index], bundle[index]
-	local name = string.upper(SkinDefinitions[id].name)
+	local skin = single[index]
 	equal(skin.skin, id, `skin {index}`)
-	equal(set.skin, id, `bundle {index}`)
-	equal(skin.name, `{name} SKIN`, `skin {index}'s name`)
-	equal(set.name, `{name} BUNDLE`, `bundle {index}'s name`)
+	equal(skin.name, `{string.upper(SkinDefinitions[id].name)} SKIN`, `skin {index}'s name`)
 	equal(skin.price, SKIN_PRICE, `{skin.id}'s price`)
-	equal(set.price, BUNDLE_PRICE, `{set.id}'s price`)
 	equal(skin.gift, true, `{skin.id} as a gift`)
-	equal(set.gift, false, `{set.id} as a gift`)
-	equal(set.giftProductId, 0, `{set.id}'s gift product`)
+	check(skin.productId ~= 0 and skin.giftProductId ~= 0, `{skin.id} has no product`)
 	equal(EventOffers.tabOf(skin), "Skins", `{skin.id}'s tab`)
-	equal(EventOffers.tabOf(set), "Event", `{set.id}'s tab`)
 	equal(EventOffers.ofSkin(id), skin, `what sells {id} on its own`)
 	equal(EventOffers.heroOf(skin), hero, `who {skin.id} is for`)
 	equal(skin.infinityGems + skin.gems + skin.ore + skin.emblemTokens, 0, `what else {skin.id} gives`)
+	check(ShopConfig.pass(skin.id) == nil, `{skin.id} is also a pass`)
+end
+for index, hero in HEROES do
+	local id = `{hero}Secret`
+	local set = bundle[index]
+	equal(set.skin, id, `bundle {index}`)
+	equal(set.name, `{string.upper(SkinDefinitions[id].name)} BUNDLE`, `bundle {index}'s name`)
+	equal(set.price, BUNDLE_PRICE, `{set.id}'s price`)
+	equal(set.gift, false, `{set.id} as a gift`)
+	equal(set.giftProductId, 0, `{set.id}'s gift product`)
+	equal(EventOffers.tabOf(set), "Event", `{set.id}'s tab`)
 	-- The same as the Emperor God bundle (owner, 2026-12-27).
 	for _, key in { "infinityGems", "gems", "ore", "emblemTokens" } do
 		equal(set[key], EventOffers.LIST[1][key], `{set.id}'s {key}`)
 	end
-	check(ShopConfig.pass(skin.id) == nil and ShopConfig.pass(set.id) == nil, `{id} is also a pass`)
+	check(ShopConfig.pass(set.id) == nil, `{set.id} is also a pass`)
 end
--- The arena's isn't sold: only CHALLENGER's reward in season 1 has it.
+-- The arena's: CHALLENGER's reward in season 1, and in no bundle.
 do
 	local id = `{ARENA}Secret`
 	for _, offer in EventOffers.LIST do
-		check(offer.skin ~= id, `{offer.id} sells the arena's skin`)
+		check(offer.skin ~= id or offer == single[#ALL], `{offer.id} sells the arena's skin too`)
 	end
-	equal(EventOffers.ofSkin(id), nil, "what sells the arena's skin")
 	equal(ArenaRules.skin(1), id, "season 1's skin")
 	equal(ArenaRules.skin(2), nil, "season 2's skin")
 	local top = #ArenaConfig.RANKS
@@ -210,42 +214,48 @@ for week = 0, 60 do
 		equal(#limited, if at < eventOver then 4 else 1, `LIMITED's banners in week {week}`)
 		equal(limited[if at < eventOver then 2 else 1], bundle[turn], `the bundle in week {week}`)
 		equal(EventOffers.tabs(at)[1], "Event", `the first tab in week {week}`)
-		equal(#EventOffers.inTab("Skins", at), #HEROES, `SKINS in week {week}`)
+		equal(EventOffers.tabs(at)[2], "Skins", `the second tab in week {week}`)
+		equal(#EventOffers.inTab("Skins", at), #ALL, `SKINS in week {week}`)
+		-- The LIMITED tab's own clock: the event's while it runs, then the week's.
+		equal(
+			EventOffers.limitedLeft(at),
+			if at < eventOver then eventOver - at else starts + WEEK - at,
+			`the time on LIMITED's tab in week {week}`
+		)
 	end
 end
 equal((EventOffers.turn(FIRST - 1)), #HEROES, "the turn before the first week")
 check(table.find(ShopConfig.TABS, "Skins") ~= nil, "SKINS isn't always there")
 
 -- 4. Who may buy, and when.
-local nobody = { heroes = {}, skins = {} }
 for index, set in bundle do
 	local sold = table.clone(set)
 	local mine, after = FIRST + (index - 1) * WEEK, FIRST + index * WEEK
 	sold.productId = 0
-	equal(EventOffers.refusal(sold, nobody, mine, false), "THIS ISN'T ON SALE YET", `{set.id} without a product`)
+	equal(EventOffers.refusal(sold, mine, false), "THIS ISN'T ON SALE YET", `{set.id} without a product`)
 	sold.productId = 1
-	equal(EventOffers.refusal(sold, nobody, mine, false), nil, `{set.id} in its week`)
-	equal(EventOffers.refusal(sold, nobody, after - 1, false), nil, `{set.id} in its week's last second`)
+	equal(EventOffers.refusal(sold, mine, false), nil, `{set.id} in its week`)
+	equal(EventOffers.refusal(sold, after - 1, false), nil, `{set.id} in its week's last second`)
 	equal(
-		EventOffers.refusal(sold, nobody, after, false),
+		EventOffers.refusal(sold, after, false),
 		"THE WEEK IS OVER: THE BUNDLE HAS A NEW SKIN",
 		`{set.id} the week after`
 	)
-	equal(EventOffers.refusal(sold, nobody, mine, true), "THIS CAN'T BE GIFTED", `{set.id} as a gift`)
+	equal(EventOffers.refusal(sold, mine, true), "THIS CAN'T BE GIFTED", `{set.id} as a gift`)
 end
 for _, skin in single do
 	local sold = table.clone(skin)
 	sold.productId, sold.giftProductId = 0, 0
-	equal(EventOffers.refusal(sold, nobody, nil, false), "THIS ISN'T ON SALE YET", `{skin.id} without a product`)
+	equal(EventOffers.refusal(sold, nil, false), "THIS ISN'T ON SALE YET", `{skin.id} without a product`)
 	equal(
-		EventOffers.refusal(sold, nobody, nil, true),
+		EventOffers.refusal(sold, nil, true),
 		"GIFTS OF THIS AREN'T ON SALE YET",
 		`{skin.id}'s gift without a product`
 	)
 	sold.productId, sold.giftProductId = 1, 2
 	for _, at in { FIRST - 1, FIRST, eventOver, FIRST + 1000 * WEEK } do
-		equal(EventOffers.refusal(sold, nobody, at, false), nil, `{skin.id} at {at - FIRST}`)
-		equal(EventOffers.refusal(sold, { heroes = {}, skins = { [skin.skin] = true } }, at, true), nil, `its gift`)
+		equal(EventOffers.refusal(sold, at, false), nil, `{skin.id} at {at - FIRST}`)
+		equal(EventOffers.refusal(sold, at, true), nil, `{skin.id}'s gift at {at - FIRST}`)
 	end
 end
 
@@ -254,7 +264,7 @@ for index, hero in ALL do
 	local id = `{hero}Secret`
 	local data = Progress.template()
 	if hero == ARENA then
-		-- Claimed on CHALLENGER, and one more from a trade.
+		-- Claimed on CHALLENGER, and one more from the shop.
 		local now = ArenaConfig.TEST_FROM + 60
 		ArenaProgress.refresh(data, now, Progress.giveSkinItem)
 		equal((ArenaProgress.claimRank(data, "Challenger", Progress.giveSkinItem)), nil, `{id} below CHALLENGER`)
@@ -263,7 +273,7 @@ for index, hero in ALL do
 		check(ArenaProgress.claimRank(data, "Challenger", Progress.giveSkinItem) ~= nil, `{id} can't be claimed`)
 		equal((ArenaProgress.claimRank(data, "Challenger", Progress.giveSkinItem)), nil, `{id} a second time`)
 		equal(data.skinItems[id], 1, `{id}: copies from the arena`)
-		Progress.giveSkinItem(data, id)
+		OfferGrant.give(data, single[index])
 	else
 		local given = OfferGrant.give(data, bundle[index])
 		equal(given.infinityGems, 15000, `{id}'s bundle: Infinity Gems told`)

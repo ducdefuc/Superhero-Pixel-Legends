@@ -34,7 +34,9 @@ Every number is already in the save, so players start with what they've earned.
 - **Playtime** counts all time in the game, idle time too, as the player card does.
 - **VIP** shows the level with its crown, color and name, and never the XP: VIP XP is the Robux a player has
   spent, so it only decides the order and the server sends nobody the number (Claude's choice). Players
-  without the pass aren't on it, whatever they spent; their own row says GET THE VIP PASS TO JOIN.
+  without the pass aren't on it, whatever they spent; their own row says GET THE VIP PASS TO JOIN. Neither are
+  players with HIDE MY VIP on (`docs/MONETIZATION.md`, "Hiding it"): only admins get their rows, marked HIDDEN, and
+  their own row says HIDDEN FROM OTHERS IN SETTINGS.
 - **"Whoever got there first"** needs one new saved field, `bestWaveAt`: when the best wave last went
   up. Older saves get the time of their first visit after the update.
 
@@ -85,6 +87,10 @@ Every number is already in the save, so players start with what they've earned.
 - **One `OrderedDataStore` per board** (`Leaderboard_v1_Power` and so on): the user id as the key, the
   score as the value. It lasts for good. The World Boss board uses MemoryStore, which expires, so it
   doesn't fit an all-time board.
+- **One more, `Leaderboard_v1_HiddenVip`:** the VIP scores of players with HIDE MY VIP on. No page can ask for it.
+  For admins its rows are put on the VIP board (`LeaderboardStore.vipRows`). Switching it sends the player's card and
+  scores at once (at most every 10 seconds); another server shows the change once it reads the board (2 minutes) or the
+  card (10 minutes) again.
 - **One normal DataStore, `Leaderboard_v1_Cards`:** a small record per player with their name, icon,
   VIP level, last visit, the card's team and pet, and their heroes (the strongest 100) with their
   power and gear. Sorted

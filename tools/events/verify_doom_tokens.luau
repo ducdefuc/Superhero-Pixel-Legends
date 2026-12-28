@@ -216,16 +216,20 @@ local ok, why = pcall(function()
 		data.doom.tokens = entry.cost - 1
 		equal((DoomProgress.buy(data, entry.id, now, giveSkin)), nil, `{entry.id} one token short`)
 		equal(data.doom.tokens, entry.cost - 1, `{entry.id} refused takes nothing`)
-		data.doom.tokens = entry.cost * (entry.limit + 3)
-		for time = 1, entry.limit do
+		-- The skin has no limit: three, and two more where the others are sold out.
+		local endless = entry.limit == nil
+		equal(endless, entry.id == "Skin", `{entry.id} without a limit`)
+		local most = entry.limit or 3
+		data.doom.tokens = entry.cost * (most + 3)
+		for time = 1, most do
 			check(DoomProgress.buy(data, entry.id, now, giveSkin) ~= nil, `{entry.id}, buy {time}`)
 		end
 		equal(data.doom.tokens, entry.cost * 3, `{entry.id} costs`)
-		equal((DoomProgress.buy(data, entry.id, now, giveSkin)), nil, `{entry.id} over its limit`)
-		equal(data.doom.tokens, entry.cost * 3, `{entry.id} over its limit takes nothing`)
+		equal(DoomProgress.buy(data, entry.id, now, giveSkin) ~= nil, endless, `{entry.id} over its limit`)
+		equal(data.doom.tokens, entry.cost * (if endless then 2 else 3), `{entry.id}'s tokens over its limit`)
 		local tomorrow = DoomProgress.buy(data, entry.id, now + DAY, giveSkin)
-		equal(tomorrow ~= nil, entry.daily, `{entry.id} is back tomorrow`)
-		local times = entry.limit + (if entry.daily then 1 else 0)
+		equal(tomorrow ~= nil, entry.daily or endless, `{entry.id} is back tomorrow`)
+		local times = most + (if endless then 2 elseif entry.daily then 1 else 0)
 		equal(data.gems, (entry.prize.gems or 0) * times, `{entry.id}'s gems`)
 		equal(data.ore, (entry.prize.ore or 0) * times, `{entry.id}'s ore`)
 		equal(data.luckyRecruits, (entry.prize.luckyRecruits or 0) * times, `{entry.id}'s Lucky Recruits`)
@@ -233,17 +237,18 @@ local ok, why = pcall(function()
 		equal(data.eggs, (entry.prize.eggs or 0) * times, `{entry.id}'s eggs`)
 		equal(data.emblemTokens, (entry.prize.emblemTokens or 0) * times, `{entry.id}'s emblem tokens`)
 		equal(data.mythicTokens, (entry.prize.mythicTokens or 0) * times, `{entry.id}'s Mythic tokens`)
-		equal(data.skinItems[DoomTokens.SKIN], if entry.prize.skin then 1 else nil, `{entry.id}'s sealed skin`)
+		equal(data.skinItems[DoomTokens.SKIN], if entry.prize.skin then times else nil, `{entry.id}'s sealed skin`)
 		equal(next(data.skins), nil, `{entry.id} used by itself`)
 	end
-	-- Someone who has the skin can still buy its one copy, to trade.
+	-- Someone who has the skin can still buy copies, to trade.
 	data = newSave()
 	Progress.giveSkin(data, DoomTokens.SKIN)
 	DoomProgress.refresh(data, now)
 	data.doom.tokens = 1e6
 	check(DoomProgress.buy(data, "Skin", now, giveSkin) ~= nil, "the skin for someone who has it")
 	equal(data.skinItems[DoomTokens.SKIN], 1, "their copy")
-	equal((DoomProgress.buy(data, "Skin", now, giveSkin)), nil, "a second one from the TOKEN SHOP")
+	check(DoomProgress.buy(data, "Skin", now, giveSkin) ~= nil, "a second one from the TOKEN SHOP")
+	equal(data.skinItems[DoomTokens.SKIN], 2, "their copies")
 	for _, bad in { "nope", 5, {}, true } do
 		equal((DoomProgress.buy(data, bad, now, giveSkin)), nil, `buying {typeof(bad)} junk`)
 	end

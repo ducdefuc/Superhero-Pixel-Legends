@@ -380,9 +380,11 @@ function PlayerCardModule.open(card: PlayerCard, data: PlayerCardData, mine: boo
 	left.Parent = body
 
 	-- A VIP's heading is their own level (VIP 15's title), whatever border and crown they picked.
+	-- One that's hidden from others (you see your own, admins everyone's) says so instead of the level's name.
 	local vip = VipConfig.LEVELS[data.vip]
 	local heading = if vip == nil
 		then "PROFILE"
+		elseif data.vipHidden then `VIP {data.vip}  (HIDDEN)`
 		elseif data.vip == #VipConfig.LEVELS then VipConfig.TITLE
 		else `VIP {data.vip}  {vip.name}`
 	local headingColor = if vip then vip.light else COLORS.GoldLight

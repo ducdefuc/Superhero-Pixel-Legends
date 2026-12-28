@@ -275,7 +275,8 @@ The World Boss's is lower because his fight is long and his ramp doubles it by 5
   - tapping A BAG'S PIECE shows the boss's six pieces with their odds, passives and abilities;
   - NEXT UP: the next two bosses' portraits and the time each comes.
 - **The battle's result:** THIS FIGHT's damage, YOUR TOTAL, YOUR RANK and YOUR BAGS, then FIGHT
-  AGAIN or LEAVE.
+  AGAIN or LEAVE. With AUTO on and a menu open it waits (2026-12-28, "Results behind menus" in
+  `docs/RESULTS_AUDIT.md`).
 - **The PLAY card** takes the RAIDS preview slot (W7).
 
 ### Music

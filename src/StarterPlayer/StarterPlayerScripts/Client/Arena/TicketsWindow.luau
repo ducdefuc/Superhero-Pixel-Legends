@@ -47,7 +47,8 @@ function TicketsWindow.create(
 		parent = menuLayer,
 		size = at(0.62, 0.62),
 	})
-	modal.shade.ZIndex = 40
+	-- Over the arena's other windows: a rival's (PlayerWindow) opens it too.
+	modal.shade.ZIndex = 43
 	ArenaTheme.dress(modal)
 	local content = modal.content
 	local held = ArenaKit.text(content, "Held", "", C.White, 0.05, 0.02, 0.9, 0.105)

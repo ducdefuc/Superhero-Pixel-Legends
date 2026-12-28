@@ -1,14 +1,153 @@
--- Studio playtest client. These menus run offscreen with no real battle requests.
+-- Run on a Studio playtest's client. These menus run offscreen with no real battle requests.
 local player = game.Players.LocalPlayer
 local client = player.PlayerScripts.Client
 local Story = require(client.Story.StoryMenu)
 local Rush = require(client.BossRush.RushDecision)
 local Raid = require(client.Raids.RaidsMenu)
+local World = require(client.WorldBoss.WorldBossMenu)
 local Config = require(game.ReplicatedStorage.Features.Gear.GearConfig)
 local layer = Instance.new("Frame")
 layer.Size = UDim2.fromOffset(693, 390)
 layer.Position = UDim2.fromScale(4, 4)
 layer.Parent = player.PlayerGui.BattleOverlay.Backdrop.Canvas
+
+-- AUTO behind an open menu (owner, 2026-12-28): the results stay off the screen while it goes on, and the one it
+-- stopped at shows once the menu is closed.
+local function behindMenus(menu, win, lost, view, fights)
+	local shade = menu.result.shade
+	Story.setData(menu, view)
+	local before = #fights
+	Story.showResult(menu, win, true)
+	Story.autoContinue(menu, "Repeat", 0.3)
+	assert(Story.resultHeld(menu) and not shade.Visible, "a held result is on the screen")
+	Story.releaseResult(menu)
+	assert(not shade.Visible, "a held result shows while AUTO goes on")
+	task.wait(0.6)
+	assert(#fights == before + 1 and fights[#fights] == win.key, "AUTO stopped behind the menu")
+	assert(not Story.resultOpen(menu) and not Story.resultHeld(menu), "the result stayed after AUTO went on")
+	Story.showResult(menu, lost, true)
+	Story.autoContinue(menu, "Repeat", 0.06)
+	task.wait(0.3)
+	assert(Story.resultHeld(menu) and not shade.Visible, "a loss popped over the menu")
+	Story.releaseResult(menu)
+	assert(shade.Visible and not Story.resultHeld(menu), "the loss didn't show once the menu closed")
+	Story.showResult(menu, win)
+	assert(shade.Visible, "a result without a menu open isn't on the screen")
+	Story.hideResult(menu)
+
+	local covered, left = true, 0
+	local own = Instance.new("Frame")
+	own.Size = UDim2.fromScale(1, 1)
+	own.Parent = layer
+	local raid = Raid.create(own, {
+		covered = function()
+			return covered
+		end,
+		focus = function() end,
+		leave = function()
+			left += 1
+		end,
+	})
+	local modal = own:FindFirstChild("Raids")
+	local function result(won)
+		return {
+			boss = "RaidMadRobot",
+			won = won,
+			difficulty = "Normal",
+			bossLeft = if won then nil else 19,
+			gems = 34,
+			scroll = "small",
+			scrolls = 3,
+			ore = 2,
+			tokens = 1,
+			doomTokens = 0,
+			soldGems = 0,
+			autoSold = false,
+			seconds = 60,
+			falls = 1,
+			raidsWon = 1,
+			opened = {},
+		}
+	end
+	raid.event("AutoRaid", true)
+	raid.event("RaidResult", result(true))
+	raid.event("RaidAgain", 3)
+	raid.close()
+	raid.release()
+	assert(raid.waits() and not modal.Visible and left == 0, "AUTO RAID's result popped over the menu, or it left")
+	raid.loaded(true)
+	assert(not raid.waits() and not modal.Visible, "the result stayed after the next raid started")
+	raid.event("RaidResult", result(true))
+	raid.event("RaidAgain", 3)
+	raid.event("AutoRaidStopped", "YOUR GEAR BAG IS FULL")
+	assert(raid.waits() and not modal.Visible, "a stopped AUTO RAID popped over the menu")
+	raid.release()
+	local said = modal:FindFirstChild("Notice", true)
+	assert(modal.Visible and said and said.Text == "YOUR GEAR BAG IS FULL", "why AUTO RAID stopped isn't said")
+	raid.loaded(false)
+	-- Its own pages count as a menu: the next raid starts behind them, and they stay open.
+	raid.open()
+	raid.event("RaidResult", result(true))
+	raid.event("RaidAgain", 3)
+	raid.loaded(true)
+	assert(modal.Visible, "the raids' own page closed as the next raid started")
+	raid.close()
+	covered = false
+	raid.event("RaidResult", result(true))
+	assert(modal.Visible and not raid.waits(), "a result without a menu open isn't on the screen")
+	raid.loaded(true)
+	raid.event("AutoRaid", false)
+	covered = true
+	raid.event("RaidResult", result(false))
+	assert(modal.Visible and not raid.waits(), "without AUTO RAID a result waits")
+	raid.loaded(true)
+
+	local asked, watched = {}, nil
+	local world = World.create(own, {
+		watch = function(on)
+			watched = on
+		end,
+		fight = function(window)
+			table.insert(asked, window)
+		end,
+		back = function() end,
+		leave = function() end,
+	})
+	local shown = own:FindFirstChild("WorldBoss") or own:FindFirstChild("WorldBossMenu")
+	local fought = { window = 7, boss = "Galaxus", damage = 5000, total = 5000, ending = "Time" }
+	local function state(fell)
+		return {
+			window = 7,
+			boss = "Galaxus",
+			hp = 1e9,
+			damage = 5000,
+			open = true,
+			fell = fell,
+			now = 100,
+			endsAt = 9000,
+			you = { damage = 5000 },
+			top = {},
+		}
+	end
+	world.setAuto(true)
+	world.result(fought, true)
+	world.state(state(false))
+	world.close()
+	world.release()
+	assert(world.waits() and not shown.Visible and watched == true, "World Boss's result popped over the menu")
+	task.wait(2.6)
+	assert(#asked == 1 and asked[1] == 7, "AUTO FIGHT stopped behind the menu")
+	world.loaded()
+	assert(not world.waits() and not shown.Visible and watched == false, "his result stayed after the next fight")
+	world.result(fought, true)
+	world.state(state(true))
+	task.wait(0.5)
+	assert(world.waits() and not shown.Visible and not world.autoOn(), "AUTO FIGHT goes on after he fell")
+	world.release()
+	assert(shown.Visible, "his last result didn't show once the menu closed")
+	world.close()
+	own:Destroy()
+end
 
 local function run()
 	local fights = {}
@@ -84,6 +223,7 @@ local function run()
 	task.wait(0.2)
 	assert(#fights == 2 and menu.result.bagFull and menu.result.autoMode == "Off", "late full bag did not stop timer")
 	Story.hideResult(menu)
+	behindMenus(menu, win, lost, view, fights)
 	local requests = 0
 	local decision = Rush.create(layer, {
 		FireServer = function()
@@ -129,7 +269,7 @@ local function run()
 		local tip = box and box:FindFirstChild("Tip", true)
 		assert(tip and tip.TextFits, "clipped raid tip " .. id)
 	end
-	return "Story timers, Rush expiration and compact raid tips passed"
+	return "Story timers, results behind menus, Rush expiration and compact raid tips passed"
 end
 local ok, message = pcall(run)
 layer:Destroy()

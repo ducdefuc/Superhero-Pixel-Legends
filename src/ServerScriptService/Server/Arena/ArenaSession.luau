@@ -1,6 +1,7 @@
 --!strict
 -- The arena's fights (docs/ARENA.md): one player's team against a stored one, played out by BattleSim.duel with
--- origins and the week's rule on. The player's own run is parked meanwhile, as in a challenge (BattleService).
+-- origins and the week's rule on and more health for everyone. The player's own run is parked meanwhile, as in a
+-- challenge (BattleService).
 -- Messages have the shapes of a challenge's (DuelSession), since the same stage shows them.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -109,6 +110,7 @@ function ArenaSession.new(api: Adapter)
 			origins = true,
 			week = setup.week,
 			manual = not setup.auto,
+			health = ArenaConfig.HEALTH,
 		})
 		local fight: Fight = {
 			id = api.guid(),

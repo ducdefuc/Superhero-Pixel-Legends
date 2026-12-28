@@ -75,12 +75,14 @@ local function heroName(hero: Data.CardHero): string
 	return string.upper(HeroStats.displayName(hero.heroId, hero.ascended))
 end
 
--- Use exactly the same sources as the team power on the player card, for one wearer on `team`.
+-- Use exactly the same sources as the team power on the player card, for one wearer on `team`. `skins`: whether a
+-- skin's extra strength counts.
 local function heroBonus(
 	hero: Data.CardHero,
 	pet: PetTypes.PetSave?,
 	emblem: string?,
-	team: { string }
+	team: { string },
+	skins: boolean
 ): GearTypes.Bonus?
 	local id = hero.heroId
 	local emblems: { [string]: string } = {}
@@ -88,7 +90,7 @@ local function heroBonus(
 		emblems[id] = emblem
 	end
 	local passive = if pet then PetStats.passive(pet.petId, pet.quality, pet.stars) else nil
-	local heroes = { [id] = { bondLevel = hero.bondLevel or 1, skin = hero.skin } }
+	local heroes = { [id] = { bondLevel = hero.bondLevel or 1, skin = if skins then hero.skin else nil } }
 	local bonus = EmblemStats.heroBonuses(hero.gear, emblems, heroes, passive)[id]
 	return HeroStats.addBonuses(bonus :: any, TeamUps.bonus(team, id))
 end
@@ -97,7 +99,9 @@ local function roll(grade: string, quality: number): string
 	return `GRADE {grade}   •   {math.round(quality * 1000) / 10}% ROLL`
 end
 
-function PlayerInspect.create(parent: Frame): Inspector
+-- `arena`: for arena teams, where a skin is only a look.
+function PlayerInspect.create(parent: Frame, arena: boolean?): Inspector
+	local skins = not arena
 	local modal = Theme.modal({
 		name = "PlayerInspect",
 		title = "INSPECT",
@@ -305,7 +309,7 @@ function PlayerInspect.create(parent: Frame): Inspector
 			`BOND LV {bond}`,
 			hero.grade
 		)
-		local bonus = heroBonus(hero, pet, hero.emblem, team)
+		local bonus = heroBonus(hero, pet, hero.emblem, team, skins)
 		local sheet = HeroStats.sheet(id, hero.level, hero.grade, bonus, hero.ascended)
 		local power = HeroStats.power(id, hero.level, hero.grade, bonus, hero.ascended)
 		values[1].Text = Kit.withCommas(power)
@@ -344,7 +348,7 @@ function PlayerInspect.create(parent: Frame): Inspector
 		)
 		local lines = EmblemStats.describe(id)
 		local function power(emblem: string?): number
-			local bonus = heroBonus(hero, pet, emblem, team)
+			local bonus = heroBonus(hero, pet, emblem, team, skins)
 			return HeroStats.power(hero.heroId, hero.level, hero.grade, bonus, hero.ascended)
 		end
 		local equippedPower = power(id)

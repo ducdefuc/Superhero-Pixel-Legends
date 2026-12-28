@@ -352,7 +352,6 @@ local TEST = {
 			table.insert(told, { kind = kind, args = { ... } })
 		end,
 	},
-	battle = { refresh = function() end },
 	saves = {
 		profileOf = function()
 			return if loaded then profile else nil
@@ -375,7 +374,6 @@ end
 swap('game:GetService("MarketplaceService")', "TEST.market")
 swap('game:GetService("Players")', "TEST.players")
 swap("local remote: RemoteEvent? = nil", "local remote = TEST.remote")
-swap("require(script.Parent.Parent.Battle.BattleService)", "TEST.battle")
 swap("require(script.Parent.Parent.PlayerData.PlayerDataService)", "TEST.saves")
 swap("	local value = restrictedFor[player]\n", "	local value = TEST.isRestricted()\n")
 swap("\nreturn ShopService", "\nreturn { receipt = processReceipt, buy = buyUpgrade }")

@@ -138,6 +138,24 @@ Evidence from [RaidsMenu 1305–1363](../src/StarterPlayer/StarterPlayerScripts/
 
 Evidence from [WorldBossMenu 696–708](../src/StarterPlayer/StarterPlayerScripts/Client/WorldBoss/WorldBossMenu.luau#L696-L708), [WorldBossMenu 955–1028](../src/StarterPlayer/StarterPlayerScripts/Client/WorldBoss/WorldBossMenu.luau#L955-L1028), [WorldBossMenu 1199–1267](../src/StarterPlayer/StarterPlayerScripts/Client/WorldBoss/WorldBossMenu.luau#L1199-L1267), [BattleService 365–389](../src/ServerScriptService/Server/Battle/BattleService.luau#L365-L389), [WorldBossConfig 62–72](../src/ReplicatedStorage/Features/WorldBoss/WorldBossConfig.luau#L62-L72), [WorldBossProgress 88–100](../src/ServerScriptService/Server/WorldBoss/WorldBossProgress.luau#L88-L100) and [LootReveal 140–174](../src/StarterPlayer/StarterPlayerScripts/Client/WorldBoss/LootReveal.luau#L140-L174).
 
+## Results behind menus
+
+Built 2026-12-28 (owner: "when auto-replaying a stage, having the results screen pop up and obstruct the screen every
+time gets annoying when I'm looking through other menus at the same time"). Same rule in Story, the raids and World Boss:
+
+- **AUTO on and a menu open:** the result stays off the screen and the next fight starts behind the menu, on the same
+  countdown as before. The menu stays open on its page. "A menu" is what `RevivePrompt.covered` counts, as for REVIVE.
+- **AUTO stopped** (a loss, a full bag, the end of the route, or switched off): the last result shows once the menus are
+  closed. It also shows then if the next fight is late.
+- **No menu open, or AUTO off:** the result shows at once, as before. A raid's dropped hero always shows.
+- Where: `StoryMenu.showResult` (`hold`) and `releaseResult`; `waits` and `release` in `RaidsMenu` and `WorldBossMenu`;
+  the loop in `BattleView` that lets a waiting result go.
+- **Checked:** `tools/verify_results.luau` covers all three modes. In Studio on 2026-12-28: Story with HEROES, the map
+  and the raids window open, a solo AUTO RAID with the SHOP and the event's window open, World Boss with the BAG open,
+  and a lost stage behind HEROES. Not tested with players: a party's AUTO RAID.
+- **With the arena,** the same day: two stages behind HEROES, the result once it closed, and a fight in the arena started
+  with AUTO: REPEAT on. The fight ran to its own result, and no stage's result showed over it.
+
 ## Shared rules and release checks
 
 Give the main action a consistent position. Name the exit destination. Reserve red for losing something or leaving a group. Keep combat Auto separate from repeating fights. An optional **Details** view can hold item grades, sale reasons and combat stats. Cancel a solo countdown when players open details. A party member opening details must still see the shared timer.

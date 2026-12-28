@@ -1,5 +1,5 @@
 """Makes the 512x512 icons of the Secret skins' developer products (docs/SKINS.md): for each skin on sale one of the
-skin, one of its gift and one of its weekly bundle, in the look of the Emperor God's (tools/events).
+skin, one of its gift and one of its weekly bundle if it has one, in the look of the Emperor God's (tools/events).
 
     python tools/skins/make_product_icons.py
 
@@ -35,7 +35,10 @@ SKINS = {
     "SaberSecret": ("crimson_beast", ((26, 4, 7), (122, 18, 24), (255, 104, 84)), "Burst", 0, 20),
     "InvisibleHeroSecret": ("ace_field", ((4, 13, 30), (20, 76, 138), (120, 220, 255)), "Lens", 0, 44),
     "OracleSecret": ("spectral_oracle", ((4, 17, 22), (18, 92, 106), (150, 246, 252)), "Halo", 0, 30),
+    "GodKillerSecret": ("slayer_of_gods", ((13, 5, 24), (72, 26, 122), (206, 134, 255)), "Rift", 0, 34),
 }
+# The arena's skin is sold on its own only.
+NO_BUNDLE = {"GodKillerSecret"}
 # The ring's width, and the skin's own art twice as big.
 RING, SCALE = 470, 2
 # What's in the bundle, lying in front of them.
@@ -88,7 +91,9 @@ def main() -> None:
     sheet = Image.new("RGBA", (3 * 740, len(SKINS) * 530), (36, 38, 46, 255))
     for row, skin in enumerate(SKINS):
         name = SKINS[skin][0]
-        made = {f"{name}_skin": hero(skin, 0, 31 + row), f"gift_{name}_skin": gift(skin, 41 + row), f"{name}_bundle": bundle(skin, 51 + row)}
+        made = {f"{name}_skin": hero(skin, 0, 31 + row), f"gift_{name}_skin": gift(skin, 41 + row)}
+        if skin not in NO_BUNDLE:
+            made[f"{name}_bundle"] = bundle(skin, 51 + row)
         for column, (product, canvas) in enumerate(made.items()):
             image = Image.fromarray(np.clip(canvas.rgb, 0, 255).round().astype(np.uint8))
             assert image.size == (event.SIZE, event.SIZE)
@@ -98,7 +103,7 @@ def main() -> None:
             sheet.alpha_composite(event.circle(image, 150), (x + 535, y + 60))
             sheet.alpha_composite(event.circle(image, 60), (x + 580, y + 260))
     sheet.convert("RGB").save(PREVIEW)
-    print(f"{len(SKINS) * 3} icons in {OUT.relative_to(ROOT)}, preview {PREVIEW.relative_to(ROOT)}")
+    print(f"{len(SKINS) * 3 - len(NO_BUNDLE)} icons in {OUT.relative_to(ROOT)}, preview {PREVIEW.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

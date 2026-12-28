@@ -46,7 +46,7 @@ decisions and the build order are in `docs/PLAN.md`. The sprite pipeline is in
   `docs/LEADERBOARD.md` first; its batches are LB1 to LB3 and its Status table is there.
 - **Arena:** for the PvP arena (rivals, tickets, ranks, seasons, weekly rules, the token shop),
   read `docs/ARENA.md` first; its batches are PVP1 to PVP5 and its Status table is there.
-- **Team-ups:** for the 23 hero pairs (their stat bonus and status effect), read `docs/TEAM_UPS.md`
+- **Team-ups:** for the 45 hero pairs (their stat bonus and status effect), read `docs/TEAM_UPS.md`
   first.
 - **Building in batches:** use the `build-batch` skill. The build order and the Status table are in
   `docs/BUILD_PLAN.md`; one batch per session, and update the Status table after each batch.

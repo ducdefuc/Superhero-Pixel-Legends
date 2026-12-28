@@ -25,9 +25,17 @@ export type Prize = {
 -- `goal` of `stat` (RewardsConfig.STATS, or FIGHTS) in one day pays `tokens`.
 export type Quest = { id: string, stat: string, goal: number, text: string, tokens: number }
 
--- Something in the TOKEN SHOP, `limit` times: a day (`daily`) or in the whole event. `about` says what it is.
-export type Item =
-	{ id: string, name: string, about: string?, prize: Prize, cost: number, daily: boolean, limit: number }
+-- Something in the TOKEN SHOP, `limit` times: a day (`daily`) or in the whole event. Without one, as often as a
+-- player likes. `about` says what it is.
+export type Item = {
+	id: string,
+	name: string,
+	about: string?,
+	prize: Prize,
+	cost: number,
+	daily: boolean,
+	limit: number?,
+}
 
 export type Crystal = { id: string, name: string, chance: number, prize: Prize }
 
@@ -73,7 +81,7 @@ DoomTokens.QUEST_DAY = 1000
 
 -- The TOKEN SHOP, in the order it shows them: what's sold for the whole event in the top row, and the day's under
 -- it, four and four with the way to the crystals. The skin's price needs every day of the event: 13 days of every quest and every paid win are
--- 39,000.
+-- 39,000. It has no limit, as each one is a sealed copy for the BAG (owner, 2026-12-28).
 DoomTokens.SHOP = {
 	{
 		id = "Skin",
@@ -81,7 +89,6 @@ DoomTokens.SHOP = {
 		prize = { skin = DoomTokens.SKIN },
 		cost = 40000,
 		daily = false,
-		limit = 1,
 	},
 	{ id = "Mythic", name = "MYTHIC TOKEN", prize = { mythicTokens = 1 }, cost = 500, daily = false, limit = 10 },
 	{

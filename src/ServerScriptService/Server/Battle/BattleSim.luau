@@ -502,8 +502,9 @@ type WorldRun = {
 }
 
 -- How an arena fight differs from a challenge (docs/ARENA.md): origins count, the week's rule holds for both
--- teams, and side a may tap its own ultimates (AUTO off; gear abilities fire by themselves either way).
-export type DuelRules = { origins: boolean?, week: BattleTypes.WeekRule?, manual: boolean? }
+-- teams, and side a may tap its own ultimates (AUTO off; gear abilities fire by themselves either way). Every hero's
+-- health is times `health`, so the fight lasts longer.
+export type DuelRules = { origins: boolean?, week: BattleTypes.WeekRule?, manual: boolean?, health: number? }
 
 export type Battle = {
 	opening: boolean?,
@@ -518,6 +519,8 @@ export type Battle = {
 	rival: Battle?,
 	-- The arena's weekly rule (spawnTeam).
 	week: BattleTypes.WeekRule?,
+	-- What the arena multiplies every hero's health by (DuelRules).
+	health: number?,
 	team: { TeamMember },
 	rng: Random,
 	-- Whether origins make hits worth more or less (see Origins). Not in Infinite.
@@ -1273,6 +1276,10 @@ local function spawnTeam(battle: Battle)
 		table.sort(hero.abilities, function(a, b)
 			return SLOT_ORDER[a.slot] < SLOT_ORDER[b.slot]
 		end)
+		if battle.health then
+			hero.maxHp = math.round(hero.maxHp * battle.health)
+			hero.hp = hero.maxHp
+		end
 		if battle.week then
 			applyWeek(hero, battle.week)
 		end
@@ -8538,10 +8545,12 @@ function BattleSim.new(
 	plan: BattleTypes.StagePlan?,
 	duelOffset: number?,
 	opening: boolean?,
-	week: BattleTypes.WeekRule?
+	week: BattleTypes.WeekRule?,
+	health: number?
 ): Battle
 	local battle: Battle = {
 		week = week,
+		health = health,
 		team = team,
 		rng = rng,
 		origins = origins == true,
@@ -9317,8 +9326,8 @@ function BattleSim.duel(
 	rules: DuelRules?
 )
 	local given: DuelRules = rules or {}
-	local left = BattleSim.new(a, rng, nil, given.origins, petA, nil, 0, nil, given.week)
-	local right = BattleSim.new(b, rng, nil, given.origins, petB, nil, #a, nil, given.week)
+	local left = BattleSim.new(a, rng, nil, given.origins, petA, nil, 0, nil, given.week, given.health)
+	local right = BattleSim.new(b, rng, nil, given.origins, petB, nil, #a, nil, given.week, given.health)
 	left.auto = given.manual ~= true
 	BattleSim.flipDuel(right)
 	table.move(right.fighters, 1, #b, #a + 1, left.fighters)

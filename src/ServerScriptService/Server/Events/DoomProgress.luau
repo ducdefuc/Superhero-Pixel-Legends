@@ -204,7 +204,7 @@ function DoomProgress.buy(data: SaveData, id: unknown, now: number, giveSkin: Gi
 	local doom = data.doom
 	local counts = if item.daily then doom.stock else doom.bought
 	local count = counts[item.id] or 0
-	if count >= item.limit then
+	if item.limit and count >= item.limit then
 		return nil, if item.daily then "SOLD OUT UNTIL TOMORROW" else "SOLD OUT"
 	elseif doom.tokens < item.cost then
 		return nil, "NOT ENOUGH DOOM TOKENS"

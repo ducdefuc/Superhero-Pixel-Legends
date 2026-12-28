@@ -22,6 +22,8 @@ export type Settings = {
 	comicWords: boolean,
 	banners: boolean,
 	tradeRequests: boolean,
+	-- GAME: nobody but the player and the game's admins sees their VIP level (Server/Players/VipPrivacy).
+	hideVip: boolean,
 	-- INFINITE: RESTART AT WAVE: on, clearing wave `restartWave` (or later) sends the Infinite run
 	-- back to wave 1 (BattleService; the best wave stays).
 	restartOn: boolean,
@@ -74,6 +76,11 @@ SettingsConfig.TOGGLES = {
 		text = "OFF: NO BANNER ACROSS THE SCREEN WHEN AN ULTIMATE FIRES OR A BOSS ARRIVES",
 	},
 	{ id = "tradeRequests", name = "TRADE REQUESTS", text = "ALLOW TRADE INVITES FROM OTHER PLAYERS" },
+	{
+		id = "hideVip",
+		name = "HIDE MY VIP",
+		text = "ON: ONLY YOU AND ADMINS SEE YOUR VIP LEVEL",
+	},
 } :: { Toggle }
 
 -- The AUDIO tab's volumes, in order.
@@ -94,6 +101,7 @@ function SettingsConfig.defaults(): Settings
 		comicWords = true,
 		banners = true,
 		tradeRequests = true,
+		hideVip = false,
 		restartOn = false,
 		restartWave = SettingsConfig.RESTART_WAVE,
 		music = SettingsConfig.VOLUME_STEPS,

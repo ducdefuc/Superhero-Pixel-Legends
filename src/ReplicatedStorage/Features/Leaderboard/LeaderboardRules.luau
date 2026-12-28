@@ -32,8 +32,9 @@ export type Numbers = {
 	hero: number,
 	summons: number,
 	playtime: number,
-	-- VIP XP, nil without the VIP pass.
+	-- VIP XP, nil without the VIP pass, and whether the player hides their level.
 	vipXp: number?,
+	vipHidden: boolean?,
 }
 
 -- A player's score on each board, by board id.
@@ -85,6 +86,8 @@ export type RowView = {
 	look: PlayerDataTypes.CardLook?,
 	-- The HERO board only.
 	hero: RowHero?,
+	-- The VIP board only: they hide their level, so only they and admins get this row.
+	hidden: boolean?,
 }
 
 -- The player's own number and picture, and their rank (nil outside the board). On the HERO board it's
@@ -95,6 +98,8 @@ export type You = {
 	look: PlayerDataTypes.CardLook?,
 	-- The HERO board only.
 	hero: RowHero?,
+	-- The VIP board only: they hide their level.
+	hidden: boolean?,
 }
 
 -- Part of a board as the page gets it (LeaderboardService's "Board").
@@ -144,6 +149,8 @@ function LeaderboardRules.scores(numbers: Numbers): Scores
 	local wave = whole(numbers.wave, MAX_SCORE // TIME_SPAN - 1)
 	-- An earlier time leaves more under the wave. At least 1, so it never reaches the next wave.
 	local at = math.max(whole(numbers.waveAt, TIME_SPAN - 1), 1)
+	-- One more than the XP: a pass that was a gift comes without any.
+	local vip = if numbers.vipXp then whole(numbers.vipXp, MAX_SCORE - 1) + 1 else 0
 	return {
 		Power = whole(numbers.power, MAX_SCORE),
 		Level = if level > 0 then level * XP_SPAN + whole(numbers.xp, XP_SPAN - 1) else 0,
@@ -151,8 +158,8 @@ function LeaderboardRules.scores(numbers: Numbers): Scores
 		Hero = whole(numbers.hero, MAX_SCORE),
 		Summons = whole(numbers.summons, MAX_SCORE),
 		Playtime = whole(numbers.playtime, MAX_SCORE),
-		-- One more than the XP: a pass that was a gift comes without any.
-		Vip = if numbers.vipXp then whole(numbers.vipXp, MAX_SCORE - 1) + 1 else 0,
+		Vip = if numbers.vipHidden then 0 else vip,
+		[LeaderboardConfig.HIDDEN_VIP] = if numbers.vipHidden then vip else 0,
 	}
 end
 
@@ -307,6 +314,11 @@ local function look(card: Card?): PlayerDataTypes.CardLook?
 	}
 end
 
+-- Whether the VIP board says a player hides their level (only on a card for someone who sees it anyway).
+local function hidden(boardId: string, card: Card?): boolean?
+	return if boardId == "Vip" and card then card.player.vipHidden else nil
+end
+
 -- The hero with this id on a card, or its strongest for nil.
 function LeaderboardRules.heroOn(card: Card?, heroId: string?): PlayerDataTypes.CardHero?
 	for _, ranked in if card then card.heroes else {} do
@@ -362,6 +374,7 @@ function LeaderboardRules.view(
 			name = if card then card.player.displayName else nil,
 			look = look(card),
 			hero = rowHero(boardId, card, row.heroId),
+			hidden = hidden(boardId, card),
 		})
 	end
 	local mine = cards[userId]
@@ -384,6 +397,7 @@ function LeaderboardRules.view(
 				value = LeaderboardRules.value(boardId, score),
 				look = look(mine),
 				hero = rowHero(boardId, mine),
+				hidden = hidden(boardId, mine),
 			}
 			else nil,
 		last = if #rows >= LeaderboardConfig.SIZE then LeaderboardRules.value(boardId, rows[#rows].score) else nil,
@@ -426,6 +440,14 @@ local function cleanIcon(raw: any, lead: PlayerDataTypes.CardHero?): PlayerDataT
 		return { heroId = lead.heroId, ascended = lead.ascended, skin = lead.skin }
 	end
 	return { heroId = PlayerDataConfig.DEFAULT_ICON_HERO }
+end
+
+-- A stored card's hidden VIP level, nil for none.
+local function cleanHiddenVip(raw: any): { level: number, border: number, crown: number }?
+	local level = if typeof(raw) == "table" then whole(raw.level, VipRules.MAX_LEVEL) else 0
+	return if level > 0
+		then { level = level, border = whole(raw.border, level), crown = whole(raw.crown, level) }
+		else nil
 end
 
 -- A card as read from the DataStore, or nil if it's no good. Cards can be old: heroes, gear and pets
@@ -482,6 +504,7 @@ function LeaderboardRules.cleanCard(raw: any): Card?
 			vip = vip,
 			vipBorder = if player.vipBorder == nil then nil else whole(player.vipBorder, vip),
 			vipCrown = if player.vipCrown == nil then nil else whole(player.vipCrown, vip),
+			hiddenVip = cleanHiddenVip(player.hiddenVip),
 			arena = ArenaRules.cleanTitle(player.arena),
 		},
 		heroes = heroes,

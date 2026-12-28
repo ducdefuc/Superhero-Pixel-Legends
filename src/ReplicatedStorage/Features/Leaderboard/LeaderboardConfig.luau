@@ -19,6 +19,9 @@ local LeaderboardConfig = {
 		{ id = "Playtime", title = "PLAYTIME" },
 		{ id = "Vip", title = "VIP LEVEL" },
 	} :: { Board },
+	-- The VIP scores of players with HIDE MY VIP on. Not a board anyone can open: for admins its rows stand on the
+	-- VIP board (LeaderboardStore.vipRows).
+	HIDDEN_VIP = "HiddenVip",
 
 	-- One OrderedDataStore per board (this and the board's id), and one DataStore for the players'
 	-- cards. A new name starts every board over.
@@ -35,6 +38,8 @@ local LeaderboardConfig = {
 	POST_EVERY = 300,
 	ASK_POST_GAP = 60,
 	NOTE_GAP = 5,
+	-- HIDE MY VIP sends the player's card and scores at once, but at most this often.
+	RESEND_GAP = 10,
 
 	-- Seconds a server keeps a board and a card before reading them again. A read that failed isn't
 	-- tried again for RETRY_AFTER.

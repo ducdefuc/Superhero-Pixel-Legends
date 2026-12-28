@@ -3,8 +3,9 @@
 local Config = {
 	DIFFICULTIES = { "Normal", "Hard", "Nightmare" },
 	-- SUPER LUCK (owner, 2026-12-25, docs/EMPEROR_GOD.md): a fourth difficulty only an event's boss has
-	-- (Definitions.superLuck). As strong as his Normal and open to everyone, with 50 times Nightmare's
-	-- chance at his hero (HERO_ODDS), for DAILY wins a day (00:00 UTC). A refill is EventOffers.REFILL.
+	-- (Definitions.superLuck). As strong as his Normal and open to everyone, with Nightmare's gear odds (ODDS)
+	-- and 50 times its chance at his hero (HERO_ODDS), for DAILY wins a day (00:00 UTC). A refill is
+	-- EventOffers.REFILL.
 	LUCK = { INDEX = 4, NAME = "Super Luck", TIMES = 50, DAILY = 3 },
 	-- Multiples of base HP at 30k and factors on the shared attack curve.
 	-- The first encounter must also work without gear. The Snap already
@@ -49,7 +50,7 @@ local Config = {
 	-- Story's (was 6, 14 and 28): a raid is short, so this keeps its ore a minute well under Story's.
 	-- Gems halved and scrolls cut the same day (were 60 / 140 / 320 gems, 1 medium / 1 large / 2
 	-- large): Infinite is the gem and scroll farm, the raids the high-tier item farm (owner's rule) (owner: Story is the ore farm).
-	-- SUPER LUCK pays and drops gear like Normal.
+	-- SUPER LUCK pays like Normal.
 	PAY = {
 		{ gems = 30, scroll = "small", scrolls = 3, ore = 2, tokens = 1 },
 		{ gems = 70, scroll = "medium", scrolls = 1, ore = 4, tokens = 1 },
@@ -66,11 +67,12 @@ local Config = {
 	-- max one piece per clear, no splitting across pieces of the same rarity. Mythic tripled on
 	-- 2026-12-16 (was 0.05%, 0.1%, 0.2%): the modes are the high-tier item farm (owner's rule), so a
 	-- Nightmare raid (2 or 3 Mythic pieces) drops one about every 45 minutes, Story about every 3 hours.
+	-- SUPER LUCK's are Nightmare's (owner, 2026-12-28; Normal's until then).
 	ODDS = {
 		{ Legendary = 0.015, Mythic = 0.0015, Secret = 0.0001, Divine = 0.00002 },
 		{ Legendary = 0.03, Mythic = 0.003, Secret = 0.0002, Divine = 0.00005 },
 		{ Legendary = 0.05, Mythic = 0.006, Secret = 0.0004, Divine = 0.0001 },
-		{ Legendary = 0.015, Mythic = 0.0015, Secret = 0.0001, Divine = 0.00002 },
+		{ Legendary = 0.05, Mythic = 0.006, Secret = 0.0004, Divine = 0.0001 },
 	} :: { { [string]: number } },
 	-- An event boss's hero (Definitions.dropHero) on a win: 1 in 999,999 / 666,666 / 333,333 (owner,
 	-- docs/EMPEROR_GOD.md), and 1 in 6,667 on SUPER LUCK. Its own roll, after the gear's; 2x Gear & Boss

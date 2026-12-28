@@ -215,6 +215,57 @@ return function(t)
 		same("an older card", look(3, nil, nil), "3 nil nil")
 	end)
 
+	t.test("a hidden level only goes to the player and to admins", function()
+		local VipPrivacy = require(server.Players.VipPrivacy)
+		local PlayersService = require(server.Players.PlayersService)
+		local LeaderboardProgress = require(server.Leaderboard.LeaderboardProgress)
+		local SettingsConfig = require(F.Settings.SettingsConfig)
+		local someone = { UserId = 1, Name = "a", DisplayName = "A" }
+		local function look(card)
+			return `{card.vip} {card.vipBorder} {card.vipCrown} {card.vipHidden}`
+		end
+		local d = save(LEVELS[6].xp, "Gift")
+		VipRules.setLook(d, "border", 2)
+		same("off at first", d.settings.hideVip, false)
+		same("shown", look(PlayersService.cardOf(someone, d)), "6 2 6 nil")
+		t.expect.truthy(SettingsConfig.set(d.settings, "hideVip", true))
+		t.expect.falsy(SettingsConfig.set(d.settings, "hideVip", "yes"))
+		Progress.normalize(d)
+		same("kept in the save", d.settings.hideVip, true)
+		-- What's stored shows nothing by itself, also to a server from before this.
+		local card = PlayersService.cardOf(someone, d)
+		same("the card itself", look(card), "0 0 0 nil")
+		local clean = LeaderboardRules.cleanCard({ player = card }).player
+		for name, one in { fresh = card, stored = clean } do
+			local others = VipPrivacy.cardFor(one, false)
+			same(`{name}, for others`, look(others), "0 0 0 nil")
+			same(`{name}, nothing left on it`, others.hiddenVip, nil)
+			local admin = VipPrivacy.cardFor(one, true)
+			same(`{name}, for admins`, look(admin), "6 2 6 true")
+			same(`{name}, one of the two`, admin.hiddenVip, nil)
+		end
+		for _, bad in { 5, "x", {}, { level = 0 }, { level = -2 }, { level = 0 / 0 } } do
+			same(
+				"a broken one",
+				LeaderboardRules.cleanCard({ player = { userId = 1, name = "a", hiddenVip = bad } }).player.hiddenVip,
+				nil
+			)
+		end
+		local top = LeaderboardRules.cleanCard({
+			player = { userId = 1, name = "a", hiddenVip = { level = 99, border = 99, crown = "x" } },
+		}).player.hiddenVip
+		same("never above the last level", `{top.level} {top.border} {top.crown}`, "15 15 0")
+		-- The perks stay, and the score moves off the board.
+		same("the gems", Passes.gems(d, 1000) > 1000, true)
+		local scores = LeaderboardRules.scores((LeaderboardProgress.numbers(d)))
+		same("not on the board", scores.Vip, 0)
+		same("the hidden one", LeaderboardRules.value("Vip", scores.HiddenVip), 6)
+		-- Nothing to hide without the pass.
+		d.passes.VIP = nil
+		same("without the pass", VipPrivacy.hides(d), false)
+		same("no secret", PlayersService.cardOf(someone, d).hiddenVip, nil)
+	end)
+
 	t.test("the boosts reach the pay, the bags and the auction slots", function()
 		local free, low, top = save(), save(0, "Gift"), save(50000, "Gift")
 		same("gems at VIP 1", Passes.gems(low, 1000), 1250)

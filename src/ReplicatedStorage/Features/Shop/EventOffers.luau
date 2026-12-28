@@ -3,12 +3,11 @@
 -- - LIMITED: what a limited event sells while it runs (docs/EMPEROR_GOD.md, "Prices and what they buy"), and the
 --   weekly bundle, whose skin changes every 7 days on every server at once (docs/SKINS.md).
 -- - SKINS: a skin at a time, always on sale (docs/SKINS.md).
--- Every offer is a developer product that gives a hero skin or a hero, some with currencies on top. A skin
--- comes sealed, as a BAG item that can be traded, so it's sold as often as a player likes (owner, 2026-12-27);
--- a hero joins at once, so only to who doesn't have them. The server asks `refusal` before it prompts, and
--- Server/Shop/OfferGrant gives what was paid for.
+-- Every offer is a developer product that gives a hero skin or a hero, some with currencies on top. Both come
+-- sealed, as BAG items that can be traded, so they're sold as often as a player likes (owner: skins 2026-12-27,
+-- heroes 2026-12-28). The server asks `refusal` before it prompts, and Server/Shop/OfferGrant gives what was
+-- paid for.
 local EventClock = require(script.Parent.Parent.Events.EventClock)
-local HeroStats = require(script.Parent.Parent.Heroes.HeroStats)
 local SkinDefinitions = require(script.Parent.Parent.Skins.SkinDefinitions)
 local ShopConfig = require(script.Parent.ShopConfig)
 
@@ -25,8 +24,8 @@ export type Offer = {
 	-- Whether it can be bought for another player, and the product that does.
 	gift: boolean,
 	giftProductId: number,
-	-- What it gives: a skin (SkinDefinitions) or a hero (HeroDefinitions), one of the two. And what comes
-	-- on top.
+	-- What it gives: a skin (SkinDefinitions) or a Secret or Divine hero (HeroDefinitions), one of the two. And
+	-- what comes on top.
 	skin: string?,
 	hero: string?,
 	infinityGems: number,
@@ -35,19 +34,16 @@ export type Offer = {
 	emblemTokens: number,
 }
 
--- What whoever gets an offer has already: a save and the player's own view of it both fit.
-export type Has = { heroes: { [string]: any } }
-
 local EventOffers = {}
 
 -- The LIMITED tab's id, before ShopConfig.TABS, and the SKINS tab's, one of them.
 EventOffers.TAB = "Event"
 EventOffers.SKINS_TAB = "Skins"
 
--- The skins that are always on sale, in the order SKINS shows them. Each is also the weekly bundle's in its
--- turn, in the same order. Every bundle has a product of its own, so a receipt gives the skin that was on the
--- banner even if the week turned before it was paid. The products are on Roblox since 2026-12-27.
-local SKINS: { { skin: string, productId: number, giftProductId: number, bundleProductId: number } } = {
+-- The skins that are always on sale, in the order SKINS shows them. One with a bundle is also the weekly
+-- bundle's in its turn, in the same order. Every bundle has a product of its own, so a receipt gives the skin
+-- that was on the banner even if the week turned before it was paid. The products are on Roblox since 2026-12-27.
+local SKINS: { { skin: string, productId: number, giftProductId: number, bundleProductId: number? } } = {
 	{
 		skin = "RedWitchSecret",
 		productId = 3753792241,
@@ -83,6 +79,12 @@ local SKINS: { { skin: string, productId: number, giftProductId: number, bundleP
 		productId = 3753792679,
 		giftProductId = 3753792854,
 		bundleProductId = 3753793182,
+	},
+	-- The arena's season 1 skin, sold too (owner, 2026-12-28). It has no bundle, so the weeks stay as they were.
+	{
+		skin = "GodKillerSecret",
+		productId = 3754200150,
+		giftProductId = 3754200223,
 	},
 }
 -- The owner's prices (2026-12-27).
@@ -140,23 +142,28 @@ EventOffers.LIST = {
 	},
 } :: { Offer }
 
-for turn, sold in SKINS do
+-- How many weekly bundles there are.
+local turns = 0
+for _, sold in SKINS do
 	local name = string.upper(SkinDefinitions[sold.skin].name)
-	-- What's in it is the Emperor God bundle's (owner, 2026-12-27).
-	table.insert(EventOffers.LIST, 1 + turn, {
-		id = `{sold.skin}Bundle`,
-		turn = turn,
-		name = `{name} BUNDLE`,
-		price = BUNDLE_PRICE,
-		productId = sold.bundleProductId,
-		gift = false,
-		giftProductId = 0,
-		skin = sold.skin,
-		infinityGems = 15000,
-		gems = 150000,
-		ore = 30000,
-		emblemTokens = 500,
-	})
+	if sold.bundleProductId then
+		turns += 1
+		-- What's in it is the Emperor God bundle's (owner, 2026-12-27).
+		table.insert(EventOffers.LIST, 1 + turns, {
+			id = `{sold.skin}Bundle`,
+			turn = turns,
+			name = `{name} BUNDLE`,
+			price = BUNDLE_PRICE,
+			productId = sold.bundleProductId,
+			gift = false,
+			giftProductId = 0,
+			skin = sold.skin,
+			infinityGems = 15000,
+			gems = 150000,
+			ore = 30000,
+			emblemTokens = 500,
+		})
+	end
 	table.insert(EventOffers.LIST, {
 		id = `{sold.skin}Skin`,
 		name = `{name} SKIN`,
@@ -221,7 +228,7 @@ end
 -- Whose week it is in the rotation, and the seconds until the next one's.
 function EventOffers.turn(now: number?): (number, number)
 	local since = (now or workspace:GetServerTimeNow()) - FIRST_WEEK
-	return since // WEEK % #SKINS + 1, WEEK - since % WEEK
+	return since // WEEK % turns + 1, WEEK - since % WEEK
 end
 
 -- How many seconds longer the offer is sold: 0 if it isn't now, nil if it always is.
@@ -251,6 +258,20 @@ function EventOffers.inTab(tab: string, now: number?): { Offer }
 	return offers
 end
 
+-- The seconds on LIMITED's own clock: until the event ends while one runs, else until the week's bundle does. Nil
+-- while it has nothing to sell.
+function EventOffers.limitedLeft(now: number?): number?
+	local week: number? = nil
+	for _, offer in EventOffers.inTab(EventOffers.TAB, now) do
+		local left = EventOffers.left(offer, now)
+		if offer.event then
+			return left
+		end
+		week = week or left
+	end
+	return week
+end
+
 -- The shop's tabs, left to right: LIMITED first while it has something to sell.
 function EventOffers.tabs(now: number?): { string }
 	local tabs = table.clone(ShopConfig.TABS)
@@ -260,19 +281,14 @@ function EventOffers.tabs(now: number?): { string }
 	return tabs
 end
 
--- Whether they have its hero already, so there's nothing left to sell them. Never for a skin.
-function EventOffers.owned(offer: Offer, has: Has): boolean
-	return offer.hero ~= nil and has.heroes[offer.hero] ~= nil
-end
-
 -- The hero it gives, or the one its skin is for.
 function EventOffers.heroOf(offer: Offer): string
 	return offer.hero or SkinDefinitions[offer.skin :: string].hero
 end
 
--- Why the offer can't be sold, or nil if it can. `has`: what whoever gets it has, the buyer or with `gift`
--- the other player.
-function EventOffers.refusal(offer: Offer, has: Has, now: number?, gift: boolean): string?
+-- Why the offer can't be sold, or with `gift` given to another player, or nil if it can. What they have already
+-- never matters: it's one more copy.
+function EventOffers.refusal(offer: Offer, now: number?, gift: boolean): string?
 	if gift and not offer.gift then
 		return "THIS CAN'T BE GIFTED"
 	end
@@ -281,8 +297,6 @@ function EventOffers.refusal(offer: Offer, has: Has, now: number?, gift: boolean
 			then "THE WEEK IS OVER: THE BUNDLE HAS A NEW SKIN"
 			elseif EventClock.started(offer.event, now) then "THE EVENT IS OVER"
 			else "THE EVENT HASN'T STARTED"
-	elseif EventOffers.owned(offer, has) then
-		return `{if gift then "THEY" else "YOU"} HAVE {string.upper(HeroStats.displayName(EventOffers.heroOf(offer)))} ALREADY`
 	elseif gift and offer.giftProductId == 0 then
 		return "GIFTS OF THIS AREN'T ON SALE YET"
 	elseif not gift and offer.productId == 0 then
@@ -302,11 +316,6 @@ function EventOffers.refillRefusal(restricted: boolean, now: number?): string?
 		return "THIS ISN'T ON SALE YET"
 	end
 	return nil
-end
-
--- Whether the sealed skin would wait in the BAG: the player doesn't have its hero (`heroes` by id).
-function EventOffers.waits(offer: Offer, heroes: { [string]: any }): boolean
-	return offer.skin ~= nil and heroes[EventOffers.heroOf(offer)] == nil
 end
 
 return EventOffers

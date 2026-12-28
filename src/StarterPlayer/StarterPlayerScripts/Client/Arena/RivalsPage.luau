@@ -1,6 +1,6 @@
 --!strict
 -- The arena's FIGHT tab: three gates with a rival's team standing in each, what they're worth and FIGHT; the bars
--- are down while rivals are looked for. Under them the attack team, AUTO or tapping the ultimates yourself, and
+-- are down while rivals are looked for. A tap on a rival shows their team up close (PlayerWindow). Under them the attack team, AUTO or tapping the ultimates yourself, and
 -- NEW RIVALS.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,7 +9,6 @@ local TweenService = game:GetService("TweenService")
 local ArenaConfig = require(ReplicatedStorage.Features.Arena.ArenaConfig)
 local ArenaRules = require(ReplicatedStorage.Features.Arena.ArenaRules)
 local ArenaTeams = require(ReplicatedStorage.Features.Arena.ArenaTeams)
-local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MoreKit = require(script.Parent.Parent.More.MoreKit)
@@ -48,7 +47,7 @@ type Card = {
 	animate: (elapsed: number) -> (),
 }
 
-local function buildCard(parent: Frame, index: number, onFight: () -> ()): Card
+local function buildCard(parent: Frame, index: number, onFight: () -> (), onLook: () -> ()): Card
 	local width, gap = 0.325, 0.0125
 	local card = ArenaTheme.card(`Rival{index}`, at((index - 1) * (width + gap), 0), at(width, 0.79), parent, 6, 0.36)
 
@@ -76,6 +75,8 @@ local function buildCard(parent: Frame, index: number, onFight: () -> ()): Card
 	local name = ArenaKit.text(shade, "Name", "", C.White, 0.02, 0.1, 0.96, 0.52, nil, 11)
 	local line = ArenaKit.text(shade, "Line", "", LOOK.Sand, 0.02, 0.62, 0.96, 0.36, nil, 11)
 
+	local look = ArenaKit.veil(card, 8, onLook)
+
 	-- The tier's sign over the arch.
 	local listed = ArenaConfig.TIERS[index]
 	local sign = ArenaTheme.picture("Sign", ART.Title, at(0.5, -0.03), at(0.62, 0.115), card, 12)
@@ -89,20 +90,16 @@ local function buildCard(parent: Frame, index: number, onFight: () -> ()): Card
 	enamel.Parent = sign
 	local tier = ArenaKit.text(sign, "Label", "", C.White, 0.13, 0.2, 0.74, 0.58, nil, 13)
 
-	-- The stone under the gate: each hero's origin and level under them, what it's worth and FIGHT.
-	local tags: { (hero: PlayerDataTypes.CardHero?) -> () } = {}
-	for slot, stand in STANDS do
-		tags[slot] = ArenaKit.tag(card, stand.x, SCENE + 0.022, 0.19, 0.068, 8)
-	end
-	local power = ArenaKit.text(card, "Power", "", LOOK.Gold, 0.045, 0.803, 0.475, 0.08, ArenaKit.LEFT)
-	local points = ArenaKit.text(card, "Points", "", LOOK.Sand, 0.045, 0.887, 0.265, 0.076, ArenaKit.LEFT)
-	local token = ArenaKit.icon(card, "Token", ART.Token, 0.35, 0.924, 0.082)
-	local tokens = ArenaKit.text(card, "Tokens", "", LOOK.Sand, 0.392, 0.887, 0.13, 0.076, ArenaKit.LEFT)
+	-- The stone under the gate: the team's power, what beating it is worth, and FIGHT.
+	local power = ArenaKit.text(card, "Power", "", LOOK.Gold, 0.045, 0.76, 0.475, 0.09, ArenaKit.LEFT)
+	local points = ArenaKit.text(card, "Points", "", LOOK.Sand, 0.045, 0.87, 0.265, 0.08, ArenaKit.LEFT)
+	local token = ArenaKit.icon(card, "Token", ART.Token, 0.35, 0.909, 0.086)
+	local tokens = ArenaKit.text(card, "Tokens", "", LOOK.Sand, 0.394, 0.87, 0.13, 0.08, ArenaKit.LEFT)
 	local fight = SuperheroTheme.arcadeButton({
 		name = "Fight",
 		text = "FIGHT",
-		position = at(0.535, 0.805),
-		size = at(0.43, 0.162),
+		position = at(0.535, 0.762),
+		size = at(0.43, 0.2),
 		parent = card,
 		palette = BUTTONS.Red,
 		icon = ART.Ticket,
@@ -129,22 +126,17 @@ local function buildCard(parent: Frame, index: number, onFight: () -> ()): Card
 		set = function(rival: ArenaTeams.Rival?, looking: boolean, tickets: number, season: number)
 			local shown = rival ~= nil
 			fight.root.Visible = shown
+			look.Visible = shown
 			token.Visible = shown
 			bar(shown)
 			-- A gate nobody comes to has no tier.
 			sign.Visible = shown or looking
-			local look = ArenaKit.TIERS[if rival then rival.tier else listed]
-			tier.Text = look.label
-			enamel.Color = ColorSequence.new(C.White:Lerp(look.light, 0.5), C.White:Lerp(look.deep, 0.35))
-			local heroes: { [number]: PlayerDataTypes.CardHero } = {}
-			if rival then
-				for _, placed in rival.team.heroes do
-					heroes[placed.slot] = placed.hero
-				end
-			end
+			local colors = ArenaKit.TIERS[if rival then rival.tier else listed]
+			tier.Text = colors.label
+			enamel.Color = ColorSequence.new(C.White:Lerp(colors.light, 0.5), C.White:Lerp(colors.deep, 0.35))
+			local heroes = ArenaKit.heroesByPlace(if rival then rival.team else nil)
 			for slot, figure in figures do
 				figure.show(heroes[slot])
-				tags[slot](heroes[slot])
 			end
 			if rival == nil then
 				name.Text = if looking then "LOOKING..." else "NO RIVAL YET"
@@ -176,22 +168,13 @@ function RivalsPage.create(parent: Frame, context: ArenaKit.Context): ArenaKit.P
 	-- When a fight was last asked for.
 	local askedAt = -math.huge
 
-	-- With the bought ones and the event's, which are used once the ones that come back are gone.
-	local function ticketsNow(): number
-		local view = context.view
-		if view == nil then
-			return 0
-		end
-		return (ArenaRules.tickets(view.arena.tickets, view.arena.ticketAt, context.now())) + view.arenaTickets
-	end
-
 	local cards: { Card } = {}
 	for index in ArenaConfig.TIERS do
-		cards[index] = buildCard(frame, index, function()
+		local function fight()
 			local now = os.clock()
 			if now - askedAt < PATIENCE then
 				return
-			elseif ticketsNow() < 1 then
+			elseif context.tickets() < 1 then
 				SoundPlayer.play("ui_click")
 				context.getTickets()
 				return
@@ -199,13 +182,25 @@ function RivalsPage.create(parent: Frame, context: ArenaKit.Context): ArenaKit.P
 			askedAt = now
 			SoundPlayer.play("ui_click")
 			context.send("Fight", index, context.auto)
+		end
+		cards[index] = buildCard(frame, index, fight, function()
+			local state = context.state
+			local rival = if state and state.rivals then state.rivals[index] else nil
+			if state and rival then
+				local card = rival.card
+				context.showPlayer({
+					card = card,
+					points = if card.season == state.season then card.points else nil,
+					rival = { index = index, fight = fight },
+				})
+			end
 		end)
 	end
 
 	local bar = ArenaTheme.card("Attack", at(0, 0.815), at(1, 0.185), frame, 6)
 	ArenaKit.text(bar, "Title", "YOUR ATTACK TEAM", LOOK.Gold, 0.02, 0.17, 0.195, 0.28, ArenaKit.LEFT)
 	local power = ArenaKit.text(bar, "Power", "", C.White, 0.02, 0.52, 0.195, 0.32, ArenaKit.LEFT)
-	local showTeam = ArenaKit.teamRow(bar, at(0.232, 0.13), at(0.235, 0.74), 8)
+	local showTeam = ArenaKit.teamRow(bar, at(0.232, 0.13), at(0.235, 0.74), 8, false, true)
 	local edit = SuperheroTheme.arcadeButton({
 		name = "Edit",
 		text = "EDIT",
@@ -217,7 +212,7 @@ function RivalsPage.create(parent: Frame, context: ArenaKit.Context): ArenaKit.P
 	})
 	edit.root.Activated:Connect(function()
 		SoundPlayer.play("ui_click")
-		context.go("Teams")
+		context.editTeam("Attack")
 	end)
 	local auto = SuperheroTheme.arcadeButton({
 		name = "Auto",
@@ -260,7 +255,7 @@ function RivalsPage.create(parent: Frame, context: ArenaKit.Context): ArenaKit.P
 	-- Whether the cards say FIGHT: they're drawn again when a ticket comes back or the last one goes.
 	local ready = false
 	local function clock()
-		if (ticketsNow() > 0) ~= ready then
+		if (context.tickets() > 0) ~= ready then
 			update()
 			return
 		end
@@ -272,7 +267,7 @@ function RivalsPage.create(parent: Frame, context: ArenaKit.Context): ArenaKit.P
 	update = function()
 		local state, view = context.state, context.view
 		local rivals = if state then state.rivals else nil
-		local tickets = ticketsNow()
+		local tickets = context.tickets()
 		ready = tickets > 0
 		for index, card in cards do
 			card.set(if rivals then rivals[index] else nil, rivals == nil, tickets, if state then state.season else 0)

@@ -538,7 +538,7 @@ local function figure(
 	return art
 end
 
--- Draws a specific packed pose frame (e.g. an enemy's ultimate pose) from SpriteSheets.enemies,
+-- Draws a specific packed pose frame (e.g. an enemy's ultimate pose) of an enemy's or a hero's sheet,
 -- tightly cropped inside its cell so it matches card-sprite sizing.
 local function poseFigure(
 	parent: Frame,
@@ -553,7 +553,7 @@ local function poseFigure(
 	z: number,
 	faceLeft: boolean
 ): ImageLabel?
-	local sprite = SpriteSheets.enemies[id]
+	local sprite = SpriteSheets.enemies[id] or SpriteSheets.heroes[id]
 	if not sprite or #sprite.images == 0 then
 		return nil
 	end
@@ -1184,73 +1184,85 @@ local function celestialCover(window: Frame, spinners: { SpinVfx })
 	figure(window, bosses[#bosses].id, 0.49, 1.38, 0.58, 1.30, 10, false)
 end
 
--- The Arena: two teams of heroes face to face in the colosseum, one side in blue light and one in red, with VS in a
--- wreath between them.
-local ARENA_SIDES = { { "Athena", "Sentri" }, { "SymbioteFather", "RedWitch" } }
+-- The Arena: Athena and Symbiote Father lunge at each other in the colosseum, she in blue light and he in red, and
+-- their swords meet in a burst of sparks.
+local ARENA_STAGE_ASPECT = 1.524
 local function arenaCover(window: Frame, spinners: { SpinVfx })
+	-- Closer in on the stands than the whole map.
 	local art = window:FindFirstChild("Art") :: ImageLabel
 	art.Image = SpriteSheets.backgrounds.ArenaColosseum.image
-	coverShade(window, Color3.fromRGB(24, 8, 14), 0.86, 0.35, 8)
-	for side, ids in ARENA_SIDES do
-		local left = side == 1
+	art.AnchorPoint = Vector2.new(0.5, 0)
+	art.Position = UDim2.fromScale(0.5, -0.025)
+	art.Size = UDim2.fromScale(1.25, 1.25)
+
+	for _, left in { true, false } do
 		local light = Instance.new("Frame")
 		light.Name = if left then "Blue" else "Red"
 		light.Position = UDim2.fromScale(if left then 0 else 0.5, 0)
 		light.Size = UDim2.fromScale(0.5, 1)
-		light.BackgroundColor3 = if left then COLORS.CyanLight else COLORS.CrimsonLight
+		light.BackgroundColor3 = if left then Color3.fromRGB(40, 150, 255) else Color3.fromRGB(255, 40, 60)
 		light.BorderSizePixel = 0
 		light.ZIndex = 8
 		light.Parent = window
 		local fade = Instance.new("UIGradient")
-		fade.Transparency = NumberSequence.new(if left then 0.55 else 1, if left then 1 else 0.55)
+		fade.Transparency = NumberSequence.new(if left then 0.35 else 1, if left then 1 else 0.35)
 		fade.Parent = light
-		for index, id in ids do
-			local sprite = SpriteSheets.heroes[id]
-			if sprite and sprite.card then
-				local card = sprite.card
-				local inFront = index == 1
-				local x = if inFront then 0.29 else 0.13
-				local hero = SuperheroTheme.icon(
-					id,
-					card.image,
-					UDim2.fromScale(if left then x else 1 - x, 1.08),
-					UDim2.fromScale(0.44, if inFront then 0.98 else 0.86),
-					window,
-					false
-				)
-				hero.AnchorPoint = Vector2.new(0.5, 1)
-				hero.ZIndex = if inFront then 10 else 9
-				if not left then
-					hero.ImageRectOffset = Vector2.new(card.size.X, 0)
-					hero.ImageRectSize = Vector2.new(-card.size.X, card.size.Y)
-				end
-			end
-		end
 	end
-	local burst =
-		vfxImage(window, "Clash", UiIcons.Pets.Sunburst, 0.5, 0.46, 0.5, 0.7, 10, 0.4, Color3.fromRGB(255, 214, 120))
-	table.insert(spinners, { image = burst, speed = 14, pulseBase = 0.42, pulseAmp = 0.16, pulseFreq = 2.4 })
-	local wreath = SuperheroTheme.icon(
-		"Wreath",
-		UiIcons.Arena.Laurel,
-		UDim2.fromScale(0.5, 0.46),
-		UDim2.fromScale(0.62, 0.62),
-		window,
+	coverShade(window, Color3.fromRGB(14, 6, 20), 1, 0.55, 8)
+
+	-- The fighters and the sparks stand on a stage of one shape, so the swords meet in any window.
+	local stage = Instance.new("Frame")
+	stage.Name = "Clash"
+	stage.BackgroundTransparency = 1
+	stage.AnchorPoint = Vector2.new(0.5, 0.5)
+	stage.Position = UDim2.fromScale(0.5, 0.5)
+	stage.Size = UDim2.fromScale(ARENA_STAGE_ASPECT, 1)
+	stage.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	stage.ZIndex = 9
+	stage.Parent = window
+
+	local rays =
+		vfxImage(stage, "Rays", UiIcons.Pets.Sunburst, 0.49, 0.52, 1, 1.15, 9, 0.3, Color3.fromRGB(255, 220, 130))
+	table.insert(spinners, { image = rays, speed = 10, pulseBase = 0.32, pulseAmp = 0.12, pulseFreq = 2.4 })
+
+	-- Their attack poses.
+	local father, athena = SpriteSheets.heroes.SymbioteFather, SpriteSheets.heroes.Athena
+	poseFigure(
+		stage,
+		"SymbioteFather",
+		father.attack,
+		Vector2.new(23, 25),
+		Vector2.new(268, 173),
+		0.8,
+		1.02,
+		1,
+		0.8,
+		9,
+		true
+	)
+	poseFigure(
+		stage,
+		"Athena",
+		athena.attack,
+		Vector2.new(28, 25),
+		Vector2.new(197, 160),
+		0.24,
+		1.02,
+		1,
+		0.8,
+		10,
 		false
 	)
-	wreath.AnchorPoint = Vector2.new(0.5, 0.5)
-	wreath.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	wreath.ImageColor3 = COLORS.GoldLight
-	wreath.ZIndex = 11
-	SuperheroTheme.text(
-		"VS",
-		"VS",
-		COLORS.GoldLight,
-		UDim2.fromScale(0.36, 0.26),
-		UDim2.fromScale(0.28, 0.4),
-		window,
-		{ strokeThickness = 3, zIndex = 11 }
-	)
+
+	local dark = father.ultimateEffects and father.ultimateEffects.burst
+	if dark then
+		vfxImage(stage, "DarkBurst", dark.image, 0.49, 0.52, 0.6, 0.5, 11)
+	end
+	local gold = athena.ultimateEffects and athena.ultimateEffects.spark
+	if gold then
+		local spark = vfxImage(stage, "Spark", gold.image, 0.49, 0.52, 0.6, 0.55, 11)
+		table.insert(spinners, { image = spark, speed = 0, pulseBase = 0.12, pulseAmp = 0.12, pulseFreq = 5 })
+	end
 end
 
 -- `beaten`: the stage is won, so its boss shows its face.

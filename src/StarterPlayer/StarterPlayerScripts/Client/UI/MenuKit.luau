@@ -364,8 +364,9 @@ end
 
 -- Gives `labels` (one kind of label, one per card, all the same box) one text size: the largest at
 -- which every one fits its box in at most `lines` lines. Every hero's card counts, not just the
--- shown ones, so filtering doesn't change it.
-function MenuKit.fitShared(labels: { TextLabel }, plateW: number, plateH: number, lines: number)
+-- shown ones, so filtering doesn't change it. `wholeWords` also keeps a long word from being broken
+-- over two lines, which counts as fitting otherwise.
+function MenuKit.fitShared(labels: { TextLabel }, plateW: number, plateH: number, lines: number, wholeWords: boolean?)
 	local first = labels[1]
 	if first == nil then
 		return
@@ -384,6 +385,14 @@ function MenuKit.fitShared(labels: { TextLabel }, plateW: number, plateH: number
 			if bounds.X > boxW or bounds.Y > boxH then
 				fits = false
 				break
+			end
+			if wholeWords then
+				for word in string.gmatch(label.Text, "%S+") do
+					if TextService:GetTextSize(word, size, label.Font, Vector2.new(1e6, 1e6)).X > boxW then
+						fits = false
+						break
+					end
+				end
 			end
 		end
 		if fits then

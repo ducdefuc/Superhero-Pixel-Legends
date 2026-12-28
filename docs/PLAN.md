@@ -2729,6 +2729,16 @@ UPGRADE became a screen of its own between the Heroes menu and the systems (see 
     emblem), the hero's emblem with its stats, ROLL and AUTO, the tokens, AUTO SKIP with each
     rarity's odds, the pity count and ALL EMBLEMS (a card per emblem with its chance and stats, and
     WORN on the hero's). Legendary and better rolls get their rarity stamp.
+  - AUTO's window (`Client/Heroes/EmblemAutoModal`) has replaced AUTO SKIP: ROLL UNTIL rolls to a rarity
+    or better, or to one emblem (owner, 2026-12-28: "it would be nice to have auto roll stop on a
+    specific emblem aswell"). PICK ONE EMBLEM opens a picker of all 14; the one picked shows on the
+    button with its chance, and START reads ALREADY EQUIPPED if the hero wears it. On the way the hero
+    keeps only a rarer emblem than its own, and it also stops when that one is rarer than the emblem
+    picked, as rolling on would swap it away. The target (a rarity or an emblem id) goes with each roll
+    (`EmblemStats.hitsTarget`, `EmblemRolls.roll`); `tools/tests/Emblems_Test.luau` checks it.
+  - INSTANT CREST ROLL has the same picker behind STOP ON ONE EMBLEM (owner, 2026-12-28): it stops by the
+    same rules and the rolls left cost nothing. ANY EMBLEM in the picker takes the pick off again, and
+    without one it does every roll and keeps the best, as before (`EmblemRolls.instant`).
   - The hero details' EMBLEM slot shows the hero's emblem on its rarity's bar (+ when it has none)
     and opens EMBLEMS on that hero.
   - The screens: Heroes > UPGRADE opens the UPGRADE window (`Client/Heroes/UpgradeHub`), a card for
@@ -4110,7 +4120,9 @@ act has 46 stages: "Ten chapters an act".)
     (once the DROP RATES tab) lists every hero's chance, for gem or INFINITY recruits. The INFINITY
     x1 and x10 have their own card beside x1, x10 and x50; SKIP ANIMATION and AUTO RECRUIT are under
     the page. AUTO RECRUIT moves on 0.5 seconds after a hero has fully opened, and the
-    lineup counts down from 3.
+    lineup counts down from 3. CANCEL AUTO lets the recruit that's opening finish by itself (owner,
+    2026-12-28; before, each hero left took a tap): the button reads STOPPING... until the lineup, which
+    then waits for COLLECT!.
     Code: `Client/Summon` (`SummonMenu`, `SummonBanners`, `SummonPanels`).
   - **Hidden AUTO RECRUIT** (owner, 2026-12-27, a player's idea: "keep summoning characters while
     farming other stuff"; part of the Skip Recruit Animation pass). While AUTO RECRUIT runs, HIDE AUTO

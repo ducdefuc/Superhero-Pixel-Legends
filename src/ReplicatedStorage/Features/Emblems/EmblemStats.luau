@@ -122,4 +122,23 @@ function EmblemStats.byRarity(): { [string]: { string } }
 	return lists
 end
 
+-- How rare an emblem or a rarity is: 1 for Rare up to 5 for Secret (0 for anything else).
+function EmblemStats.rank(emblemOrRarity: string?): number
+	local definition = if emblemOrRarity then EmblemDefinitions[emblemOrRarity] else nil
+	return table.find(EmblemConfig.RARITIES, if definition then definition.rarity else emblemOrRarity or "") or 0
+end
+
+-- What ROLL UNTIL can roll for: a rarity (it or better) or an emblem id (only that one).
+function EmblemStats.isTarget(target: string): boolean
+	return EmblemStats.rank(target) > 0
+end
+
+-- Whether rolling `emblemId` is what ROLL UNTIL was rolling for.
+function EmblemStats.hitsTarget(target: string, emblemId: string): boolean
+	if EmblemDefinitions[target] then
+		return emblemId == target
+	end
+	return EmblemStats.rank(emblemId) >= EmblemStats.rank(target)
+end
+
 return EmblemStats

@@ -9,7 +9,8 @@ build it all"). Read this first for any arena work. The numbers are in
 - 2026-12-27: an arena with seasons, tickets (limited fights that come back over time) and ranks.
 - 2026-12-27: **no preseasons.** Season 1 counts from its first day.
 - 2026-12-27: a season lasts 28 days, so its skin is for a **Secret** hero. The owner sent seven and had Claude choose
-  one for the arena: **Slayer of Gods**, for God Killer. It isn't sold (`docs/SKINS.md`).
+  one for the arena: **Slayer of Gods**, for God Killer. Since 2026-12-28 the shop sells it too, for R$ 499 (the
+  owner; `docs/SKINS.md`).
 - 2026-12-27: **no level needed.** Everyone gets in from the start (Claude had put it at player level 15). Only the
   steps of the first mission before Infinite come first.
 - 2026-12-27: "build it all", said about the plan page. Its open questions had Claude's picks marked, and
@@ -32,8 +33,7 @@ Every other number and name here is Claude's proposal.
 - **Arena Tickets, bought or from the event** (`docs/EMPEROR_GOD.md`, "Doom Tokens"), are a BAG item on top of those,
   with no limit to how many you hold. They're used by themselves once your own are gone, and the count shows them as
   "0/5" with "+3" under it. They're
-  `arenaTickets` in the save, outside the arena's part, so they keep until the arena opens and a new season leaves them
-  alone. Until it opens, the TOKEN SHOP and the BAG say OPENS SOON.
+  `arenaTickets` in the save, outside the arena's part, so a new season leaves them alone.
 - **Three rivals** to pick from, all of them players, a new list after every fight. The team's power against yours
   decides what a rival is worth:
 
@@ -48,12 +48,15 @@ Every other number and name here is Claude's proposal.
   team in doesn't make rivals easier. What a rival is worth is worked out again when the fight starts.
 - **Attack and defense teams** are picked in the arena and are apart from the main team. Both use the
   equipped pet and the gear the heroes wear. The defense team on the servers is refreshed as the heroes grow.
+- **Every hero has twice the health in a fight,** on both teams (`ArenaConfig.HEALTH`; owner, 2026-12-28: "why are
+  fights so quick? maybe we should scale hp"; the 2 is Claude's). Heroes' numbers are made for beating waves, with much
+  attack for their health. The live CHALLENGE isn't changed. "How long fights last" below has the measurements.
 - **Origin counters are on** (2x and 0.5x): the way to beat a stronger team is a team that counters it.
 - **Losing on defense costs nothing.** Holding an attack pays 5 tokens, up to 10 times a day. The LOG shows
   who attacked, and one REVENGE a day is free.
 - **Who can be attacked:** everyone who has done the first mission. Their team is stored when they leave the game,
-  even if they never opened the arena (the main team until they pick a DEFENSE team). That already happens **while the
-  arena is closed**, so season 1 opens with players to fight, if this build is published some days before.
+  even if they never opened the arena (the main team until they pick a DEFENSE team). That already happened while the
+  arena was closed: on the day it opened the live stores held 246 players' teams.
 - **AUTO or not:** with AUTO off a charged hero waits for a tap on its card. Gear abilities always fire by
   themselves: the fight's screen has no squares for them.
 - **How rivals are found:** by the power of their DEFENSE team, whatever their rank. For each of SAFE, EVEN and RISKY
@@ -97,7 +100,7 @@ to how many a player buys (Claude's proposal).
 
 - **Where:** the ARENA TICKETS window (`TicketsWindow.luau`). With no tickets left, FIGHT on every rival turns into
   GET MORE and opens it. The + beside the tickets opens it at any time. It says when the next free one comes.
-- **When:** only once the arena is open (`ShopService`, "BuyTickets"). Before that only testers can.
+- **When:** since the arena opened (`ShopService`, "BuyTickets").
 - **Not a paid random item:** a fight pays fixed points and tokens. The price is VIP XP, like everything else for Robux.
 - **What it does to the LADDER:** more fights are more points, so whoever buys climbs faster. The ranks' rewards still
   come once a season each, and the token shop keeps its weekly limits.
@@ -115,8 +118,8 @@ icons. The design is Claude's.
   wreaths, two torches, and the colosseum behind the page. Your standard hangs on the left in your rank's color, with
   its crest, points, tickets and tokens. The week's rule is on a tablet over the stone tabs.
 - **FIGHT:** three gates with the rival's heroes standing in the tunnel; the portcullis is down while rivals are looked
-  for. **TEAMS:** the team stands on the arena's floor as it does in a fight. **LOG:** a whole shield for an attack held,
-  a broken one for a loss. **RANKS:** six pillars that rise with the rank, the season skin on a pedestal, the
+  for. **TEAMS:** the team stands on the arena's floor as it does in a fight, beside the ORIGIN COUNTER CHART.
+  **LOG:** a whole shield for an attack held, a broken one for a loss. **RANKS:** six pillars that rise with the rank, the season skin on a pedestal, the
   Monday chest. **SHOP:** market stalls, violet cloth for the season's Mythic. **LADDER:** gold, silver and bronze
   wreaths for the first three.
 - **The crests:** each in its own material. BRONZE a round buckler, SILVER a shield over two swords, GOLD a helmet in a
@@ -129,6 +132,25 @@ icons. The design is Claude's.
   itself after 9 seconds.
 - **The fight** is on the `ArenaColosseum` map with stone plates; a win drops petals. The challenge's stage takes both
   from `DuelMenu.Look` (`map`, `plates`), so the live CHALLENGE keeps its own.
+- **The PLAY menu's card** (`PlayMenu.arenaCover`): Athena and Symbiote Father lunge at each other in their attack poses
+  and their swords meet in a burst of sparks. The owner picked this one over a close-up with a big VS (2026-12-28).
+- **Clean screens, details a tap away** (owner, 2026-12-28): no origins or levels on the heroes in FIGHT and TEAMS.
+  - **TEAMS** shows only the team, its power and the ORIGIN COUNTER CHART (`OriginRing.chart`, the same as in HEROES;
+    under it "X DEALS 2X DAMAGE TO Y AND TAKES HALF THE DMG" for the origin tapped). Nothing is drawn under the heroes'
+    feet: the owner found the ovals ugly. EDIT, or a tap on the team, opens the editor; so does EDIT on FIGHT.
+  - **The editor** (`TeamEditor`): four boxes, BACK and FRONT, beside the list. A tap on a hero in the list puts it on
+    the team or takes it off; a tap on a box (or its X) takes that hero off. With a full team the hero tapped waits
+    and each box says SWAP. Dragging does the same (`HeroDrag`): list to box, box to box (they swap), out of the panel
+    to take off. A finger in the list has to rest 0.25 s first, so a swipe still scrolls. BEST needs the Auto Equip
+    Best pass; without it, BEST is purple with a lock and opens the shop at the pass. Closing without SAVE changes
+    nothing.
+  - **Players can be tapped:** a rival's gate in FIGHT and every row of the LADDER open `PlayerWindow`: their rank,
+    points, pet and four heroes with place, level, origin and what each is weak to. A rival's has your power, what a
+    win pays and FIGHT too (GET MORE without tickets). A tap on a hero or the pet opens `PlayerInspect` with its stats,
+    skills and gear; a skin's strength isn't counted there, as in the arena.
+  - **RANKS:** the season skin opens `SkinWindow` (it strikes its ultimate's pose, what it adds, the points to
+    CHALLENGER), the Monday chest opens `ChestWindow` (what it holds for each rank, yours marked YOU). No ? on the
+    cards (owner).
 - **Colors:** unchosen tabs and filters are the stone button (`BUTTONS.Stone`). FIGHT, CLAIM, BUY and the rest keep the
   game's button colors.
 - **The art:** `src/assets/UI/Arena/source_*.png` are the generated sheets, `tools/ui/make_arena_art.py` cuts and draws the
@@ -139,15 +161,17 @@ icons. The design is Claude's.
 
 ## Opening it
 
-The arena is **closed to players** until the owner sets `ArenaConfig.SEASON_ONE` to a Monday 00:00 UTC. Until
-then only admins (`AdminConfig.USER_IDS`) and Studio can use it. They play a **test season** on ladders of its
-own, and what they earned there (points, tokens, rank) is thrown away when season 1 starts.
+**Open to everyone since 2026-12-28** (owner: "open it up for others instead of having it locked"), from the first
+publish with `ArenaConfig.SEASON_ONE` = 1798416000, Monday 2026-12-28 00:00 UTC. Season 1 ends Monday 2027-01-25 00:00
+UTC and season 2 begins at once. **Don't change that number again:** every season and week is counted from it.
 
-1. The owner publishes with the arena closed. Two admin accounts on two servers attack each other: the
-   defender gets the attack in the LOG, also when they were offline.
-2. The season skin: in since 2026-12-27 (below).
-3. Set `SEASON_ONE` to the next Monday (the comment above it says how) and publish. 2027-01-04 is 1799020800, each
-   later Monday 604800 more.
+Before it was set, only admins and Studio could play, on a test season with its own ladder. What they earned there
+(points, tokens, rank) is thrown away the first time their save meets season 1; their teams stay.
+
+- **Still to see live:** two accounts on two servers attacking each other, the defender getting the attack in the LOG,
+  also when they were offline. It works in the tests, on stand-in stores.
+- **By 2027-01-25:** season 2's skin ("Later seasons" below). Without one, RANKS says COMING SOON.
+- **In Studio** the rivals are still TEST 1 to TEST 160 (`ArenaSamples`). The live game never has them.
 
 ### The season skin
 
@@ -155,11 +179,12 @@ own, and what they earned there (points, tokens, rank) is thrown away when seaso
 RANKS shows it on a pedestal, and CHALLENGER's reward gives it as a sealed copy.
 
 - **Later seasons:** the skin itself as in `docs/SKINS.md`, "Adding a skin" (without the shop's line and products), and
-  its id as the next one in `ArenaConfig.SKINS`. Season 2 has none yet, so its RANKS would say COMING SOON.
+  its id as the next one in `ArenaConfig.SKINS`. It needs its look in `Shop/OfferLooks` too: `SkinWindow` shows it in
+  that place and light, and without one its card in RANKS can't be tapped. Season 2 has none yet, so its RANKS would say
+  COMING SOON.
 - **A placeholder:** an id that isn't in `SkinDefinitions` yet shows a covered statue, and CHALLENGER's reward waits
   unclaimed. If the season ends first, the skin is owed and arrives by itself once it's in the game.
-- `from` and `found` in `SkinDefinitions` say where it comes from. Season 1's says ARENA, COMING SOON until `SEASON_ONE`
-  is set.
+- `from` and `found` in `SkinDefinitions` say where it comes from. Season 1's says ARENA'S SEASON 1.
 
 ## How it works
 
@@ -181,6 +206,8 @@ RANKS shows it on a pedestal, and CHALLENGER's reward gives it as a sealed copy.
 | `Client/Arena/ArenaFight` | A fight on the challenge's stage (`Client/Players/DuelMenu`), and its result |
 | `Client/Arena/ArenaRankUp` | The scene of a new rank |
 | `Client/Arena/*Page`, `ArenaKit` | One module a tab (FIGHT, TEAMS, LOG, RANKS, SHOP, LADDER), and what they share |
+| `Client/Arena/TeamEditor`, `PlayerWindow`, `SkinWindow`, `ChestWindow`, `TicketsWindow` | The windows over the tabs |
+| `Client/Arena/HeroDrag` | Dragging a hero with the mouse or a finger, for the editor |
 | `tools/ui/make_arena_icons.py`, `make_arena_art.py` | The token and the ticket; every other arena picture |
 
 - A fight parks the player's own run, as a challenge does. Leaving the game or the fight counts as a loss.
@@ -195,13 +222,14 @@ RANKS shows it on a pedestal, and CHALLENGER's reward gives it as a sealed copy.
   server's start (`LISTS_A_MINUTE`, `LISTS_PER_PLAYER`).
 - Admin mode's throwaway save never reaches the ladder, the cards or another player's log.
 - Studio always uses the stand-in store, in the server's memory, with the test players in it.
-- While the arena is closed an admin's test fight against a real player isn't sent to that player's LOG.
 
 ## Checks
 
 - `tools/tests/Arena_Test.luau`: the rules, a season on a test clock, the stores, rivals and whole fights.
   Run it like the other `*_Test.luau` files, on a playtest server.
 - `tools/arena/balance.luau`: how often the attacker wins by tier and power, and how long fights last.
+- `tools/arena/fight_length.luau`: the same for several amounts of health, on real players' teams (read only) or
+  made-up ones.
 - The ADMIN panel's third page (the button beside its title) fills tickets, adds points and tokens, attacks your own
   defense, and in Studio moves the arena a week on.
 
@@ -215,7 +243,18 @@ PVP1 to PVP4 were run in Studio on 2026-12-27 on a test save, on desktop and pho
 | PVP2 | Server: save, tickets, points, ranks, defense cards, rivals (players only since the owner's change), log, revenge | done; a REVENGE fight from the LOG needs two accounts |
 | PVP3 | Screens: ARENA card, rivals, teams, fight, log | done, with the colosseum look and the rank up scene |
 | PVP4 | Weekly rules, Monday chest, token shop, ladder, season end, admin tools | done; the ladder's screen was seen with sample rows, the ADMIN panel's arena page used for a season's end |
-| PVP5 | The owner publishes, two-account test, season 1 opens on a Monday | needs the owner |
+| PVP5 | Season 1 opens on a Monday | published by the owner on 2026-12-28; the two-account check is still to do |
+
+Opening it, 2026-12-28: `Arena_Test` 29 of 29, `verify_skins` 1,772 and the receipts' 202 checks passed with season 1
+on. In Studio, without the tester mark: the PLAY card, five fights with their points and tokens, RANKS, the skin's window
+and the LADDER, on SEASON 1, week 1, and nothing in the arena says closed, test season or soon.
+
+**Fixed 2026-12-28, after it opened:** `ArenaInspect`, the empty frame that holds a hero's page over a rival's window, was
+always visible, and `RevivePrompt.covered` counts whatever is visible in the `Menu` layer as an open menu. So the REVIVE
+offer, the community window and the new player's mission and tips never showed, and AUTO's results behind menus would
+have waited for good. The frame now shows only with its page. **A new frame in the `Menu` layer starts hidden.** In
+Studio after it: the community window and REVIVE show again, and a fight in the arena while Story's AUTO: REPEAT ran
+played to its result with nothing of Story over it.
 
 The event's tickets, 2026-12-27: `Arena_Test` 29 of 29, and in Studio a won fight paid with one, with none of its own
 left. Tickets for Robux, the same day: 203 receipt checks, and the window, GET MORE, the + and FIGHT coming back with a
@@ -229,7 +268,20 @@ CHALLENGE's stage still draws in its own look. After it, in Studio: full lists, 
 loss, a real rank up to CHALLENGER, every rank's scene, the season's end, desktop and phone size. The start at 0: `Arena_Test` 28 of 28, and in Studio a
 maxed team on BRONZE, a fight, and a season's end from DIAMOND back to BRONZE with 0 points.
 
-Attacker's wins in `tools/arena/balance.luau` (random teams as players have them, 40 fights each, both sides on AUTO,
+### How long fights last
+
+`tools/arena/fight_length.luau`, 2026-12-28, 360 fights each between 90 real players' DEFENSE teams. "Watched" has the
+pauses of the ultimates in it. The middle fight, and from the 10th to the 90th of 100:
+
+| Health | Fight | Watched | Ultimates | SAFE | EVEN | RISKY | Out of time |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| x1 (before) | 10 s (6 to 18) | 18 s | 7 | 81% | 44% | 32% | 0% |
+| x1.5 | 15 s (8 to 25) | 26 s | 10 | 88% | 48% | 27% | 0% |
+| **x2 (now)** | **19 s (11 to 32)** | **33 s** | **13** | **87%** | **45%** | **26%** | **0%** |
+| x2.5 | 24 s (13 to 41) | 41 s | 15 | 89% | 49% | 23% | 0% |
+| x4 (120 fights) | 42 s (23 to 71) | 72 s | 26 | 80% | 53% | 35% | 5% |
+
+Before the health was doubled: attacker's wins in `tools/arena/balance.luau` (random teams as players have them, 40 fights each, both sides on AUTO,
 fights of 9 to 13 seconds):
 
 | Power | SAFE after two losses | SAFE | EVEN | RISKY |

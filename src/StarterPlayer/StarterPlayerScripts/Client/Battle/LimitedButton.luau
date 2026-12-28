@@ -198,9 +198,7 @@ function LimitedButton.create(hud: Frame, onOpen: (bossId: string) -> (), onShow
 				show(id)
 			end
 			if boss and boss.event then
-				-- Its two biggest parts ("13D 06H"): all three were too small to read on a phone.
-				local text = EventClock.text(EventClock.left(boss.event))
-				clock.Text = text:match("^%S+ %S+") or text
+				clock.Text = EventClock.short(EventClock.left(boss.event))
 			end
 			task.wait(0.5)
 		end

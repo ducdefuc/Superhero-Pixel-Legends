@@ -21,6 +21,7 @@ local TOGGLE_ICONS: { [string]: string } = {
 	flashes = UiIcons.Settings.Flash,
 	comicWords = UiIcons.Settings.Comic,
 	banners = UiIcons.Heroes,
+	hideVip = UiIcons.ShopArt.Passes.VIP,
 }
 
 local VOLUME_ICONS: { [string]: string } = {

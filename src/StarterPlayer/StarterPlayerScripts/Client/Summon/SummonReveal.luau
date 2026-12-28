@@ -97,7 +97,8 @@ export type Options = {
 	skipPass: { owned: () -> boolean, buy: () -> () }?,
 	-- AUTO RECRUIT is running: each hero and the summary move on by themselves (a tap still moves
 	-- on sooner), and CANCEL AUTO shows top-right. `onCancelAuto` is called when it's pressed; the
-	-- rest of this recruit then goes on tap by tap as usual.
+	-- rest of this recruit still opens by itself (owner, 2026-12-28), up to its lineup, which then waits
+	-- for COLLECT!.
 	auto: boolean?,
 	onCancelAuto: (() -> ())?,
 	-- With `auto`, HIDE AUTO shows bottom right: the reveal closes and AUTO RECRUIT goes on behind the game
@@ -875,9 +876,15 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 		end
 		SoundPlayer.play("ui_toggle_off")
 		auto = false
-		cancelAuto.root.Visible = false
+		if lineup or #results == 1 then
+			cancelAuto.root.Visible = false
+			skipButton.root.Position = UDim2.fromScale(0.975, 0.026)
+		else
+			-- The heroes go on opening, so it says the tap worked.
+			cancelAuto.setText("STOPPING...")
+			cancelAuto.setPalette(SuperheroTheme.BUTTONS.Disabled)
+		end
 		offerHide(false)
-		skipButton.root.Position = UDim2.fromScale(0.975, 0.026)
 		local cancelled = options.onCancelAuto
 		if cancelled then
 			cancelled()
@@ -885,13 +892,15 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 	end)
 
 	local finished = false
-	-- While AUTO RECRUIT runs, a wait for a tap also ends by itself after `seconds`.
+	-- In an AUTO RECRUIT a wait for a tap also ends by itself after `seconds`, even once it's cancelled: then
+	-- only a recruit of one waits, as it has nothing left to open.
 	local waits = 0
 	local function autoAdvance(seconds: number)
 		waits += 1
 		local this = waits
 		task.delay(seconds, function()
-			if auto and not finished and waitingForTap and waits == this then
+			local goesOn = auto or (options.auto == true and #results > 1)
+			if goesOn and not finished and waitingForTap and waits == this then
 				tapped:Fire()
 			end
 		end)
@@ -977,6 +986,8 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 			return
 		end
 		lineup = true
+		-- Cancelled while the heroes opened: it has stopped now.
+		cancelAuto.root.Visible = auto
 		title.Visible = true
 		hint.Text = ""
 		activeHero = nil

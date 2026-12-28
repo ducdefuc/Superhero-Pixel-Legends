@@ -1,23 +1,19 @@
 --!strict
--- Puts a paid event offer (EventOffers) into a save: its skin or hero and its currencies, all in one go. A
--- skin goes into the BAG sealed, however many they have. A hero joins at once; one the player has already
--- isn't lost: it's a grade, or their price in Infinity Gems at the top grade.
+-- Puts a paid event offer (EventOffers) into a save: its skin or hero and its currencies, all in one go. Both go
+-- into the BAG sealed, however many the player has.
 local Features = game:GetService("ReplicatedStorage").Features
 local EventOffers = require(Features.Shop.EventOffers)
 local HeroDefinitions = require(Features.Heroes.HeroDefinitions)
 local PlayerDataTypes = require(Features.PlayerData.PlayerDataTypes)
-local ShopConfig = require(Features.Shop.ShopConfig)
 local SkinDefinitions = require(Features.Skins.SkinDefinitions)
+local SummonConfig = require(Features.Summon.SummonConfig)
 local Progress = require(script.Parent.Parent.PlayerData.Progress)
 local Summoning = require(script.Parent.Parent.Summon.Summoning)
 
 type Offer = EventOffers.Offer
 
--- What the save got: whether the hero was new (a skin always is: it's one more copy), the grade a hero they
--- had reached instead (0 if it gave none), and how much of each currency.
+-- How much of each currency the save got, on top of the skin or the hero.
 export type Given = {
-	new: boolean,
-	grade: number,
 	infinityGems: number,
 	gems: number,
 	ore: number,
@@ -27,29 +23,20 @@ export type Given = {
 local OfferGrant = {}
 
 function OfferGrant.give(data: PlayerDataTypes.SaveData, offer: Offer): Given
-	local new, grade, refund = true, 0, 0
 	if offer.hero then
-		assert(HeroDefinitions[offer.hero], "the offer's hero isn't in the game")
-		local result = Summoning.giveBought(data, offer.hero)
-		new = result.outcome == "New"
-		if result.outcome == "Grade" then
-			grade = result.grade
-		elseif result.outcome == "Maxed" then
-			refund = offer.price * ShopConfig.GIFT_REFUND_PER_ROBUX
-		end
+		local hero = HeroDefinitions[offer.hero]
+		assert(hero and SummonConfig.isHeroItem(hero.rarity), "the offer's hero can't be a BAG item")
+		Summoning.giveSealed(data, offer.hero)
 	else
 		assert(offer.skin and SkinDefinitions[offer.skin], "the offer's skin isn't in the game")
 		Progress.giveSkinItem(data, offer.skin)
 	end
-	local infinityGems = offer.infinityGems + refund
-	data.infinityGems += infinityGems
+	data.infinityGems += offer.infinityGems
 	data.gems += offer.gems
 	data.ore += offer.ore
 	data.emblemTokens += offer.emblemTokens
 	return {
-		new = new,
-		grade = grade,
-		infinityGems = infinityGems,
+		infinityGems = offer.infinityGems,
 		gems = offer.gems,
 		ore = offer.ore,
 		emblemTokens = offer.emblemTokens,

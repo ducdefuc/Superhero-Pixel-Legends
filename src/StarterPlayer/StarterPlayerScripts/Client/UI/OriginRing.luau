@@ -4,6 +4,7 @@
 -- the hero's details), which is lit up: its arrow out (the origin it beats) shows in green and its
 -- arrow in (the one that beats it) in red, and the middle says so in words. Tapping another origin
 -- on the ring shows that one instead. Under the ring, what winning means and where origins count.
+-- The arena's TEAMS tab has the ring by itself (OriginRing.chart).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -44,21 +45,39 @@ type Node = {
 	name: TextLabel,
 }
 
-export type OriginRing = {
-	modal: SuperheroTheme.Modal,
+-- The ring itself, on whatever it was put.
+export type Chart = {
 	nodes: { [Origin]: Node },
 	-- arrows[origin] goes from that origin to the one it beats.
 	arrows: { [Origin]: Arrow },
 	titleLabel: TextLabel,
 	beatsLabel: TextLabel,
 	weakLabel: TextLabel,
+	-- What a winning hit is worth, in words (OriginRing.rule).
+	ruleLabel: TextLabel,
 	shown: Origin,
+}
+
+export type OriginRing = {
+	modal: SuperheroTheme.Modal,
+	chart: Chart,
 }
 
 local OriginRing = {}
 
 local function hex(color: Color3): string
 	return `#{color:ToHex()}`
+end
+
+local function colored(origin: Origin): string
+	return `<font color="{hex(Origins.COLORS[origin])}">{string.upper(origin)}</font>`
+end
+
+-- What `origin` does to the one it beats, in words.
+local function rule(origin: Origin): string
+	local taken = if Origins.WEAK_DAMAGE == 0.5 then "HALF" else `{Origins.WEAK_DAMAGE}X`
+	return `{colored(origin)} DEALS {Origins.STRONG_DAMAGE}X DAMAGE TO {colored(Origins.beats(origin))} `
+		.. `AND TAKES {taken} THE DMG`
 end
 
 -- A point on the ring's square at `radius` from its middle, `angle` degrees clockwise from the top.
@@ -103,7 +122,7 @@ local function setArrowColor(arrow: Arrow, color: Color3)
 	end
 end
 
-local function show(ring: OriginRing, origin: Origin)
+local function show(ring: Chart, origin: Origin)
 	ring.shown = origin
 	local beats = Origins.beats(origin)
 	local beatenBy = Origins.beatenBy(origin)
@@ -123,8 +142,9 @@ local function show(ring: OriginRing, origin: Origin)
 	end
 	ring.titleLabel.Text = string.upper(origin)
 	ring.titleLabel.TextColor3 = Origins.COLORS[origin]
-	ring.beatsLabel.Text = `BEATS <font color="{hex(Origins.COLORS[beats])}">{string.upper(beats)}</font>`
-	ring.weakLabel.Text = `WEAK TO <font color="{hex(Origins.COLORS[beatenBy])}">{string.upper(beatenBy)}</font>`
+	ring.beatsLabel.Text = `BEATS {colored(beats)}`
+	ring.weakLabel.Text = `WEAK TO {colored(beatenBy)}`
+	ring.ruleLabel.Text = rule(origin)
 end
 
 local function richText(name: string, position: UDim2, size: UDim2, color: Color3, parent: Instance): TextLabel
@@ -134,36 +154,22 @@ local function richText(name: string, position: UDim2, size: UDim2, color: Color
 	return made
 end
 
--- How much a winning hit is worth, in words.
-local function winText(): string
-	local weak = if Origins.WEAK_DAMAGE == 0.5 then "HALF" else `{Origins.WEAK_DAMAGE}X`
-	return `THE WINNER DEALS {Origins.STRONG_DAMAGE}X DAMAGE AND TAKES {weak} BACK`
-end
-
--- Builds the window (hidden) on `parent`. zIndex puts it over what's already there.
-function OriginRing.create(parent: Frame, zIndex: number): OriginRing
-	local modal = SuperheroTheme.modal({
-		name = "OriginRing",
-		title = "ORIGINS",
-		parent = parent,
-		size = UDim2.fromScale(0.5, 0.8),
-	})
-	modal.shade.ZIndex = zIndex
-	local content = modal.content
-
+-- The ring in the largest square that fits `size`, its top middle at `position`. The names at the sides reach a
+-- little past the square. The caller places the chart's `ruleLabel`, which starts out just under the square.
+function OriginRing.chart(parent: Instance, position: UDim2, size: UDim2, zIndex: number): Chart
 	local area = Instance.new("Frame")
 	area.Name = "Ring"
 	area.BackgroundTransparency = 1
 	area.AnchorPoint = Vector2.new(0.5, 0)
-	area.Position = UDim2.fromScale(0.5, 0.02)
-	area.Size = UDim2.fromScale(1, 0.78)
-	area.ZIndex = 6
-	area.Parent = content
+	area.Position = position
+	area.Size = size
+	area.ZIndex = zIndex
+	area.Parent = parent
 	local square = Instance.new("UIAspectRatioConstraint")
 	square.AspectRatio = 1
 	square.Parent = area
 
-	local ring: OriginRing
+	local ring: Chart
 	local nodes: { [Origin]: Node } = {}
 	local places: { [Origin]: Vector2 } = {}
 	for index, origin in Origins.RING do
@@ -235,16 +241,39 @@ function OriginRing.create(parent: Frame, zIndex: number): OriginRing
 	local titleLabel = richText("Origin", UDim2.fromScale(0.5, 0.42), UDim2.fromScale(0.36, 0.09), COLORS.White, area)
 	local beatsLabel = richText("Beats", UDim2.fromScale(0.5, 0.53), UDim2.fromScale(0.36, 0.06), COLORS.OffWhite, area)
 	local weakLabel = richText("Weak", UDim2.fromScale(0.5, 0.61), UDim2.fromScale(0.36, 0.06), COLORS.OffWhite, area)
+	local ruleLabel = richText("Rule", UDim2.fromScale(0.5, 1.05), UDim2.fromScale(1.4, 0.07), COLORS.GoldLight, area)
 
-	SuperheroTheme.text(
-		"Rule",
-		winText(),
-		COLORS.GoldLight,
-		UDim2.fromScale(0.03, 0.82),
-		UDim2.fromScale(0.94, 0.07),
-		content,
-		{ strokeThickness = 1.5, zIndex = 8 }
-	)
+	ring = {
+		nodes = nodes,
+		arrows = arrows,
+		titleLabel = titleLabel,
+		beatsLabel = beatsLabel,
+		weakLabel = weakLabel,
+		ruleLabel = ruleLabel,
+		shown = Origins.RING[1],
+	}
+	show(ring, ring.shown)
+	return ring
+end
+
+-- Lights up `origin` on the ring.
+OriginRing.show = show
+
+-- Builds the window (hidden) on `parent`. zIndex puts it over what's already there.
+function OriginRing.create(parent: Frame, zIndex: number): OriginRing
+	local modal = SuperheroTheme.modal({
+		name = "OriginRing",
+		title = "ORIGINS",
+		parent = parent,
+		size = UDim2.fromScale(0.5, 0.8),
+	})
+	modal.shade.ZIndex = zIndex
+	local content = modal.content
+	local chart = OriginRing.chart(content, UDim2.fromScale(0.5, 0.02), UDim2.fromScale(1, 0.78), 6)
+
+	chart.ruleLabel.Position = UDim2.fromScale(0.5, 0.855)
+	chart.ruleLabel.Size = UDim2.fromScale(0.94, 0.07)
+	chart.ruleLabel.Parent = content
 	SuperheroTheme.text(
 		"Where",
 		"ORIGINS DON'T COUNT IN INFINITE",
@@ -255,17 +284,7 @@ function OriginRing.create(parent: Frame, zIndex: number): OriginRing
 		{ strokeThickness = 1.3, zIndex = 8 }
 	)
 
-	ring = {
-		modal = modal,
-		nodes = nodes,
-		arrows = arrows,
-		titleLabel = titleLabel,
-		beatsLabel = beatsLabel,
-		weakLabel = weakLabel,
-		shown = Origins.RING[1],
-	}
-	show(ring, ring.shown)
-
+	local ring: OriginRing = { modal = modal, chart = chart }
 	modal.closeButton.root.Activated:Connect(function()
 		OriginRing.close(ring)
 	end)
@@ -277,7 +296,7 @@ end
 
 -- Opens the window on `origin`.
 function OriginRing.open(ring: OriginRing, origin: Origin)
-	show(ring, origin)
+	show(ring.chart, origin)
 	ring.modal.shade.Visible = true
 	ring.modal.panelScale.Scale = 0.92
 	TweenService:Create(ring.modal.panelScale, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 }):Play()

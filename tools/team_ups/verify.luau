@@ -17,6 +17,9 @@ local FIGHT_SECONDS = 40
 -- lands on enemies that are already down.
 local WAVE = 45
 local DT = 1 / 30
+-- An "every nth attack" effect finds nobody when that attack fells its target, so one fight can pass
+-- without it. A pair fails only if this many fights in a row don't show it from both heroes.
+local TRIES = 5
 
 local failed = {}
 local function check(ok, text)
@@ -100,7 +103,7 @@ local function fight(ids, teamUp, seed)
 end
 
 -- The data --------------------------------------------------------------------------------------
-check(#TeamUpDefinitions == 23, `23 team-ups, got {#TeamUpDefinitions}`)
+check(#TeamUpDefinitions == 45, `45 team-ups, got {#TeamUpDefinitions}`)
 local used, ids, names = {}, {}, {}
 local byRank = {}
 for _, teamUp in TeamUpDefinitions do
@@ -127,7 +130,11 @@ end
 local last = 0
 for rank = 2, 12 do
 	if byRank[rank] then
-		check(byRank[rank] > last, `rank {rank} gives more than the rank below`)
+		-- Above MOST_RANK every pair gives the most.
+		check(
+			byRank[rank] > last or (rank > TeamUps.MOST_RANK and byRank[rank] == TeamUps.MOST),
+			`rank {rank} gives more than the rank below`
+		)
 		last = byRank[rank]
 	end
 end
@@ -148,6 +155,15 @@ local lines = {}
 for index, teamUp in TeamUpDefinitions do
 	local a, b = teamUp.heroes[1], teamUp.heroes[2]
 	local seen, battle = fight({ a, b }, teamUp, 100 + index)
+	local tries = 1
+	while tries < TRIES and ((seen[a] or 0) == 0 or (seen[b] or 0) == 0) do
+		local more = fight({ a, b }, teamUp, 100 + index + tries * 1000)
+		for id, count in more do
+			seen[id] = (seen[id] or 0) + count
+		end
+		tries += 1
+		task.wait()
+	end
 	local share = TeamUps.share(teamUp)
 	for slot, id in teamUp.heroes do
 		check((seen[id] or 0) > 0, `{teamUp.id}: {id} brings or gets {teamUp.status.effect} (seen {seen[id] or 0})`)
@@ -181,7 +197,7 @@ for index, teamUp in TeamUpDefinitions do
 	end)
 	table.insert(
 		lines,
-		`{teamUp.name} | {TeamUps.describe(a)} | seen {seen[a] or 0}/{seen[b] or 0}, off {off[a] or 0}/{off[b] or 0} | wave {battle.wave}`
+		`{teamUp.name} | {TeamUps.describe(a)} | seen {seen[a] or 0}/{seen[b] or 0}, off {off[a] or 0}/{off[b] or 0} | wave {battle.wave} | fights {tries}`
 	)
 	task.wait()
 end
@@ -212,10 +228,11 @@ do
 		check((fighter.statuses.Might ~= nil) == not mine, `duel: {fighter.defId} has Might only on its own side`)
 	end
 end
-for round = 1, 12 do
+-- Enough rounds for every team-up to be in a duel.
+for round = 1, math.ceil(#TeamUpDefinitions / 2) do
 	local function pick(offset)
-		local one = TeamUpDefinitions[(round * 2 + offset) % 23 + 1].heroes
-		local two = TeamUpDefinitions[(round * 2 + offset + 7) % 23 + 1].heroes
+		local one = TeamUpDefinitions[(round * 2 + offset) % #TeamUpDefinitions + 1].heroes
+		local two = TeamUpDefinitions[(round * 2 + offset + 7) % #TeamUpDefinitions + 1].heroes
 		return { member(one[1], 1), member(one[2], 2), member(two[1], 3), member(two[2], 4) }
 	end
 	local ok, why = pcall(function()

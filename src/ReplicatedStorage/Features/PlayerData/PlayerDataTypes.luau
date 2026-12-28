@@ -634,6 +634,11 @@ export type PlayerCard = {
 	-- these could be picked has none: their own level's.
 	vipBorder: number?,
 	vipCrown: number?,
+	-- With HIDE MY VIP on the three above are 0, and this has them. Only the server and the leaderboards' store
+	-- ever have it: a screen's card went through VipPrivacy.cardFor.
+	hiddenVip: { level: number, border: number, crown: number }?,
+	-- On a card for someone who sees a hidden level: the player themselves, or an admin.
+	vipHidden: boolean?,
 	-- The arena rank they reached last season, nil for none.
 	arena: { season: number, rank: number }?,
 }

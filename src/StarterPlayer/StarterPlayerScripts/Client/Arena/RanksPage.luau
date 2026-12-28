@@ -1,19 +1,23 @@
 --!strict
--- The arena's RANKS tab: the season's skin under its cloth and the Monday chest on the left; on the right the six
--- ranks as pillars, each higher than the last, with their crests on top and their rewards cut into the stone.
+-- The arena's RANKS tab: the season's skin and the Monday chest on the left, each card a button to a closer look; on the
+-- right the six ranks as pillars, each higher than the last, with their crests on top and their rewards cut into the
+-- stone.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local ArenaConfig = require(ReplicatedStorage.Features.Arena.ArenaConfig)
 local ArenaRules = require(ReplicatedStorage.Features.Arena.ArenaRules)
 local SkinDefinitions = require(ReplicatedStorage.Features.Skins.SkinDefinitions)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
+local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local MoreKit = require(script.Parent.Parent.More.MoreKit)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local ArenaKit = require(script.Parent.ArenaKit)
 local ArenaTheme = require(script.Parent.ArenaTheme)
+local SkinWindow = require(script.Parent.SkinWindow)
 
 local C = SuperheroTheme.COLORS
 local LOOK = ArenaTheme.COLORS
@@ -26,12 +30,33 @@ local SIDE = 0.235
 local FIRST, STEP = 0.6, 0.026
 -- The most kinds of things a rank gives.
 local REWARDS = 3
+local HOVER = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
 local RanksPage = {}
 
--- The season's skin on its pedestal, or a covered statue while its art isn't in the game.
-local function skinCard(parent: Frame): (season: number) -> ()
-	local card = ArenaTheme.card("Skin", at(0, 0), at(SIDE, 0.575), parent, 6)
+-- Makes a whole card a button that opens its window. Its picture grows a little under the mouse.
+local function tappable(card: Frame, picture: GuiObject, onTap: () -> ()): GuiObject
+	local grow = Instance.new("UIScale")
+	grow.Parent = picture
+	local tap = MenuKit.blankButton("Tap", C.Ink, at(0, 0), at(1, 1), card)
+	tap.BackgroundTransparency = 1
+	tap.ZIndex = 10
+	tap.MouseEnter:Connect(function()
+		TweenService:Create(grow, HOVER, { Scale = 1.06 }):Play()
+	end)
+	tap.MouseLeave:Connect(function()
+		TweenService:Create(grow, HOVER, { Scale = 1 }):Play()
+	end)
+	tap.Activated:Connect(function()
+		SoundPlayer.play("ui_click")
+		onTap()
+	end)
+	return tap
+end
+
+-- The season's skin on its pedestal, or a covered statue while its art isn't in the game. A tap opens SkinWindow.
+local function skinCard(parent: Frame, onTap: () -> ()): (season: number) -> ()
+	local card = ArenaTheme.card("Skin", at(0, 0), at(SIDE, 0.545), parent, 6)
 	ArenaTheme.trim(card, false, SECRET:Lerp(C.White, 0.35))
 	ArenaKit.text(card, "Title", "SEASON SKIN", LOOK.Gold, 0.06, 0.05, 0.88, 0.1)
 	local glow = ArenaKit.icon(card, "Glow", UiIcons.Pets.Sunburst, 0.5, 0.46, 0.84, 7)
@@ -46,6 +71,7 @@ local function skinCard(parent: Frame): (season: number) -> ()
 	art.ZIndex = 9
 	local name = ArenaKit.text(card, "Name", "", C.White, 0.05, 0.795, 0.9, 0.085)
 	ArenaKit.text(card, "How", "REACH CHALLENGER", SECRET:Lerp(C.White, 0.5), 0.05, 0.89, 0.9, 0.075)
+	local tap = tappable(card, art, onTap)
 	return function(season: number)
 		local skinId = ArenaRules.skin(season)
 		local skin = if skinId then SkinDefinitions[skinId] else nil
@@ -55,31 +81,34 @@ local function skinCard(parent: Frame): (season: number) -> ()
 		pedestal.Visible, art.Visible = card_ ~= nil, card_ ~= nil
 		art.Image = if card_ then card_.image else ""
 		name.Text = if skin and card_ then string.upper(skin.name) else "COMING SOON"
+		tap.Visible = SkinWindow.skinOf(season) ~= nil
 	end
 end
 
 function RanksPage.create(parent: Frame, context: ArenaKit.Context): ArenaKit.Page
 	local frame = MoreKit.frame("Ranks", at(0, 0), at(1, 1), parent, 6)
-	local showSkin = skinCard(frame)
+	local showSkin = skinCard(frame, context.showSkin)
 
-	local chest = ArenaTheme.card("Chest", at(0, 0.6), at(SIDE, 0.4), frame, 6)
-	ArenaKit.text(chest, "Title", "MONDAY CHEST", LOOK.Gold, 0.06, 0.07, 0.88, 0.13)
-	local chestLine = ArenaKit.text(chest, "Line", "", LOOK.Sand, 0.06, 0.215, 0.88, 0.085)
-	local box = ArenaTheme.picture("Box", ART.Chest, at(0.27, 0.68), at(0.42, 0.4), chest, 8)
+	-- The Monday chest: how far along it is, or OPEN. What it holds is a tap away (ChestWindow).
+	local chest = ArenaTheme.card("Chest", at(0, 0.565), at(SIDE, 0.435), frame, 6)
+	ArenaKit.text(chest, "Title", "MONDAY CHEST", LOOK.Gold, 0.06, 0.06, 0.88, 0.12)
+	local shine = ArenaKit.icon(chest, "Shine", UiIcons.Pets.Sunburst, 0.5, 0.45, 0.8, 7)
+	shine.ImageColor3 = LOOK.Gold
+	shine.ImageTransparency = 0.45
+	local box = ArenaKit.icon(chest, "Box", ART.Chest, 0.5, 0.75, 0.68, 8)
 	box.AnchorPoint = Vector2.new(0.5, 1)
-	local chestPrize = MoreKit.frame("Holds", at(0.5, 0.315), at(0.48, 0.4), chest, 8)
-	local chestShown = 0
+	tappable(chest, box, context.showChest)
 	local meter = SuperheroTheme.meter({
 		name = "Fights",
-		position = at(0.07, 0.74),
-		size = at(0.86, 0.16),
+		position = at(0.07, 0.785),
+		size = at(0.86, 0.15),
 		parent = chest,
 		fillLight = LOOK.Gold,
 		fillMain = LOOK.Bronze,
 		text = "",
 		zIndex = 8,
 	})
-	local open = MoreKit.button("Open", "OPEN", at(0.07, 0.7), at(0.86, 0.24), chest, "Green", 9)
+	local open = MoreKit.button("Open", "OPEN", at(0.07, 0.755), at(0.86, 0.21), chest, "Green", 11)
 	open.root.Activated:Connect(function()
 		SoundPlayer.play("ui_click")
 		context.send("Claim", "Chest")
@@ -146,11 +175,16 @@ function RanksPage.create(parent: Frame, context: ArenaKit.Context): ArenaKit.Pa
 		end
 	end
 
+	-- The fights this week, or when the chest they earned opens.
 	local function clock()
 		local view, state = context.view, context.state
-		if view and state and view.arena.chest == 0 and view.arena.weekFights >= ArenaConfig.CHEST_FIGHTS then
-			chestLine.Text = `EARNED! OPENS IN {ArenaKit.time(state.weekEndsAt - context.now())}`
+		if view == nil or meter.label == nil then
+			return
 		end
+		local fights = math.min(view.arena.weekFights, ArenaConfig.CHEST_FIGHTS)
+		meter.label.Text = if state and fights >= ArenaConfig.CHEST_FIGHTS
+			then `OPENS IN {ArenaKit.time(state.weekEndsAt - context.now())}`
+			else `{fights} / {ArenaConfig.CHEST_FIGHTS} FIGHTS`
 	end
 	local function update()
 		local view = context.view
@@ -163,23 +197,14 @@ function RanksPage.create(parent: Frame, context: ArenaKit.Context): ArenaKit.Pa
 			set(view)
 		end
 		local waiting = arena.chest > 0
-		local place = if waiting then arena.chest else arena.rank
-		if chestShown ~= place then
-			chestShown = place
-			chestPrize:ClearAllChildren()
-			ArenaKit.prizeColumn(chestPrize, ArenaRules.rankAt(place).chest, at(0, 0), at(1, 1), REWARDS, 8)
-		end
 		box.Image = if waiting then ART.ChestOpen else ART.Chest
+		-- Its open lid needs the room over it.
+		local tall = if waiting then 0.55 else 0.68
+		box.Size = at(tall, tall)
+		shine.Visible = waiting
 		open.root.Visible = waiting
 		meter.track.Visible = not waiting
-		local fights = math.min(arena.weekFights, ArenaConfig.CHEST_FIGHTS)
-		meter.setValue(fights / ArenaConfig.CHEST_FIGHTS)
-		if meter.label then
-			meter.label.Text = `{fights} / {ArenaConfig.CHEST_FIGHTS} FIGHTS`
-		end
-		chestLine.Text = if waiting
-			then `LAST WEEK'S, AS {ArenaRules.rankAt(place).name}`
-			else `FIGHT {ArenaConfig.CHEST_FIGHTS} TIMES THIS WEEK`
+		meter.setValue(math.min(arena.weekFights / ArenaConfig.CHEST_FIGHTS, 1))
 		clock()
 	end
 	return {
@@ -190,6 +215,7 @@ function RanksPage.create(parent: Frame, context: ArenaKit.Context): ArenaKit.Pa
 			for _, glow in glows do
 				glow.Rotation = elapsed * 14 % 360
 			end
+			shine.Rotation = elapsed * 14 % 360
 		end,
 		opened = update,
 	}

@@ -37,4 +37,10 @@ function EventClock.text(seconds: number): string
 	return string.format("%02dM %02dS", minutes, s % 60)
 end
 
+-- Only its two biggest parts ("13D 06H"), for a small plate: all three are too small to read on a phone.
+function EventClock.short(seconds: number): string
+	local text = EventClock.text(seconds)
+	return text:match("^%S+ %S+") or text
+end
+
 return EventClock

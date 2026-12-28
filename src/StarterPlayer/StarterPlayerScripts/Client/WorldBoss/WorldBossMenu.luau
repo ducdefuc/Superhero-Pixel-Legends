@@ -46,7 +46,11 @@ export type Menu = {
 	close: () -> (),
 	loaded: () -> (),
 	state: (State) -> (),
-	result: (Result) -> (),
+	-- A fight's result. With `hold` (AUTO FIGHT goes on and the player has a menu open) it stays off the screen,
+	-- and release shows it once no menu is open any more, if AUTO has stopped. `waits`: whether one is held.
+	result: (Result, hold: boolean?) -> (),
+	release: () -> (),
+	waits: () -> boolean,
 	refused: (string) -> (),
 	paid: (any) -> (),
 	-- The player's 2x DROPS (Passes.dropTimes) and the part of a bag left from their last pay: the bags the menu
@@ -101,6 +105,8 @@ local BOSS_THEME: { [string]: BossPalette } = {
 local FIGHT_PALETTE = Theme.BUTTONS.Red
 local AUTO_PALETTE = Theme.BUTTONS.Cyan
 local AUTO_REQUEUE_DELAY = 2.0
+-- A held result shows after all if AUTO FIGHT's next fight hasn't started this many seconds after it.
+local LATE = 8
 
 local MEDAL_COLORS = {
 	C.GoldLight,
@@ -998,6 +1004,8 @@ function WorldBossMenu.create(layer: Frame, callbacks: Callbacks): Menu
 	local pending = false
 	local autoFight = false
 	local autoTriggerAt: number? = nil
+	-- When a result that's held off the screen came, nil for none.
+	local heldAt: number? = nil
 	local received = 0
 	local page = lobby
 	local activeSpin = 18
@@ -1141,7 +1149,7 @@ function WorldBossMenu.create(layer: Frame, callbacks: Callbacks): Menu
 
 	local function refresh(s: State)
 		local current = result
-		if not modal.shade.Visible or (current and current.window ~= s.window) then
+		if not (modal.shade.Visible or heldAt) or (current and current.window ~= s.window) then
 			return
 		end
 		if state and (s.now < state.now or s.window < state.window) then
@@ -1211,9 +1219,10 @@ function WorldBossMenu.create(layer: Frame, callbacks: Callbacks): Menu
 	end
 
 	local function hide()
-		if modal.shade.Visible then
+		if modal.shade.Visible or heldAt then
 			callbacks.watch(false, nil)
 		end
+		heldAt = nil
 		closeItemPopup()
 		closeTop10Popup()
 		modal.shade.Visible = false
@@ -1243,7 +1252,9 @@ function WorldBossMenu.create(layer: Frame, callbacks: Callbacks): Menu
 			pending = true
 			autoTriggerAt = nil
 			tickUI()
-			Sound.play("ui_click")
+			if not heldAt then
+				Sound.play("ui_click")
+			end
 			callbacks.fight(s.window)
 		end
 	end
@@ -1313,17 +1324,18 @@ function WorldBossMenu.create(layer: Frame, callbacks: Callbacks): Menu
 
 	task.spawn(function()
 		while root.Parent do
-			if modal.shade.Visible then
+			if modal.shade.Visible or heldAt then
 				tickUI()
 			end
 			task.wait(0.25)
 		end
 	end)
 
-	local function show(finished: Result?)
+	local function show(finished: Result?, hold: boolean?)
 		pending = false
 		state = nil
 		result = finished
+		heldAt = if finished and hold and not modal.shade.Visible then os.clock() else nil
 		if finished then
 			autoTriggerAt = if autoFight then os.clock() + AUTO_REQUEUE_DELAY else nil
 			display(summary)
@@ -1345,7 +1357,9 @@ function WorldBossMenu.create(layer: Frame, callbacks: Callbacks): Menu
 			side.Visible = false
 		end
 		tickUI()
-		UI.show(modal)
+		if not heldAt then
+			UI.show(modal)
+		end
 		callbacks.watch(true, if finished then finished.window else nil)
 	end
 
@@ -1369,6 +1383,10 @@ function WorldBossMenu.create(layer: Frame, callbacks: Callbacks): Menu
 	end)
 	return {
 		open = function()
+			if heldAt then
+				-- The fight behind this window is over: AUTO ends here, as from its result.
+				callbacks.leave()
+			end
 			show(nil)
 			Sound.play("ui_modal_open")
 		end,
@@ -1379,6 +1397,16 @@ function WorldBossMenu.create(layer: Frame, callbacks: Callbacks): Menu
 		end,
 		close = close,
 		result = show,
+		release = function()
+			if heldAt and (not autoFight or os.clock() - heldAt > LATE) then
+				heldAt = nil
+				UI.show(modal)
+				tickUI()
+			end
+		end,
+		waits = function()
+			return heldAt ~= nil
+		end,
 		state = function(s)
 			refresh(s)
 			side.Visible = true
@@ -1387,7 +1415,7 @@ function WorldBossMenu.create(layer: Frame, callbacks: Callbacks): Menu
 			pending = false
 			autoFight = false
 			autoTriggerAt = nil
-			if not modal.shade.Visible then
+			if not modal.shade.Visible and not heldAt then
 				return
 			end
 			tickUI()

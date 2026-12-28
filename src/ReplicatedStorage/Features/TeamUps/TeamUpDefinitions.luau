@@ -1,8 +1,9 @@
 --!strict
--- The team-ups (docs/TEAM_UPS.md): the owner's 23 pairs of heroes (2026-12-22) who are stronger on
--- the same team. While both are on it, each of the two gets the pair's stat and its status effect.
+-- The team-ups (docs/TEAM_UPS.md): the owner's 45 pairs of heroes who are stronger on the same team.
+-- While both are on it, each of the two gets the pair's stat and its status effect.
 --
--- The pairs are the owner's; their names, stats and effects are Claude's proposals. How big the stat
+-- The pairs are the owner's: the first 23 on 2026-12-22 and 22 more, with their names, on 2026-12-28.
+-- The first 23 names and all the stats and effects are Claude's proposals. How big the stat
 -- is comes from the two heroes' rarities (TeamUps.share: 20% to 30%). A hero is in one pair at most,
 -- so a team of four can have two team-ups.
 --
@@ -201,6 +202,162 @@ local TeamUpDefinitions: { TeamUp } = {
 		heroes = { "DrSquidHero", "GreenImp" },
 		stat = "special",
 		status = { on = "Attack", every = 4, effect = "Poison", seconds = 4, strength = 0.01 },
+	},
+
+	-- The 22 of 2026-12-28.
+	{
+		id = "RedRoomSisters",
+		name = "Red Room Sisters",
+		heroes = { "AgentHero", "AgentSister" },
+		stat = "attack",
+		status = { on = "Attack", every = 6, effect = "Stun", seconds = 1, strength = 0 },
+	},
+	{
+		id = "PerfectAim",
+		name = "Perfect Aim",
+		heroes = { "ArrowHero", "ArrowApprentice" },
+		stat = "attack",
+		status = { on = "Attack", every = 4, effect = "ArmorBreak", seconds = 4, strength = 0.12 },
+	},
+	{
+		id = "FatherAndDaughter",
+		name = "Father and Daughter",
+		heroes = { "InsectMan", "Barber" },
+		stat = "maxHp",
+		status = { on = "WaveStart", effect = "Shield", seconds = 10, strength = 0.12 },
+	},
+	{
+		id = "DevilsRomance",
+		name = "Devil's Romance",
+		heroes = { "DareDemon", "Elektri" },
+		stat = "special",
+		status = { on = "Attack", every = 3, effect = "Bleed", seconds = 4, strength = 0.15 },
+	},
+	{
+		id = "GammaFamily",
+		name = "Gamma Family",
+		heroes = { "AngryHero", "AngryWoman" },
+		stat = "attack",
+		status = { on = "WaveStart", effect = "Might", seconds = 8, strength = 0.2 },
+	},
+	{
+		id = "SymbioticBloodline",
+		name = "Symbiotic Bloodline",
+		heroes = { "SymbioteVigilante", "SymbioteFather" },
+		stat = "special",
+		status = { on = "Ultimate", effect = "Regen", seconds = 5, strength = 0.03 },
+	},
+	{
+		id = "AerialLegacy",
+		name = "Aerial Legacy",
+		heroes = { "WingedHero", "WingedJuan" },
+		stat = "attackSpeed",
+		status = { on = "WaveStart", effect = "Haste", seconds = 6, strength = 0.2 },
+	},
+	{
+		id = "MarvelLegacy",
+		name = "Marvel Legacy",
+		heroes = { "StarHero", "MsWonder" },
+		stat = "energyGain",
+		status = { on = "Ultimate", effect = "Might", seconds = 5, strength = 0.15 },
+	},
+	{
+		id = "CrimsonTitanium",
+		name = "Crimson Titanium",
+		heroes = { "RedDynamoHero", "TitaniumGuyHero" },
+		stat = "maxHp",
+		status = { on = "Attack", every = 4, effect = "ArmorBreak", seconds = 4, strength = 0.12 },
+	},
+	{
+		id = "DarkAvengers",
+		name = "Dark Avengers",
+		heroes = { "SevenElevenShield", "Sentri" },
+		stat = "maxHp",
+		status = { on = "Attack", every = 4, effect = "Blind", seconds = 3, strength = 0.2 },
+	},
+	{
+		id = "CriminalEmpire",
+		name = "Criminal Empire",
+		heroes = { "BosspinHero", "CowseyeHero" },
+		stat = "special",
+		status = { on = "Attack", every = 4, effect = "Confuse", seconds = 3, strength = 0.25 },
+	},
+	{
+		id = "CosmicObsession",
+		name = "Cosmic Obsession",
+		heroes = { "GauntletTitan", "GodKiller" },
+		stat = "special",
+		status = { on = "Attack", every = 4, effect = "Weaken", seconds = 4, strength = 0.2 },
+	},
+	{
+		id = "SiblingsOfSteel",
+		name = "Siblings of Steel",
+		heroes = { "SteelMutant", "Magika" },
+		stat = "attackSpeed",
+		status = { on = "WaveStart", effect = "Shield", seconds = 10, strength = 0.12 },
+	},
+	{
+		id = "QuantumConflict",
+		name = "Quantum Conflict",
+		heroes = { "VaspHero", "YellowcoatHero" },
+		stat = "attackSpeed",
+		status = { on = "Attack", every = 3, effect = "Burn", seconds = 5, strength = 0.15 },
+	},
+	{
+		id = "MastersOfEvil",
+		name = "Masters of Evil",
+		heroes = { "WhirlgustHero", "SnowTempestHero" },
+		stat = "energyGain",
+		status = { on = "Attack", every = 6, effect = "Freeze", seconds = 1, strength = 0 },
+	},
+	{
+		id = "Thunderbolts",
+		name = "Thunderbolts",
+		heroes = { "PhantomHero", "RedProtector" },
+		stat = "maxHp",
+		status = { on = "Ultimate", effect = "Guard", seconds = 5, strength = 0.2 },
+	},
+	{
+		id = "StaneLegacy",
+		name = "Stane Legacy",
+		heroes = { "MetalMongerHero", "EzzkilStenHero" },
+		stat = "energyGain",
+		status = { on = "Attack", every = 4, effect = "ArmorBreak", seconds = 4, strength = 0.12 },
+	},
+	{
+		id = "StolenCosmicPower",
+		name = "Stolen Cosmic Power",
+		heroes = { "DrDemice", "MetalSurfer" },
+		stat = "special",
+		status = { on = "Ultimate", effect = "Might", seconds = 5, strength = 0.2 },
+	},
+	{
+		id = "UltimateConnection",
+		name = "Ultimate Connection",
+		heroes = { "AzureMarvel", "QuantumLight" },
+		stat = "energyGain",
+		status = { on = "Ultimate", effect = "Shield", seconds = 10, strength = 0.12 },
+	},
+	{
+		id = "LethalLegion",
+		name = "Lethal Legion",
+		heroes = { "LivingBeamHero", "RadioactiveGuyHero" },
+		stat = "attack",
+		status = { on = "Attack", every = 4, effect = "Poison", seconds = 4, strength = 0.01 },
+	},
+	{
+		id = "DominionOfDeath",
+		name = "Dominion of Death",
+		heroes = { "Hellene", "Conqueror" },
+		stat = "attackSpeed",
+		status = { on = "Attack", every = 4, effect = "Slow", seconds = 3, strength = 0.2 },
+	},
+	{
+		id = "MidnightSons",
+		name = "Midnight Sons",
+		heroes = { "Saber", "SkullRider" },
+		stat = "attackSpeed",
+		status = { on = "Attack", every = 4, effect = "Moonless", seconds = 4, strength = 0.12 },
 	},
 }
 

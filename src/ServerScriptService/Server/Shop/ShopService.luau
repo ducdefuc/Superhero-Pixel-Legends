@@ -15,9 +15,9 @@
 --   they leave meanwhile; the receiver keeps it as "Gift". A gift with nobody to go to goes to the
 --   buyer, or becomes Infinity Gems if they have the pass too (ShopConfig.GIFT_REFUND_PER_ROBUX).
 -- - A limited event's offers (EventOffers: the LIMITED tab) are developer products too, sold only while the
---   event runs: a skin as often as a player likes, a hero once. A paid one always gives (OfferGrant), also
---   after the event. Its GIFT works like a pass's: SaveData.giftTarget and the message hold the offer's id in
---   the pass's place.
+--   event runs, as often as a player likes: a skin or a hero is a sealed BAG item. A paid one always gives
+--   (OfferGrant), also after the event. Its GIFT works like a pass's: SaveData.giftTarget and the message hold
+--   the offer's id in the pass's place.
 -- - SUPER LUCK's refill (EventOffers.REFILL) is a developer product too, as often as a player likes. It buys
 --   chances at a hero, so it counts as a paid random item.
 -- - The event's Doom Token packs (DoomTokens.PACKS) are developer products, as often as a player likes, sold while
@@ -32,7 +32,7 @@
 --   Doom Crystals stay closed (ShopService.restricted, which the recruit server and DoomService ask too).
 -- - VIP (VipRules, VipConfig): every Robux spent is VIP XP, added in the same change of the save as the
 --   receipt, or worked out from the gamepasses bought. VIP's daily gift ("ClaimVip") and each VIP
---   level's Infinity Gems ("ClaimVipLevel") are claimed here. The player's "VipLevel" attribute tells
+--   level's Infinity Gems ("ClaimVipLevel") are claimed here. The player's "VipLevel" attribute (VipPrivacy) tells
 --   every screen their level (the chat tag).
 --
 -- The "Shop" remote: the client sends "BuyPack" (pack id), "BuyPass" (pass id), "BuyOffer" (offer id), "BuyLuck",
@@ -64,10 +64,10 @@ local RaidsRules = require(ReplicatedStorage.Features.Raids.RaidsRules)
 local RewardsConfig = require(ReplicatedStorage.Features.Rewards.RewardsConfig)
 local ShopConfig = require(ReplicatedStorage.Features.Shop.ShopConfig)
 local VipRules = require(ReplicatedStorage.Features.Shop.VipRules)
-local BattleService = require(script.Parent.Parent.Battle.BattleService)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
 local DoomProgress = require(script.Parent.Parent.Events.DoomProgress)
 local OfferGrant = require(script.Parent.OfferGrant)
+local VipPrivacy = require(script.Parent.Parent.Players.VipPrivacy)
 
 type SaveData = PlayerDataTypes.SaveData
 type Pass = ShopConfig.Pass
@@ -122,11 +122,11 @@ local function givePass(data: SaveData, passId: string, how: string): boolean
 end
 
 -- Brings the player's VIP up to date after their own save's passes or VIP XP changed: the gamepasses'
--- VIP XP and the "VipLevel" attribute. `before` is the level they had, to tell them of a new one.
+-- VIP XP and the "VipLevel" attribute (VipPrivacy). `before` is the level they had, to tell them of a new one.
 local function vipChanged(player: Player, data: SaveData, before: number?)
 	VipRules.syncPasses(data)
 	local level = VipRules.level(data)
-	player:SetAttribute("VipLevel", level)
+	VipPrivacy.update(player, data)
 	if before and level > before then
 		tell(player, "VipLevel", level)
 	end
@@ -388,11 +388,6 @@ local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
 		)
 		vipChanged(player, data, vipBefore)
 		PlayerDataService.changed(player)
-		if offer then
-			-- The hero puts a new skin on at once: their battle shows it, and its strength. A bought hero's
-			-- grade reaches it too.
-			task.spawn(BattleService.refresh, player)
-		end
 		profile:Save()
 	end
 	-- Granted only once a save that holds it has gone through.
@@ -450,9 +445,6 @@ local function onMessage(player: Player, data: SaveData, message: any, processed
 	vipChanged(player, data, vipBefore)
 	PlayerDataService.changed(player)
 	processed()
-	if offer then
-		BattleService.refresh(player)
-	end
 end
 
 local function onGamePassPurchased(player: Player, gamePassId: number, purchased: boolean)
@@ -522,7 +514,7 @@ local function buyOffer(player: Player, offerId: unknown)
 	if offer == nil or data == nil then
 		return
 	end
-	local refusal = EventOffers.refusal(offer, data, nil, false)
+	local refusal = EventOffers.refusal(offer, nil, false)
 	if refusal then
 		refuse(player, refusal)
 	else
@@ -624,7 +616,7 @@ local function gift(player: Player, id: unknown, userId: unknown)
 	local receiver = Players:GetPlayerByUserId(userId)
 	local receiverSave = if receiver then PlayerDataService.ownSave(receiver) else nil
 	local productId = if offer then offer.giftProductId else (pass :: Pass).giftProductId
-	local offerRefusal = if offer and receiverSave then EventOffers.refusal(offer, receiverSave, nil, true) else nil
+	local offerRefusal = if offer then EventOffers.refusal(offer, nil, true) else nil
 	if receiver == nil or receiverSave == nil then
 		refuse(player, "THAT PLAYER ISN'T HERE ANY MORE")
 	elseif receiver == player then

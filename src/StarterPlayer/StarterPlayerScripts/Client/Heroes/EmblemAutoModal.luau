@@ -1,9 +1,10 @@
 --!strict
 -- The AUTO ROLL sub-screen popped up from the EMBLEMS screen when tapping AUTO.
 -- Two sub-menus matching the Superhero Pixel Legends comic-arcade theme:
--- - ROLL UNTIL: pick a target rarity (Epic+, Legendary+, Mythic+, Secret) and start auto-rolling.
+-- - ROLL UNTIL: pick a target rarity (Epic+, Legendary+, Mythic+, Secret), or one emblem on the picker
+--   behind PICK ONE EMBLEM (owner, 2026-12-28), and start auto-rolling.
 -- - INSTANT CREST ROLL: many rolls at once (a preset, or any number typed in the count box), the rarest
---   one kept (the Instant Emblem Roll pass;
+--   one kept, or stopping on one emblem picked with STOP ON ONE EMBLEM (the Instant Emblem Roll pass;
 --   without it the tab points at the pass in the shop).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,10 +12,12 @@ local TweenService = game:GetService("TweenService")
 
 local EmblemConfig = require(ReplicatedStorage.Features.Emblems.EmblemConfig)
 local EmblemDefinitions = require(ReplicatedStorage.Features.Emblems.EmblemDefinitions)
+local EmblemStats = require(ReplicatedStorage.Features.Emblems.EmblemStats)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
+local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 
@@ -67,6 +70,34 @@ local TARGETS: { TargetDef } = {
 	},
 }
 
+-- The PICK ONE EMBLEM button before one is picked (INSTANT's says STOP ON ONE EMBLEM), and what an emblem no
+-- rarity button shows (a Rare) looks like once it is.
+local PICK_DEF: TargetDef = {
+	rarity = "",
+	label = "PICK ONE EMBLEM",
+	textColor = COLORS.OffWhite,
+	activeTop = COLORS.SteelLight,
+	activeBottom = COLORS.SteelDeep,
+}
+local RARE_DEF: TargetDef = {
+	rarity = "Rare",
+	label = "RARE",
+	textColor = COLORS.Rarity.Rare,
+	activeTop = COLORS.Rarity.Rare,
+	activeBottom = COLORS.CobaltDeep,
+}
+
+local BY_RARITY = EmblemStats.byRarity()
+-- The picker's emblems, rarest first.
+local PICKS: { string } = {}
+for index = #EmblemConfig.RARITIES, 1, -1 do
+	for _, emblemId in BY_RARITY[EmblemConfig.RARITIES[index]] do
+		table.insert(PICKS, emblemId)
+	end
+end
+local PICK_COLUMNS = 7
+local PICK_GAP = 0.012
+
 type PresetDef = {
 	label: string,
 	count: number?,
@@ -97,15 +128,33 @@ type TargetButton = {
 	label: TextLabel,
 }
 
+-- PICK ONE EMBLEM: shows the emblem picked with its chance, and opens the picker. `emptyText` is what it
+-- says before one is.
+type EmblemButton = {
+	target: TargetButton,
+	art: ImageLabel,
+	chance: TextLabel,
+	emptyText: string,
+}
+
+type PickTile = {
+	emblemId: string,
+	button: TextButton,
+	stroke: UIStroke,
+	name: TextLabel,
+}
+
 type PresetButton = {
 	def: PresetDef,
 	button: ArcadeButton,
 }
 
 export type Callbacks = {
-	onStartRollUntil: (heroId: string, targetRarity: string) -> (),
-	-- INSTANT CREST ROLL: `count` rolls at once (instantAnswered passes the answer back).
-	onInstantRoll: (heroId: string, count: number) -> (),
+	-- `target`: a rarity (it or better) or an emblem id (only that one).
+	onStartRollUntil: (heroId: string, target: string) -> (),
+	-- INSTANT CREST ROLL: `count` rolls at once, or until `target` (an emblem id) lands (instantAnswered
+	-- passes the answer back).
+	onInstantRoll: (heroId: string, count: number, target: string?) -> (),
 	-- INSTANT without its pass: the shop opens at the pass.
 	onOffer: (passId: string) -> (),
 }
@@ -119,17 +168,32 @@ export type EmblemAutoModal = {
 	instantPage: Frame,
 	rollPrompt: TextLabel,
 	targetButtons: { TargetButton },
+	emblemButton: EmblemButton,
+	-- The picker, which both tabs' emblem buttons open.
+	pickPage: Frame,
+	pickTiles: { PickTile },
+	pickBack: ArcadeButton,
+	pickAny: ArcadeButton,
+	costLabel: TextLabel,
 	tokensHaveLabel: TextLabel,
 	startButton: ArcadeButton,
 	instantPrompt: TextLabel,
 	countInput: TextBox,
 	presetButtons: { PresetButton },
+	instantEmblemButton: EmblemButton,
 	instantCostLabel: TextLabel,
+	instantHint: TextLabel,
 	comingSoonNotice: TextLabel,
 	comingSoonButton: ArcadeButton,
 	-- State
 	activeTab: TabKey,
+	-- The picker is open, for the tab shown.
+	picking: boolean,
+	-- A rarity (it or better) or an emblem id (only that one).
 	selectedTarget: string,
+	-- The emblem INSTANT CREST ROLL stops on, if one is picked, and the one the roll being answered had.
+	instantTarget: string?,
+	instantAsked: string?,
 	selectedPresetIdx: number,
 	-- The number of instant rolls typed in, instead of a preset.
 	typedCount: number?,
@@ -183,6 +247,54 @@ local function styleTargetButton(item: TargetButton, selected: boolean)
 	end
 end
 
+local function targetDef(rarity: string): TargetDef
+	for _, def in TARGETS do
+		if def.rarity == rarity then
+			return def
+		end
+	end
+	return RARE_DEF
+end
+
+-- Shows `target` on an emblem button, if it's an emblem (ROLL UNTIL's can be a rarity).
+local function refreshEmblemButton(emblemButton: EmblemButton, target: string?)
+	local item = emblemButton.target
+	local emblem = if target then EmblemDefinitions[target] else nil
+	item.def = if emblem then targetDef(emblem.rarity) else PICK_DEF
+	styleTargetButton(item, emblem ~= nil)
+	MenuKit.showEmblem(emblemButton.art, if emblem then target else nil)
+	emblemButton.chance.Visible = emblem ~= nil
+	if emblem then
+		item.label.Text = emblem.name
+		item.label.TextXAlignment = Enum.TextXAlignment.Left
+		item.label.Position = UDim2.fromScale(0.115, 0.18)
+		item.label.Size = UDim2.fromScale(0.5, 0.64)
+		local odds = (EmblemConfig.ODDS[emblem.rarity] or 0) / math.max(#BY_RARITY[emblem.rarity], 1)
+		emblemButton.chance.Text = `CHANCE: {MenuKit.percent(odds)}`
+	else
+		item.label.Text = emblemButton.emptyText
+		item.label.TextXAlignment = Enum.TextXAlignment.Center
+		item.label.Position = UDim2.fromScale(0.06, 0.18)
+		item.label.Size = UDim2.fromScale(0.88, 0.64)
+	end
+end
+
+-- The hero already wears `target`, the one emblem picked.
+local function wears(popup: EmblemAutoModal, target: string?): boolean
+	local view, heroId = popup.view, popup.heroId
+	return view ~= nil and heroId ~= nil and target ~= nil and view.emblems[heroId] == target
+end
+
+local function canRoll(popup: EmblemAutoModal, target: string?): boolean
+	return popup.heroId ~= nil and popup.view ~= nil and popup.view.emblemTokens > 0 and not wears(popup, target)
+end
+
+-- Rolling for one emblem also stops on a rarer one (none is rarer than a Secret): going on for a THANOS
+-- after an X-MEN would swap it away.
+local function stopsOnRarer(target: string?): boolean
+	return target ~= nil and EmblemDefinitions[target] ~= nil and EmblemStats.rank(target) < #EmblemConfig.RARITIES
+end
+
 -- How many rolls INSTANT CREST ROLL does: the number typed or the preset picked, at most the tokens (MAX:
 -- all of them) and what the server does at once.
 local function instantCount(popup: EmblemAutoModal): number
@@ -199,8 +311,9 @@ local function refresh(popup: EmblemAutoModal)
 
 	-- Tabs
 	local isRollUntil = popup.activeTab == "RollUntil"
-	popup.rollUntilPage.Visible = isRollUntil
-	popup.instantPage.Visible = not isRollUntil
+	popup.rollUntilPage.Visible = isRollUntil and not popup.picking
+	popup.instantPage.Visible = not isRollUntil and not popup.picking
+	popup.pickPage.Visible = popup.picking
 	popup.rollUntilTab.setPalette(if isRollUntil then TAB_BLUE_PALETTE else TAB_IDLE_PALETTE)
 	popup.instantTab.setPalette(if not isRollUntil then TAB_PURPLE_PALETTE else TAB_IDLE_PALETTE)
 
@@ -209,10 +322,25 @@ local function refresh(popup: EmblemAutoModal)
 	for _, item in popup.targetButtons do
 		styleTargetButton(item, item.def.rarity == popup.selectedTarget)
 	end
+	refreshEmblemButton(popup.emblemButton, popup.selectedTarget)
+	popup.costLabel.Text = if stopsOnRarer(popup.selectedTarget)
+		then "1 TOKEN A ROLL  •  ALSO STOPS ON A RARER ONE"
+		else "1 TOKEN A ROLL"
 	popup.tokensHaveLabel.Text = `YOU HAVE {SuperheroTheme.withCommas(tokens)} EMBLEM TOKENS`
-	local canStart = popup.heroId ~= nil and tokens > 0
+	local canStart = canRoll(popup, popup.selectedTarget)
 	popup.startButton.setPalette(if canStart then START_PALETTE else DISABLED_PALETTE)
-	popup.startButton.setText(if canStart then "START" else "NO TOKENS")
+	popup.startButton.setText(if canStart then "START" elseif tokens < 1 then "NO TOKENS" else "ALREADY EQUIPPED")
+
+	-- The picker. ANY EMBLEM takes INSTANT's pick off again (on ROLL UNTIL the rarities do).
+	local pickedId = if isRollUntil then popup.selectedTarget else popup.instantTarget
+	for _, tile in popup.pickTiles do
+		local picked = tile.emblemId == pickedId
+		tile.stroke.Color = if picked then COLORS.White else COLORS.Ink
+		tile.stroke.Thickness = if picked then 3 else 1.8
+	end
+	local canClear = not isRollUntil and popup.instantTarget ~= nil
+	popup.pickAny.root.Visible = canClear
+	popup.pickBack.root.Position = UDim2.fromScale(if canClear then 0.17 else 0.34, 0.845)
 
 	-- Instant Crest Roll sub-menu (the Instant Emblem Roll pass)
 	popup.instantPrompt.Text = `ROLL {heroName}'S EMBLEM THIS MANY TIMES:`
@@ -224,10 +352,15 @@ local function refresh(popup: EmblemAutoModal)
 		local picked = popup.typedCount == nil and idx == popup.selectedPresetIdx
 		item.button.setPalette(if picked then PRESET_ACTIVE_PALETTE else PRESET_IDLE_PALETTE)
 	end
-	popup.instantCostLabel.Text =
-		`COSTS {SuperheroTheme.withCommas(desired)} TOKEN{if desired == 1 then "" else "S"}  •  YOU HAVE {SuperheroTheme.withCommas(
-			tokens
-		)}`
+	refreshEmblemButton(popup.instantEmblemButton, popup.instantTarget)
+	-- Stopping early leaves the other tokens unspent.
+	popup.instantCostLabel.Text = `{if popup.instantTarget then "UP TO" else "COSTS"} {SuperheroTheme.withCommas(
+		desired
+	)} TOKEN{if desired == 1 then "" else "S"}  •  YOU HAVE {SuperheroTheme.withCommas(tokens)}`
+	popup.instantHint.Text = if popup.instantTarget == nil
+		then "EVERY ROLL HAPPENS AT ONCE  •  THE BEST EMBLEM IS KEPT"
+		elseif stopsOnRarer(popup.instantTarget) then "STOPS WHEN YOU GET IT, OR A RARER ONE"
+		else "STOPS WHEN YOU GET IT"
 	local owned = Passes.has(view, "InstantEmblem")
 	popup.instantTab.setIcon(if owned then "" else UiIcons.Lock)
 	popup.comingSoonButton.setIcon(if owned then "" else UiIcons.Lock)
@@ -239,6 +372,9 @@ local function refresh(popup: EmblemAutoModal)
 		popup.comingSoonButton.setPalette(DISABLED_PALETTE)
 	elseif tokens < 1 then
 		popup.comingSoonButton.setText("NO TOKENS")
+		popup.comingSoonButton.setPalette(DISABLED_PALETTE)
+	elseif wears(popup, popup.instantTarget) then
+		popup.comingSoonButton.setText("ALREADY EQUIPPED")
 		popup.comingSoonButton.setPalette(DISABLED_PALETTE)
 	else
 		popup.comingSoonButton.setText(`ROLL {SuperheroTheme.withCommas(desired)}`)
@@ -308,23 +444,23 @@ function EmblemAutoModal.create(parent: Frame, callbacks: Callbacks): EmblemAuto
 	)
 
 	local popup: EmblemAutoModal
-	local targetButtons: { TargetButton } = {}
-	for idx, def in TARGETS do
-		local col = (idx - 1) % 2
-		local row = (idx - 1) // 2
-		local x = if col == 0 then 0 else 0.515
-		local y = 0.13 + row * 0.235
-
+	local function buildTarget(
+		name: string,
+		def: TargetDef,
+		position: UDim2,
+		size: UDim2,
+		page: Frame
+	): (TargetButton, Frame)
 		local button = Instance.new("TextButton")
-		button.Name = `Target_{def.rarity}`
+		button.Name = name
 		button.Text = ""
 		button.AutoButtonColor = false
 		button.BackgroundColor3 = COLORS.White
 		button.BorderSizePixel = 0
-		button.Position = UDim2.fromScale(x, y)
-		button.Size = UDim2.fromScale(0.485, 0.205)
+		button.Position = position
+		button.Size = size
 		button.ZIndex = 7
-		button.Parent = rollUntilPage
+		button.Parent = page
 		SuperheroTheme.corner(button, 4)
 		local rimGradient = SuperheroTheme.gradient(button, COLORS.SteelLight, COLORS.SteelDeep, 90)
 		local rimStroke = SuperheroTheme.stroke(button, COLORS.Ink, 2)
@@ -350,16 +486,25 @@ function EmblemAutoModal.create(parent: Frame, callbacks: Callbacks): EmblemAuto
 			{ strokeThickness = 1.8, zIndex = 9 }
 		)
 
-		table.insert(targetButtons, {
+		return {
 			def = def,
 			button = button,
 			rimGradient = rimGradient,
 			rimStroke = rimStroke,
 			plateGradient = plateGradient,
 			label = label,
-		})
+		},
+			plate
+	end
 
-		button.Activated:Connect(function()
+	local targetButtons: { TargetButton } = {}
+	for idx, def in TARGETS do
+		local x = if idx % 2 == 1 then 0 else 0.515
+		local y = 0.13 + (idx - 1) // 2 * 0.163
+		local item =
+			buildTarget(`Target_{def.rarity}`, def, UDim2.fromScale(x, y), UDim2.fromScale(0.485, 0.143), rollUntilPage)
+		table.insert(targetButtons, item)
+		item.button.Activated:Connect(function()
 			if popup.selectedTarget ~= def.rarity then
 				SoundPlayer.play("ui_filter")
 			end
@@ -368,7 +513,31 @@ function EmblemAutoModal.create(parent: Frame, callbacks: Callbacks): EmblemAuto
 		end)
 	end
 
-	SuperheroTheme.text(
+	local function buildEmblemButton(emptyText: string, y: number, page: Frame): EmblemButton
+		local target, plate =
+			buildTarget("Target_Emblem", PICK_DEF, UDim2.fromScale(0, y), UDim2.fromScale(1, 0.143), page)
+		local art = MenuKit.portrait("Art", UDim2.fromScale(0.06, 0.5), UDim2.fromScale(0.09, 0.9), plate, true)
+		art.AnchorPoint = Vector2.new(0.5, 0.5)
+		art.ZIndex = 9
+		local chance = SuperheroTheme.text(
+			"Chance",
+			"",
+			COLORS.White,
+			UDim2.fromScale(0.64, 0.27),
+			UDim2.fromScale(0.33, 0.46),
+			plate,
+			{ align = Enum.TextXAlignment.Right, strokeThickness = 1.6, zIndex = 9 }
+		)
+		target.button.Activated:Connect(function()
+			SoundPlayer.play("ui_click")
+			popup.picking = true
+			refresh(popup)
+		end)
+		return { target = target, art = art, chance = chance, emptyText = emptyText }
+	end
+	local emblemButton = buildEmblemButton(PICK_DEF.label, 0.456, rollUntilPage)
+
+	local costLabel = SuperheroTheme.text(
 		"TokenCost",
 		"1 TOKEN A ROLL",
 		COLORS.CrimsonLight,
@@ -397,6 +566,130 @@ function EmblemAutoModal.create(parent: Frame, callbacks: Callbacks): EmblemAuto
 		zIndex = 7,
 	})
 
+	-- === The picker: every emblem, for both tabs ===
+	local pickPage = Instance.new("Frame")
+	pickPage.Name = "PickPage"
+	pickPage.BackgroundTransparency = 1
+	pickPage.Position = UDim2.fromScale(0, 0.145)
+	pickPage.Size = UDim2.fromScale(1, 0.855)
+	pickPage.Visible = false
+	pickPage.ZIndex = 6
+	pickPage.Parent = content
+	SuperheroTheme.text(
+		"Prompt",
+		"WHICH EMBLEM DO YOU WANT?",
+		COLORS.OffWhite,
+		UDim2.fromScale(0.02, 0.015),
+		UDim2.fromScale(0.96, 0.085),
+		pickPage,
+		{ strokeThickness = 1.6, zIndex = 7 }
+	)
+	-- Picks `emblemId` for the tab shown, and goes back to it. Nil (INSTANT only) is any emblem.
+	local function pick(emblemId: string?)
+		SoundPlayer.play("ui_filter")
+		if popup.activeTab == "Instant" then
+			popup.instantTarget = emblemId
+			instantNotice(popup)
+		elseif emblemId then
+			popup.selectedTarget = emblemId
+		end
+		popup.picking = false
+		refresh(popup)
+	end
+	local pickTiles: { PickTile } = {}
+	local pickNames: { TextLabel } = {}
+	local tileWidth = (1 - PICK_GAP * (PICK_COLUMNS - 1)) / PICK_COLUMNS
+	for idx, emblemId in PICKS do
+		local definition = EmblemDefinitions[emblemId]
+		local column, row = (idx - 1) % PICK_COLUMNS, (idx - 1) // PICK_COLUMNS
+		local button = Instance.new("TextButton")
+		button.Name = `Pick_{emblemId}`
+		button.Text = ""
+		button.AutoButtonColor = false
+		button.BackgroundColor3 = COLORS.White
+		button.BorderSizePixel = 0
+		button.Position = UDim2.fromScale(column * (tileWidth + PICK_GAP), 0.13 + row * 0.345)
+		button.Size = UDim2.fromScale(tileWidth, 0.32)
+		button.ZIndex = 7
+		button.Parent = pickPage
+		SuperheroTheme.corner(button, 4)
+		SuperheroTheme.styleRarityRim(
+			SuperheroTheme.gradient(button, COLORS.SteelLight, COLORS.SteelDeep, 90),
+			definition.rarity
+		)
+		local stroke = SuperheroTheme.stroke(button, COLORS.Ink, 1.8)
+
+		local plate = Instance.new("Frame")
+		plate.Name = "Plate"
+		plate.BackgroundColor3 = COLORS.White
+		plate.BorderSizePixel = 0
+		plate.Position = UDim2.fromOffset(3, 3)
+		plate.Size = UDim2.new(1, -6, 1, -6)
+		plate.ZIndex = 8
+		plate.Parent = button
+		SuperheroTheme.corner(plate, 3)
+		SuperheroTheme.styleRarityPlate(
+			SuperheroTheme.gradient(plate, COLORS.PlateTop, COLORS.Inset, 90),
+			definition.rarity
+		)
+
+		local art = MenuKit.portrait("Art", UDim2.fromScale(0.5, 0.35), UDim2.fromScale(0.8, 0.6), plate, true)
+		art.AnchorPoint = Vector2.new(0.5, 0.5)
+		art.ZIndex = 9
+		MenuKit.showEmblem(art, emblemId)
+		local name = SuperheroTheme.text(
+			"Name",
+			definition.name,
+			-- White on Secret's purple, where its own purple is hard to read.
+			if definition.rarity == "Secret" then COLORS.White else targetDef(definition.rarity).textColor,
+			-- As wide as its plate: on the smallest phone the longest names only just fit.
+			UDim2.fromScale(0, 0.67),
+			UDim2.fromScale(1, 0.3),
+			plate,
+			{ strokeThickness = 1.4, zIndex = 9 }
+		)
+		-- Sized with the others below.
+		name.TextScaled = false
+		name.TextWrapped = true
+		table.insert(pickNames, name)
+		table.insert(pickTiles, { emblemId = emblemId, button = button, stroke = stroke, name = name })
+		button.Activated:Connect(function()
+			pick(emblemId)
+		end)
+	end
+	local function fitNames()
+		local tile = pickTiles[1].button.AbsoluteSize
+		MenuKit.fitShared(pickNames, tile.X - 6, tile.Y - 6, 3, true)
+	end
+	pickTiles[1].button:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitNames)
+	fitNames()
+	local pickBack = SuperheroTheme.arcadeButton({
+		name = "PickBack",
+		text = "BACK",
+		position = UDim2.fromScale(0.34, 0.845),
+		size = UDim2.fromScale(0.32, 0.135),
+		parent = pickPage,
+		palette = SuperheroTheme.BUTTONS.Cyan,
+		zIndex = 7,
+	})
+	local pickAny = SuperheroTheme.arcadeButton({
+		name = "PickAny",
+		text = "ANY EMBLEM",
+		position = UDim2.fromScale(0.51, 0.845),
+		size = UDim2.fromScale(0.32, 0.135),
+		parent = pickPage,
+		palette = SuperheroTheme.BUTTONS.Slate,
+		zIndex = 7,
+	})
+	pickAny.root.Activated:Connect(function()
+		pick(nil)
+	end)
+	pickBack.root.Activated:Connect(function()
+		SoundPlayer.play("ui_click")
+		popup.picking = false
+		refresh(popup)
+	end)
+
 	-- === SUB-MENU 2: INSTANT CREST ROLL (COMING SOON) ===
 	local instantPage = Instance.new("Frame")
 	instantPage.Name = "InstantRollPage"
@@ -421,8 +714,8 @@ function EmblemAutoModal.create(parent: Frame, callbacks: Callbacks): EmblemAuto
 	countBox.Name = "CountBox"
 	countBox.BackgroundColor3 = COLORS.Inset
 	countBox.BorderSizePixel = 0
-	countBox.Position = UDim2.fromScale(0, 0.145)
-	countBox.Size = UDim2.fromScale(0.41, 0.21)
+	countBox.Position = UDim2.fromScale(0, 0.13)
+	countBox.Size = UDim2.fromScale(0.41, 0.19)
 	countBox.ZIndex = 7
 	countBox.Parent = instantPage
 	SuperheroTheme.corner(countBox, 4)
@@ -471,8 +764,8 @@ function EmblemAutoModal.create(parent: Frame, callbacks: Callbacks): EmblemAuto
 		local btn = SuperheroTheme.arcadeButton({
 			name = `Preset_{def.label}`,
 			text = def.label,
-			position = UDim2.fromScale(0.435 + (idx - 1) * 0.145, 0.145),
-			size = UDim2.fromScale(0.13, 0.21),
+			position = UDim2.fromScale(0.435 + (idx - 1) * 0.145, 0.13),
+			size = UDim2.fromScale(0.13, 0.19),
 			parent = instantPage,
 			palette = if idx == 2 then PRESET_ACTIVE_PALETTE else PRESET_IDLE_PALETTE,
 			zIndex = 7,
@@ -489,21 +782,23 @@ function EmblemAutoModal.create(parent: Frame, callbacks: Callbacks): EmblemAuto
 		end)
 	end
 
+	local instantEmblemButton = buildEmblemButton("STOP ON ONE EMBLEM", 0.345, instantPage)
+
 	local instantCostLabel = SuperheroTheme.text(
 		"Cost",
 		"COSTS 100 TOKENS  •  YOU HAVE 0",
 		COLORS.GoldLight,
-		UDim2.fromScale(0.04, 0.425),
-		UDim2.fromScale(0.92, 0.072),
+		UDim2.fromScale(0.04, 0.512),
+		UDim2.fromScale(0.92, 0.068),
 		instantPage,
 		{ strokeThickness = 1.4, zIndex = 7 }
 	)
-	SuperheroTheme.text(
+	local instantHint = SuperheroTheme.text(
 		"InstantHint",
 		"EVERY ROLL HAPPENS AT ONCE  •  THE BEST EMBLEM IS KEPT",
 		COLORS.CyanLight,
-		UDim2.fromScale(0.04, 0.515),
-		UDim2.fromScale(0.92, 0.072),
+		UDim2.fromScale(0.04, 0.592),
+		UDim2.fromScale(0.92, 0.068),
 		instantPage,
 		{ strokeThickness = 1.4, zIndex = 7 }
 	)
@@ -512,8 +807,8 @@ function EmblemAutoModal.create(parent: Frame, callbacks: Callbacks): EmblemAuto
 		"ComingSoonNotice",
 		"NEEDS THE INSTANT EMBLEM ROLL GAMEPASS",
 		COLORS.Amber,
-		UDim2.fromScale(0.04, 0.665),
-		UDim2.fromScale(0.92, 0.082),
+		UDim2.fromScale(0.04, 0.683),
+		UDim2.fromScale(0.92, 0.078),
 		instantPage,
 		{ strokeThickness = 1.5, zIndex = 7 }
 	)
@@ -538,16 +833,27 @@ function EmblemAutoModal.create(parent: Frame, callbacks: Callbacks): EmblemAuto
 		instantPage = instantPage,
 		rollPrompt = rollPrompt,
 		targetButtons = targetButtons,
+		emblemButton = emblemButton,
+		pickPage = pickPage,
+		pickTiles = pickTiles,
+		pickBack = pickBack,
+		pickAny = pickAny,
+		costLabel = costLabel,
 		tokensHaveLabel = tokensHaveLabel,
 		startButton = startButton,
 		instantPrompt = instantPrompt,
 		countInput = countInput,
 		presetButtons = presetButtons,
+		instantEmblemButton = instantEmblemButton,
 		instantCostLabel = instantCostLabel,
+		instantHint = instantHint,
 		comingSoonNotice = comingSoonNotice,
 		comingSoonButton = comingSoonButton,
 		activeTab = "RollUntil",
+		picking = false,
 		selectedTarget = "Mythic",
+		instantTarget = nil,
+		instantAsked = nil,
 		selectedPresetIdx = 2,
 		typedCount = nil,
 		heroId = nil,
@@ -556,27 +862,27 @@ function EmblemAutoModal.create(parent: Frame, callbacks: Callbacks): EmblemAuto
 	}
 
 	rollUntilTab.root.Activated:Connect(function()
-		if popup.activeTab ~= "RollUntil" then
+		if popup.activeTab ~= "RollUntil" or popup.picking then
 			SoundPlayer.play("ui_tab")
 		end
 		popup.activeTab = "RollUntil"
+		popup.picking = false
 		refresh(popup)
 	end)
 	instantTab.root.Activated:Connect(function()
-		if popup.activeTab ~= "Instant" then
+		if popup.activeTab ~= "Instant" or popup.picking then
 			SoundPlayer.play("ui_tab")
 		end
 		popup.activeTab = "Instant"
+		popup.picking = false
 		instantNotice(popup)
 		refresh(popup)
 	end)
 	startButton.root.Activated:Connect(function()
 		local heroId = popup.heroId
-		local view = popup.view
-		if heroId and view and view.emblemTokens > 0 then
-			local target = popup.selectedTarget
+		if heroId and canRoll(popup, popup.selectedTarget) then
 			popup.modal.shade.Visible = false
-			callbacks.onStartRollUntil(heroId, target)
+			callbacks.onStartRollUntil(heroId, popup.selectedTarget)
 		else
 			SoundPlayer.play("ui_error")
 		end
@@ -613,13 +919,14 @@ function EmblemAutoModal.create(parent: Frame, callbacks: Callbacks): EmblemAuto
 			callbacks.onOffer("InstantEmblem")
 			return
 		end
-		if popup.instantBusy or heroId == nil or view == nil or view.emblemTokens < 1 then
+		if popup.instantBusy or heroId == nil or not canRoll(popup, popup.instantTarget) then
 			SoundPlayer.play("ui_error")
 			return
 		end
 		popup.instantBusy = true
 		SoundPlayer.play("ui_click")
-		callbacks.onInstantRoll(heroId, instantCount(popup))
+		popup.instantAsked = popup.instantTarget
+		callbacks.onInstantRoll(heroId, instantCount(popup), popup.instantTarget)
 		refresh(popup)
 	end)
 
@@ -636,6 +943,7 @@ function EmblemAutoModal.open(popup: EmblemAutoModal, heroId: string, view: Play
 	popup.heroId = heroId
 	popup.view = view
 	popup.activeTab = "RollUntil"
+	popup.picking = false
 	instantNotice(popup)
 	refresh(popup)
 	popup.modal.shade.Visible = true
@@ -655,8 +963,8 @@ function EmblemAutoModal.isOpen(popup: EmblemAutoModal): boolean
 	return popup.modal.shade.Visible
 end
 
--- The server's answer to an INSTANT CREST ROLL: "InstantRolled" with the best emblem, whether the hero
--- now wears it and how many rolls it did, or "Refused" with why.
+-- The server's answer to an INSTANT CREST ROLL: "InstantRolled" with the best emblem (or the one it was
+-- rolling for), whether the hero now wears it and how many rolls it did, or "Refused" with why.
 function EmblemAutoModal.instantAnswered(popup: EmblemAutoModal, kind: string, emblemId: any, kept: any, rolls: any)
 	if not popup.instantBusy then
 		return
@@ -665,15 +973,31 @@ function EmblemAutoModal.instantAnswered(popup: EmblemAutoModal, kind: string, e
 	local emblem = if typeof(emblemId) == "string" then EmblemDefinitions[emblemId] else nil
 	if kind == "InstantRolled" and emblem then
 		local count = SuperheroTheme.withCommas(if typeof(rolls) == "number" then rolls else 0)
+		local rolled = `{count} ROLL{if rolls == 1 then "" else "S"}`
 		local rarity = string.upper(emblem.rarity)
-		if kept == true then
+		local asked = popup.instantAsked
+		local wanted = if asked then EmblemDefinitions[asked] else nil
+		if kept == true and wanted and EmblemStats.hitsTarget(asked :: string, emblemId) then
 			SoundPlayer.play("prog_auto_best")
-			popup.comingSoonNotice.Text = `{count} ROLLS  •  BEST: {emblem.name} ({rarity})  •  EQUIPPED!`
+			popup.comingSoonNotice.Text = `GOT {emblem.name} IN {rolled}!  •  EQUIPPED!`
+			popup.comingSoonNotice.TextColor3 = COLORS.EmeraldLight
+		elseif kept == true and wanted and EmblemStats.rank(emblemId) > EmblemStats.rank(asked) then
+			SoundPlayer.play("prog_auto_best")
+			popup.comingSoonNotice.Text = `EVEN RARER: {emblem.name} IN {rolled}!  •  EQUIPPED!`
+			popup.comingSoonNotice.TextColor3 = COLORS.EmeraldLight
+		elseif wanted then
+			SoundPlayer.play("ui_click")
+			popup.comingSoonNotice.Text = if kept == true
+				then `{rolled}, NO {wanted.name}  •  BEST: {emblem.name}, EQUIPPED`
+				else `{rolled}, NO {wanted.name}  •  YOU KEEP YOURS`
+			popup.comingSoonNotice.TextColor3 = COLORS.GoldLight
+		elseif kept == true then
+			SoundPlayer.play("prog_auto_best")
+			popup.comingSoonNotice.Text = `{rolled}  •  BEST: {emblem.name} ({rarity})  •  EQUIPPED!`
 			popup.comingSoonNotice.TextColor3 = COLORS.EmeraldLight
 		else
 			SoundPlayer.play("ui_click")
-			popup.comingSoonNotice.Text =
-				`{count} ROLLS  •  BEST: {emblem.name} ({rarity})  •  YOURS IS BETTER, KEPT`
+			popup.comingSoonNotice.Text = `{rolled}  •  BEST: {emblem.name} ({rarity})  •  YOURS IS BETTER, KEPT`
 			popup.comingSoonNotice.TextColor3 = COLORS.GoldLight
 		end
 	else

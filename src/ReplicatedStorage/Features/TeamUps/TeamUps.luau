@@ -19,7 +19,8 @@ type TeamUp = TeamUpDefinitions.TeamUp
 
 local TeamUps = {
 	-- The stat's size (owner, 2026-12-22: "20-30% of a stat that fits, bigger for rarer pairs"). It
-	-- climbs evenly with the two heroes' ranks added up, from two Rares to a Mythic with a Secret.
+	-- climbs evenly with the two heroes' ranks added up, from two Rares to a Mythic with a Secret, and
+	-- stays at MOST for the pairs above that (a Divine with a Mythic or a Secret).
 	LEAST = 0.2,
 	MOST = 0.3,
 	LEAST_RANK = 2,

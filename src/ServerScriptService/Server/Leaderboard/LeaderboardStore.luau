@@ -62,11 +62,18 @@ export type Store = {
 
 local LeaderboardStore = {}
 
+-- Every score that's kept: the boards', and the hidden VIP one.
+local SCORES: { string } = {}
+for _, board in Config.BOARDS do
+	table.insert(SCORES, board.id)
+end
+table.insert(SCORES, Config.HIDDEN_VIP)
+
 -- Roblox's stores.
 function LeaderboardStore.roblox(): Backend
 	local boards: { [string]: OrderedDataStore } = {}
-	for _, board in Config.BOARDS do
-		boards[board.id] = DataStoreService:GetOrderedDataStore(Config.STORE .. board.id)
+	for _, id in SCORES do
+		boards[id] = DataStoreService:GetOrderedDataStore(Config.STORE .. id)
 	end
 	local cards = DataStoreService:GetDataStore(Config.CARDS_STORE)
 	return {
@@ -117,8 +124,8 @@ end
 -- The stand-in: everything in this server's memory, nothing kept after it stops.
 function LeaderboardStore.standIn(): Backend
 	local boards: { [string]: { [number]: number } } = {}
-	for _, board in Config.BOARDS do
-		boards[board.id] = {}
+	for _, id in SCORES do
+		boards[id] = {}
 	end
 	local cards: { [number]: any } = {}
 	return {
@@ -197,8 +204,9 @@ local function hasRow(store: Store, userId: number, boardId: string): boolean
 end
 
 -- Sends what changed of a player's latest numbers: the card, so a row always has its name, then each
--- score. A score that's 0 now (a refunded VIP pass) takes their row off the board. What fails is sent again the next time. Returns whether the boards now have everything (false
--- if another send is on its way: that one takes the new numbers along). Yields.
+-- score. A score that's 0 now (a refunded VIP pass, or HIDE MY VIP) takes their row off the board. What fails is
+-- sent again the next time. Returns whether the boards now have everything (false if another send is on its way: that
+-- one takes the new numbers along). Yields.
 function LeaderboardStore.send(store: Store, userId: number): boolean
 	if store.sending[userId] ~= nil then
 		store.sending[userId] = true
@@ -219,22 +227,25 @@ function LeaderboardStore.send(store: Store, userId: number): boolean
 			end)
 			complete = entry.cardSent
 		end
-		for _, board in Config.BOARDS do
-			local score = entry.scores[board.id]
-			if score > 0 and score ~= sent[board.id] then
-				local ok = try(`sending {userId}'s {board.id} score`, function()
-					store.backend.setScore(board.id, userId, score)
+		-- Someone hiding their VIP level is taken off its board once a visit, whether or not this server knows of a
+		-- row there: an earlier try on another one may have failed.
+		local hiding = (entry.scores[Config.HIDDEN_VIP] or 0) > 0
+		for _, id in SCORES do
+			local score = entry.scores[id] or 0
+			if score > 0 and score ~= sent[id] then
+				local ok = try(`sending {userId}'s {id} score`, function()
+					store.backend.setScore(id, userId, score)
 				end)
 				if ok then
-					sent[board.id] = score
+					sent[id] = score
 				end
 				complete = complete and ok
-			elseif score <= 0 and hasRow(store, userId, board.id) then
-				local ok = try(`taking {userId} off the {board.id} board`, function()
-					store.backend.removeScore(board.id, userId)
+			elseif score <= 0 and (hasRow(store, userId, id) or (id == "Vip" and hiding and sent[id] ~= 0)) then
+				local ok = try(`taking {userId} off the {id} board`, function()
+					store.backend.removeScore(id, userId)
 				end)
 				if ok then
-					sent[board.id] = 0
+					sent[id] = 0
 				end
 				complete = complete and ok
 			end
@@ -304,6 +315,25 @@ function LeaderboardStore.rows(store: Store, boardId: string): ({ Row }?, number
 		here[userId] = entry.scores[boardId]
 	end
 	return Rules.merge(board.rows, here, Config.SIZE), Rules.floor(board.rows, Config.SIZE)
+end
+
+-- The VIP board for those who see hidden levels (VipPrivacy.sees): with the players who hide theirs; nil if it can't
+-- be read. Yields.
+function LeaderboardStore.vipRows(store: Store): { Row }?
+	local shown = LeaderboardStore.rows(store, "Vip")
+	local hiding = LeaderboardStore.rows(store, Config.HIDDEN_VIP)
+	if shown == nil then
+		return nil
+	end
+	local more: { [number]: number } = {}
+	for _, row in hiding or {} do
+		more[row.userId] = row.score
+	end
+	-- One who just showed theirs again may still have a hidden row.
+	for _, row in shown do
+		more[row.userId] = nil
+	end
+	return Rules.merge(shown, more, Config.SIZE)
 end
 
 -- A player's own latest score on a board, nil if this server doesn't have their numbers.
@@ -402,12 +432,16 @@ function LeaderboardStore.heroRows(store: Store): { Row }?
 	return if players then top else nil
 end
 
--- Whether the player is in this server or on a board it has read, so their card may be asked for.
-function LeaderboardStore.listed(store: Store, userId: number): boolean
+-- Whether the player is in this server or on a board it has read, so their card may be asked for. The hidden VIP
+-- scores only count for someone who sees them (`sees`).
+function LeaderboardStore.listed(store: Store, userId: number, sees: boolean?): boolean
 	if store.here[userId] then
 		return true
 	end
-	for _, board in store.boards do
+	for id, board in store.boards do
+		if id == Config.HIDDEN_VIP and not sees then
+			continue
+		end
 		for _, row in board.rows do
 			if row.userId == userId then
 				return true
@@ -421,12 +455,12 @@ end
 -- stop showing them within BOARD_KEEP. Returns whether all of it went. Yields.
 function LeaderboardStore.forget(store: Store, userId: number): boolean
 	local complete = true
-	for _, board in Config.BOARDS do
-		local ok = try(`removing {userId} from the {board.id} board`, function()
-			store.backend.removeScore(board.id, userId)
+	for _, id in SCORES do
+		local ok = try(`removing {userId} from the {id} board`, function()
+			store.backend.removeScore(id, userId)
 		end)
 		complete = complete and ok
-		local kept = store.boards[board.id]
+		local kept = store.boards[id]
 		if kept then
 			for index = #kept.rows, 1, -1 do
 				if kept.rows[index].userId == userId then

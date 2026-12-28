@@ -185,6 +185,10 @@ type Result = {
 	unlock: { act: number, difficulty: Difficulty, label: string }?,
 	dismiss: (() -> ())?,
 	version: number,
+	-- Whether a stage's result is in, and whether it's kept off the screen because AUTO goes on behind a menu
+	-- the player has open (showResult).
+	up: boolean,
+	held: boolean,
 }
 
 -- The act shown: its name, number and stars, with "<" and ">" to the other acts.
@@ -1734,6 +1738,8 @@ local function buildResult(menuLayer: Frame): Result
 		exitOnLoss = false,
 		bagFull = false,
 		version = 0,
+		up = false,
+		held = false,
 	}
 end
 
@@ -2954,7 +2960,7 @@ local function route(menu: StoryMenu)
 end
 -- The result's LEAVE, REPLAY (or RETRY) and NEXT STAGE, from a tap or from AUTO (autoContinue).
 local function resultLeave(menu: StoryMenu)
-	if not menu.result.shade.Visible then
+	if not menu.result.up then
 		return
 	end
 	setAuto(menu, "Off")
@@ -2969,7 +2975,7 @@ local function resultLeave(menu: StoryMenu)
 end
 
 local function resultReplay(menu: StoryMenu)
-	if not menu.result.shade.Visible then
+	if not menu.result.up then
 		return
 	end
 	local shown = menu.result.shown
@@ -2981,7 +2987,7 @@ local function resultReplay(menu: StoryMenu)
 end
 
 local function resultNext(menu: StoryMenu)
-	if not menu.result.shade.Visible then
+	if not menu.result.up then
 		return
 	end
 	local shown = menu.result.shown
@@ -3077,6 +3083,8 @@ function StoryMenu.create(menuLayer: Frame, callbacks: Callbacks): StoryMenu
 		end
 		SoundPlayer.play("ui_click")
 		modal.shade.Visible = false
+		-- AUTO's next stage, still counting down behind the map, gives way to the one picked.
+		StoryMenu.hideResult(menu)
 		callbacks.onFight(menu.selected, menu.difficulty)
 	end, function(index: number)
 		local gearId = menu.details.gearIds[index]
@@ -3377,7 +3385,7 @@ end
 
 function StoryMenu.setData(menu: StoryMenu, view: PlayerView)
 	menu.view = view
-	if menu.result.shade.Visible then
+	if menu.result.up then
 		route(menu)
 	end
 	if menu.modal.shade.Visible then
@@ -3463,8 +3471,40 @@ local function gearChip(parent: Frame, order: number, gearId: string): Frame
 	return chip
 end
 
--- A finished stage's result: its stars (each pops in), what it gave and what's next.
-function StoryMenu.showResult(menu: StoryMenu, shown: StoryResult)
+-- Puts the result on the screen: the window pops, then its stars one by one.
+local function reveal(menu: StoryMenu)
+	local result = menu.result
+	local version = result.version
+	result.held = false
+	result.shade.Visible = true
+	result.scale.Scale = 0.9
+	TweenService:Create(result.scale, TweenInfo.new(0.18, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	SoundPlayer.play("ui_modal_open")
+	local shown = result.shown
+	for index = 1, if shown then shown.stars else 0 do
+		task.delay(0.25 + index * 0.25, function()
+			if result.version ~= version or not result.shade.Visible then
+				return
+			end
+			SoundPlayer.playStar(index, true)
+			local star = result.stars[index]
+			lightStars({ star }, 1)
+			local grow = Instance.new("UIScale")
+			grow.Scale = 1.8
+			grow.Parent = star
+			local tween = TweenService:Create(grow, TweenInfo.new(0.22, Enum.EasingStyle.Back), { Scale = 1 })
+			tween.Completed:Once(function()
+				grow:Destroy()
+			end)
+			tween:Play()
+		end)
+	end
+end
+
+-- A finished stage's result: its stars (each pops in), what it gave and what's next. With `hold` (AUTO goes on
+-- and the player has a menu open) it stays off the screen, so AUTO plays on without covering the menu;
+-- releaseResult shows it if AUTO stops.
+function StoryMenu.showResult(menu: StoryMenu, shown: StoryResult, hold: boolean?)
 	local result = menu.result
 	local _, chapter, stage = StoryDefinitions.find(shown.key)
 	local difficulty = StoryRules.readDifficulty(shown.difficulty)
@@ -3472,11 +3512,12 @@ function StoryMenu.showResult(menu: StoryMenu, shown: StoryResult)
 		return
 	end
 	result.version += 1
-	local version = result.version
 	result.shown = shown
 	menu.fighting = nil
-	ActSelect.close(menu.acts)
-	menu.modal.shade.Visible = false
+	if not hold then
+		ActSelect.close(menu.acts)
+		menu.modal.shade.Visible = false
+	end
 
 	-- Dynamic Victory vs Defeat mood on panel rim & header banner
 	if shown.won then
@@ -3662,34 +3703,32 @@ function StoryMenu.showResult(menu: StoryMenu, shown: StoryResult)
 	setAuto(menu, "Off")
 
 	lightStars(result.stars, 0)
-	result.shade.Visible = true
-	result.scale.Scale = 0.9
-	TweenService:Create(result.scale, TweenInfo.new(0.18, Enum.EasingStyle.Back), { Scale = 1 }):Play()
-	SoundPlayer.play("ui_modal_open")
-	for index = 1, shown.stars do
-		task.delay(0.25 + index * 0.25, function()
-			if result.version ~= version or not result.shade.Visible then
-				return
-			end
-			SoundPlayer.playStar(index, true)
-			local star = result.stars[index]
-			lightStars({ star }, 1)
-			local grow = Instance.new("UIScale")
-			grow.Scale = 1.8
-			grow.Parent = star
-			local tween = TweenService:Create(grow, TweenInfo.new(0.22, Enum.EasingStyle.Back), { Scale = 1 })
-			tween.Completed:Once(function()
-				grow:Destroy()
-			end)
-			tween:Play()
-		end)
+	result.up = true
+	if hold then
+		result.held = true
+		result.shade.Visible = false
+	else
+		reveal(menu)
 	end
+end
+
+-- Shows a held result, if AUTO isn't about to go on from it. For when no menu is open any more.
+function StoryMenu.releaseResult(menu: StoryMenu)
+	local result = menu.result
+	if result.up and result.held and result.autoMode == "Off" then
+		reveal(menu)
+	end
+end
+
+-- Whether a result is in but held off the screen.
+function StoryMenu.resultHeld(menu: StoryMenu): boolean
+	return menu.result.up and menu.result.held
 end
 
 function StoryMenu.autoContinue(menu: StoryMenu, mode: AutoMode, seconds: number)
 	local r = menu.result
 	local shown = r.shown
-	if not shown or not r.shade.Visible then
+	if not shown or not r.up then
 		return
 	end
 	setAuto(menu, if r.bagFull then "Off" else mode)
@@ -3708,14 +3747,14 @@ function StoryMenu.autoContinue(menu: StoryMenu, mode: AutoMode, seconds: number
 			-- The progress event can arrive after the battle result on a different remote.
 			while
 				r.timer == token
-				and r.shade.Visible
+				and r.up
 				and not r.nextKey
 				and StoryRules.following(shown.key)
 				and os.clock() < deadline
 			do
 				task.wait(0.1)
 			end
-			if r.timer ~= token or not r.shade.Visible then
+			if r.timer ~= token or not r.up then
 				return
 			end
 			if r.nextKey then
@@ -3734,7 +3773,7 @@ function StoryMenu.autoContinue(menu: StoryMenu, mode: AutoMode, seconds: number
 	r.stop.root.Interactable = true
 	r.stop.setPalette(SuperheroTheme.BUTTONS.Red)
 	task.spawn(function()
-		while r.timer == token and r.shade.Visible do
+		while r.timer == token and r.up do
 			local left = deadline - os.clock()
 			if left <= 0 then
 				if mode == "Next" and shown.won and not r.nextKey then
@@ -3757,12 +3796,14 @@ function StoryMenu.hideResult(menu: StoryMenu)
 		r.dismiss()
 		r.dismiss = nil
 	end
-	menu.result.version += 1
-	menu.result.shade.Visible = false
+	r.version += 1
+	r.up = false
+	r.held = false
+	r.shade.Visible = false
 end
 
 function StoryMenu.resultOpen(menu: StoryMenu): boolean
-	return menu.result.shade.Visible
+	return menu.result.up
 end
 
 return StoryMenu

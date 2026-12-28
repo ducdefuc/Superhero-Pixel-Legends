@@ -152,7 +152,8 @@ return function(t)
 		local big =
 			Rules.scores(numbers({ level = 1e9, xp = 1e9, wave = 1e9, power = 1e300, playtime = 1e300, vipXp = 1e300 }))
 		for id, score in big do
-			t.expect.truthy(score % 1 == 0 and score < 2 ^ 53 and score > 0)
+			-- They don't hide their VIP level, so that score is the only one without a number.
+			t.expect.truthy(score % 1 == 0 and score < 2 ^ 53 and (score > 0) == (id ~= Config.HIDDEN_VIP))
 			same(`{id} is exact`, score + 1 - score, 1)
 		end
 		same("a big level is still exact", Rules.value("Level", Rules.scores(numbers({ level = 9000 })).Level), 9000)
@@ -498,6 +499,45 @@ return function(t)
 		same("past the end", #short.rows, 0)
 		same("not loaded yet", short.you, nil)
 		same("room left", short.last, nil)
+	end)
+
+	t.test("HIDE MY VIP takes a player off the VIP board, but not for admins", function()
+		local h = pair()
+		post(h.a, 1, { vipXp = 5000 })
+		post(h.a, 2, { vipXp = 900 })
+		same("both", order(Store.rows(h.b, "Vip")), "1,2")
+		post(h.a, 1, { vipXp = 5000, vipHidden = true })
+		same("gone from the store", order(h.db.top("Vip", 100)), "2")
+		same("gone here at once", order(Store.rows(h.a, "Vip")), "2")
+		h.at += Config.BOARD_KEEP
+		same("gone on the other server", order(Store.rows(h.b, "Vip")), "2")
+		same("admins still see it, in its place", order(Store.vipRows(h.b)), "1,2")
+		same("nobody can open it", Rules.board(Config.HIDDEN_VIP), nil)
+		-- Other boards don't change, so there's nothing to notice.
+		same("still on the others", order(Store.rows(h.b, "Power")), "1,2")
+		-- Playing on another server later, where nothing is known of an old row that stayed behind.
+		h.db.setScore("Vip", 1, 5001)
+		local late = Store.new(h.db, function()
+			return h.at
+		end)
+		post(late, 1, { vipXp = 5000, vipHidden = true })
+		same("an old row goes too", order(h.db.top("Vip", 100)), "2")
+		-- Shown again.
+		post(h.a, 1, { vipXp = 5000 })
+		same("back", order(h.db.top("Vip", 100)), "1,2")
+		same("no hidden row left", order(h.db.top(Config.HIDDEN_VIP, 100)), "")
+		h.at += Config.BOARD_KEEP
+		same("once for admins", order(Store.vipRows(h.b)), "1,2")
+		-- A row only on the hidden scores doesn't open a card for others.
+		local other = Store.new(h.db, function()
+			return h.at
+		end)
+		h.db.setScore(Config.HIDDEN_VIP, 7, 100)
+		Store.vipRows(other)
+		t.expect.falsy(Store.listed(other, 7))
+		t.expect.truthy(Store.listed(other, 7, true))
+		t.expect.truthy(Store.forget(other, 7))
+		same("forgotten", order(h.db.top(Config.HIDDEN_VIP, 100)), "")
 	end)
 
 	t.test("forget takes a player off everything", function()

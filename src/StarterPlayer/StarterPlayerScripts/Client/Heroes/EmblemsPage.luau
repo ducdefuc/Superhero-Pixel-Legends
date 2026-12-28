@@ -45,7 +45,8 @@ local ROLL_PALETTE = SuperheroTheme.BUTTONS.Gold
 local DISABLED_PALETTE = SuperheroTheme.BUTTONS.Disabled
 
 export type Callbacks = {
-	onRoll: (heroId: string, minRarity: string?) -> (),
+	-- `target`: what ROLL UNTIL rolls for (a rarity or an emblem id), nil for one roll.
+	onRoll: (heroId: string, target: string?) -> (),
 	onOpenAuto: (heroId: string) -> (),
 }
 
@@ -105,6 +106,7 @@ export type EmblemsPage = {
 	-- Bumped by every roll and every landing, so a delayed step can tell it's stale.
 	version: number,
 	auto: boolean,
+	-- What ROLL UNTIL rolls for: a rarity (it or better) or an emblem id (only that one).
 	autoTarget: string?,
 }
 
@@ -153,8 +155,16 @@ local function rarityTextColor(rarity: string): Color3
 	return COLORS.Rarity[rarity] or COLORS.White
 end
 
+local function targetColor(target: string): Color3
+	local emblem = EmblemDefinitions[target]
+	return rarityTextColor(if emblem then emblem.rarity else target)
+end
+
 local function targetDisplay(target: string): string
-	if target == "Secret" then
+	local emblem = EmblemDefinitions[target]
+	if emblem then
+		return emblem.name
+	elseif target == "Secret" then
 		return "SECRET"
 	end
 	return `{string.upper(target)}+`
@@ -432,13 +442,17 @@ local function land(page: EmblemsPage, heroId: string, emblemId: string, kept: b
 	pop(page, definition.rarity, emblemId)
 	local color = rarityTextColor(definition.rarity)
 	if page.auto and page.autoTarget then
-		local rolledRank = MenuKit.RARITY_RANK[definition.rarity] or 0
-		local targetRank = MenuKit.RARITY_RANK[page.autoTarget] or 0
-		if rolledRank >= targetRank then
+		if EmblemStats.hitsTarget(page.autoTarget, emblemId) then
 			page.auto = false
 			page.autoTarget = nil
 			SoundPlayer.playEmblemHit(definition.rarity)
 			setResult(page, `TARGET HIT: {definition.name}!`, color)
+		elseif kept and EmblemStats.rank(emblemId) > EmblemStats.rank(page.autoTarget) then
+			-- Rolling for one emblem, and the hero got a rarer one: going on would swap it for the target.
+			page.auto = false
+			page.autoTarget = nil
+			SoundPlayer.playEmblemHit(definition.rarity)
+			setResult(page, `EVEN RARER: {definition.name}! AUTO ROLL STOPPED`, color)
 		elseif kept then
 			SoundPlayer.playEmblemHit(definition.rarity)
 			setResult(page, `UPGRADED: {definition.name} • ROLLING FOR {targetDisplay(page.autoTarget)}`, color)
@@ -993,8 +1007,9 @@ function EmblemsPage.create(parent: Frame, order: { string }, callbacks: Callbac
 	return page
 end
 
--- Starts ROLL UNTIL from the AUTO ROLL modal for `heroId` targeting `targetRarity` or better.
-function EmblemsPage.startAuto(page: EmblemsPage, heroId: string, targetRarity: string)
+-- Starts ROLL UNTIL from the AUTO ROLL modal for `heroId`: until `target`, a rarity (it or better) or an
+-- emblem id (only that one).
+function EmblemsPage.startAuto(page: EmblemsPage, heroId: string, target: string)
 	local view = page.view
 	if view == nil or view.heroes[heroId] == nil or view.emblemTokens < 1 then
 		return
@@ -1003,9 +1018,9 @@ function EmblemsPage.startAuto(page: EmblemsPage, heroId: string, targetRarity: 
 		EmblemsPage.select(page, heroId)
 	end
 	page.auto = true
-	page.autoTarget = targetRarity
+	page.autoTarget = target
 	SoundPlayer.play("ui_toggle_on")
-	setResult(page, `AUTO ROLLING FOR {targetDisplay(targetRarity)}...`, rarityTextColor(targetRarity))
+	setResult(page, `AUTO ROLLING FOR {targetDisplay(target)}...`, targetColor(target))
 	refreshButtons(page)
 	roll(page)
 end

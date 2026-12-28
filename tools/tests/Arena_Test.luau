@@ -20,6 +20,21 @@ return function(t)
 	local LeaderboardRules = require(F.Leaderboard.LeaderboardRules)
 	local SkinDefinitions = require(F.Skins.SkinDefinitions)
 
+	-- The tests have their own clock, from before season 1: the real start is set aside while each one runs.
+	local runner = t
+	t = {
+		expect = runner.expect,
+		test = function(name, body)
+			runner.test(name, function()
+				local live = Config.SEASON_ONE
+				Config.SEASON_ONE = nil
+				local ok, err = pcall(body)
+				Config.SEASON_ONE = live
+				assert(ok, err)
+			end)
+		end,
+	}
+
 	local HOUR = 3600
 	-- The first moment of a test season that counts as "now" here.
 	local START = Config.TEST_FROM + 10 * HOUR
@@ -660,6 +675,19 @@ return function(t)
 		same("arena's rival", arena.rival.origins, true)
 		same("taps", arena.auto, false)
 		same("the rival never waits", arena.rival.auto, true)
+	end)
+
+	t.test("both teams have more health in the arena, and not in a challenge", function()
+		local team = Teams.members(teamAt(20000))
+		local plain = Sim.duel(team, team, nil, nil, Random.new(1))
+		local arena = Sim.duel(team, team, nil, nil, Random.new(1), { health = Config.HEALTH })
+		same("fighters", #arena.fighters, #plain.fighters)
+		for index, hero in arena.fighters do
+			local before = plain.fighters[index]
+			same(`{hero.defId}'s health`, hero.maxHp, math.round(before.maxHp * Config.HEALTH))
+			same(`{hero.defId} starts full`, hero.hp, hero.maxHp)
+			same(`{hero.defId}'s attack`, hero.attack, before.attack)
+		end
 	end)
 
 	t.test("each weekly rule reaches the heroes it names, on both sides, and nobody else", function()

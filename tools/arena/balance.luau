@@ -74,7 +74,7 @@ for _, step in STEPS do
 				nil,
 				nil,
 				random,
-				{ origins = true, week = Weeks.rule(1 + seed % 2, 1 + seed // 2 % 4) }
+				{ origins = true, week = Weeks.rule(1 + seed % 2, 1 + seed // 2 % 4), health = Config.HEALTH }
 			)
 			local second = seed % 2 == 0
 			local alive, theirsAlive = true, true

@@ -42,12 +42,6 @@ local function bindHero(data: SaveData, heroId: string, pity: boolean): SummonRe
 	return { heroId = heroId, outcome = "Maxed", grade = hero.grade, pity = pity }
 end
 
--- The hero bought in the shop: straight into the collection (never a BAG item, which could be traded), or a
--- grade for someone who has them. No recruit: no pity, no log.
-function Summoning.giveBought(data: SaveData, heroId: string): SummonResult
-	return bindHero(data, heroId, false)
-end
-
 -- One free Legendary per save. The membership check yields in RewardsService,
 -- so check the receipt again here and bind the hero without yielding. This
 -- grant never spends currency, changes pity or counts toward summon quests.
@@ -96,7 +90,8 @@ function Summoning.useHeroItem(data: SaveData, heroId: unknown, expectedGrade: u
 	return bindHero(data, heroId, false)
 end
 
--- Puts one sealed hero in BAG > HEROES (a Secret or Divine recruit, or an event boss's drop).
+-- Puts one sealed hero in BAG > HEROES (a Secret or Divine recruit, an event boss's drop, or one bought in the
+-- SHOP).
 function Summoning.giveSealed(data: SaveData, heroId: string)
 	local stack = data.heroItems[heroId] or { earned = 0 }
 	stack.earned += 1

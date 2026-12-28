@@ -1,11 +1,12 @@
 # Team-ups
 
 Two heroes with a synergy fight better on the same team: both get a stat bonus, and the pair brings a
-status effect. Built 2026-12-22.
+status effect. 45 pairs: 23 built 2026-12-22, 22 more on 2026-12-28.
 
 ## Decided (owner, 2026-12-22)
 
-1. **Only these 23 pairs.** The other 42 heroes have no team-up.
+1. **Only these pairs:** the first 23, and 22 more on 2026-12-28 with their names. The other 26 heroes have
+   no team-up.
 2. **The effect is a stat and a status effect, nothing special:** no new mechanics, duo moves or scenes.
 3. **Each pair gets about 20 to 30% of a stat that fits,** more for rarer pairs.
 4. **Players should notice that team-ups exist,** without cluttering the screens. So: a team-up page in
@@ -39,17 +40,43 @@ status effect. Built 2026-12-22.
 | Skull and Crossbones | Cross Skeleton (Rare) + Red Skeleton (Rare) | +20% attack | every 3rd attack | Burn 15%, 4 s |
 | Smoke and Talons | Condor (Rare) + Enigma (Epic) | +21% attack | every 3rd attack | Bleed 15%, 4 s |
 | Sinister Science | Dr Squid (Legendary) + Green Imp (Legendary) | +26% special | every 4th attack | Poison 1%, 4 s |
+| Red Room Sisters | Agent Hero (Rare) + Agent Sister (Rare) | +20% attack | every 6th attack | Stun, 1 s |
+| Perfect Aim | Arrow Hero (Rare) + Arrow Apprentice (Rare) | +20% attack | every 4th attack | Armor break 12%, 4 s |
+| Father and Daughter | Insect Man (Epic) + Barber (Rare) | +21% HP | wave start | Shield 12%, 10 s |
+| Devil's Romance | Dare Demon (Rare) + Elektri (Epic) | +21% special | every 3rd attack | Bleed 15%, 4 s |
+| Gamma Family | Angry Hero (Mythic) + Angry Woman (Legendary) | +27% attack | wave start | Might 20%, 8 s |
+| Symbiotic Bloodline | Symbiote Vigilante (Legendary) + Symbiote Father (Divine) | +30% special | own ultimate | Regen 3%, 5 s |
+| Aerial Legacy | Winged Hero (Epic) + Winged Juan (Rare) | +21% attack speed | wave start | Haste 20%, 6 s |
+| Marvel Legacy | Star Hero (Legendary) + Ms. Wonder (Epic) | +24% energy gain | own ultimate | Might 15%, 5 s |
+| Crimson Titanium | Red Dynamo (Legendary) + Titanium Guy (Legendary) | +26% HP | every 4th attack | Armor break 12%, 4 s |
+| Dark Avengers | 7/11 Shield Hero (Epic) + Sentri (Divine) | +29% HP | every 4th attack | Blind 20%, 3 s |
+| Criminal Empire | Bosspin (Epic) + Cowseye (Rare) | +21% special | every 4th attack | Confuse 25%, 3 s |
+| Cosmic Obsession | Gauntlet Titan (Divine) + God Killer (Secret) | +30% special | every 4th attack | Weaken 20%, 4 s |
+| Siblings of Steel | Steel Mutant (Legendary) + Magika (Legendary) | +26% attack speed | wave start | Shield 12%, 10 s |
+| Quantum Conflict | Vasp Hero (Epic) + Yellowcoat (Epic) | +23% attack speed | every 3rd attack | Burn 15%, 5 s |
+| Masters of Evil | Whirlgust (Epic) + Snow Tempest (Rare) | +21% energy gain | every 6th attack | Freeze, 1 s |
+| Thunderbolts | Phantom (Epic) + Red Protector (Epic) | +23% HP | own ultimate | Guard 20%, 5 s |
+| Stane Legacy | Metal Monger (Epic) + Ezzkil Sten (Legendary) | +24% energy gain | every 4th attack | Armor break 12%, 4 s |
+| Stolen Cosmic Power | Dr Demise (Divine) + Metal Surfer (Mythic) | +30% special | own ultimate | Might 20%, 5 s |
+| Ultimate Connection | Azure Marvel (Divine) + Quantum Light (Mythic) | +30% energy gain | own ultimate | Shield 12%, 10 s |
+| Lethal Legion | Living Beam (Mythic) + Radioactive Guy (Legendary) | +27% attack | every 4th attack | Poison 1%, 4 s |
+| Dominion of Death | Hellene (Mythic) + Conqueror (Mythic) | +29% attack speed | every 4th attack | Slow 20%, 3 s |
+| Midnight Sons | Saber (Secret) + Skull Rider (Mythic) | +30% attack speed | every 4th attack | Moonless 12%, 4 s |
 
 "Every nth attack" puts the effect on the enemy hit, and each hero counts its own attacks. "Wave start"
 and "own ultimate" give it to both heroes. What each effect does is in `StatusEffects`.
 
 ## Proposals (Claude's)
 
-The owner gave the pairs and the rules above; the rest is Claude's and can change:
+The owner gave the pairs and the rules above, and the names of the 22 from Red Room Sisters on; the rest is
+Claude's and can change:
 
-- The names, which stat and which effect each pair has.
+- The first 23 names, and which stat and which effect each of the 45 pairs has.
+- **The 22 new ones stay in the first 23's range:** no effect is stronger than the strongest the first 23
+  give of it. Where a hero's own kit gives the same effect (Elektri's Bleed, Snow Tempest's Freeze, Agent
+  Hero's Stun on one enemy), it's no stronger than the team-up's.
 - **The size** climbs evenly with the two rarities added up (Rare 1 to Divine 6), from 20% for two Rares
-  to 30% for a Mythic with a Secret (`TeamUps.share`).
+  to 30% for a Mythic with a Secret, and stays at 30% for rarer pairs (`TeamUps.share`).
 - **Only attack, HP, attack speed, energy gain and special.** 20 to 30% crit, dodge, lifesteal or
   defense would be worth two to three times as much, and would run into their caps.
 - **The stat lasts the whole battle,** also when the partner falls. The effect comes only from the heroes
@@ -73,9 +100,10 @@ The owner gave the pairs and the rules above; the rest is Claude's and can chang
   on the team), the TEAM-UP tag on the team's cards (one color for each pair) and the line under them.
 - **The TEAM-UP screen** (`Client/Heroes/TeamUpModal`): the two heroes, whether it's on, the stat, and the
   effect with what it does. The underlined name opens it, in every menu with the tab and on the line under
-  the team's cards. In HEROES each hero has an EQUIP button (SWAP IN when the team is full, USE IN BAG for
+  the team's cards. With two team-ups on, that line leaves out the stats on a phone, and anywhere when the
+  words would be too long to read well (`HINT_LETTERS` in HeroesMenu). In HEROES each hero has an EQUIP button (SWAP IN when the team is full, USE IN BAG for
   a copy still in the BAG); elsewhere it only tells.
-- **INDEX > TEAM-UPS** (`TeamUpsPage`): all 23 as comic posters, two a row (owner: the first version's
+- **INDEX > TEAM-UPS** (`TeamUpsPage`): all 45 as comic posters, two a row (owner: the first version's
   plain boxes were too lazy). The two heroes strike their attack poses back to back in a place that suits
   them (`PLACES`, from the game's battle maps; a new team-up needs a line there), with the name, stat and
   effect under them. Green trim with a shine: on the team; gold: both recruited; steel with a lock: not
@@ -116,3 +144,22 @@ The owner gave the pairs and the rules above; the rest is Claude's and can chang
 - Not tried: a real phone; on a phone's size, the team-up side of hero details, player inspect, the
   summon preview and the Origin Boss picker; and a raid or duel with two real players (both only
   simulated).
+
+## Checked (2026-12-28, the 22 new pairs, Studio)
+
+- `tools/team_ups/verify.luau`: all pass, for all 45. An "every nth attack" effect finds nobody when that
+  attack fells its target, so the script now gives a pair up to five fights to show its effect: Old Comrades
+  (unchanged) and Perfect Aim needed a second one. Its duels now take in every pair.
+- `tools/tests`: Duel (8), Arena (30) and Leaderboard (37) pass. No arena number changed.
+- **Balance:** the two heroes alone at level 30, from wave 45 until they fall, 30 fights with the team-up and
+  30 without. It adds 2.8 waves on average for the first 23 (0.1, Armored Allies, to 6.8, Self-Repair) and 2.7
+  for the new ones (0.7, Devil's Romance, to 5.8, Ultimate Connection). These numbers don't compare with
+  2026-12-22's, which started at wave 55. Three changed on the way: Symbiotic Bloodline had +30% attack speed and
+  Regen 4% and added 8.9, now 3.3; Crimson Titanium had Stun and Ultimate Connection Haste, which their
+  ultimates give already.
+- **On a PC screen:** all 22 posters, the bar at 45 / 45, the team's cards and the line under them.
+- **On the smallest phone** (Device Simulator, Galaxy A06): every text on all 45 posters fits; the TEAM-UP tab,
+  the TEAM-UP screen, hero details and the names rising in battle, with the longest names. Two long names on
+  the line under the cards are 7 pixels high there, the same as the longest of the first 23.
+- Not tried: a real phone, a fight between two real players, and the new pairs in player inspect, the summon
+  preview, the Origin Boss picker and the callout, which show them with the same code as before.

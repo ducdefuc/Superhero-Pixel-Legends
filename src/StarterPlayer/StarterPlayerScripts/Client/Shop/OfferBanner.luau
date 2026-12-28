@@ -12,7 +12,6 @@ local EventClock = require(ReplicatedStorage.Features.Events.EventClock)
 local EventOffers = require(ReplicatedStorage.Features.Shop.EventOffers)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
-local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local SkinDefinitions = require(ReplicatedStorage.Features.Skins.SkinDefinitions)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
@@ -23,7 +22,6 @@ local Rainbow = require(script.Parent.Parent.UI.Rainbow)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local OfferLooks = require(script.Parent.OfferLooks)
 
-type PlayerView = PlayerDataTypes.PlayerView
 type Offer = EventOffers.Offer
 type Look = OfferLooks.Look
 type Picture = OfferLooks.Picture
@@ -69,8 +67,6 @@ export type Banner = {
 	-- BUY swells while it can be pressed.
 	sells: boolean,
 	gift: SuperheroTheme.ArcadeButton?,
-	note: TextLabel,
-	noteText: string,
 	-- What's limited has the rainbow around it.
 	rainbows: { UIGradient },
 	-- Set so the banners don't all move alike.
@@ -314,7 +310,7 @@ function OfferBanner.create(
 			icon = UiIcons.Star,
 			title = `{string.upper(skin.name)} SKIN`,
 			line = `+{math.round(skin.bonus * 100)}% HP AND ATTACK FOR {heroName(offer)}`,
-		}, scale(0, 0.31), scale(1, 0.145), 0.13, column, look)
+		}, scale(0, 0.31), scale(1, 0.157), 0.13, column, look)
 		for part, item in
 			{
 				{ icon = UiIcons.InfinityGem, title = comma(offer.infinityGems), line = "INFINITY GEMS" },
@@ -323,22 +319,14 @@ function OfferBanner.create(
 				{ icon = UiIcons.Emblem, title = comma(offer.emblemTokens), line = "EMBLEM TOKENS" },
 			}
 		do
-			local at = scale((part - 1) % 2 * 0.51, 0.477 + (part - 1) // 2 * 0.15)
-			row(`Part{part}`, item, at, scale(0.49, 0.133), 0.26, column, look)
+			local at = scale((part - 1) % 2 * 0.51, 0.485 + (part - 1) // 2 * 0.167)
+			row(`Part{part}`, item, at, scale(0.49, 0.149), 0.26, column, look)
 		end
 	else
 		for line, item in look.rows do
-			row(`Row{line}`, item, scale(0, 0.31 + (line - 1) * 0.151), scale(1, 0.137), 0.13, column, look)
+			row(`Row{line}`, item, scale(0, 0.31 + (line - 1) * 0.171), scale(1, 0.154), 0.13, column, look)
 		end
 	end
-	local noteText = if offer.hero
-		then "THE EMPEROR GOD SKIN IS SOLD ON ITS OWN"
-		elseif offer.infinityGems > 0 then "ALL OF THIS IN ONE BUY"
-		else "GOES IN YOUR BAG: USE IT OR TRADE IT"
-	local note = SuperheroTheme.text("Note", noteText, COLORS.White, scale(0, 0.777), scale(1, 0.05), column, {
-		strokeThickness = 1.5,
-		zIndex = 9,
-	})
 
 	local gift: SuperheroTheme.ArcadeButton? = nil
 	if offer.gift then
@@ -382,8 +370,6 @@ function OfferBanner.create(
 		buyScale = buyScale,
 		sells = false,
 		gift = gift,
-		note = note,
-		noteText = noteText,
 		rainbows = rainbows,
 		phase = index * 1.7,
 	}
@@ -400,32 +386,16 @@ function OfferBanner.tick(banner: Banner)
 		else "THE EVENT IS OVER"
 end
 
--- Shows the latest data; `robux` is the offer's price on Roblox.
-function OfferBanner.refresh(banner: Banner, view: PlayerView?, robux: number)
+-- Shows its price on Roblox (`robux`). Never whether the player has it: they can always buy one more.
+function OfferBanner.refresh(banner: Banner, robux: number)
 	local offer = banner.offer
-	local owned = view ~= nil and EventOffers.owned(offer, view)
-	banner.sells = not owned and offer.productId ~= 0
+	banner.sells = offer.productId ~= 0
 	local price = `R$ {comma(robux)}`
-	banner.buy.setText(if owned then "OWNED" elseif banner.sells then price else `{price} - NOT ON SALE YET`)
+	banner.buy.setText(if banner.sells then price else `{price} - NOT ON SALE YET`)
 	banner.buy.setPalette(MoreKit.PALETTES[if banner.sells then "Green" else "Slate"])
 	if banner.gift then
 		banner.gift.setPalette(MoreKit.PALETTES[if offer.giftProductId == 0 then "Slate" else "Purple"])
 	end
-	local copies, used, waits = 0, false, false
-	if view and offer.skin then
-		copies = view.skinItems[offer.skin] or 0
-		used = view.skins[offer.skin] == true
-		waits = EventOffers.waits(offer, view.heroes)
-	end
-	banner.note.Text = if copies > 0
-		then `YOU HAVE {comma(copies)} OF THIS SKIN IN YOUR BAG`
-		elseif used then "YOU HAVE THIS SKIN: ONE MORE IS FOR TRADING"
-		elseif waits then `YOU DON'T HAVE {heroName(offer)} YET: THE SKIN WAITS IN YOUR BAG`
-		else banner.noteText
-	banner.note.TextColor3 = if copies > 0 or used
-		then COLORS.GoldLight
-		elseif waits then COLORS.CrimsonLight
-		else COLORS.White
 	OfferBanner.tick(banner)
 end
 

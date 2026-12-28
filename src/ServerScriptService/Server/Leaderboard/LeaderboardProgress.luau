@@ -49,6 +49,7 @@ function LeaderboardProgress.numbers(data: PlayerDataTypes.SaveData): (Leaderboa
 		summons = data.rewards.stats.summons or 0,
 		playtime = data.playtime,
 		vipXp = if VipRules.level(data) > 0 then VipRules.xp(data) else nil,
+		vipHidden = data.settings.hideVip,
 	},
 		heroes
 end

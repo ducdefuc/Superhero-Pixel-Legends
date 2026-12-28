@@ -136,6 +136,8 @@ five, like the Origin Boss sheets.
   lost.
 - **A full gear bag stops it,** so a rare piece is never salvaged by accident (the bag salvages
   drops once it holds 100).
+- **Behind an open menu** the result waits and the next raid starts without it (2026-12-28,
+  "Results behind menus" in `docs/RESULTS_AUDIT.md`).
 
 ### The fight
 

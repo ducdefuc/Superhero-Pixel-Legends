@@ -12,6 +12,7 @@
 -- arrows' place too. SUPER LUCK is his fourth tab, in the event's rainbow: the fights left today and their
 -- refill stand beside INTEL, and with none left the refill takes PLAY SOLO's place. It's solo only: no PARTY or
 -- FIND.
+-- With AUTO RAID on, a result that comes while the player has a menu open waits off the screen (`waiting`).
 
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -80,6 +81,8 @@ type Callbacks = {
 	refill: () -> (),
 	refillPrice: () -> number,
 	refillBlocked: () -> boolean,
+	-- Whether a menu covers the battle, the raids' own window too.
+	covered: () -> boolean,
 }
 export type Menu = {
 	confirmExit: () -> (),
@@ -89,6 +92,10 @@ export type Menu = {
 	data: (View) -> (),
 	loaded: (boolean) -> (),
 	event: (string, any) -> (),
+	-- Whether AUTO RAID's last result waits off the screen, and showing it once no menu is open any more (it stays
+	-- away while the next raid is about to start).
+	waits: () -> boolean,
+	release: () -> (),
 }
 
 type BossStyle = {
@@ -188,6 +195,8 @@ local COOP_PALETTE = Theme.BUTTONS.Cyan
 local LUCK = Config.LUCK.INDEX
 -- The event's rainbows a second.
 local RAINBOW_SPEED = 0.22
+-- A waiting result shows after all if AUTO RAID's next raid is this many seconds late.
+local LATE = 5
 local TIER_PIP_SLICES = {
 	Icons.Slices.Buttons.Emerald,
 	Icons.Slices.Buttons.Ember,
@@ -1352,6 +1361,9 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 	end
 	local slot = 1
 	local result: any = nil
+	-- AUTO RAID's result while the player has another menu open, when its next raid starts (nil if it won't) and
+	-- why AUTO stopped.
+	local waiting: { result: any, again: number?, notice: string }? = nil
 	local pending = false
 	local auto = false
 	local bagAfterLeave = false
@@ -2958,7 +2970,32 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 		end
 	end
 
+	-- The window with a raid's result, and when the next one starts (0 if none does).
+	local function showResult(value: any, again: number, said: string)
+		waiting = nil
+		result = value
+		boss = Defs.byId[value.boss]
+		tier = Rules.difficultyIndex(value.difficulty) or 1
+		pending = false
+		deadline = again
+		notice = said
+		UI.show(modal)
+		render()
+	end
+
+	local function release()
+		local held = waiting
+		if held and (not held.again or os.clock() > held.again + LATE) then
+			showResult(held.result, 0, held.notice)
+		end
+	end
+
 	local function open(eventBoss: string?)
+		local held = waiting
+		if held and party then
+			showResult(held.result, held.again or 0, held.notice)
+			return
+		end
 		UI.show(modal)
 		if party then
 			navigate("Party")
@@ -3018,10 +3055,13 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 	end
 
 	local function loaded(isRaid: boolean)
+		-- AUTO RAID's next raid started behind the player's menu, which can be this window's own pages.
+		local behind = waiting ~= nil
+		waiting = nil
 		if isRaid then
 			dismiss()
 		end
-		if isRaid or result or pending then
+		if (isRaid and not behind) or result or pending then
 			hide()
 		end
 	end
@@ -3032,6 +3072,9 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 			party = if value then value else nil
 			local current = party
 			local chosen = if current then Panel.spot(current, slot) else nil
+			if waiting and (not current or current.phase == "Lobby") then
+				waiting = nil
+			end
 			if current then
 				dismiss()
 				if current.phase == "Lobby" then
@@ -3049,7 +3092,10 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 						render()
 					end
 				elseif current.phase == "Fighting" then
-					if not before or before.phase ~= "Fighting" then
+					if before and before.phase == "Result" and not modal.shade.Visible then
+						-- The party's AUTO goes on: a menu the player has open stays.
+						hide()
+					elseif not before or before.phase ~= "Fighting" then
 						callbacks.focus()
 						hide()
 					else
@@ -3091,20 +3137,21 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 			end
 			render()
 		elseif kind == "RaidResult" then
+			-- A hero he dropped always shows. In a party this window is the party's, so it doesn't count as a menu.
+			local repeats = if party then party.autoRaid and not modal.shade.Visible else auto and not pending
+			if repeats and not value.hero and callbacks.covered() then
+				waiting = { result = value, again = nil, notice = "" }
+				return
+			end
 			if party then
 				callbacks.focus()
 			end
-			result = value
-			boss = Defs.byId[value.boss]
-			tier = Rules.difficultyIndex(value.difficulty) or 1
-			pending = false
-			deadline = 0
-			notice = ""
-			UI.show(modal)
-			render()
+			showResult(value, 0, "")
 			if value.hero then
 				Sound.play("summon_burst_divine", { force = true })
 			end
+		elseif kind == "RaidAgain" and waiting then
+			waiting.again = os.clock() + value
 		elseif kind == "RaidAgain" and result and result.won then
 			deadline = os.clock() + value
 			render()
@@ -3112,9 +3159,15 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 			auto = value
 			if not auto then
 				deadline = 0
+				if waiting then
+					waiting.again = nil
+				end
 			end
 			notice = ""
 			render()
+		elseif kind == "AutoRaidStopped" and waiting then
+			waiting.again = nil
+			waiting.notice = value
 		elseif kind == "ShopRefused" and DoomPages.PAGES[page] then
 			if modal.shade.Visible then
 				doom.toast(value, false)
@@ -3177,6 +3230,10 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 		data = data,
 		loaded = loaded,
 		event = event,
+		waits = function()
+			return waiting ~= nil
+		end,
+		release = release,
 	}
 end
 

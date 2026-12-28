@@ -30,8 +30,8 @@ Everything marked **proposal** is Claude's and can change. The art (EG1) and the
 11. **Dr Demise himself is sold** on a third banner, for **R$ 3,999** (R$ 4,999 until 2026-12-25).
 12. **The recruit banner shows Dr Demise,** not the Emperor God. The small box on its left advertises the skin.
 13. **The event isn't in PLAY.** The LIMITED EVENT! button is the way in.
-14. **SUPER LUCK,** a fourth difficulty: 50 times Nightmare's chance at Dr Demise (**1 in 6,667**), as strong as
-    Normal, open to everyone, **3 fights a day**, solo only. **R$ 49** buys 3 more.
+14. **SUPER LUCK,** a fourth difficulty: 50 times Nightmare's chance at Dr Demise (**1 in 6,667**), Nightmare's gear odds
+    (since 2026-12-28), as strong as Normal, open to everyone, **3 fights a day**, solo only. **R$ 49** buys 3 more.
 15. **LIMITED shows more clearly that there are more pages:** the bar under a banner is blue, with arrows and 1/3.
 16. **A stamp on each banner's picture** says what it is: BUNDLE, SKIN or DIVINE HERO.
 17. **The SHOP button glows softly,** all the time, fainter than LIMITED EVENT! and FREE HERO.
@@ -66,7 +66,7 @@ ascend, so this one sheet covers every form he has.
 |---|---|---|
 | Emperor God skin | **R$ 699** (proposal) | The skin as a sealed BAG item, as often as a player likes (owner, 2026-12-27; "The skin is an item" below) |
 | Emperor God bundle | R$ 1,499 (owner) | The skin (a sealed BAG item), 15,000 Infinity Gems, 150,000 gems, 30,000 ore, 500 emblem tokens; as often as a player likes (owner, 2026-12-27) |
-| Dr Demise | R$ 3,999 (owner) | The hero, at once |
+| Dr Demise | R$ 3,999 (owner) | The hero as a sealed BAG item, as often as a player likes (owner, 2026-12-28) |
 | +3 SUPER LUCK fights | R$ 49 (owner) | 3 more fights, as often as a player likes ("SUPER LUCK" below) |
 | Doom Token packs | R$ 49, 249, 499, 999 (owner) | 500, 3,000, 6,500 or 15,000 Doom Tokens, as often as a player likes ("Doom Tokens" below) |
 
@@ -101,10 +101,12 @@ ascend, so this one sheet covers every form he has.
 | Doom Token Vault | 3751895384 |
 
 - **On sale** since 2026-12-26 (the owner's yes), before the update was published.
+- **Dr Demise's description** on Roblox says since 2026-12-28 that he comes as an item in the BAG, to use or to trade. It
+  said he joins at once, which stopped being true when he became a sealed item.
 - **Unlisted:** the switch is only in the Creator Hub (Monetization, Shop, Item catalog); Open Cloud neither sets nor
   shows it. The catalog leaves out off-sale products, so these nine can only be checked there once they're on
   sale. They should start Unlisted: all 20 older products, made the same way, are. Keep them so: a Listed
-  product can be bought outside the game, past the event's dates, Dr Demise's one per player and region checks.
+  product can be bought outside the game, past the event's dates and region checks.
 - Open Cloud's `isForSale` (a multipart PATCH) puts them on sale. Their icons (2026-12-25) are the event's own art,
   made by `tools/events/make_product_icons.py` into `src/assets/Limited_Events/product_icons/` and put on them with a
   multipart PATCH (`imageFile`).
@@ -116,11 +118,14 @@ ascend, so this one sheet covers every form he has.
   someone who has it already. The skin gets a GIFT product too; the bundle and Dr Demise don't.
 - **The skin and the bundle are never refused** (owner, 2026-12-27: "Both unlimited"): every one is another sealed
   copy. Until then it was one bundle per player, and a doubled skin became 699 Infinity Gems.
-- **Dr Demise** is only sold to a player who doesn't have him, and joins at once: never a BAG item, which
-  could be traded. If they've used the skin he arrives in it; an unused copy stays in the BAG. A receipt that still arrives for someone who has
-  him gives a grade, or 3,999 Infinity Gems at +5. After the purchase he gets the full hero reveal.
-- Without Dr Demise, the skin and the bundle say so before the purchase: YOU DON'T HAVE DR DEMISE YET: THE SKIN WAITS
-  IN YOUR BAG. The bundle's gems are 150 INFINITY recruits: a 3% chance of him on the event banner, 6% with
+- **Dr Demise is never refused either** (owner, 2026-12-28: "when u buy secret and divine it becomes bag items. So they
+  can buy infinite amounts if they want"): every one is a sealed copy in BAG > HEROES, like a recruited one. It can be
+  used (the hero, then a grade each up to +5), traded or auctioned. Until then he joined at once, once per player, so
+  that a bought one couldn't be traded. After the purchase he gets a recruited Divine's full reveal, with BAG > HEROES at the end.
+  Built 2026-12-28. The menus, receipts and Doom Tokens checks were changed for it and pass in Studio. Not seen on
+  screen: buying him in the shop.
+- Without Dr Demise, the skin waits in the BAG. The banners don't say so any more: the owner took out every line about
+  owning a skin or having it in the BAG on 2026-12-28 (`docs/SKINS.md`). The bundle's gems are 150 INFINITY recruits: a 3% chance of him on the event banner, 6% with
   2x Recruit Luck, so most buyers without him still won't have him.
 - They count as VIP XP at their price, like everything else.
 - Off sale when the event ends. Whoever has the skin keeps it, and unused copies can still be used and traded.
@@ -165,11 +170,12 @@ traded or auctioned.
 - **USE / UNLOCK** asks first (THIS COPY WILL BE CONSUMED AND CAN'T BE TRADED), takes one copy, unlocks the skin for good
   and puts it on Dr Demise, with its own moment on screen. It needs Dr Demise (NEEDS DR DEMISE) and does nothing for a
   player who has the skin already (OWNED), so a spare copy can't be wasted. The server checks all of it.
-- **SKINS on his page** says USE IN BAG while a copy is unused, and the button goes there.
+- **SKINS on his page** says USE IN BAG while a copy is unused, and the button goes there. Without one it says GET SKIN
+  and opens the SHOP on the skin's banner (owner, 2026-12-28); LOCKED is only for a skin the shop doesn't sell then.
 - **Trades** show it with the heroes; the **Auction House** lists one copy at a time, under HEROES.
 - **Choices by Claude:** a player who got the skin before this keeps it as a used one, so it can't be traded. The
-  refunds for a doubled skin (699 Infinity Gems, 10 Mythic tokens) are gone, because a double is now a copy. The TOKEN
-  SHOP still sells one per event. Dr Demise himself still joins directly, once.
+  refunds for a doubled skin (699 Infinity Gems, 10 Mythic tokens) are gone, because a double is now a copy. Since 2026-12-28 the
+  TOKEN SHOP has no limit on it, and Dr Demise is a sealed item too (owner).
 - **How it's built:** the save's `skinItems` counts the sealed copies (`skins` stays what's unlocked).
   `Progress.giveSkinItem` adds one, `Progress.useSkinItem` uses one ("UseSkinItem" on the Summon remote).
   `Skins.item` is its name and rarity and `Skins.useProblem` why it can't be used. `BagItems` has an entry for every
@@ -238,7 +244,9 @@ don't change. Everyone can start on Normal; a win opens the next difficulty.
 
 The owner's idea; the bullets marked proposal are Claude's.
 
-- 40,000 power, level 70, Normal's pay and gear odds (proposal). Only his own roll changes: 50 / 333,333.
+- 40,000 power, level 70 and Normal's pay (proposal). **The gear drops at Nightmare's odds** (owner, 2026-12-28; Normal's
+  until then): 0.6% for each Mythic piece, 0.04% for each Secret one, 0.01% for the Divine one. His own roll is
+  50 / 333,333.
 - **Only a win uses a fight** (proposal): a loss, leaving or a crash is free. The 3 are back at 00:00 UTC.
 - **Bought fights** go on top, are used after the day's own and never expire (proposal), but they can only be
   used while the event runs.
@@ -363,7 +371,7 @@ The owner's idea with Claude's numbers: **every number here is a proposal.** The
 
 | Item | Tokens | How many |
 |---|---|---|
-| **Emperor God skin** (a sealed BAG item) | **40,000** | once |
+| **Emperor God skin** (a sealed BAG item) | **40,000** | as many as a player can pay for (owner, 2026-12-28; once until then) |
 | Mythic token | 500 | 10 in the whole event |
 | Lucky Recruit (one INFINITY recruit) | 250 | 10 in the whole event |
 | Arena Ticket (one arena fight) | 100 | 10 in the whole event |

@@ -35,6 +35,7 @@ local Waves = require(ReplicatedStorage.Features.Battle.Waves)
 local WorldBossConfig = require(ReplicatedStorage.Features.WorldBoss.WorldBossConfig)
 local CardMeters = require(script.Parent.CardMeters)
 local BattleLayout = require(script.Parent.BattleLayout)
+local HopTag = require(script.Parent.Parent.UI.HopTag)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 local PixelCanvas = require(script.Parent.Parent.UI.PixelCanvas)
@@ -63,6 +64,15 @@ local PORTRAIT_SPARKS = 4
 local SUMMON_SPARKS = 6
 -- How far the SHOP tile's faint light reaches (ShopGlow).
 local SHOP_GLOW_SPREAD = 0.07
+-- NEW SKINS! on the SHOP tile's top right corner (owner, 2026-12-28): over the battle on its right, where nothing
+-- stands, so the shop's picture shows. Any higher and the MORE tile, which is drawn over this one, would cut it.
+local SHOP_TAG: HopTag.Look = {
+	name = "NewSkinsTag",
+	place = UDim2.fromScale(1.2, 0.25),
+	size = UDim2.fromScale(1.14, 0.52),
+	tilt = -7,
+	lines = { { text = "NEW", color = COLORS.GoldLight }, { text = "SKINS!", color = COLORS.White } },
+}
 -- The pet tile's grade letter colors, shared with the Pets menu.
 local GRADE_COLORS = MenuKit.GRADE_COLORS
 -- The pet tile's rim pulse when the skill fires: how big, and how long each way.
@@ -281,6 +291,8 @@ export type Hud = {
 	moreTile: SuperheroTheme.SidebarTile,
 	shopTile: SuperheroTheme.SidebarTile,
 	shopGlow: { Frame },
+	-- NEW SKINS! on the SHOP tile's corner.
+	shopTag: HopTag.Tag,
 	-- ADMIN: opens the admin panel (pinned top-right below Gems); only shown when admin mode allows.
 	adminButton: SuperheroTheme.ArcadeButton,
 	-- Bottom floating cards + Summon vault
@@ -1821,6 +1833,9 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 	local bossPanel, bossPortrait, bossName, bossHpText, bossMeter, bossCharge = buildBossBar(layer, initial)
 	local playTile, heroesTile, bagTile, petsTile, moreTile, shopTile = buildLeftRail(layer, initial)
 	local shopGlow = ShopGlow.add(shopTile.root, SHOP_GLOW_SPREAD)
+	local shopTag = HopTag.add(shopTile.root, SHOP_TAG)
+	-- Its red dot (a VIP reward waits) is on the other corner, clear of the tag.
+	shopTile.notifyDot.Position = UDim2.fromOffset(1, 1)
 	-- Under the tile above it, so the light doesn't fall on that one.
 	shopTile.root.ZIndex = 3
 	local adminButton = buildAdminButton(layer, initial)
@@ -1865,6 +1880,7 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 		moreTile = moreTile,
 		shopTile = shopTile,
 		shopGlow = shopGlow,
+		shopTag = shopTag,
 		adminButton = adminButton,
 		cards = {},
 		summonCard = summonCard,
@@ -3062,6 +3078,7 @@ function BattleHud.animate(hud: Hud, now: number)
 		end
 	end
 	ShopGlow.step(hud.shopGlow, now)
+	HopTag.step(hud.shopTag, now)
 end
 
 return BattleHud

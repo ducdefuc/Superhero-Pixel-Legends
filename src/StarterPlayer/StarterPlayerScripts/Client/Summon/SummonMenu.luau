@@ -1489,15 +1489,14 @@ function SummonMenu.showResults(menu: SummonMenu, results: { SummonResult })
 	end)
 end
 
--- A hero bought in the shop comes in like a recruited one, over whatever is open. `grade`: what they reached
--- if the player had them. Not during a recruit, whose own reveal comes; the shop's message does then.
-function SummonMenu.showBought(menu: SummonMenu, heroId: string, grade: number)
+-- A hero bought in the shop comes in like a recruited one, sealed for the BAG, over whatever is open. Not during
+-- a recruit, whose own reveal comes; the shop's message does then.
+function SummonMenu.showBought(menu: SummonMenu, heroId: string)
 	if menu.busy or menu.recruiting then
 		return
 	end
 	menu.busy = true
-	local result: SummonResult =
-		{ heroId = heroId, outcome = if grade > 0 then "Grade" else "New", grade = grade, pity = false }
+	local result: SummonResult = { heroId = heroId, outcome = "Item", grade = 0, pity = false }
 	SummonReveal.play(
 		menu.revealLayer,
 		{ result },

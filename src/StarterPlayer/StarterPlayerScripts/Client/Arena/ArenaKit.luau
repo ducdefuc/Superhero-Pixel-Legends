@@ -3,6 +3,7 @@
 -- crests, prizes and times, on SuperheroTheme's kit in the arena's look (ArenaTheme).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local ArenaConfig = require(ReplicatedStorage.Features.Arena.ArenaConfig)
 local ArenaTeams = require(ReplicatedStorage.Features.Arena.ArenaTeams)
@@ -16,6 +17,7 @@ local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local IdleSprite = require(script.Parent.Parent.UI.IdleSprite)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local MoreKit = require(script.Parent.Parent.More.MoreKit)
+local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local ArenaTheme = require(script.Parent.ArenaTheme)
 
@@ -25,6 +27,17 @@ local at = UDim2.fromScale
 -- How tall a usual hero's sheet draws them, and how much taller than that a big one may stand.
 local USUAL_HERO = 192
 local TALLEST = 1.22
+
+export type TeamKind = "Attack" | "Defense"
+
+-- Another player to look at closely, from FIGHT or the LADDER (PlayerWindow).
+export type Scouted = {
+	card: ArenaTeams.Card,
+	-- Their points this season, nil if they haven't played in it.
+	points: number?,
+	-- A rival who can be fought: which one of the three, and what starts the fight.
+	rival: { index: number, fight: () -> () }?,
+}
 
 -- What every page gets: the latest save view and arena state, and the ways to act.
 export type Context = {
@@ -37,11 +50,19 @@ export type Context = {
 	-- Whether fights start on AUTO.
 	auto: boolean,
 	setAuto: (on: boolean) -> (),
-	-- Opens a tab by its id.
-	go: (page: string) -> (),
 	toast: (text: string, good: boolean) -> (),
 	-- Opens the tickets for Robux (TicketsWindow).
 	getTickets: () -> (),
+	-- The tickets there are, the bought ones and the event's too.
+	tickets: () -> number,
+	-- Open the windows over the arena: a team's editor (TeamEditor), another player's team (PlayerWindow), the season's
+	-- skin (SkinWindow) and what's in the Monday chest (ChestWindow).
+	editTeam: (kind: TeamKind) -> (),
+	showPlayer: (player: Scouted) -> (),
+	showSkin: () -> (),
+	showChest: () -> (),
+	-- A button that needs a gamepass was pressed without it.
+	offerPass: (passId: string) -> (),
 	-- The window's scale, for lists that measure themselves.
 	scale: UIScale,
 }
@@ -54,6 +75,19 @@ export type Page = {
 	clock: (() -> ())?,
 	animate: ((elapsed: number) -> ())?,
 	opened: (() -> ())?,
+}
+
+-- A window over the arena. `update` shows new data (`show` calls it too) and `animate` runs several times a second
+-- while it's open.
+export type Window = {
+	content: Frame,
+	titleLabel: TextLabel,
+	scale: UIScale,
+	show: () -> (),
+	hide: () -> (),
+	isOpen: () -> boolean,
+	update: (() -> ())?,
+	animate: ((elapsed: number) -> ())?,
 }
 
 export type HeroTile = {
@@ -69,6 +103,15 @@ export type Figure = {
 }
 
 local ArenaKit = {}
+
+-- A team's heroes by the place they stand in.
+function ArenaKit.heroesByPlace(team: ArenaTeams.Team?): { [number]: PlayerDataTypes.CardHero }
+	local heroes: { [number]: PlayerDataTypes.CardHero } = {}
+	for _, placed in if team then team.heroes else {} do
+		heroes[placed.slot] = placed.hero
+	end
+	return heroes
+end
 
 ArenaKit.LEFT = Enum.TextXAlignment.Left
 ArenaKit.RIGHT = Enum.TextXAlignment.Right
@@ -115,8 +158,75 @@ function ArenaKit.icon(
 	return made
 end
 
--- A hero's head in its rarity's frame, with its origin on the corner and its level below. Nobody: an empty tile.
-function ArenaKit.heroTile(parent: Instance, name: string, position: UDim2, size: UDim2, z: number): HeroTile
+-- A button over the whole of `parent`, which lights up a little under the mouse.
+function ArenaKit.veil(parent: GuiObject, z: number, onTap: () -> ()): TextButton
+	local made = MenuKit.blankButton("Tap", C.White, at(0, 0), at(1, 1), parent)
+	made.BackgroundTransparency = 1
+	made.ZIndex = z
+	made.MouseEnter:Connect(function()
+		made.BackgroundTransparency = 0.92
+	end)
+	made.MouseLeave:Connect(function()
+		made.BackgroundTransparency = 1
+	end)
+	made.Activated:Connect(function()
+		SoundPlayer.play("ui_click")
+		onTap()
+	end)
+	return made
+end
+
+-- A window over the arena in its look, hidden until `show`. `onClose`: the player closed it (X, or a tap beside it).
+function ArenaKit.window(layer: Frame, name: string, title: string, size: UDim2, onClose: (() -> ())?): Window
+	local modal = SuperheroTheme.modal({ name = name, title = title, parent = layer, size = size })
+	modal.shade.ZIndex = 40
+	ArenaTheme.dress(modal)
+	local function hide()
+		modal.shade.Visible = false
+	end
+	local function close()
+		SoundPlayer.play("ui_modal_close")
+		hide()
+		if onClose then
+			onClose()
+		end
+	end
+	modal.closeButton.root.Activated:Connect(close)
+	modal.shade.Activated:Connect(close)
+	local window: Window
+	window = {
+		content = modal.content,
+		titleLabel = modal.titleLabel,
+		scale = modal.panelScale,
+		show = function()
+			if window.update then
+				window.update()
+			end
+			modal.shade.Visible = true
+			modal.panelScale.Scale = 0.92
+			TweenService:Create(modal.panelScale, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+			SoundPlayer.play("ui_modal_open")
+		end,
+		hide = hide,
+		isOpen = function(): boolean
+			return modal.shade.Visible
+		end,
+		update = nil,
+		animate = nil,
+	}
+	return window
+end
+
+-- A hero's head in its rarity's frame, with its origin on the corner and its level below unless it's `plain`. Nobody:
+-- an empty tile.
+function ArenaKit.heroTile(
+	parent: Instance,
+	name: string,
+	position: UDim2,
+	size: UDim2,
+	z: number,
+	plain: boolean?
+): HeroTile
 	local frame = MenuKit.frame(name, C.White, position, size, parent)
 	frame.ZIndex = z
 	SuperheroTheme.gradient(frame, LOOK.StoneTop, LOOK.Pit, 90)
@@ -127,6 +237,7 @@ function ArenaKit.heroTile(parent: Instance, name: string, position: UDim2, size
 	origin.SizeConstraint = Enum.SizeConstraint.RelativeXX
 	origin.ZIndex = z + 3
 	local level = ArenaKit.text(frame, "Level", "", C.White, 0.3, 0.74, 0.66, 0.24, ArenaKit.RIGHT, z + 3)
+	origin.Visible, level.Visible = not plain, not plain
 	local function show(hero: PlayerDataTypes.CardHero?)
 		local definition = if hero then HeroDefinitions[hero.heroId] else nil
 		if hero == nil or definition == nil then
@@ -180,39 +291,15 @@ function ArenaKit.figure(
 	}
 end
 
--- A hero's origin and level side by side, `width` of its parent's width around x. Nobody: nothing.
-function ArenaKit.tag(
-	parent: Instance,
-	x: number,
-	y: number,
-	width: number,
-	height: number,
-	z: number
-): (hero: PlayerDataTypes.CardHero?) -> ()
-	local frame = MoreKit.frame("Tag", at(x - width / 2, y), at(width, height), parent, z)
-	local origin = SuperheroTheme.icon("Origin", "", at(0.04, 0.5), at(1, 1), frame, false)
-	origin.AnchorPoint = Vector2.new(0, 0.5)
-	origin.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	origin.ZIndex = z + 1
-	local level = ArenaKit.text(frame, "Level", "", LOOK.Sand, 0.46, 0.08, 0.54, 0.84, ArenaKit.LEFT, z + 1)
-	return function(hero: PlayerDataTypes.CardHero?)
-		local definition = if hero then HeroDefinitions[hero.heroId] else nil
-		frame.Visible = definition ~= nil
-		if hero and definition then
-			origin.Image = UiIcons.Origins[definition.origin] or ""
-			level.Text = tostring(hero.level)
-		end
-	end
-end
-
 -- A team's places side by side across `size`, back to front, so the front stands nearest the enemy as in the
--- fight.
+-- fight. `plain`: only their heads (heroTile).
 function ArenaKit.teamRow(
 	parent: Instance,
 	position: UDim2,
 	size: UDim2,
 	z: number,
-	mirrored: boolean?
+	mirrored: boolean?,
+	plain: boolean?
 ): (team: ArenaTeams.Team?) -> ()
 	local row = MoreKit.frame("Team", position, size, parent, z)
 	local gap = 0.03
@@ -220,16 +307,14 @@ function ArenaKit.teamRow(
 	local tiles: { HeroTile } = {}
 	for slot = 1, TeamSlots.SIZE do
 		local column = if mirrored then slot - 1 else TeamSlots.SIZE - slot
-		tiles[slot] = ArenaKit.heroTile(row, TeamSlots.SHORT[slot], at(column * (width + gap), 0), at(width, 1), z + 1)
+		tiles[slot] =
+			ArenaKit.heroTile(row, TeamSlots.SHORT[slot], at(column * (width + gap), 0), at(width, 1), z + 1, plain)
 		local square = Instance.new("UIAspectRatioConstraint")
 		square.AspectRatio = 1
 		square.Parent = tiles[slot].frame
 	end
 	return function(team: ArenaTeams.Team?)
-		local heroes: { [number]: PlayerDataTypes.CardHero } = {}
-		for _, placed in if team then team.heroes else {} do
-			heroes[placed.slot] = placed.hero
-		end
+		local heroes = ArenaKit.heroesByPlace(team)
 		for slot, tile in tiles do
 			tile.show(heroes[slot])
 		end

@@ -10,7 +10,8 @@
 -- deleted code "doesn't exist"). To bring back a name that was a code before, give it a new `savedAs`,
 -- or players who used the old one are told they already used it.
 --
--- The codes are the owner's (2026-12-25: these four are active and RELEASE has expired; NEWDISCORD 2026-12-27).
+-- The codes are the owner's (2026-12-25: these four are active and RELEASE has expired; NEWDISCORD 2026-12-27;
+-- ARENA 2026-12-28).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -34,6 +35,7 @@ local RewardCodes: { [string]: Code } = {
 	NEWCONTENT = { reward = { gems = 150000 }, minLevel = 40 },
 	NEWACT = { reward = { gems = 150000 }, minLevel = 40 },
 	DOOMSDAY = { reward = { gems = 150000 }, minLevel = 40 },
+	ARENA = { reward = { gems = 150000 }, minLevel = 40 },
 	NEWDISCORD = { reward = { gems = 150000 }, community = true },
 
 	-- Expired (2026-12-25, 00:00 UTC).

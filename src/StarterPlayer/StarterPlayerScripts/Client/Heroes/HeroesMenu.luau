@@ -94,6 +94,9 @@ local ROLE_COLORS: { [string]: Color3 } = {
 
 -- The TEAM-UP tag's color on both cards of a pair: the team's first team-up, and its second.
 local TEAM_UP_COLORS = { COLORS.CyanDeep, COLORS.AmberDeep }
+-- Two team-ups' names and stats longer than this together don't fit the line under the cards at a size
+-- that reads well.
+local HINT_LETTERS = 48
 
 -- The TEAM roster: 5 cards a row (owner, 2026-12-11).
 local GRID_COLUMNS = 5
@@ -138,6 +141,8 @@ export type Callbacks = {
 	onAscend: (heroId: string) -> (),
 	-- EQUIP in the SKINS popup (SkinsModal): asks the server (PlayerData "WearSkin"), "" for no skin.
 	onWearSkin: (heroId: string, skinId: string) -> (),
+	-- GET SKIN there: the SHOP opens on the skin's banner, which closes this menu.
+	onGetSkin: (skinId: string) -> (),
 	-- The saved teams (TeamSlots.PRESETS, each one entry per place) and which one fights.
 	onClose: (teams: { { string } }, active: number) -> (),
 	-- The hero details' gear picker (HeroDetailView); gearAnswered passes the server's answer back.
@@ -145,9 +150,9 @@ export type Callbacks = {
 	onGearUnequip: (id: number) -> (),
 	onGearSell: (ids: { number }) -> (),
 	-- Emblems (EmblemsPage); emblemAnswered passes the server's answer back.
-	onEmblemRoll: (heroId: string, minRarity: string?) -> (),
-	-- INSTANT CREST ROLL (the Instant Emblem Roll pass): `count` rolls at once.
-	onEmblemInstant: (heroId: string, count: number) -> (),
+	onEmblemRoll: (heroId: string, target: string?) -> (),
+	-- INSTANT CREST ROLL (the Instant Emblem Roll pass): `count` rolls at once, or until the emblem `target`.
+	onEmblemInstant: (heroId: string, count: number, target: string?) -> (),
 	-- Hero Bonding (BondModal).
 	onSetBondHero: (heroId: string) -> (),
 	-- The GEAR screen (GearPage); forgeAnswered passes the server's answer back.
@@ -1710,11 +1715,16 @@ local function refreshTeamGrid(menu: HeroesMenu)
 	local members = TeamSlots.count(menu.draft)
 	local teamUps = TeamUps.active(menu.draft)
 	local teamUpWords = {}
+	local letters = 0
+	for _, teamUp in teamUps do
+		letters += #teamUp.name + #TeamUps.statText(teamUp)
+	end
+	-- Two with their stats would be tiny on a phone, and anywhere when their names are long, so there
+	-- it's just the names.
+	local short = #teamUps > 1 and (menu.smallScreen or letters > HINT_LETTERS)
 	for _, teamUp in teamUps do
 		-- Underlined: a tap on it opens the TEAM-UP screen.
 		local name = StatusEffects.escape(string.upper(teamUp.name))
-		-- Two with their stats would be tiny on a phone, so there it's just the names.
-		local short = menu.smallScreen and #teamUps > 1
 		table.insert(teamUpWords, if short then `<u>{name}</u>` else `<u>{name}</u>: {TeamUps.statText(teamUp)}`)
 	end
 	local dragging = drag ~= nil and drag.started
@@ -2739,8 +2749,8 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 	})
 	-- AUTO ROLL sub-screen (ROLL UNTIL / INSTANT CREST ROLL), over EMBLEMS.
 	local emblemAutoModal = EmblemAutoModal.create(menuLayer, {
-		onStartRollUntil = function(heroId: string, targetRarity: string)
-			EmblemsPage.startAuto(menu.emblemsPage, heroId, targetRarity)
+		onStartRollUntil = function(heroId: string, target: string)
+			EmblemsPage.startAuto(menu.emblemsPage, heroId, target)
 		end,
 		onInstantRoll = callbacks.onEmblemInstant,
 		onOffer = callbacks.onOffer,
@@ -2820,6 +2830,7 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		onBag = function()
 			goToBag(menu)
 		end,
+		onGet = callbacks.onGetSkin,
 	})
 	-- UPGRADE > ASCENSIONS: a tap on a hero opens its details on the ascended form.
 	local ascensionsList = AscensionsList.create(menuLayer, {
