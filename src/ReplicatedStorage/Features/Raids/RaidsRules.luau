@@ -11,6 +11,7 @@ local PlayerDataTypes = require(Features.PlayerData.PlayerDataTypes)
 local RewardsConfig = require(Features.Rewards.RewardsConfig)
 local Config = require(script.Parent.RaidsConfig)
 local Definitions = require(script.Parent.RaidsDefinitions)
+local SecretBoss = require(Features.SecretBoss.SecretBoss)
 type Save = PlayerDataTypes.RaidsSave
 type Boss = Definitions.Boss
 
@@ -181,7 +182,8 @@ function Rules.normalize(raw: any, owned: { [string]: PlayerDataTypes.HeroSave }
 			if
 				typeof(piece) == "table"
 				and typeof(piece.gearId) == "string"
-				and Definitions.byPiece[piece.gearId]
+				-- The secret boss's wait here for room too.
+				and (Definitions.byPiece[piece.gearId] or SecretBoss.byPiece[piece.gearId])
 				and typeof(piece.quality) == "number"
 				and piece.quality >= 0
 				and piece.quality <= 1

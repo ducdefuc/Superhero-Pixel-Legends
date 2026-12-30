@@ -503,7 +503,7 @@ local function toLine(battle, him, hero, wait)
 	hero.attack = 1e12
 	local events = select(2, swing(battle, hero, him))
 	hero.attack = attack
-	-- A Wither from a blow that big would fell him on its own.
+	-- A Bleed from a blow that big would fell him on its own.
 	table.clear(him.statuses)
 	if wait then
 		for _, event in step(battle, 1.5) do

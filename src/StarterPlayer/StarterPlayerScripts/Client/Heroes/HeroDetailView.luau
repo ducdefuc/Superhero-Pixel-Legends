@@ -25,6 +25,7 @@ local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
 local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
 local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
+local HeroPassRules = require(ReplicatedStorage.Features.HeroPass.HeroPassRules)
 local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local Origins = require(ReplicatedStorage.Features.Origins.Origins)
@@ -664,7 +665,10 @@ local function refresh(detail: HeroDetailView)
 	if not isOwned then
 		detail.levelUpButton.setText("LOCKED")
 		detail.levelUpButton.setPalette(PAL_DISABLED)
-		detail.costLabel.Text = if inBag > 0 then "USE THE COPY IN YOUR BAG" else "RECRUIT IN THE VAULT"
+		detail.costLabel.Text = if inBag > 0
+			then "USE THE COPY IN YOUR BAG"
+			elseif heroId == HeroPassRules.current().hero then "COMES WITH THE HERO PASS"
+			else "RECRUIT IN THE VAULT"
 		detail.costLabel.TextColor3 = COLORS.Muted
 	elseif maxed then
 		detail.levelUpButton.setText("MAX LEVEL")

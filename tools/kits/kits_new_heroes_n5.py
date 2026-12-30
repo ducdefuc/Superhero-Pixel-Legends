@@ -30,7 +30,7 @@ HEROES = {
 
 HOT = 0.65  # the share of the time he runs hot: a guess
 H("AldichKianHero", "Standard", "New",
-  "He put the fire inside himself, and it burns whatever it finds. Angry Hero hits harder the less HP he has; he pays "
+  "He put the fire in his own blood, and it burns whatever it finds. Angry Hero hits harder the less HP he has; he pays "
   "for his fire in HP, grows it back and starts again.",
   U("Flash Point", "Burns a fifth of the HP he has left, all at once, and breathes it out over the line: 3.8x attack to "
     "every enemy in place, and 0.2x more for every 10% of HP he had (up to 2x). They Burn (10% of attack a second, 5 s).",

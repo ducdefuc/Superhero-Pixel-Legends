@@ -160,6 +160,10 @@ export type StagePlan = {
 	worldMaxHp: number?,
 	worldHp: number?,
 	teamDps: number?,
+	-- The guild boss (GuildBoss.plan) is one too, with these: the level his HP is at, and what the damage to him is
+	-- multiplied by. At 0 HP he comes back a level higher in the same fight.
+	guildLevel: number?,
+	guildTimes: number?,
 }
 
 -- The story stage in a Snapshot: which stage on which difficulty, and how many rounds it has (the
@@ -195,6 +199,19 @@ export type RaidState = {
 	seals: number,
 	open: boolean,
 	lit: number,
+	-- The boss-fight bosses' (BossFights, StagedBosses).
+	staged: StagedState?,
+}
+
+-- What the five boss-fight bosses add to their RaidState (docs/BOSS_FIGHTS.md). `count`: Dunphy's shots left
+-- (0 while he reloads), the hits until Grandganto lets go, Dwelleran's pieces of soul, Hydra's heads. `up`:
+-- Dunphy can duck, Grandganto's eye is open, Apilfisk's hide is shut, it's dark round Dwelleran, a head of
+-- Hydra's is off. `held`: the hero a crosshair is on, one an arm holds, or one that's swallowed (fighter ids),
+-- and for Dwelleran the hero each piece of soul is from, oldest first.
+export type StagedState = {
+	count: number,
+	up: boolean,
+	held: { number },
 }
 
 -- A World Boss fight's state, for the screen: his ramp (what his damage is multiplied by), whether
@@ -207,6 +224,8 @@ export type WorldState = {
 	judgement: number,
 	judgementLeft: number,
 	humbled: boolean,
+	-- The guild boss's level.
+	level: number?,
 }
 
 export type StageView = {
@@ -251,7 +270,7 @@ export type Snapshot = {
 -- the normal attack). matchup says the attacker's origin beat the target's (Strong) or lost to it
 -- (Weak), and is left out when neither or when origins don't count. pet is true for a hit from the
 -- pet's skill; its source is 0, as the pet isn't a fighter. status is set for damage from a status
--- effect: a tick of Burn, Poison or Wither (source is who gave it, 0 if they're gone), or what
+-- effect: a tick of Burn, Poison or Bleed (source is who gave it, 0 if they're gone), or what
 -- Reflect sent back (source is the fighter that reflected it). There's no attack to show for those.
 -- Energy: a hero's energy changed (whole numbers only).
 -- UltimateStart: a hero fires its ultimate; the fight stands still while the client shows the
@@ -321,6 +340,8 @@ export type BattleEvent =
 		suit: string?,
 		-- Attack pass for multi-stage scenes, even when enemies fall between passes.
 		pass: number?,
+		-- The enemy that dealt this hit of the hero's ultimate (Ultimate.accuse).
+		from: number?,
 		-- This much damage is on its way and lands later (Phantom); `damage` is 0 now. `arrives`: this
 		-- is such damage landing, long after its attack.
 		late: number?,
@@ -336,15 +357,17 @@ export type BattleEvent =
 	-- The target list is resolved when the delayed hit lands, even if its carrier fell.
 	| { kind: "Limbo", source: number, target: number, held: boolean }
 	| { kind: "LimboCut", source: number, target: number }
-	| { kind: "Afterimage", id: number, active: boolean }
+	-- (`decoy`: the gear piece that stands beside the hero instead.)
+	| { kind: "Afterimage", id: number, active: boolean, decoy: string? }
 	| { kind: "AttackCharge", id: number, remaining: number }
 	-- HP a fighter spends itself. `quiet`: it doesn't flinch, as it pays with every swing (Runs Hot).
 	| { kind: "HpCost", id: number, hp: number, damage: number, quiet: boolean? }
 	| { kind: "ZonePulse", source: number, targets: { number }, pulse: number, ended: boolean }
 	| { kind: "DelayedBlast", source: number, targets: { number } }
 	| { kind: "Bounty", source: number, target: number, active: boolean, paid: { number }? }
-	-- One tick of a pool ultimate (Acid Mire): the enemies it reaches this tick.
-	| { kind: "PoolTick", source: number, final: boolean?, targets: { number } }
+	-- One tick of a pool ultimate (Acid Mire): the enemies it reaches this tick. `loud`: an echo of One Word, in
+	-- percent of the word.
+	| { kind: "PoolTick", source: number, final: boolean?, loud: number?, targets: { number } }
 	-- The Wingmen's flock: one bird sets off for its enemy ("Dive"; its hit follows in a quarter
 	-- second), all form up for the flight through the enemies in place ("Flight"), or they leave because
 	-- their hero fell ("Leave").
@@ -353,7 +376,8 @@ export type BattleEvent =
 	| { kind: "TeamBoost", active: boolean, id: number? }
 	| { kind: "TeamDodge", active: boolean, id: number? }
 	| { kind: "TeamHaste", active: boolean, id: number? }
-	| { kind: "Miss", source: number, target: number, blind: boolean?, pass: number? }
+	-- (`ducked`: an ultimate that went over Dunphy's head.)
+	| { kind: "Miss", source: number, target: number, blind: boolean?, pass: number?, ducked: boolean? }
 	| { kind: "Status", id: number, effect: StatusEffects.Effect, active: boolean }
 	-- (`pass` on a Miss or a Barrier: the pass of the ultimate's hit that was blocked, as on a Hit.)
 	| { kind: "Barrier", id: number, amount: number, max: number, source: number?, blocked: boolean?, pass: number? }
@@ -405,6 +429,7 @@ export type BattleEvent =
 	-- Emperor God's: "Tribute" (the hero who paid), "Verdict" (his seal bursting on the heroes), "Kneel"
 	-- (the hero it Stuns), "Part" (his next part starts), "SealBroke", "RingBroke", "RingClosed", "Light"
 	-- and "PutOut" (a diamond), and "Judgement" (Doom's Judgement landing on the heroes).
+	-- The boss-fight bosses' are listed in StagedBosses.
 	| { kind: "RaidState", id: number, state: RaidState }
 	| { kind: "RaidCue", id: number, what: string, targets: { number }?, name: string? }
 	| { kind: "Celestial", id: number }
@@ -414,7 +439,7 @@ export type BattleEvent =
 	-- Constellation, 0 after a burst); a twist's moment for a banner ("TitanForm", "StarTwin",
 	-- "TwinFell", "Judgement", "JudgementBroken", "JudgementFalls"); a fighter grows on the screen.
 	| { kind: "WorldState", id: number, state: WorldState }
-	| { kind: "WorldHp", id: number, hp: number, maxHp: number }
+	| { kind: "WorldHp", id: number, hp: number, maxHp: number, level: number? }
 	| { kind: "FighterProc", source: number, target: number, cue: string, count: number?, origin: number? }
 	| { kind: "Stars", id: number, count: number }
 	| { kind: "Hunger", source: number, target: number }

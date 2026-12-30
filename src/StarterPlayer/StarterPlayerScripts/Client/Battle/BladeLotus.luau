@@ -27,7 +27,7 @@ function BladeLotus.play(scene: FX.Scene)
 	local heart = perch - UDim2.fromScale(0, height * 0.5)
 	local call = FIRST + GAP * thrown + 0.16
 	local rip = call + 0.16
-	Art.wash(h, Color3.fromRGB(12, 13, 20), 0.6, rip + 0.05)
+	Art.wash(h, Color3.fromRGB(34, 2, 12), 0.6, rip + 0.05)
 
 	local body = FX.flyer(h, scene.poses.idle, home)
 	scene.setHidden(true, body)

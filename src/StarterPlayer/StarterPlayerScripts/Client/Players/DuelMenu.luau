@@ -63,7 +63,7 @@ local coral = Color3.fromRGB(255, 98, 118)
 local CENTER = Vector2.new(0.5, 0.5)
 local BOTTOM = Vector2.new(0.5, 1)
 
--- Ultimate playback timings (matching BattleView at 1x duel speed).
+-- Ultimate playback timings at 1x (as BattleView's): SceneClock plays them at the fight's speed.
 local ULTIMATE_EFFECT_SCALE = 2.5
 local ULTIMATE_IMPACT_TIME = 0.55
 local ULTIMATE_POSE_TIME = 0.6
@@ -93,6 +93,14 @@ local DIM_HOLD_TIME = 0.45
 local DIM_FADE_TIME = 0.4
 local SECOND_RING_DELAY = 0.08
 local STATUS_WAIT_LIMIT = 4
+-- A normal attack at 1x: its pose, its shot's flight, its hit, and how long that stops the target (seconds).
+local ATTACK_POSE_TIME = 0.25
+local SHOT_TIME = 0.12
+local SHOT_HIT_TIME = 0.18
+local STRIKE_TIME = 0.21
+local HIT_STOP_TIME = 0.045
+local CRIT_STOP_TIME = 0.075
+local MIN_HIT_STOP = 0.03
 
 -- The words over a hit whose origin counters the target's, or the other way round (as in BattleView; only
 -- the arena has origins on).
@@ -116,6 +124,10 @@ export type Look = {
 	-- AUTO under the clock: whether it's on, and its button.
 	auto: boolean,
 	onAuto: (on: boolean) -> (),
+	-- SPEED above it: how many times as fast the fight goes (BattleConfig.SPEEDS), and a tap for the next one. The server
+	-- answers with setSpeed.
+	speed: number,
+	onSpeed: () -> (),
 	-- A tap on one of your heroes' cards, once its ultimate is charged and AUTO is off.
 	onUltimate: (fighterId: number) -> (),
 }
@@ -144,6 +156,7 @@ type Leap = {
 	hitSuits: { [number]: string },
 	hitPasses: { [number]: number },
 	hitDamage: { [number]: number }?,
+	hitFrom: { [number]: number }?,
 	returnHeals: { [number]: FighterScene.ReturnHeal }?,
 	marked: { [number]: boolean }?,
 	heals: { () -> () },
@@ -416,7 +429,7 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 	-- Who a planted shield just kept safe (PlantBlock): the Miss right after it is that blocked hit.
 	local shielded: number? = nil
 	-- Hits of this step whose art is on its way, by target (UltimateCatalog.LANDS), and attacks that
-	-- something caught, by attacker (the FighterProc's cue: ArmorHit, WrongDoor or WallBlock).
+	-- something caught, by attacker (the FighterProc's cue: ArmorHit, WrongDoor, WallBlock or CrystalHit).
 	-- (`hold`: the art itself says when, UltimateCatalog.holdFor.)
 	local artLands: { [number]: { source: number?, delay: number, hold: ((land: () -> ()) -> ())? } } = {}
 	local caught: { [number]: string } = {}
@@ -456,6 +469,9 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 	local ask = button(hud, "Concede", "FORFEIT", P.Leave, 0.434, 0.901, 0.132, 0.066, forfeit)
 	-- AUTO: your charged ultimates go off by themselves, or wait for a tap on the hero's card.
 	local auto = look == nil or look.auto
+	-- A challenge between two players always goes at 1x.
+	local speed = if look then look.speed else 1
+	local paintSpeed: (() -> ())? = nil
 	-- Heroes tapped whose ultimate is on its way, and when (os.clock). A tap after a second asks again.
 	local asked: { [number]: number } = {}
 	if look then
@@ -472,6 +488,16 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 			look.onAuto(auto)
 		end)
 		paint()
+		local faster = button(hud, "Speed", "", P.SpeedNormal, 0.434, 0.751, 0.132, 0.066, function()
+			Sound.playSpeed(if speed >= 3 then 1 else speed + 1)
+			look.onSpeed()
+		end)
+		local function show()
+			faster.setText(`SPEED: {speed}X`)
+			faster.setPalette(if speed >= 3 then P.SpeedMax elseif speed == 2 then P.SpeedFast else P.SpeedNormal)
+		end
+		show()
+		paintSpeed = show
 	else
 		text(hud, "Mode", "AUTO DUEL", C.GoldLight, 0.424, 0.847, 0.152, 0.036)
 	end
@@ -817,7 +843,8 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 		landHit: () -> (),
 		suit: string?,
 		pass: number?,
-		amount: number?
+		amount: number?,
+		from: number?
 	)
 		if not table.find(leap.targets, target) then
 			table.insert(leap.targets, target)
@@ -833,6 +860,11 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 			local dealt = leap.hitDamage or {}
 			dealt[#leap.hitTargets] = amount
 			leap.hitDamage = dealt
+		end
+		if from then
+			local dealers = leap.hitFrom or {}
+			dealers[#leap.hitTargets] = from
+			leap.hitFrom = dealers
 		end
 		table.insert(leap.hits, incoming(target, landHit))
 	end
@@ -898,7 +930,17 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 				number = #targets
 			end
 			local landed = false
+			local dealer = if leap.hitFrom then views[leap.hitFrom[index]] else nil
 			table.insert(hits, {
+				by = if dealer
+					then {
+						spot = spotOf(dealer, mirrored, omitRoot, omitBody),
+						look = Fighter.look(dealer),
+						strike = function()
+							Fighter.attack(dealer, 0.25)
+						end,
+					}
+					else nil,
 				spot = spots[number],
 				target = number,
 				suit = leap.hitSuits[index],
@@ -1049,6 +1091,10 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 			end,
 			heal = heal,
 			impact = impact,
+			look = function(index: number): FighterScene.Look?
+				local view = targets[index]
+				return if view then Fighter.look(view) else nil
+			end,
 			glitch = function(index: number, duration: number)
 				local view = targets[index]
 				if view and views[view.info.id] == view then
@@ -1078,7 +1124,9 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 			end
 			heal()
 			impact(if mirrored then MirrorLayer.reflectPos(sideCenter(not heroMine)) else sideCenter(not heroMine))
-			if views[hero.info.id] == hero and hero.alive and latestScene[hero] == sceneToken then
+			-- (`stays`: he comes back when what he became is over, not here.)
+			local stays = module.stays == true and ok
+			if views[hero.info.id] == hero and hero.alive and latestScene[hero] == sceneToken and not stays then
 				latestScene[hero] = nil
 				Fighter.setHidden(hero, false)
 				Fighter.fade(hero, 0, 0.1)
@@ -1362,7 +1410,7 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 			return
 		end
 		if pendingLeap then
-			SceneClock.run(1, playPendingLeap)
+			SceneClock.run(speed, playPendingLeap)
 		end
 		local heroMine = isMine(hero)
 		local ts = teamState[heroMine]
@@ -1551,7 +1599,8 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 				return
 			end
 			Fighter.takeHit(target, e.hp)
-			Fighter.hitStop(target, if e.crit then 0.075 else 0.045, true)
+			local stop = (if e.crit then CRIT_STOP_TIME else HIT_STOP_TIME) / speed
+			Fighter.hitStop(target, math.max(stop, MIN_HIT_STOP), true)
 			CardMeters.health(card.hp, e.hp, target.info.maxHp, 0.10)
 			if e.damage == 0 then
 				Fx.number(effects, Fighter.center(target), "BLOCKED", C.CyanLight, false)
@@ -1606,13 +1655,13 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 		if e.ultimate then
 			local leap = pendingLeap
 			if leap and source and leap.hero == source then
-				queueContact(leap, target, landHit, e.suit, e.pass, e.damage)
+				queueContact(leap, target, landHit, e.suit, e.pass, e.damage, e.from)
 			elseif source then
 				local ultimateData = ultimateOf(source)
 				if UltimateCatalog.hitsLater(ultimateData) then
 					landHit()
 				else
-					SceneClock.run(1, function()
+					SceneClock.run(speed, function()
 						ultimateHit(source, target, landHit)
 					end)
 				end
@@ -1633,12 +1682,13 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 				Fighter.pingBoost(source, tsSource.boostGlint)
 			end
 			if not e.passive then
-				Fighter.attack(source, 0.25)
+				Fighter.attack(source, ATTACK_POSE_TIME / speed)
 				local shot = source.info.ranged and Heroes[source.info.defId].attackEffect == "Projectile"
 				local art = Fighter.effect(source, 1)
-				Sound.playBasicAttack(source.info.defId, shot, 1)
+				Sound.playBasicAttack(source.info.defId, shot, speed)
 				if art and shot then
-					Fx.imageProjectile(effects, art.image, art.size, Fighter.front(source), center, 0.12, function()
+					local flight = SHOT_TIME / speed
+					Fx.imageProjectile(effects, art.image, art.size, Fighter.front(source), center, flight, function()
 						if not effects.Parent then
 							return
 						end
@@ -1650,12 +1700,13 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 								impact.size,
 								center,
 								if sourceCard.mine then 1 else -1,
-								0.18
+								SHOT_HIT_TIME / speed
 							)
 						end
 					end)
 				elseif art then
-					Fx.strike(effects, art.image, art.size, center, if sourceCard.mine then 1 else -1, 0.21)
+					local direction = if sourceCard.mine then 1 else -1
+					Fx.strike(effects, art.image, art.size, center, direction, STRIKE_TIME / speed)
 				end
 			end
 		end
@@ -1817,6 +1868,15 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 					end
 					return line
 				end,
+				team = function(): { FighterScene.Spot }
+					local team = {}
+					for _, view in views do
+						if view.alive and isMine(view) ~= mirrored then
+							table.insert(team, spotOf(view, mirrored))
+						end
+					end
+					return team
+				end,
 				impact = function(focus: UDim2)
 					Sound.play("ult_explosion_big")
 					ultimateImpact(hero, if mirrored then MirrorLayer.reflectPos(focus) else focus)
@@ -1895,7 +1955,7 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 			end
 			local caster = views[e.source]
 			if caster and caster.alive then
-				SceneClock.run(1, function()
+				SceneClock.run(speed, function()
 					onUltimate(e.source, true)
 				end)
 			end
@@ -1927,11 +1987,19 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 			local lands = UltimateCatalog.LANDS[e.cue]
 			if lands then
 				-- (A shared hit is still the attacker's, whoever that is.)
-				artLands[e.target] = { source = if e.cue == "SharedHit" then nil else e.source, delay = lands }
+				artLands[e.target] = {
+					source = if e.cue == "SharedHit" then nil else e.source,
+					delay = if lasting then lands / speed else lands,
+				}
 			end
-			finales[e.source] = UltimateCatalog.FINALES[e.cue] or finales[e.source]
-			if e.cue == "WallBlock" and e.origin then
+			local finale = UltimateCatalog.FINALES[e.cue]
+			if finale then
+				finales[e.source] = finale / speed
+			end
+			if (e.cue == "WallBlock" or e.cue == "CrystalHit" or e.cue == "LiftMiss") and e.origin then
 				caught[e.origin] = e.cue
+				-- (An ultimate's scene still plays the hit the crystal took.)
+				shielded = if e.cue == "CrystalHit" then e.target else shielded
 			elseif e.cue == "ArmorHit" and e.origin then
 				caught[e.origin] = e.cue
 				-- (Miss: the attacker's ultimate still plays its hit on him.)
@@ -1955,7 +2023,9 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 				end
 			elseif hero and target and lasting then
 				local layer, floor, context = laterOf(hero, e.cue, { e.target }, e.count, e.origin)
-				lasting.update(layer, floor, context)
+				SceneClock.run(speed, function()
+					lasting.update(layer, floor, context)
+				end)
 				local from = if e.origin then views[e.origin] else nil
 				if lands and from then
 					artLands[e.target].hold = UltimateCatalog.holdFor(e.cue, layer, from.root)
@@ -2004,9 +2074,12 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 			end
 			local blast = if hero then UltimateCatalog.BLASTS[ultimateOf(hero).kind] else nil
 			if hero and blast then
-				finales[e.source] = UltimateCatalog.FINALES[ultimateOf(hero).kind]
+				local finale = UltimateCatalog.FINALES[ultimateOf(hero).kind]
+				finales[e.source] = if finale then finale / speed else nil
 				local _, floor, context = laterOf(hero, "Blast", e.targets)
-				blast.update(layer, floor, context)
+				SceneClock.run(speed, function()
+					blast.update(layer, floor, context)
+				end)
 			elseif hero and ultimateOf(hero).kind == "Mimic" then
 				mirrorPulse(hero, spots, mirrored)
 			elseif
@@ -2110,9 +2183,11 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 			end
 			local tick = if hero then UltimateCatalog.TICKS[ultimateOf(hero).kind] else nil
 			if hero and tick then
-				local _, floor, context = laterOf(hero, "Tick", e.targets)
+				local _, floor, context = laterOf(hero, "Tick", e.targets, e.loud)
 				context.final = e.final
-				tick.update(layer, floor, context)
+				SceneClock.run(speed, function()
+					tick.update(layer, floor, context)
+				end)
 				if #spots > 0 then
 					Sound.playUltimateHit(ultimateOf(hero).kind, 1)
 				end
@@ -2132,13 +2207,15 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 					ultimateImpact(hero, if mirrored then MirrorLayer.reflectPos(mid) else mid)
 				end
 			elseif hero and ultimateOf(hero).kind == "SnowedIn" then
-				SnowedIn.tick(
-					layer,
-					if mirrored then mirrorGround.virtual else ground,
-					Fighter.ultimatePieces(hero),
-					spots,
-					e.final == true
-				)
+				SceneClock.run(speed, function()
+					SnowedIn.tick(
+						layer,
+						if mirrored then mirrorGround.virtual else ground,
+						Fighter.ultimatePieces(hero),
+						spots,
+						e.final == true
+					)
+				end)
 				if e.final and #spots > 0 then
 					Sound.play("status_freeze_stun")
 				end
@@ -2151,7 +2228,9 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 			if hero then
 				local layer, floor, context = laterOf(hero, e.stage, e.targets)
 				context.bird = e.bird
-				Wingmen.update(layer, floor, context)
+				SceneClock.run(speed, function()
+					Wingmen.update(layer, floor, context)
+				end)
 			end
 			return
 		end
@@ -2163,7 +2242,8 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 		local id = view.info.id
 		local card = cards[id]
 		if e.kind == "Move" then
-			Fighter.moveTo(view, position(id, e.x), 1 / BattleConfig.TICK_RATE, e.toward, views[e.toward], e.closeness)
+			local step = 1 / (BattleConfig.TICK_RATE * speed)
+			Fighter.moveTo(view, position(id, e.x), step, e.toward, views[e.toward], e.closeness)
 		elseif e.kind == "Hit" then
 			onHit(e, view)
 		elseif e.kind == "Death" then
@@ -2195,7 +2275,8 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 			end
 		elseif e.kind == "Afterimage" then
 			local art = Fighter.ultimatePieces(view)
-			FrozenMoment.ghost(view.root, if e.active then art.afterimage else nil)
+			FrozenMoment.ghost(view.root, if e.active and not e.decoy then art.afterimage else nil)
+			FrozenMoment.decoy(view.root, if e.active then e.decoy else nil)
 			if not e.active then
 				local trail = FighterScene.holder(effects, "VanishingDouble", 0.5)
 				FighterScene.pop(trail, "Wake", art.wind, Fighter.center(view), 0, { time = 0.36 })
@@ -2430,27 +2511,29 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 				queueContact(leap, view, miss, nil, e.pass)
 			else
 				if cue and attacker then
-					Fighter.attack(attacker, 0.25)
+					Fighter.attack(attacker, ATTACK_POSE_TIME / speed)
 				end
 				miss()
 			end
 		elseif e.kind == "UltimateStart" then
 			local ult = Stats.ultimateOf(view.info.defId, view.info.ascended)
 			local art = Art.of(view.info.defId, view.info.ascended, view.info.skin)
-			Fighter.ultimatePose(view, BattleConfig.ULTIMATE_PAUSE + CUT_IN_POSE_EXTRA)
 			Sound.play("battle_ult_cutin", { force = true })
-			CutIn.play(cutInLayer, {
-				title = ult.name,
-				subtitle = Stats.displayName(view.info.defId, view.info.ascended),
-				color = Skins.color(view.info.defId, view.info.skin),
-				duration = BattleConfig.ULTIMATE_PAUSE,
-				picture = if art then art.card.image else nil,
-				pictureSize = if art then art.card.size else nil,
-				fromRight = not card.mine,
-				mirrored = not card.mine,
-			})
+			SceneClock.run(speed, function()
+				Fighter.ultimatePose(view, BattleConfig.ULTIMATE_PAUSE + CUT_IN_POSE_EXTRA)
+				CutIn.play(cutInLayer, {
+					title = ult.name,
+					subtitle = Stats.displayName(view.info.defId, view.info.ascended),
+					color = Skins.color(view.info.defId, view.info.skin),
+					duration = BattleConfig.ULTIMATE_PAUSE,
+					picture = if art then art.card.image else nil,
+					pictureSize = if art then art.card.size else nil,
+					fromRight = not card.mine,
+					mirrored = not card.mine,
+				})
+			end)
 		elseif e.kind == "Ultimate" then
-			SceneClock.run(1, function()
+			SceneClock.run(speed, function()
 				onUltimate(id, nil, e.copied, e.hand)
 			end)
 		end
@@ -2468,7 +2551,7 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 			table.clear(caught)
 			table.clear(finales)
 			if pendingLeap then
-				SceneClock.run(1, playPendingLeap)
+				SceneClock.run(speed, playPendingLeap)
 			end
 		end,
 		animate = function()
@@ -2481,6 +2564,13 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 		end,
 		resize = function(x: number, y: number)
 			bg.Size = at(x, y)
+		end,
+		-- From now on the fight goes this fast (an ultimate already playing keeps its speed).
+		setSpeed = function(new: number)
+			speed = new
+			if paintSpeed then
+				paintSpeed()
+			end
 		end,
 		finished = function()
 			ask.root.Visible = false

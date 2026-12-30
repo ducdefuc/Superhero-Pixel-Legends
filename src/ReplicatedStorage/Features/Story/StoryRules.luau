@@ -399,7 +399,8 @@ function StoryRules.winPay(key: string, difficulty: Difficulty, firstClear: bool
 	local boss = stage.kind == "Boss"
 	local step = StoryRules.payStep(key)
 	local ore = StoryConfig.WIN_ORE[step] + (chapter - 1) * StoryConfig.ORE_PER_CHAPTER
-	local materials = math.round(StoryConfig.WIN_MATERIALS[step] * scale)
+	-- The same in every act, however far the rest climbs (StoryConfig.DifficultyRules.rewardScale).
+	local materials = StoryConfig.WIN_MATERIALS[step] * StoryConfig.RULES[difficulty].rewardScale
 	if boss and firstClear then
 		materials *= StoryConfig.BOSS_FIRST_CLEAR_MATERIALS
 	end
@@ -421,15 +422,6 @@ function StoryRules.firstClearGems(key: string, difficulty: Difficulty): number
 	return math.round(StoryConfig.FIRST_CLEAR_GEMS[stage.kind] * (payBasis(key, difficulty)))
 end
 
--- The most times the Normal pay that a stage of the act gives on the difficulty (act 1: 1, 2 and 3;
--- act 2: 4, 5 and 6).
-function StoryRules.topPayScale(act: number, difficulty: Difficulty): number
-	local steps = #StoryConfig.DIFFICULTIES
-	return if act <= 1
-		then StoryConfig.RULES[difficulty].rewardScale
-		else steps * (act - 1) + (table.find(StoryConfig.DIFFICULTIES, difficulty) or 1)
-end
-
 -- What the enemy `enemyId` is, for its drops: a boss, an elite or a goon.
 function StoryRules.enemyRank(enemyId: string): StoryConfig.EnemyRank
 	local enemy = EnemyDefinitions[enemyId]
@@ -441,10 +433,16 @@ function StoryRules.enemyRank(enemyId: string): StoryConfig.EnemyRank
 	return "Goon"
 end
 
+-- The act's drop chances on the difficulty, by what the enemy is: its own table if it has one.
+function StoryRules.drops(act: number, difficulty: Difficulty): StoryConfig.Drops
+	local own = StoryConfig.ACT_DROPS[act]
+	return if own then own[difficulty] else StoryConfig.RULES[difficulty].drops
+end
+
 -- The chance the enemy `enemyId` drops a piece of its chapter's gear of each rarity when it falls
--- in a story stage on the difficulty (StoryConfig: one roll, at most one piece).
-function StoryRules.dropChances(enemyId: string, difficulty: Difficulty): { [string]: number }
-	return StoryConfig.RULES[difficulty].drops[StoryRules.enemyRank(enemyId)]
+-- in a story stage of the act on the difficulty (StoryConfig: one roll, at most one piece).
+function StoryRules.dropChances(enemyId: string, act: number, difficulty: Difficulty): { [string]: number }
+	return StoryRules.drops(act, difficulty)[StoryRules.enemyRank(enemyId)]
 end
 
 -- The gear the chapter drops, worst rarity first: GearDefinitions' pieces whose `act` is the

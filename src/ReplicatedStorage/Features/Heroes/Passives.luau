@@ -110,6 +110,8 @@ export type Condition = {
 	ownStatus: boolean?,
 	-- AnyKill: the enemy that fell had this effect.
 	fallenHad: StatusEffect?,
+	-- AnyKill: the enemy that fell is the one the hero is made of (MadeOf).
+	madeOf: boolean?,
 	-- Within this many seconds after the hero's own ultimate.
 	afterUltimate: number?,
 	afterFirstHit: number?,
@@ -153,7 +155,7 @@ export type Stat =
 --     "LeastHpHero", "Ally" (AllyBelow's hero), "Attacker", "Caster" (the hero using its ultimate),
 --     "NotCaster", "Pair" (the hero and its team-up partner, TeamUps), "RandomEnemy", "AllEnemies",
 --     and for a Status any of the Strike's enemies, or
---     "Struck": the enemies the block's Strike before it just hit (Hellene's blade and its Moonless).
+--     "Struck": the enemies the block's Strike before it just hit (Hellene's blade and its wound).
 --     "Strongest": the hero with the most attack, this one too (Vasp Hero's Alterations).
 --   Aura: "Team" (the default), "LeastHpHero" (the hero with the least HP), "Below" (every hero
 --     below `share`) or "Linked".
@@ -274,8 +276,29 @@ export type Who =
 --   "Sunrise" ("Always" blocks): each wave a sun climbs a step every `seconds`, `count` at most, and stays
 --     up there. While the hero stands every hero takes `value` less damage for each step, and every
 --     `seconds` it deals `power` times attack to every enemy in place (Sentri's Good Morning).
+--   "Face" ("Always" blocks): each wave the hero wears the face of the next hero in the team, and gets what
+--     `faces` has for that one's class: a Tank's takes that much less damage, a Fighter's deals more, a
+--     Range hero's attacks faster, and with a Support's the hero with the least HP regenerates that share of
+--     its max HP a second. Alone it wears its own (Morphique's Borrowed Face).
+--   "Splinter": one breaks off and hits a random enemy for `power` times attack, and stays in the ground,
+--     also in the next waves, `count` at most (Bokpai's Rough Edges). "Conduct": `power` times attack for
+--     each splinter in the ground, in one hit on the enemy with the most HP.
+--   "Feather": a feather (`amount` of them) stays in the target, `count` at most. When that enemy falls they
+--     all move on to the next in line, for `power` times attack each, and stay in that one (Arkangel's Next
+--     of Kin).
+--   "MadeOf" ("Always" blocks): the hero takes `value` less damage from the enemy it attacked last, `share`
+--     less if that's a boss (Absorbing Guy's Made of You).
+--   "Scheme": every other hero that doesn't have its ultimate yet pays `amount` energy, and the one closest to
+--     it gets `value`. That one also deals `strength` more damage for `seconds` (Rama Tit's Pyramid Scheme).
 --   "HitCap" ("Always" blocks): no hit takes more than `share` of the hero's max HP. Damage over time
 --     isn't a hit. Against a World Boss the share grows with the fight (Emerald Goliath's Built Different).
+--   "Quiet" ("Always" blocks): every second since its last ultimate makes the next one `value` stronger, up to
+--     `max` (Dark Bolt's Not a Word).
+--   "Hush" ("Always" blocks): once every `seconds`, from the start of the battle, an enemy's special doesn't
+--     happen (a boss's, while there's a boss). In a duel it's a rival's ultimate.
+--   "Trophy" ("Always" blocks): the first enemy of each origin to fall (a boss when it has lost `share` of its
+--     HP) goes on its wall for the battle. Every hero deals `value` more damage to that origin, whose hits are
+--     never Strong and never leave a hero's Weak (Masteros's Trophy Room).
 export type EffectKind =
 	"Stat"
 	| "Mod"
@@ -344,6 +367,23 @@ export type EffectKind =
 	| "Bow"
 	| "Focus"
 	| "Sunrise"
+	| "Face"
+	| "Splinter"
+	| "Conduct"
+	| "Feather"
+	| "MadeOf"
+	| "Scheme"
+	| "Shelter"
+	| "Promote"
+	| "Spoiler"
+	| "Tools"
+	| "Misery"
+	| "Grudge"
+	| "Faith"
+	| "Duck"
+	| "Quiet"
+	| "Hush"
+	| "Trophy"
 
 export type CurseOption = {
 	effect: StatusEffect,
@@ -377,7 +417,11 @@ export type Effect = {
 	high: number?,
 	regrow: number?,
 	less: number?, -- Focus: how much less for each enemy beyond the first.
+	decoy: string?, -- Afterimage: the gear piece that stands in for it (Decoy Duck), drawn beside the hero.
 	turns: number?, -- Restore: the Dynamo turns each 1% of max HP costs.
+	faces: { [string]: number }?, -- Face: what each class's face gives.
+	-- A regen aura: what a hero doesn't need of it becomes a Shield, up to this share of its max HP.
+	spill: number?,
 	scope: ("Wave" | "Battle" | "Target")?,
 	retain: number?, -- Fraction of a target stack kept on a switch.
 	staticCharge: boolean?,
@@ -426,10 +470,14 @@ export type Block = {
 	when: Condition?,
 	-- AnyUltimate and WouldFall: only when it's the hero this one is linked to ("Linked").
 	linked: boolean?,
+	-- AnyUltimate: only when it's the hero whose face this one wears (Face).
+	faced: boolean?,
 	-- Each time the block fires, one of these also runs, before `effects`: a random one (Arrow
 	-- Apprentice's trick arrows), or with `inTurn` the next one (Agent Sister's gadgets).
 	options: { Option }?,
 	inTurn: boolean?,
+	-- With `options` of Stacks: how many of them the hero starts a battle with (Aberrant Cro's Good Genes).
+	startWith: number?,
 	effects: { Effect },
 }
 
@@ -473,7 +521,7 @@ end
 local ADJECTIVE: { [string]: string } = {
 	Burn = "Burning",
 	Poison = "Poisoned",
-	Wither = "Withering",
+	Bleed = "Bleeding",
 	Freeze = "Frozen",
 	Stun = "Stunned",
 	TimeStop = "Time stopped",
@@ -863,7 +911,9 @@ function describeEffect(effect: Effect): string
 			text ..= ", " .. describeEffects(effect.effects)
 		end
 	elseif kind == "Afterimage" then
-		text = "an afterimage takes the next attack in its place"
+		text = if effect.decoy
+			then "a decoy takes the next attack in its place"
+			else "an afterimage takes the next attack in its place"
 	elseif kind == "Revive" then
 		text = `it gets back up {number(effect.seconds or 0)}s later with {percent(effect.share)}% HP`
 	elseif kind == "Curse" then
@@ -876,6 +926,9 @@ function describeEffect(effect: Effect): string
 		text = `ends {if count == 1 then "a debuff" else `{count} debuffs`} on {who(effect.to, "Self")}`
 	elseif kind == "Aura" then
 		text = describeAura(effect)
+		if effect.spill then
+			text ..= `. What it doesn't need of that becomes a Shield, up to {percent(effect.spill)}% of its max HP`
+		end
 	elseif kind == "ShieldReflect" then
 		text = `reflects {percent(effect.value)}% of damage absorbed by its own Shield`
 	elseif kind == "Immune" then
@@ -991,6 +1044,99 @@ function describeEffect(effect: Effect): string
 			`each wave the sun comes up behind the team and climbs a step every {number(effect.seconds or 0)}s, {effect.count} at most. For each step every hero takes {percent(
 				effect.value
 			)}% less damage. Every {number(effect.seconds or 0)}s its light deals {percent(effect.power)}% of attack to every enemy in place`
+	elseif kind == "Face" then
+		local faces = effect.faces or {}
+		text =
+			`each wave it wears the face of the next hero in the team and does what that class does. A Tank's: it takes {percent(
+				faces.Tank
+			)}% less damage. A Fighter's: it deals {percent(faces.Fighter)}% more damage. A Range hero's: it attacks {percent(
+				faces.Range
+			)}% faster. A Support's: the hero with the least HP regenerates {percent(faces.Support)}% of max HP a second`
+	elseif kind == "Splinter" then
+		text =
+			`a splinter breaks off, hits a random enemy for {percent(effect.power)}% of attack and stays in the ground (up to {effect.count})`
+	elseif kind == "Conduct" then
+		text = `lightning runs through the splinters in the ground and hits {who(effect.to, "MostHp")}: {percent(
+			effect.power
+		)}% of attack for each`
+	elseif kind == "Feather" then
+		text = if (effect.amount or 1) > 1
+			then `{effect.amount} feathers are already in {who(effect.to, "Front")}`
+			else `leaves a feather in its target, up to {effect.count}. When that enemy falls its feathers move on to the next one, for {percent(
+				effect.power
+			)}% of attack each, and stay in it`
+	elseif kind == "MadeOf" then
+		text =
+			`it's made of the enemy it attacked last, and takes {percent(effect.value)}% less damage from it ({percent(
+				effect.share
+			)}% from a Boss)`
+	elseif kind == "Scheme" then
+		text =
+			`every other hero whose ultimate isn't ready pays {number(effect.amount or 0)} energy, and the one closest to its ultimate gets {number(
+				effect.value or 0
+			)}`
+		if effect.strength then
+			text ..= `. That one also deals {percent(effect.strength)}% more damage for {number(effect.seconds or 0)}s`
+		end
+	elseif kind == "Shelter" then
+		text =
+			`it curls up around that hero: for {number(effect.seconds or 0)}s it takes every hit meant for it, and {percent(
+				effect.value
+			)}% less damage from them`
+	elseif kind == "Promote" then
+		text =
+			`a hero that finishes an enemy is promoted on the spot: it deals {percent(effect.value)}% more damage until the wave ends (up to {percent(
+				effect.max
+			)}%)`
+		if effect.amount then
+			text ..= ` and gets {number(effect.amount)} energy`
+		end
+	elseif kind == "Spoiler" then
+		text = `it names who falls next: the enemy with the least HP. It goes after that one, which takes {percent(
+			effect.value
+		)}% more damage from every hero until it falls. Then its next attack deals {percent(effect.strength)}% more`
+		if effect.amount then
+			text ..= `, and that of every other hero {percent(effect.amount)}%`
+		end
+	elseif kind == "Tools" then
+		text =
+			`one enemy left: rock, it deals {percent(effect.value)}% more damage. More of them: fire, each attack also hits every other enemy in place for {percent(
+				effect.power
+			)}% of attack. Below half its HP: a force field, it takes {percent(effect.share)}% less damage`
+		if effect.regrow then
+			text ..= `. It heals {percent(effect.regrow)}% of its max HP every time it changes`
+		end
+	elseif kind == "Misery" then
+		text = `every enemy in place takes {percent(effect.share)}% of the damage it takes`
+		if effect.max then
+			text ..= ` ({percent(effect.max)}% while it's below half its HP)`
+		end
+	elseif kind == "Grudge" then
+		text =
+			`the first enemy to hit it has asked. It goes after that one and nobody else, with {percent(effect.value)}% more damage, until it falls. Then the next one to hit it has asked`
+		if effect.share then
+			text ..= `. When the one that asked falls, it heals {percent(effect.share)}% of its max HP`
+		end
+	elseif kind == "Faith" then
+		text = `every other hero gives it {percent(effect.share)}% of its own max HP, and it stands`
+		if effect.amount then
+			text ..= `. It also gets {number(effect.amount)} energy`
+		end
+		text ..= `. Until that happens every hero deals {percent(effect.value)}% more damage`
+	elseif kind == "Duck" then
+		text = "the next hit on it does nothing"
+	elseif kind == "Quiet" then
+		text = `every second it keeps quiet makes its next ultimate {percent(effect.value)}% stronger, up to {percent(
+			effect.max
+		)}%`
+	elseif kind == "Hush" then
+		text =
+			`once every {number(effect.seconds)}s, from the start of the battle, an enemy's special stops in its throat and doesn't happen (the boss's, if there's a boss)`
+	elseif kind == "Trophy" then
+		text =
+			`the first enemy of each origin to fall goes up on its wall for the whole battle (a boss does when it has lost {percent(
+				effect.share
+			)}% of its HP). Against an origin on the wall every hero deals {percent(effect.value)}% more damage, its hits are never Strong and nobody's hits on it are Weak`
 	elseif kind == "Stones" then
 		local names = {}
 		for _, stone in effect.stones or {} do
@@ -1121,6 +1267,9 @@ local function describeTrigger(block: Block): string?
 		end
 		return if block.by == "Hit" then "When an enemy it hit falls" else "Each enemy it finishes"
 	elseif on == "AnyKill" then
+		if block.when and block.when.madeOf then
+			return "When the enemy it's made of falls"
+		end
 		if block.when and block.when.ownStatus and block.when.fallenHad == "Slow" then
 			return "When an enemy it Slowed falls"
 		end
@@ -1165,6 +1314,8 @@ local function describeTrigger(block: Block): string?
 	elseif on == "AnyUltimate" then
 		if block.linked then
 			return "When the linked hero uses its ultimate"
+		elseif block.faced then
+			return "When the hero whose face it wears uses its ultimate"
 		end
 		return if block.others then "When another hero uses its ultimate" else "When any hero uses its ultimate"
 	elseif on == "WouldFall" then
@@ -1200,6 +1351,9 @@ local function describeOptions(block: Block): string
 	local names = {}
 	for _, option in block.options or {} do
 		table.insert(names, `{option.name} ({describeEffects(option.effects)})`)
+	end
+	if block.startWith then
+		return `at random, {either(names, "or")}. It starts a battle with {block.startWith} of them already`
 	end
 	return if block.inTurn then `in turn, {table.concat(names, ", then ")}` else `at random, {either(names, "or")}`
 end
@@ -1264,6 +1418,9 @@ local SCALED: { [string]: { string } } = {
 	Empower = { "value" },
 	Aura = { "value" },
 	Restore = { "share" },
+	Grow = { "value", "max" },
+	-- (A chill's freeze is a hold, so its length scales too.)
+	Chill = { "power", "seconds" },
 }
 
 local function scaledEffects(effects: { Effect }, strength: number): { Effect }
@@ -1312,6 +1469,13 @@ function Passives.scaled(passive: Passive, strength: number): Passive
 	for _, block in passive.blocks do
 		local copy = table.clone(block)
 		copy.effects = scaledEffects(block.effects, strength)
+		if block.options then
+			local options = {}
+			for _, option in block.options do
+				table.insert(options, { name = option.name, effects = scaledEffects(option.effects, strength) })
+			end
+			copy.options = options
+		end
 		table.insert(blocks, copy)
 	end
 	return { name = passive.name, blocks = blocks }

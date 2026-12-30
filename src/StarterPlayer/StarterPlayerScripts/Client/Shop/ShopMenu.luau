@@ -25,11 +25,15 @@ local TweenService = game:GetService("TweenService")
 local DoomTokens = require(ReplicatedStorage.Features.Events.DoomTokens)
 local EventClock = require(ReplicatedStorage.Features.Events.EventClock)
 local EventOffers = require(ReplicatedStorage.Features.Shop.EventOffers)
+local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
+local HeroPassRules = require(ReplicatedStorage.Features.HeroPass.HeroPassRules)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local ShopConfig = require(ReplicatedStorage.Features.Shop.ShopConfig)
+local SkinDefinitions = require(ReplicatedStorage.Features.Skins.SkinDefinitions)
 local VipConfig = require(ReplicatedStorage.Features.Shop.VipConfig)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
+local AuctionKit = require(script.Parent.Parent.More.AuctionKit)
 local MoreKit = require(script.Parent.Parent.More.MoreKit)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 local HopTag = require(script.Parent.Parent.UI.HopTag)
@@ -38,6 +42,7 @@ local RainbowEdge = require(script.Parent.Parent.UI.RainbowEdge)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local EventPage = require(script.Parent.EventPage)
 local OfferBanner = require(script.Parent.OfferBanner)
+local HeroPassLook = require(script.Parent.HeroPassLook)
 local SkinsPage = require(script.Parent.SkinsPage)
 local VipTab = require(script.Parent.VipTab)
 
@@ -55,6 +60,8 @@ export type Callbacks = {
 	onHero: (heroId: string) -> (),
 	-- Why the server wouldn't sell something, while the shop is closed (the event screen's refill).
 	onRefused: (why: string) -> (),
+	-- The HERO PASS, a tab of ROUTINES, from its card in GAMEPASSES.
+	onHeroPass: () -> (),
 	-- The layers a window that opens by itself waits for (a VIP season's results).
 	layers: { Frame },
 }
@@ -106,6 +113,8 @@ export type ShopMenu = {
 	balance: TextLabel,
 	packs: { [string]: PackCard },
 	passes: { [string]: PassCard },
+	-- The HERO PASS card's red dot: a tier waits to be claimed.
+	heroPassDot: Frame,
 	vip: VipTab.VipTab,
 	event: EventPage.EventPage,
 	skins: SkinsPage.SkinsPage,
@@ -377,6 +386,9 @@ local function refresh(menu: ShopMenu)
 	menu.event.refresh(priceOf)
 	menu.skins.refresh(priceOf)
 	menu.tabs.setNotify(table.find(menu.tabIds, "Vip") or 0, Passes.vipWaiting(view))
+	local passWaiting = view ~= nil and HeroPassRules.waiting(view.heroPass) > 0
+	menu.tabs.setNotify(table.find(menu.tabIds, "Passes") or 0, passWaiting)
+	menu.heroPassDot.Visible = passWaiting
 end
 
 -- Shows `tab`, or the first one if it isn't there.
@@ -908,6 +920,49 @@ local function buildPassCard(menu: ShopMenu, passId: string, order: number, pare
 	}
 end
 
+-- The HERO PASS among the gamepasses, first of them. Its button leads to the pass itself
+-- (HeroPassMenu), which shows everything in it and sells it.
+local function buildHeroPassCard(menu: ShopMenu, parent: Instance)
+	local pass = HeroPassRules.current()
+	local hero, skin = HeroDefinitions[pass.hero], SkinDefinitions[pass.skin]
+	local root =
+		card("HeroPass", UDim2.new(), UDim2.new(), parent, Color3.fromRGB(78, 34, 118), Color3.fromRGB(20, 12, 42))
+	root.LayoutOrder = 0
+	HeroPassLook.backdrop(root, 4, 7)
+	HeroPassLook.badge(root, UDim2.fromScale(0.5, 0.225), UDim2.fromScale(0.9, 0.41), 7)
+	SuperheroTheme.text(
+		"Name",
+		"HERO PASS",
+		COLORS.White,
+		UDim2.fromScale(0.04, 0.43),
+		UDim2.fromScale(0.92, 0.1),
+		root,
+		{ strokeThickness = 1.8, zIndex = 8 }
+	)
+	wrapped(
+		SuperheroTheme.text(
+			"Blurb",
+			`{string.upper(hero.name)} RIGHT AWAY, THEN {#pass.tiers} TIERS OF REWARDS UP TO HIS SKIN {string.upper(
+				skin.name
+			)}`,
+			COLORS.OffWhite,
+			UDim2.fromScale(0.06, 0.54),
+			UDim2.fromScale(0.88, 0.23),
+			root,
+			{ strokeThickness = 1.2, zIndex = 8 }
+		)
+	)
+	local see =
+		MoreKit.button("See", "SEE THE PASS", UDim2.fromScale(0.05, 0.8), UDim2.fromScale(0.9, 0.15), root, "Blue", 9)
+	see.root.Activated:Connect(function()
+		SoundPlayer.play("ui_click")
+		menu.callbacks.onHeroPass()
+	end)
+	menu.heroPassDot = AuctionKit.dot(root)
+	menu.heroPassDot.Position = UDim2.fromScale(0.86, 0.03)
+	menu.heroPassDot.Size = UDim2.fromScale(0.11, 0.09)
+end
+
 local function buildPasses(menu: ShopMenu, page: Frame)
 	local scroll = Instance.new("ScrollingFrame")
 	scroll.Name = "Grid"
@@ -939,6 +994,7 @@ local function buildPasses(menu: ShopMenu, page: Frame)
 		grid.CellPadding = UDim2.fromOffset(math.floor(width * 0.012), math.floor(width * 0.014))
 	end
 	scroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
+	buildHeroPassCard(menu, scroll)
 	for order, passId in ShopConfig.PASS_ORDER do
 		buildPassCard(menu, passId, order, scroll)
 	end
@@ -1080,6 +1136,14 @@ local function onServer(menu: ShopMenu, kind: string, a: any, b: any, c: any)
 				menu.callbacks.onHero(offer.hero)
 			end
 		end
+	elseif kind == "HeroPassGot" then
+		SoundPlayer.play("prog_gems_clink")
+		SoundPlayer.play("battle_drop_special")
+		if typeof(a) == "string" then
+			menu.callbacks.onHero(a)
+		else
+			tell(menu, `+{SuperheroTheme.withCommas(tonumber(b) or 0)} INFINITY GEMS: THE PASS WAS YOURS ALREADY`, true)
+		end
 	elseif kind == "LuckGot" then
 		SoundPlayer.play("prog_gems_clink")
 		SoundPlayer.play("battle_drop_special")
@@ -1181,6 +1245,7 @@ function ShopMenu.create(menuLayer: Frame, callbacks: Callbacks): ShopMenu
 		balance = nil :: any,
 		packs = {},
 		passes = {},
+		heroPassDot = nil :: any,
 		vip = nil :: any,
 		event = nil :: any,
 		skins = nil :: any,

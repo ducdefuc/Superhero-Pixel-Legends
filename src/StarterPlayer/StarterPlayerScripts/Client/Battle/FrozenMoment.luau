@@ -1,4 +1,5 @@
 --!strict
+local SpriteSheets = require(game:GetService("ReplicatedStorage").Features.Sprites.SpriteSheets)
 local FX = require(script.Parent.FighterScene)
 local SceneClock = require(script.Parent.SceneClock)
 local m = {}
@@ -23,6 +24,40 @@ function m.ghost(root: Frame, piece: FX.Piece?)
 		)
 		:Play()
 end
+-- The gear piece `gearId` stands at the hero's feet instead (Decoy Duck), until it takes the hit (nil): then it
+-- tips over and it's gone.
+function m.decoy(root: Frame, gearId: string?)
+	local old = root:FindFirstChild("Decoy")
+	if old and old:IsA("ImageLabel") then
+		old.Name = "DecoyGone"
+		if gearId == nil then
+			FX.tween(old, 0.3, {
+				Rotation = -75,
+				Position = old.Position - UDim2.fromScale(0.2, 0.16),
+				ImageTransparency = 1,
+			}, Enum.EasingStyle.Quad)
+		end
+		task.delay(if gearId then 0 else 0.3, old.Destroy, old)
+	end
+	local icon = if gearId then SpriteSheets.gear[gearId] else nil
+	if icon == nil then
+		return
+	end
+	local label = Instance.new("ImageLabel")
+	label.Name = "Decoy"
+	label.BackgroundTransparency = 1
+	label.Image = icon.image
+	label.ImageRectOffset = icon.offset
+	label.ImageRectSize = icon.size
+	label.AnchorPoint = Vector2.new(0.5, 1)
+	label.Position = UDim2.fromScale(0.86, 1.02)
+	label.Size = UDim2.fromScale(0.36, 0.36)
+	label.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	label.ZIndex = 5
+	label.Parent = root
+	FX.grow(label, 0.3, 1, 0.2, Enum.EasingStyle.Back)
+end
+
 function m.play(scene: FX.Scene)
 	local p = scene.pieces
 	local h = FX.holder(scene.effectLayer, "FrozenMoment", 2)

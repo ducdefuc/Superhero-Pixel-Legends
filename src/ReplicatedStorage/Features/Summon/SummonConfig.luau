@@ -140,12 +140,14 @@ local SummonConfig = {
 	PITY_SUMMONS = 5000,
 	PITY_RARITY = "Mythic",
 
-	-- Below Secret, a hero the player already owns adds a grade, up to MAX_GRADE. After that a TOKEN_RARITY hero
-	-- gives a mythic token, and any other hero gives nothing (owner, 2026-12-16: the 20-gem sale is
-	-- gone). CRAFT_TOKENS mythic tokens craft any TOKEN_RARITY hero the player picks in the BAG,
+	-- Below Secret, a hero the player already owns adds a grade, up to MAX_GRADE. After that it gives MAXED_GEMS
+	-- by its rarity (owner, 2026-12-29: "a little bit of diamonds back", 20 at the most; from 2026-12-16 it gave
+	-- nothing), and a TOKEN_RARITY hero a mythic token too. The same on every tier, and no gem boost counts. Secret
+	-- and Divine aren't in it: they stay items in the BAG. CRAFT_TOKENS mythic tokens craft any TOKEN_RARITY hero the player picks in the BAG,
 	-- event heroes too; one they own gets a grade, like a duplicate, and one at MAX_GRADE can't be
 	-- crafted. Studio's test save gets TEST_SAVE_MYTHIC_TOKENS if it has none.
 	MAX_GRADE = 5,
+	MAXED_GEMS = { Rare = 5, Epic = 10, Legendary = 15, Mythic = 20 } :: { [string]: number },
 	TOKEN_RARITY = "Mythic",
 	CRAFT_TOKENS = 10,
 	TEST_SAVE_MYTHIC_TOKENS = 20,

@@ -32,7 +32,14 @@ local SCENES: { [string]: { play: (FX.Scene, Cast) -> () } } = {
 	Odin = require(script.Parent.RainOfGungnir),
 	MisterWicked = require(script.Parent.GenomeRewrite),
 	ElevatedEvolusionary = require(script.Parent.GravitonCollapse),
+	-- The boss fights (BossFightScenes). Dunphy's rockets land later, each with a cue of its own.
+	GrandgantoBoss = require(script.Parent.GrandgantoScenes),
+	ApilfiskBoss = require(script.Parent.ApilfiskScenes),
+	DwelleranBoss = require(script.Parent.DwelleranScenes),
+	HydraBoss = require(script.Parent.HydraScenes),
 }
+-- Bosses whose pieces load up front although their ultimate isn't one of the scenes above.
+local CUED: { [string]: boolean } = { RaidGauntletTitan = true, DunphyBoss = true }
 
 -- The comic word each scene's impact shows.
 local WORDS: { [string]: string } = {
@@ -51,11 +58,16 @@ local WORDS: { [string]: string } = {
 	Odin = "SMITE!",
 	MisterWicked = "MUTATE!",
 	ElevatedEvolusionary = "CRUSH!",
+	GrandgantoBoss = "GOTCHA!",
+	ApilfiskBoss = "BLEEEH!",
+	DwelleranBoss = "CHOMP!",
+	HydraBoss = "FWOOSH!",
 }
 
 -- Another sheet's pieces a boss's scene uses: Emperor God's Doom's Judgement is his skin's.
 local BORROWED: { [string]: { [string]: Sheets.Image } } = {
 	EmperorGodBoss = Sheets.heroes.EmperorGod.ultimateEffects,
+	DunphyBoss = { reticle = Sheets.enemies.RaidMadRobot.ultimateEffects.reticle },
 }
 
 function OriginScenes.has(bossId: string): boolean
@@ -72,7 +84,7 @@ end
 local preloaded: { [string]: boolean } = {}
 function OriginScenes.preload(bossId: string, layer: Frame?)
 	local art = Sheets.enemies[bossId]
-	if (not layer and preloaded[bossId]) or (not SCENES[bossId] and bossId ~= "RaidGauntletTitan") or not art then
+	if (not layer and preloaded[bossId]) or not (SCENES[bossId] or CUED[bossId]) or not art then
 		return
 	end
 	preloaded[bossId] = true

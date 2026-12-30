@@ -20,14 +20,14 @@
 --   "Buy" (id)                an item in the token shop.
 --   "Ladder" (from)           LADDER_PAGE places from there on.
 --   "SeenEnd" (), "SeenLog" ()   last season's result was shown; the log was opened.
---   "Auto" (on), "Ultimate" (fighter id), "Forfeit", "Return"   during a fight (ArenaSession).
+--   "Auto" (on), "Speed" (times), "Ultimate" (fighter id), "Forfeit", "Return"   during a fight (ArenaSession).
 -- Server to client:
 --   "State" (state)           ArenaTeams.State. While rivals are looked for it comes without them first.
 --   "Notice" (text)           why something couldn't be done.
 --   "Prize" (title, prize)    what a claim or a purchase gave (ArenaConfig.Prize).
 --   "Ladder" (page)           ArenaTeams.Ladder, or nil if it can't be read.
 --   "Attacked" (attack)       someone attacked their defense just now.
---   "Start", "Step", "Result", "Close"   a fight (ArenaSession).
+--   "Start", "Step", "Speed", "Result", "Close"   a fight (ArenaSession).
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -38,13 +38,16 @@ local ArenaConfig = require(ReplicatedStorage.Features.Arena.ArenaConfig)
 local ArenaRules = require(ReplicatedStorage.Features.Arena.ArenaRules)
 local ArenaTeams = require(ReplicatedStorage.Features.Arena.ArenaTeams)
 local ArenaWeeks = require(ReplicatedStorage.Features.Arena.ArenaWeeks)
+local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local TutorialConfig = require(ReplicatedStorage.Features.Tutorial.TutorialConfig)
 local AdminConfig = require(script.Parent.Parent.Admin.AdminConfig)
 local BattleService = require(script.Parent.Parent.Battle.BattleService)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
 local PlayersService = require(script.Parent.Parent.Players.PlayersService)
 local Progress = require(script.Parent.Parent.PlayerData.Progress)
+local RewardsProgress = require(script.Parent.Parent.Rewards.RewardsProgress)
 local ArenaClock = require(script.Parent.ArenaClock)
 local ArenaMatch = require(script.Parent.ArenaMatch)
 local ArenaProgress = require(script.Parent.ArenaProgress)
@@ -313,6 +316,12 @@ local function notice(player: Player, text: string)
 	remote:FireClient(player, "Notice", text)
 end
 
+-- The battle speed `wanted` if the player has it: 3x needs the 3X SPEED pass, and without it it's 1x again.
+local function speedFor(save: SaveData, wanted: number): number
+	local known = table.find(BattleConfig.SPEEDS, wanted) ~= nil
+	return if known and Passes.speedAllowed(save, wanted) then wanted else BattleConfig.SPEEDS[1]
+end
+
 -- Starts a fight against `rival`, if nothing stands in the way.
 local function fight(player: Player, save: SaveData, rival: Rival, userId: number, revengeOf: string?, auto: boolean)
 	if session.active(player) then
@@ -347,6 +356,8 @@ local function fight(player: Player, save: SaveData, rival: Rival, userId: numbe
 		theirs = rival.team,
 		week = rule :: ArenaWeeks.Rule?,
 		auto = auto,
+		-- The one they fight at everywhere else.
+		speed = speedFor(save, save.settings.speed),
 		about = {
 			name = rival.name,
 			tier = rival.tier,
@@ -374,6 +385,15 @@ session = ArenaSession.new({
 	guid = function(): string
 		return HttpService:GenerateGUID(false)
 	end,
+	pickSpeed = function(player: Player, wanted: number): number
+		local save = PlayerDataService.get(player)
+		if save == nil then
+			return BattleConfig.SPEEDS[1]
+		end
+		local speed = speedFor(save, wanted)
+		save.settings.speed = speed
+		return speed
+	end,
 	send = function(player: Player, action: string, value: any)
 		if player.Parent == Players then
 			remote:FireClient(player, action, value)
@@ -388,6 +408,7 @@ session = ArenaSession.new({
 		end
 		local save = done.save
 		local outcome = ArenaProgress.finish(save, won, done.tier, done.userId, done.revengeOf)
+		RewardsProgress.track(save, "arenaPlays", 1)
 		BattleService.leaveArena(player, won)
 		if PlayerDataService.ownSave(player) == save then
 			post(player, save, left)

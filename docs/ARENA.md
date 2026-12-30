@@ -59,6 +59,9 @@ Every other number and name here is Claude's proposal.
   arena was closed: on the day it opened the live stores held 246 players' teams.
 - **AUTO or not:** with AUTO off a charged hero waits for a tap on its card. Gear abilities always fire by
   themselves: the fight's screen has no squares for them.
+- **SPEED: 1X, 2X, 3X** (owner, 2026-12-30), above AUTO: the same speed setting as the battles', remembered for the next
+  fight, and 3x needs the 3X SPEED pass there too. The server runs the fight that many times as fast (`Setup.speed` in
+  `ArenaSession`), so who wins doesn't change. The live CHALLENGE between two players stays at 1x.
 - **How rivals are found:** by the power of their DEFENSE team, whatever their rank. For each of SAFE, EVEN and RISKY
   the players in that range of power are looked up, and of a few of them the one nearest in points comes. With nobody in
   a range the nearest player in power stands in and is worth what their real power says, so a list can hold two EVEN
@@ -255,6 +258,9 @@ offer, the community window and the new player's mission and tips never showed, 
 have waited for good. The frame now shows only with its page. **A new frame in the `Menu` layer starts hidden.** In
 Studio after it: the community window and REVIVE show again, and a fight in the arena while Story's AUTO: REPEAT ran
 played to its result with nothing of Story over it.
+
+Speed, 2026-12-30: `Arena_Test` 31 of 31, one of them that the same fight's clock runs 1, 2 and 3 times as fast. In Studio
+fights at each speed to their result, 3x refused without the pass (its line shows over the fight) and taken with it.
 
 The event's tickets, 2026-12-27: `Arena_Test` 29 of 29, and in Studio a won fight paid with one, with none of its own
 left. Tickets for Robux, the same day: 203 receipt checks, and the window, GET MORE, the + and FIGHT coming back with a

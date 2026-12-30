@@ -30,7 +30,7 @@ function NoWitnesses.play(scene: FX.Scene)
 		opening += 1
 	end
 	local hunts = #scene.hits - opening
-	Art.wash(h, Color3.fromRGB(12, 13, 20), 0.62, HUNT + HUNT_GAP * hunts + 0.1)
+	Art.wash(h, Color3.fromRGB(28, 2, 8), 0.62, HUNT + HUNT_GAP * hunts + 0.1)
 
 	local last = scene.targets[#scene.targets]
 	local past = UDim2.fromScale(last.feet.X.Scale + last.width * 0.7, home.Y.Scale)

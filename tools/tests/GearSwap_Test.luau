@@ -58,8 +58,17 @@ return function(t)
 		return save
 	end
 
-	t.test("every story chapter has a Rare for each slot, two Epics, two Legendaries and a Mythic", function()
+	-- Acts 1 and 2: a Rare for each slot, two Epics, two Legendaries and a Mythic. Act 3 (owner, 2026-12-29): an
+	-- Epic for each slot, two Legendaries, two Mythics and a Secret.
+	local SHAPES = {
+		{ Rare = 3, Epic = 2, Legendary = 2, Mythic = 1 },
+		{ Rare = 3, Epic = 2, Legendary = 2, Mythic = 1 },
+		{ Epic = 3, Legendary = 2, Mythic = 2, Secret = 1 },
+	}
+	t.test("every story chapter has its act's pieces, the lowest rarity in each slot", function()
 		for actNumber, act in StoryDefinitions.ACTS do
+			local shape = SHAPES[actNumber] :: { [string]: number }
+			local lowest = if shape.Rare then "Rare" else "Epic"
 			for _, chapter in act.chapters do
 				if not chapter.playable then
 					continue
@@ -69,16 +78,15 @@ return function(t)
 				for _, id in StoryRules.chapterGear(actNumber, chapter.number) do
 					local gear = GearDefinitions[id]
 					count[gear.rarity] = (count[gear.rarity] or 0) + 1
-					if gear.rarity == "Rare" then
-						same(`{actNumber}-{chapter.number}: a second Rare {gear.slot}`, slots[gear.slot], nil)
+					if gear.rarity == lowest then
+						same(`{actNumber}-{chapter.number}: a second {lowest} {gear.slot}`, slots[gear.slot], nil)
 						slots[gear.slot] = true
 					end
 				end
 				local what = `{actNumber}-{chapter.number}`
-				same(`{what} Rare`, count.Rare, 3)
-				same(`{what} Epic`, count.Epic, 2)
-				same(`{what} Legendary`, count.Legendary, 2)
-				same(`{what} Mythic`, count.Mythic, 1)
+				for _, rarity in { "Rare", "Epic", "Legendary", "Mythic", "Secret", "Divine" } do
+					same(`{what} {rarity}`, count[rarity], shape[rarity])
+				end
 			end
 		end
 	end)

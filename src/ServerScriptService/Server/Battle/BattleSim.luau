@@ -77,12 +77,14 @@ local Origins = require(ReplicatedStorage.Features.Origins.Origins)
 local Passives = require(ReplicatedStorage.Features.Heroes.Passives)
 local Mimic = require(script.Parent.Mimic)
 local PassiveRunner = require(script.Parent.PassiveRunner)
+local StagedBosses = require(script.Parent.StagedBosses)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
 local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
 local RaidsConfig = require(ReplicatedStorage.Features.Raids.RaidsConfig)
 local ShopConfig = require(ReplicatedStorage.Features.Shop.ShopConfig)
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local TeamUps = require(ReplicatedStorage.Features.TeamUps.TeamUps)
+local GuildRules = require(ReplicatedStorage.Features.Guild.GuildRules)
 local Waves = require(ReplicatedStorage.Features.Battle.Waves)
 local WorldBossConfig = require(ReplicatedStorage.Features.WorldBoss.WorldBossConfig)
 
@@ -126,6 +128,10 @@ local WHEEL_PAST = 6
 -- power than this left is spent.
 local RING_FLIGHT = 0.3
 local BEAM_SPENT = 0.05
+-- Do Not Touch: the seconds from the last crack in the crystal until it goes off. They Were Never Tombs: the
+-- seconds from the cast to the first ship's first shot.
+local CRYSTAL_BREAKS = 0.15
+local SHIPS_ARRIVE = 0.9
 
 -- After one of a hero's abilities fires, its next waits this many seconds (the scene it plays).
 local ABILITY_SCENE = 1.5
@@ -255,12 +261,12 @@ type Status = {
 	applied: number?,
 	-- Seconds left.
 	timer: number,
-	-- The effect's strength (a share, such as 0.3 for Guard's 30%). For Burn, Poison and Wither the
+	-- The effect's strength (a share, such as 0.3 for Guard's 30%). For Burn, Poison and Bleed the
 	-- damage a tick does, for Regen the healing, and for Shield the damage it can still soak.
 	value: number,
-	-- Who gave it, if a fighter did: Burn, Poison and Wither damage counts as theirs.
+	-- Who gave it, if a fighter did: Burn, Poison and Bleed damage counts as theirs.
 	source: Fighter?,
-	-- Burn, Poison, Wither and Regen: seconds until the next tick.
+	-- Burn, Poison, Bleed and Regen: seconds until the next tick.
 	tick: number,
 }
 
@@ -345,6 +351,10 @@ type Fighter = {
 	venting: boolean?,
 	-- Emperor God's three parts, on him alone.
 	emperor: EmperorRun?,
+	-- A boss-fight boss's parts and abilities, on him alone (StagedBosses), and how much less damage a hero
+	-- deals for the pieces of soul Dwelleran bit off it.
+	staged: any,
+	soulCut: number?,
 	-- Heroes only: how many ultimates it has used in this fight.
 	casts: number?,
 	mirageGuard: Fighter?,
@@ -353,6 +363,12 @@ type Fighter = {
 	resonance: { source: Fighter, untilTime: number, share: number }?,
 	-- Wired to another enemy by an ultimate (Ultimate.wire): it takes a share of this one's damage.
 	wired: { partner: Fighter, source: Fighter, untilTime: number, share: number }?,
+	-- Tied to every other enemy in `with` the same way (Ultimate.wire with `all`).
+	tied: { with: { Fighter }, source: Fighter, untilTime: number, share: number }?,
+	-- Another hero takes the hits meant for this one (Passives' Shelter), `less` weaker.
+	shelter: { by: Fighter, remaining: number, less: number }?,
+	-- How much more damage this hero deals until the wave ends (Passives' Promote).
+	promoted: number?,
 	-- Drawn at another size while an effect with a `size` lasts (Passives, UltimateStatus): the scale, its
 	-- seconds, and the effect it goes by (cleansed, it's back to its size at once).
 	sized: { scale: number, timer: number, effect: Effect }?,
@@ -430,6 +446,8 @@ type Fighter = {
 	-- A World Boss's seconds left of Humbled (The Above All's broken JUDGEMENT): he takes HUMBLED
 	-- more damage.
 	humbled: number?,
+	-- The guild boss: what the damage he takes is multiplied by (his guild's BOSS BREAKER).
+	guildTimes: number?,
 }
 
 -- "ReviveOffer": the whole team fell and the battle stands still, waiting for a paid REVIVE
@@ -657,6 +675,43 @@ export type Battle = {
 		giveTakes: { { hero: Fighter, time: number, taken: boolean, giveTake: any } },
 		beams: { { hero: Fighter, timer: number, left: number, power: number, gap: number, hit: { [Fighter]: boolean } } },
 		rows: { { hero: Fighter, time: number, stage: number, rows: { power: number, first: number, second: number } } },
+		-- Do Not Touch (Ultimate.monolith): the damage the crystal still takes, and once it's broken the seconds
+		-- until it goes off. They Were Never Tombs (Ultimate.fleet): the seconds to the next shot, and the shots
+		-- so far.
+		monoliths: {
+			{
+				hero: Fighter,
+				remaining: number,
+				left: number,
+				whole: number,
+				breaks: number?,
+				burst: number,
+				heal: number,
+			}
+		},
+		fleets: {
+			{
+				hero: Fighter,
+				timer: number,
+				shots: number,
+				fleet: { ships: number, seconds: number, power: number, heal: number },
+			}
+		},
+		-- Temper Tantrum (Ultimate.tantrum): the blows still to come and the ones so far, and how many of them
+		-- the hits he took have added. Higher Ground (Ultimate.lift).
+		tantrums: {
+			{
+				hero: Fighter,
+				timer: number,
+				gap: number,
+				left: number,
+				done: number,
+				added: number,
+				power: number,
+				more: number,
+			}
+		},
+		lifts: { { hero: Fighter, remaining: number } },
 	}?,
 	-- These go on in the next wave: Shared Drive (Ultimate.network), Zero-Day (Ultimate.exploit), and
 	-- Perpetual Motion's wheels (Ultimate.wheel): the pass each is on, the seconds of it so far (0: it's
@@ -684,6 +739,8 @@ export type Battle = {
 			hit: { [Fighter]: boolean },
 		}
 	},
+	-- Life Insurance (Ultimate.insure): one for each hero it covers. They go on in the next wave.
+	policies: { { hero: Fighter, holder: Fighter, remaining: number, below: number, heal: number, energy: number } },
 	-- What lands later in the wave: a delayed blast, a Limbo cut (`cut`) or a pool's next tick (`pool`:
 	-- the ticks left after this one, their gap, and the effect it gives).
 	blasts: {
@@ -710,13 +767,15 @@ export type Battle = {
 				strength: number?,
 				finish: { effect: Effect, seconds: number }?,
 				halves: boolean?,
+				-- What the next echo's power becomes when another hero uses its ultimate (Ultimate.pool.echo).
+				echo: number?,
 			}?,
 			-- The hero's called missiles land with it, this many times as hard (delayedBlast.calls).
 			calls: number?,
 			-- The enemy that fell charged (Ultimate.discharge).
 			discharge: Fighter?,
 			-- Grows with every hit the team lands until it falls (delayedBlast.swell).
-			swell: { perHit: number, max: number, hits: number }?,
+			swell: { perHit: number, max: number, hits: number, taken: boolean? }?,
 			-- It isn't lost when the wave ends first (delayedBlast.carries). Then `waits` is set: the most
 			-- seconds it hangs over the next wave for all of it to be in place.
 			carries: boolean?,
@@ -726,6 +785,8 @@ export type Battle = {
 			noon: boolean?,
 			-- Its power is split evenly between them.
 			split: boolean?,
+			-- One of the `originals` below this share of its HP just falls (delayedBlast.fells).
+			fells: number?,
 			-- Duds (Ultimate.duds): it waits, through waves too, until a hero uses an ultimate.
 			fuse: boolean?,
 		}
@@ -943,9 +1004,9 @@ local function canAct(fighter: Fighter): boolean
 	if fighter.originFight and fighter.originFight.view.sleeping then
 		return false
 	end
-	local emperor = fighter.emperor
-	if emperor and (emperor.still or fighter.statuses.Stun) then
-		-- A part of his is starting, or his seals just broke (the one Stun a boss doesn't resist).
+	local parted = fighter.emperor or fighter.staged
+	if parted and (parted.still or fighter.statuses.Stun) then
+		-- A part of his is starting, or his seals just broke or he choked (the one Stun a boss doesn't resist).
 		return false
 	end
 	if isBoss(fighter) then
@@ -983,6 +1044,7 @@ local function damageDealtScale(fighter: Fighter): number
 		* (1 - (fighter.trim or 0))
 		* (1 - (fighter.doses or 0) * (fighter.doseCut or 0))
 		* (1 - (fighter.bowed or 0))
+		* (1 - (fighter.soulCut or 0))
 		* (1 - strengthOf(fighter, "Despair"))
 end
 
@@ -990,8 +1052,9 @@ end
 -- Time stop, and a hero's defense (gear and the pet's passive, capped: HeroStats.sheet).
 local function damageTakenScale(fighter: Fighter): number
 	return (if fighter.humbled then 1 + WorldBossConfig.HUMBLED else 1)
+		* (fighter.guildTimes or 1)
 		* (if fighter.venting then 1 + RAID.VENT_TAKEN else 1)
-		* (if fighter.emperor then fighter.emperor.taken else 1)
+		* (if fighter.emperor then fighter.emperor.taken elseif fighter.staged then fighter.staged.taken else 1)
 		* (1 - strengthOf(fighter, "Guard"))
 		* (1 + strengthOf(fighter, "ArmorBreak"))
 		* (1 + strengthOf(fighter, "Moonless"))
@@ -1021,7 +1084,7 @@ local function syncShield(fighter: Fighter, events: { BattleEvent })
 end
 
 -- How a status effect is given (all optional): how long (its usual time if left out), how strong
--- (its usual strength), who gives it, and for Burn, Poison and Wither the attack they go by (the
+-- (its usual strength), who gives it, and for Burn, Poison and Bleed the attack they go by (the
 -- giver's if left out; the pet gives its own). `force` holds a boss too (Emperor God's broken ring).
 type StatusOptions = {
 	force: boolean?,
@@ -1031,7 +1094,7 @@ type StatusOptions = {
 	attack: number?,
 }
 
-local TICKING: { [Effect]: boolean } = { Burn = true, Poison = true, Wither = true, Regen = true }
+local TICKING: { [Effect]: boolean } = { Burn = true, Poison = true, Bleed = true, Regen = true }
 
 -- Gives the fighter a status effect. The same effect again starts its timer over (never shorter than
 -- what's left) and keeps the stronger of the two. Returns whether it took (a fallen fighter gets
@@ -1042,6 +1105,9 @@ local function applyStatus(target: Fighter, effect: Effect, events: { BattleEven
 	end
 	local definition = StatusEffects.DEFINITIONS[effect]
 	local given: StatusOptions = options or {}
+	if target.staged and given.source and StagedBosses.ducking(target, given.source) then
+		return false
+	end
 	if PassiveRunner.immune(target, effect) then
 		PassiveRunner.resisted(target, events)
 		-- A hero's passive shrugs it off (Jugg Titan can't be held, Dr Demise takes no debuffs).
@@ -1065,7 +1131,8 @@ local function applyStatus(target: Fighter, effect: Effect, events: { BattleEven
 		local enemy = EnemyDefinitions[target.defId]
 		local special = if enemy then enemy.special else nil
 		if special then
-			local cooldown = if target.emperor then target.emperor.cooldown else special.cooldown
+			local parted = target.emperor or target.staged
+			local cooldown = if parted then parted.cooldown else special.cooldown
 			target.specialTimer = math.min(target.specialTimer + seconds, cooldown)
 		end
 		emit(events, { kind = "Resist", id = target.id })
@@ -1081,7 +1148,7 @@ local function applyStatus(target: Fighter, effect: Effect, events: { BattleEven
 	end
 	local attack = given.attack or (if source then source.attack else 0)
 	local value = strength
-	if effect == "Burn" or effect == "Wither" then
+	if effect == "Burn" or effect == "Bleed" then
 		value = math.max(1, math.round(attack * strength))
 	elseif effect == "Poison" then
 		value = target.maxHp * strength
@@ -1544,7 +1611,9 @@ local function startWave(battle: Battle, wave: number, events: { BattleEvent })
 				spawnClones = false,
 			}
 		end
-		if plan and plan.raidBoss == enemyId then
+		-- (The guild boss fights with a raid boss's kit on the World Boss's shared HP.)
+		local shared = plan ~= nil and plan.worldBoss == enemyId and StagedBosses.has(enemyId)
+		if plan and (plan.raidBoss == enemyId or shared) then
 			battle.raid = {
 				boss = fighter,
 				view = {
@@ -1597,15 +1666,30 @@ local function startWave(battle: Battle, wave: number, events: { BattleEvent })
 					counted = {},
 				}
 			end
+			StagedBosses.start(
+				battle,
+				battle.raid,
+				if definition.special then definition.special.cooldown else 0,
+				if shared then plan.teamDps or WorldBossConfig.TEAM_DPS_AT_30K else nil
+			)
 		end
 		if plan and plan.worldBoss == enemyId then
 			-- The shared pool: his HP for the window, and what's left of it.
 			local maxHp = plan.worldMaxHp or fighter.maxHp
 			fighter.maxHp = maxHp
 			fighter.hp = math.clamp(plan.worldHp or maxHp, 1, maxHp)
+			fighter.guildTimes = plan.guildTimes
 			battle.world = {
 				boss = fighter,
-				view = { ramp = 1, twisted = false, dealt = 0, judgement = -1, judgementLeft = 0, humbled = false },
+				view = {
+					ramp = 1,
+					twisted = false,
+					dealt = 0,
+					judgement = -1,
+					judgementLeft = 0,
+					humbled = false,
+					level = plan.guildLevel,
+				},
 				unsent = 0,
 				teamDps = plan.teamDps or WorldBossConfig.TEAM_DPS_AT_30K,
 				twin = nil,
@@ -1795,6 +1879,10 @@ local function rangeEffects(battle: Battle)
 			giveTakes = {},
 			beams = {},
 			rows = {},
+			monoliths = {},
+			fleets = {},
+			tantrums = {},
+			lifts = {},
 		}
 	end
 	return battle.rangeEffects
@@ -1806,6 +1894,7 @@ local function fall(battle: Battle, fighter: Fighter, events: { BattleEvent })
 	leaveSanctuary(fighter, events)
 	fighter.mirageGuard = nil
 	fighter.wired = nil
+	fighter.tied = nil
 	fighter.swatted = nil
 	fighter.busyUntil = nil
 	fighter.cover = nil
@@ -1918,6 +2007,7 @@ end
 local function tellRaid(raid: RaidRun, events: { BattleEvent })
 	local view = table.clone(raid.view)
 	view.dust = table.clone(raid.view.dust)
+	view.staged = StagedBosses.copy(view.staged)
 	emit(events, { kind = "RaidState", id = raid.boss.id, state = view })
 end
 
@@ -2066,6 +2156,9 @@ local function raidTwist(battle: Battle, raid: RaidRun, events: { BattleEvent })
 	local view = raid.view
 	if boss.emperor then
 		emperorPart(battle, raid, boss.emperor, events)
+		return
+	elseif boss.staged then
+		StagedBosses.part(battle, raid, events)
 		return
 	end
 	if view.twisted or boss.hp > boss.maxHp * 0.5 or not boss.alive then
@@ -2255,6 +2348,10 @@ local function raidTook(
 			break
 		end
 	end
+	if raid.boss.staged then
+		StagedBosses.took(battle, raid, hero, lost, ultimate, not status and not extra, events)
+		return
+	end
 	if hero == nil then
 		return
 	end
@@ -2349,6 +2446,22 @@ local function noteTaken(target: Fighter, sourceId: number, lost: number)
 	end
 	local list = taken :: { [number]: number }
 	list[sourceId] = (list[sourceId] or 0) + lost
+end
+
+-- The guild boss's HP at this level is gone: he stands up again a level higher, and what's over goes on into it. Returns
+-- the damage left for his new HP.
+local function riseGuildBoss(battle: Battle, world: WorldRun, sourceId: number, damage: number, events: { BattleEvent })
+	local boss, view = world.boss, world.view
+	while damage >= boss.hp do
+		damage -= boss.hp
+		noteTaken(boss, sourceId, boss.hp)
+		worldTook(battle, world, boss, boss.hp, events)
+		view.level = (view.level or 1) + 1
+		boss.maxHp = GuildRules.bossHp(view.level :: number)
+		boss.hp = boss.maxHp
+	end
+	emit(events, { kind = "WorldHp", id = boss.id, hp = boss.hp, maxHp = boss.maxHp, level = view.level })
+	return damage
 end
 
 local function applyLoss(
@@ -2483,12 +2596,28 @@ local function applyLoss(
 	if opener then
 		floor = math.max(floor, math.min(target.hp, math.ceil(target.maxHp * TutorialConfig.BOSS_HOLD)))
 	end
-	local emperor = target.emperor
-	if emperor then
+	if target.staged then
+		damage = StagedBosses.incoming(battle, target, sourceId, damage, crit, ultimate)
+	end
+	local parted = target.emperor or target.staged
+	if parted then
 		-- His HP stops where his next part starts, and nothing hurts him while it does.
-		floor = if emperor.still
+		floor = if parted.still
 			then target.hp
-			else math.max(floor, math.min(math.ceil(target.maxHp * emperor.line), target.hp))
+			else math.max(floor, math.min(math.ceil(target.maxHp * parted.line), target.hp))
+	end
+	local world = battle.world
+	local shown: number? = nil
+	if
+		world
+		and world.view.level
+		and target == world.boss
+		and battle.phase == "Fighting"
+		and damage >= target.hp
+		and not (parted and parted.still)
+	then
+		shown = damage
+		damage = riseGuildBoss(battle, world, sourceId, damage, events)
 	end
 	local hp = math.max(target.hp - damage, floor)
 	if hp <= 0 then
@@ -2508,7 +2637,7 @@ local function applyLoss(
 		source = sourceId,
 		target = target.id,
 		-- The last hits before the first ultimate still show their number, not BLOCKED.
-		damage = if opener then damage else lost,
+		damage = if opener then damage else shown or lost,
 		crit = crit,
 		hp = hp,
 		ultimate = ultimate,
@@ -2518,12 +2647,11 @@ local function applyLoss(
 		passive = passive,
 		arrives = arrives,
 	})
-	local world = battle.world
 	if world and lost > 0 and battle.phase == "Fighting" and (target == world.boss or target == world.twin) then
 		worldTook(battle, world, target, lost, events)
 	end
 	if raid and target == raid.boss and battle.phase == "Fighting" then
-		raidTook(battle, raid, sourceId, lost, ultimate, status, (pet or passive) == true, events)
+		raidTook(battle, raid, sourceId, shown or lost, ultimate, status, (pet or passive) == true, events)
 	end
 	if hp <= 0 then
 		-- What it had as it fell (Skull Rider's hellfire goes off for a Burning enemy).
@@ -2621,6 +2749,36 @@ local function absorbDamage(
 		if shield and shield.source == target then statusSoak else 0
 end
 
+-- A hero lost HP: every enemy in place loses a share of it (Passives' Misery), soaked by its Shields and
+-- changed by nothing else. It goes through applyLoss, so it never comes back. In a duel `battle` is whoever's
+-- hit it was, and the hero's own side is the other one.
+function Lasting.misery(battle: Battle, hero: Fighter, lost: number, events: { BattleEvent })
+	local side = if hero.side == "Hero" then battle else battle.rival
+	if side == nil then
+		return
+	end
+	if side ~= battle then
+		BattleSim.flipDuel(battle)
+	end
+	local share = PassiveRunner.misery(hero)
+	local amount = math.round(lost * share)
+	if share > 0 and amount > 0 then
+		emit(events, { kind = "FighterProc", source = hero.id, target = hero.id, cue = "Misery" })
+		for _, enemy in enemiesInReach(side) do
+			if enemy.alive and not enemy.sanctuary and not enemy.dust then
+				local left, blocked = absorbDamage(hero, enemy, amount, events)
+				PassiveRunner.dealt(side, hero, enemy, events)
+				if not blocked then
+					applyLoss(side, enemy, left, events, hero.id, false, false, nil, nil, nil, true)
+				end
+			end
+		end
+	end
+	if side ~= battle then
+		BattleSim.flipDuel(battle)
+	end
+end
+
 -- Echo actual loss to just the next occupied place on each side.
 -- Echoes respect shields and cannot trigger each other. Periodic status
 -- damage and reflected damage are not attacks.
@@ -2639,6 +2797,7 @@ local function loseHp(
 ): number
 	local echo = target.resonance
 	local wire = target.wired
+	local tied = target.tied
 	local lost = applyLoss(battle, target, damage, events, sourceId, crit, ultimate, matchup, pet, status, passive)
 	local active = battle.rangeEffects
 	if active and not status and lost > 0 then
@@ -2704,6 +2863,28 @@ local function loseHp(
 			)
 			applyLoss(battle, partner, amount, events, source.id, false, false, nil, nil, nil, true)
 		end
+	end
+	-- Group Hug: the same, with every other enemy it's tied to.
+	if tied and lost > 0 and battle.elapsed < tied.untilTime then
+		for _, other in tied.with do
+			if other ~= target and other.alive and not other.sanctuary and not other.dust then
+				local source = tied.source
+				local amount, blocked = absorbDamage(source, other, math.max(1, math.round(lost * tied.share)), events)
+				if not blocked then
+					emit(events, {
+						kind = "FighterProc",
+						source = source.id,
+						target = other.id,
+						cue = "Hugged",
+						origin = target.id,
+					})
+					applyLoss(battle, other, amount, events, source.id, false, false, nil, nil, nil, true)
+				end
+			end
+		end
+	end
+	if lost > 0 and not status and (target.side == "Hero" or battle.rival) then
+		Lasting.misery(battle, target, lost, events)
 	end
 	return lost
 end
@@ -2822,6 +3003,17 @@ function Lasting.wallOf(side: Battle?): any
 	return nil
 end
 
+-- The crystal in front of a team, if one stands (Ultimate.monolith). A broken one takes nothing more.
+function Lasting.crystalOf(side: Battle): any
+	local active = side.rangeEffects
+	for _, crystal in if active then active.monoliths else {} do
+		if crystal.hero.alive and not crystal.hero.dust and not crystal.breaks then
+			return crystal
+		end
+	end
+	return nil
+end
+
 -- A hit landed: it turns the dynamos, the other side's too in a duel (Passives' Dynamo).
 function Lasting.turnDynamos(battle: Battle, events: { BattleEvent })
 	PassiveRunner.blow(battle, events)
@@ -2833,16 +3025,64 @@ function Lasting.turnDynamos(battle: Battle, events: { BattleEvent })
 	end
 end
 
+-- A hit landed on a hero: it goes into what he's holding in (delayedBlast.swell with `taken`), and sets off a
+-- tantrum again (Ultimate.tantrum). `side` is his battle, nil for an enemy that's no rival.
+function Lasting.tookHit(side: Battle?, hero: Fighter, events: { BattleEvent })
+	if side == nil then
+		return
+	end
+	for _, blast in side.blasts do
+		local swell = blast.swell
+		if swell and swell.taken and blast.hero == hero and swell.hits * swell.perHit < swell.max - TIMER_DONE then
+			swell.hits += 1
+			emit(events, {
+				kind = "FighterProc",
+				source = hero.id,
+				target = hero.id,
+				cue = "Pressure",
+				count = swell.hits,
+			})
+		end
+	end
+	local active = side.rangeEffects
+	for _, run in if active then active.tantrums else {} do
+		if run.hero == hero and run.added < run.more then
+			run.added += 1
+			run.left += 1
+			emit(events, {
+				kind = "FighterProc",
+				source = hero.id,
+				target = hero.id,
+				cue = "TantrumMore",
+				count = run.added,
+			})
+		end
+	end
+end
+
+-- Whether the heroes of a battle are off the ground (Ultimate.lift), and whose doing that is. Nil for a battle
+-- that isn't there.
+function Lasting.liftOf(side: Battle?): Fighter?
+	local active = if side then side.rangeEffects else nil
+	for _, lift in if active then active.lifts else {} do
+		if lift.remaining > TIMER_DONE then
+			return lift.hero
+		end
+	end
+	return nil
+end
+
 -- A hit landed. A hero's makes a swelling blast bigger (Ms. Wonder's Go Big; the screen grows it with
 -- each hit that still counts), and its crit may set off another hero's passive (AllyCrit).
 local function hitLanded(battle: Battle, attacker: Fighter, target: Fighter, crit: boolean, events: { BattleEvent })
 	Lasting.turnDynamos(battle, events)
+	Lasting.tookHit(if target.side == "Hero" then battle else battle.rival, target, events)
 	if attacker.side ~= "Hero" then
 		return
 	end
 	for _, blast in battle.blasts do
 		local swell = blast.swell
-		if swell and swell.hits * swell.perHit < swell.max - TIMER_DONE then
+		if swell and not swell.taken and swell.hits * swell.perHit < swell.max - TIMER_DONE then
 			swell.hits += 1
 			emit(events, {
 				kind = "FighterProc",
@@ -2894,10 +3134,36 @@ local function dealDamage(
 		loseHp(battle, target, 0, events, attacker.id, false, ultimate, nil, nil, nil, passive)
 		return false
 	end
+	-- Somebody is curled up around the hero (Duck and Cover): the hit is his now. (Without his own cover, or two
+	-- of them would pass it round for ever.)
+	local shelter = target.shelter
+	if shelter and attacker.side ~= target.side then
+		local by = shelter.by
+		if by.alive and not by.sanctuary and not by.dust and not target.sanctuary and not target.dust then
+			local his = by.shelter
+			by.shelter = nil
+			emit(events, {
+				kind = "FighterProc",
+				source = by.id,
+				target = target.id,
+				cue = "Sheltered",
+				origin = attacker.id,
+			})
+			local softer = math.max(1, math.round(damage * (1 - shelter.less)))
+			dealDamage(battle, attacker, by, softer, crit, ultimate, events, passive)
+			by.shelter = his
+			return false
+		end
+	end
 	-- Zero-Day: every ultimate hit of the team is a crit too.
 	if ultimate and not crit and battle.exploit and attacker.side == "Hero" then
 		crit = true
 		damage = math.round(damage * attacker.critDamage)
+	end
+	-- An ultimate goes over a duck's head, and in the dark half the attacks miss (StagedBosses).
+	if target.staged and not passive and StagedBosses.dodges(battle, target, attacker, ultimate, events) then
+		emit(events, { kind = "Miss", source = attacker.id, target = target.id, ducked = ultimate or nil })
+		return false
 	end
 	-- Only ordinary attacks check Blind and the warlord's footwork.
 	if not ultimate and not passive and not trueHits then
@@ -2965,6 +3231,21 @@ local function dealDamage(
 			return false
 		end
 	end
+	-- A melee enemy swings at the air under their feet (Higher Ground).
+	if not ultimate and not passive and not attacker.ranged then
+		local lifter = Lasting.liftOf(if target.side == "Hero" then battle else battle.rival)
+		if lifter then
+			emit(events, {
+				kind = "FighterProc",
+				source = lifter.id,
+				target = target.id,
+				cue = "LiftMiss",
+				origin = attacker.id,
+			})
+			emit(events, { kind = "Miss", source = attacker.id, target = target.id })
+			return false
+		end
+	end
 	-- A pet's dodge: the attack may hit an illusion instead. It or the hero's own dodge stat can make
 	-- it miss.
 	if target.side == "Hero" and not ultimate and not trueHits and not (passive and attacker.defId == "XuWenxu") then
@@ -2988,6 +3269,8 @@ local function dealDamage(
 	local defender = if target.side == "Enemy" then battle.rival else nil
 	local enemyHit = (attacker.side == "Enemy" and target.side == "Hero") or defender ~= nil
 	local defense = 1
+	-- The heroes hit have beaten the attacker's origin before (Trophy Room).
+	local beaten = enemyHit and defender == nil and PassiveRunner.hasTrophy(battle, attacker.origin)
 	if defender then
 		if target.sanctuary or target.dust then
 			return false
@@ -3007,6 +3290,7 @@ local function dealDamage(
 		else
 			defense = PassiveRunner.damageScale(defender, attacker, target, ultimate)
 				* PassiveRunner.beforeHit(defender, target, attacker, ultimate)
+			beaten = PassiveRunner.hasTrophy(defender, attacker.origin)
 		end
 		BattleSim.flipDuel(battle)
 		if dodged then
@@ -3041,7 +3325,14 @@ local function dealDamage(
 	local mirage = target.mirageGuard
 	if enemyHit and mirage then
 		target.mirageGuard = nil
-		emit(events, { kind = "FighterProc", source = mirage.id, target = target.id, cue = "MirageBlock" })
+		emit(events, {
+			kind = "FighterProc",
+			source = mirage.id,
+			target = target.id,
+			-- (His own is Mole Guy shouting DUCK!)
+			cue = if mirage == target then "Ducked" else "MirageBlock",
+			origin = attacker.id,
+		})
 		emit(events, { kind = "Miss", source = attacker.id, target = target.id })
 		return false
 	end
@@ -3063,10 +3354,36 @@ local function dealDamage(
 		emit(events, { kind = "Miss", source = attacker.id, target = target.id })
 		return false
 	end
+	-- The crystal takes it (Do Not Touch), as if it were a hit on the hero it grew from.
+	local crystal = if enemyHit then Lasting.crystalOf(side) else nil
+	if crystal then
+		local amount = math.max(1, math.round(damage * damageDealtScale(attacker) * damageTakenScale(crystal.hero)))
+		crystal.left -= amount
+		emit(events, {
+			kind = "FighterProc",
+			source = crystal.hero.id,
+			target = target.id,
+			cue = "CrystalHit",
+			origin = attacker.id,
+			-- (How much of it is still whole, in percent.)
+			count = math.max(0, math.ceil(100 * crystal.left / crystal.whole)),
+		})
+		emit(events, { kind = "Miss", source = attacker.id, target = target.id })
+		if crystal.left <= 0 then
+			crystal.breaks = CRYSTAL_BREAKS
+		end
+		return false
+	end
 	if enemyHit and not defender then
 		damage = math.max(1, math.round(damage * PassiveRunner.beforeHit(battle, target, attacker, ultimate)))
 	end
 	local matchup: Origins.Matchup = if battle.origins then Origins.matchup(attacker.origin, target.origin) else "Even"
+	if
+		(matchup == "Strong" and beaten)
+		or (matchup == "Weak" and attacker.side == "Hero" and PassiveRunner.hasTrophy(battle, target.origin))
+	then
+		matchup = "Even"
+	end
 	if matchup ~= "Even" then
 		damage = math.max(1, math.round(damage * Origins.damageMultiplier(matchup)))
 	end
@@ -3291,6 +3608,22 @@ PassiveRunner.bind({
 	livingHeroes = livingHeroes,
 	isBoss = isBoss,
 })
+-- And what the boss-fight bosses do.
+StagedBosses.bind({
+	emit = emit,
+	applyStatus = applyStatus,
+	endStatus = endStatus,
+	rollDamage = rollDamage,
+	dealDamage = dealDamage,
+	drainHp = function(battle: Battle, hero: Fighter, amount: number, events: { BattleEvent }, source: Fighter)
+		applyLoss(battle, hero, amount, events, source.id, false, false, nil, nil, nil, true)
+	end,
+	livingHeroes = livingHeroes,
+	nearestOpponent = nearestOpponent,
+	hidden = PassiveRunner.hidden,
+	cue = raidCue,
+	tell = tellRaid,
+})
 
 -- An enemy's attack that lands may give the hero its effect (EnemyDefinitions' attackStatus).
 -- A World Boss devours a hero's energy (Galaxus's Hunger and Planet Eater), never below 0.
@@ -3378,6 +3711,8 @@ local function raidBoltScale(battle: Battle, attacker: Fighter, events: { Battle
 		return 2
 	elseif attacker.emperor then
 		return EMPEROR.BOLT_HIT[view.part]
+	elseif attacker.staged then
+		return StagedBosses.attack(raid)
 	end
 	return 1
 end
@@ -3412,6 +3747,9 @@ local function raidAfterBolt(
 			raidCue(raid, events, "Tribute", { target })
 			tellRaid(raid, events)
 		end
+		return
+	elseif raid and attacker.staged then
+		StagedBosses.attacked(battle, raid, target, landed, events)
 		return
 	end
 	if
@@ -3919,6 +4257,15 @@ local ORIGIN_CURSES: { Passives.CurseOption } =
 
 -- Emperor God's four diamonds are lit: Doom's Judgement falls on every hero and Weakens it, and the
 -- count starts over with the diamonds dark.
+-- His count starts over, whether Doom's Judgement fell or stopped in his throat (Hush).
+function Lasting.countAgain(battle: Battle, raid: RaidRun, emperor: EmperorRun, events: { BattleEvent })
+	emperor.judging = false
+	emperor.lightAt = battle.elapsed + EMPEROR.LIGHT_EVERY
+	raid.view.lit = 0
+	emperorSet(battle, raid, emperor)
+	tellRaid(raid, events)
+end
+
 local function doomsJudgement(
 	battle: Battle,
 	raid: RaidRun,
@@ -3943,11 +4290,7 @@ local function doomsJudgement(
 			{ seconds = EMPEROR.WEAKEN.seconds, strength = EMPEROR.WEAKEN.strength, source = boss }
 		)
 	end
-	emperor.judging = false
-	emperor.lightAt = battle.elapsed + EMPEROR.LIGHT_EVERY
-	raid.view.lit = 0
-	emperorSet(battle, raid, emperor)
-	tellRaid(raid, events)
+	Lasting.countAgain(battle, raid, emperor, events)
 end
 
 -- An enemy's special goes off: its hit on every hero, then its effects. Its timer starts over.
@@ -3963,6 +4306,7 @@ local function fireSpecial(battle: Battle, fighter: Fighter, events: { BattleEve
 	fighter.specialTimer = if unleashed
 		then RAID.UNLEASHED_COOLDOWN
 		elseif fighter.emperor then fighter.emperor.cooldown
+		elseif fighter.staged then fighter.staged.cooldown
 		else move.cooldown
 	local heroes = livingHeroes(battle)
 	if #heroes == 0 then
@@ -3971,6 +4315,13 @@ local function fireSpecial(battle: Battle, fighter: Fighter, events: { BattleEve
 	if isBoss(fighter) then
 		-- Like a hero's ultimate, it plays out before the next cut-in.
 		battle.ultimateGap = BattleConfig.ULTIMATE_GAP
+	end
+	-- Not a Word: it stops in its throat.
+	if PassiveRunner.hush(battle, fighter, events) then
+		if raid and fighter.emperor and raid.view.part == 3 then
+			Lasting.countAgain(battle, raid, fighter.emperor, events)
+		end
+		return
 	end
 	local dodged: { [Fighter]: boolean } = {}
 	local function misses(target: Fighter): boolean
@@ -3999,6 +4350,9 @@ local function fireSpecial(battle: Battle, fighter: Fighter, events: { BattleEve
 	end
 	if raid and fighter.emperor and raid.view.part == 3 then
 		doomsJudgement(battle, raid, fighter.emperor, misses, events)
+		PassiveRunner.enemySpecial(battle, fighter, events)
+		return
+	elseif raid and fighter.staged and StagedBosses.cast(battle, raid, misses, events) then
 		PassiveRunner.enemySpecial(battle, fighter, events)
 		return
 	end
@@ -4307,7 +4661,7 @@ local function countDownPetEffect(timer: number, effect: PetEffect, dt: number, 
 	return timer
 end
 
--- One tick of Burn, Poison or Wither (damage) or Regen (healing) on the fighter.
+-- One tick of Burn, Poison or Bleed (damage) or Regen (healing) on the fighter.
 local function tickEffect(battle: Battle, fighter: Fighter, effect: Effect, status: Status, events: { BattleEvent })
 	if effect == "Regen" then
 		if canHeal(fighter) and fighter.hp < fighter.maxHp then
@@ -4528,8 +4882,8 @@ local function startReadyUltimate(battle: Battle, events: { BattleEvent })
 	if battle.ultimateGap > 0 or #enemiesInReach(battle) == 0 then
 		return
 	end
-	local emperor = if battle.raid then battle.raid.boss.emperor else nil
-	if emperor and emperor.still then
+	local parted = if battle.raid then battle.raid.boss.emperor or battle.raid.boss.staged else nil
+	if parted and parted.still then
 		-- Nothing hurts Emperor God while his next part starts, so no ultimate is wasted on it.
 		return
 	end
@@ -5016,6 +5370,159 @@ function Lasting.tickWall(battle: Battle, run: any, dt: number, events: { Battle
 	return true
 end
 
+-- The crystal goes back into the hero (Ultimate.monolith): it still stood.
+function Lasting.crystalBack(run: any, events: { BattleEvent })
+	local hero: Fighter = run.hero
+	emit(events, { kind = "FighterProc", source = hero.id, target = hero.id, cue = "CrystalBack" })
+	if hero.hp < hero.maxHp and canHeal(hero) then
+		hero.hp = math.min(hero.maxHp, hero.hp + math.round(hero.maxHp * run.heal * healScale(hero)))
+		emit(events, { kind = "Heal", id = hero.id, hp = hero.hp, revived = false, x = hero.x })
+	end
+end
+
+-- The crystal in front of the team: broken, it goes off a moment later. Returns whether it's gone.
+function Lasting.tickCrystal(battle: Battle, run: any, dt: number, events: { BattleEvent }): boolean
+	local hero: Fighter = run.hero
+	if not hero.alive or hero.dust then
+		emit(events, { kind = "FighterProc", source = hero.id, target = hero.id, cue = "CrystalGone" })
+		return true
+	end
+	local breaks: number? = run.breaks
+	if breaks then
+		run.breaks = breaks - dt
+		if run.breaks > TIMER_DONE then
+			return false
+		end
+		emit(events, { kind = "FighterProc", source = hero.id, target = hero.id, cue = "CrystalBurst" })
+		for _, enemy in byPlace(enemiesInReach(battle)) do
+			if enemy.alive then
+				dealDamage(battle, hero, enemy, rollDamage(battle, hero, run.burst), false, true, events)
+			end
+		end
+		return true
+	end
+	run.remaining -= dt
+	if run.remaining > TIMER_DONE then
+		return false
+	end
+	Lasting.crystalBack(run, events)
+	return true
+end
+
+-- The living hero with the least HP heals `share` of its max HP. Returns it, or nil if nobody needs it.
+function Lasting.mend(battle: Battle, share: number, events: { BattleEvent }): Fighter?
+	local lowest: Fighter? = nil
+	for _, ally in livingHeroes(battle) do
+		if
+			ally.hp < ally.maxHp
+			and canHeal(ally)
+			and (lowest == nil or ally.hp / ally.maxHp < lowest.hp / lowest.maxHp)
+		then
+			lowest = ally
+		end
+	end
+	if lowest then
+		lowest.hp =
+			math.min(lowest.maxHp, lowest.hp + math.max(1, math.round(lowest.maxHp * share * healScale(lowest))))
+		emit(events, { kind = "Heal", id = lowest.id, hp = lowest.hp, revived = false, x = lowest.x })
+	end
+	return lowest
+end
+
+-- The ships fire one after the other (Ultimate.fleet). Returns whether they're gone.
+function Lasting.tickFleet(battle: Battle, run: any, dt: number, events: { BattleEvent }): boolean
+	local hero: Fighter, fleet = run.hero, run.fleet
+	local gone = not hero.alive or hero.dust == true
+	run.timer -= dt
+	if not gone and run.timer <= TIMER_DONE then
+		local line = {}
+		for _, enemy in enemiesInReach(battle) do
+			if not enemy.sanctuary and not enemy.dust then
+				table.insert(line, enemy)
+			end
+		end
+		if #line == 0 then
+			-- Nobody to shoot at yet: they hold it.
+			run.timer = 0
+			return false
+		end
+		local target = line[battle.rng:NextInteger(1, #line)]
+		run.timer += 1 / fleet.ships
+		run.shots += 1
+		local before = #events + 1
+		local mended = Lasting.mend(battle, fleet.heal, events)
+		-- (Before the heal, which the screen shows with it.)
+		table.insert(events, before, {
+			kind = "FighterProc",
+			source = hero.id,
+			target = target.id,
+			cue = "ShipShot",
+			count = (run.shots - 1) % fleet.ships + 1,
+			origin = if mended then mended.id else nil,
+		})
+		dealDamage(battle, hero, target, rollDamage(battle, hero, fleet.power), false, true, events)
+	end
+	if not gone and run.shots < fleet.ships * fleet.seconds then
+		return false
+	end
+	emit(events, { kind = "FighterProc", source = hero.id, target = hero.id, cue = "ShipsLeave" })
+	return true
+end
+
+-- A hero's policy (Ultimate.insure): it pays when the hero needs it, or a little at the end. Returns whether
+-- it's over.
+function Lasting.tickPolicy(policy: any, dt: number, events: { BattleEvent }): boolean
+	local holder: Fighter = policy.holder
+	policy.remaining -= dt
+	local cue: string? = nil
+	if not holder.alive or holder.dust then
+		cue = "PolicyGone"
+	elseif holder.hp < holder.maxHp * policy.below and canHeal(holder) then
+		cue = "PolicyPaid"
+		holder.hp = math.min(holder.maxHp, holder.hp + math.round(holder.maxHp * policy.heal * healScale(holder)))
+	elseif policy.remaining <= TIMER_DONE then
+		cue = "PolicyOver"
+	end
+	if cue == nil then
+		return false
+	end
+	emit(events, { kind = "FighterProc", source = policy.hero.id, target = holder.id, cue = cue })
+	if cue == "PolicyPaid" then
+		emit(events, { kind = "Heal", id = holder.id, hp = holder.hp, revived = false, x = holder.x })
+	elseif cue == "PolicyOver" then
+		gainEnergy(holder, policy.energy, events)
+	end
+	return true
+end
+
+-- The attack the enemy is about to make starts over, and if it's on its way it turns back.
+function Lasting.unmake(enemy: Fighter)
+	enemy.cooldown = math.max(enemy.cooldown, enemy.attackInterval)
+	if enemy.action == "Dashing" then
+		enemy.action = "Returning"
+		enemy.target = nil
+	end
+end
+
+-- Each enemy in `line` spends its next attack on the one with the most HP, or on the one beside it
+-- (Ultimate.accuse). `land` is the hit; the enemy that dealt it goes with it.
+function Lasting.accuse(line: { Fighter }, at: string, land: (from: Fighter, target: Fighter) -> ())
+	local accused: Fighter? = nil
+	for _, enemy in if at == "MostHp" then line else {} do
+		if accused == nil or enemy.hp > accused.hp then
+			accused = enemy
+		end
+	end
+	for i, enemy in line do
+		local target = accused or line[i + 1] or line[i - 1]
+		if enemy == accused or target == nil then
+			continue
+		end
+		Lasting.unmake(enemy)
+		land(enemy, target)
+	end
+end
+
 -- The next enemy down the line goes out (Ultimate.blackout). Returns whether it was the last.
 function Lasting.tickBlackout(battle: Battle, run: any, dt: number, events: { BattleEvent }): boolean
 	run.timer -= dt
@@ -5151,7 +5658,8 @@ function Lasting.tickHands(battle: Battle, run: any, dt: number, events: { Battl
 			local definition = EnemyDefinitions[enemy.defId]
 			local special = if definition then definition.special else nil
 			if special then
-				local cooldown = if enemy.emperor then enemy.emperor.cooldown else special.cooldown
+				local parted = enemy.emperor or enemy.staged
+				local cooldown = if parted then parted.cooldown else special.cooldown
 				enemy.specialTimer = math.max(enemy.specialTimer, math.min(enemy.specialTimer + hands.delay, cooldown))
 			end
 		end
@@ -5200,6 +5708,30 @@ function Lasting.tickBeam(battle: Battle, run: any, dt: number, events: { Battle
 	return run.left < BEAM_SPENT
 end
 
+-- He pounds the ground again (Ultimate.tantrum), and doesn't do anything else meanwhile. Returns whether he has
+-- calmed down, or has fallen.
+function Lasting.tickTantrum(battle: Battle, run: any, dt: number, events: { BattleEvent }): boolean
+	local hero: Fighter = run.hero
+	if not hero.alive or hero.dust then
+		return true
+	end
+	hero.busyUntil = battle.elapsed + 2 * dt
+	run.timer -= dt
+	if run.timer > TIMER_DONE then
+		return false
+	end
+	run.timer += run.gap
+	run.left -= 1
+	run.done += 1
+	emit(events, { kind = "FighterProc", source = hero.id, target = hero.id, cue = "Tantrum", count = run.done })
+	for _, enemy in byPlace(enemiesInReach(battle)) do
+		if enemy.alive then
+			dealDamage(battle, hero, enemy, rollDamage(battle, hero, run.power), false, true, events)
+		end
+	end
+	return run.left <= 0
+end
+
 -- The next wall of beams sweeps over the screen (Ultimate.rows). Returns whether it was the second.
 function Lasting.tickRows(battle: Battle, run: any, dt: number, events: { BattleEvent }): boolean
 	local hero: Fighter, rows = run.hero, run.rows
@@ -5224,7 +5756,8 @@ function Lasting.tickRows(battle: Battle, run: any, dt: number, events: { Battle
 	return run.stage >= 2
 end
 
--- What goes on in the next wave too, in fighting time: Shared Drive, Zero-Day, On Loan and the wheels.
+-- What goes on in the next wave too, in fighting time: Shared Drive, Zero-Day, On Loan, the wheels and Life
+-- Insurance.
 function Lasting.tick(battle: Battle, dt: number, events: { BattleEvent })
 	local function over(hero: Fighter, cue: string)
 		emit(events, { kind = "FighterProc", source = hero.id, target = hero.id, cue = cue })
@@ -5256,6 +5789,11 @@ function Lasting.tick(battle: Battle, dt: number, events: { BattleEvent })
 			table.remove(battle.wheels, i)
 		end
 	end
+	for i = #battle.policies, 1, -1 do
+		if Lasting.tickPolicy(battle.policies[i], dt, events) then
+			table.remove(battle.policies, i)
+		end
+	end
 end
 
 -- The team is gone: nothing of its ultimates lasts.
@@ -5264,6 +5802,7 @@ function Lasting.drop(battle: Battle)
 	battle.network, battle.exploit = nil, nil
 	table.clear(battle.loans)
 	table.clear(battle.wheels)
+	table.clear(battle.policies)
 	table.clear(battle.blasts)
 end
 
@@ -5282,6 +5821,22 @@ local function endRange(battle: Battle, events: { BattleEvent })
 		end
 		for _, run in active.giveTakes do
 			Lasting.give(battle, run, events)
+		end
+		for _, run in active.monoliths do
+			if run.breaks or not run.hero.alive or run.hero.dust then
+				emit(events, { kind = "FighterProc", source = run.hero.id, target = run.hero.id, cue = "CrystalGone" })
+			else
+				Lasting.crystalBack(run, events)
+			end
+		end
+		for _, run in active.fleets do
+			emit(events, { kind = "FighterProc", source = run.hero.id, target = run.hero.id, cue = "ShipsLeave" })
+		end
+		for _, run in active.tantrums do
+			emit(events, { kind = "FighterProc", source = run.hero.id, target = run.hero.id, cue = "TantrumOver" })
+		end
+		for _, run in active.lifts do
+			emit(events, { kind = "FighterProc", source = run.hero.id, target = run.hero.id, cue = "LiftDown" })
 		end
 	end
 	battle.rangeEffects = nil
@@ -5517,6 +6072,31 @@ local function tickRange(battle: Battle, dt: number, events: { BattleEvent })
 			table.remove(active.rows, i)
 		end
 	end
+	for i = #active.monoliths, 1, -1 do
+		if Lasting.tickCrystal(battle, active.monoliths[i], dt, events) then
+			table.remove(active.monoliths, i)
+		end
+	end
+	for i = #active.fleets, 1, -1 do
+		if Lasting.tickFleet(battle, active.fleets[i], dt, events) then
+			table.remove(active.fleets, i)
+		end
+	end
+	for i = #active.tantrums, 1, -1 do
+		local run = active.tantrums[i]
+		if Lasting.tickTantrum(battle, run, dt, events) then
+			table.remove(active.tantrums, i)
+			emit(events, { kind = "FighterProc", source = run.hero.id, target = run.hero.id, cue = "TantrumOver" })
+		end
+	end
+	for i = #active.lifts, 1, -1 do
+		local lift = active.lifts[i]
+		lift.remaining -= dt
+		if lift.remaining <= TIMER_DONE then
+			table.remove(active.lifts, i)
+			emit(events, { kind = "FighterProc", source = lift.hero.id, target = lift.hero.id, cue = "LiftDown" })
+		end
+	end
 	if
 		not active.army
 		and #active.storms + #active.fields + #active.loops + #active.servants + #active.flocks == 0
@@ -5525,6 +6105,8 @@ local function tickRange(battle: Battle, dt: number, events: { BattleEvent })
 		and #active.blazes + #active.beats + #active.watches == 0
 		and #active.blackouts + #active.flops + #active.walls == 0
 		and #active.giveTakes + #active.beams + #active.rows == 0
+		and #active.monoliths + #active.fleets == 0
+		and #active.tantrums + #active.lifts == 0
 	then
 		battle.rangeEffects = nil
 	end
@@ -5697,7 +6279,13 @@ local function tickBlasts(battle: Battle, dt: number, events: { BattleEvent })
 		if pool then
 			-- A pool's tick: every enemy in place now, also those that walked in since the cast. Its
 			-- effect lasts until the pool dries up (the next ticks renew it).
-			emit(events, { kind = "PoolTick", source = blast.hero.id, targets = targets, final = pool.left == 0 })
+			emit(events, {
+				kind = "PoolTick",
+				source = blast.hero.id,
+				targets = targets,
+				final = pool.left == 0,
+				loud = if pool.echo then math.round(100 * blast.power / pool.echo) else nil,
+			})
 			local drain = blast.drain
 			if drain then
 				drain.seconds -= pool.every
@@ -5734,6 +6322,7 @@ local function tickBlasts(battle: Battle, dt: number, events: { BattleEvent })
 					drain = drain,
 					power = blast.power * (if pool.halves then 0.5 else 1),
 					carries = blast.carries,
+					screen = blast.screen,
 					pool = {
 						left = pool.left - 1,
 						every = pool.every,
@@ -5741,6 +6330,7 @@ local function tickBlasts(battle: Battle, dt: number, events: { BattleEvent })
 						strength = pool.strength,
 						finish = pool.finish,
 						halves = pool.halves,
+						echo = pool.echo,
 					},
 				})
 				i += 1
@@ -5760,8 +6350,14 @@ local function tickBlasts(battle: Battle, dt: number, events: { BattleEvent })
 			blast.power /= #enemies
 		end
 		emit(events, { kind = "DelayedBlast", source = blast.hero.id, targets = targets })
+		local fells = blast.fells
 		for _, enemy in enemies do
-			if enemy.alive then
+			if fells and enemy.alive and enemy.hp < enemy.maxHp * fells and not isBoss(enemy) then
+				-- The sentence (Last Rites). (Nothing reaches a rival who is out of the fight for now.)
+				if not enemy.sanctuary and not enemy.dust then
+					loseHp(battle, enemy, enemy.hp, events, blast.hero.id, false, true, nil)
+				end
+			elseif enemy.alive then
 				dealDamage(battle, blast.hero, enemy, rollDamage(battle, blast.hero, blast.power), false, true, events)
 				if shatter and enemy.alive then
 					applyStatus(
@@ -5817,6 +6413,12 @@ local function restoreTeam(battle: Battle, hero: Fighter, ultimate: HeroDefiniti
 	local heal = ultimate.heal
 	if heal then
 		for _, fighter in livingHeroes(battle) do
+			-- (Worked out before the healing; applyStatus makes a Shield weaker under Hex, as this is already.)
+			local scale = healScale(fighter)
+			local extra = fighter.maxHp * heal * scale - (fighter.maxHp - fighter.hp)
+			if ultimate.overflow and extra > 0 and scale > 0 and canHeal(fighter) then
+				applyStatus(fighter, "Shield", events, { strength = extra / fighter.maxHp / scale, source = hero })
+			end
 			if fighter.hp < fighter.maxHp and canHeal(fighter) then
 				fighter.hp = math.min(fighter.maxHp, fighter.hp + math.round(fighter.maxHp * heal * healScale(fighter)))
 				emit(events, { kind = "Heal", id = fighter.id, hp = fighter.hp, revived = false, x = fighter.x })
@@ -5883,6 +6485,16 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 	end
 	battle.ultimateGap = BattleConfig.ULTIMATE_GAP
 	emit(events, { kind = "Energy", id = hero.id, energy = math.floor(hero.energy) })
+	-- In a duel the rival's Dark Bolt can stop it in the hero's throat (Not a Word).
+	local rival = battle.rival
+	if rival then
+		BattleSim.flipDuel(battle)
+		local hushed = PassiveRunner.hush(rival, hero, events)
+		BattleSim.flipDuel(battle)
+		if hushed then
+			return
+		end
+	end
 	-- Draw once for the cast. The client sees the same hand that dealt the damage.
 	local handName: string? = nil
 	local burst = ultimate.burstPower
@@ -5913,6 +6525,12 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 			blast.carries = true
 			blast.timer = DUD_DELAY
 			emit(events, { kind = "FighterProc", source = blast.hero.id, target = hero.id, cue = "DudsLit" })
+		end
+		-- One Word is still in the air: the next echo is as loud as the word was.
+		local word = if blast.pool then blast.pool.echo else nil
+		if word and blast.hero ~= hero and blast.power < word then
+			blast.power = word
+			emit(events, { kind = "FighterProc", source = blast.hero.id, target = hero.id, cue = "EchoUp" })
 		end
 	end
 	-- Passives that fire on an ultimate, before its hits (Oracle's Might counts for them).
@@ -5978,6 +6596,7 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 			emit(events, { kind = "FighterProc", source = hero.id, target = best.id, cue = "PriceMatch" })
 		end
 	end
+	boost *= PassiveRunner.breakSilence(hero)
 	-- Flash Point: a share of the HP he has left goes into it, and it hits harder the more he had.
 	local heat = 0
 	local fuel = ultimate.fuel
@@ -6067,9 +6686,21 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 			)
 		end
 	end
+	local crystals = ultimate.crystals
+	if crystals then
+		local count = PassiveRunner.takeSplinters(hero)
+		heat += math.min(crystals.max, crystals.each * count)
+		emit(events, { kind = "FighterProc", source = hero.id, target = hero.id, cue = "Garden", count = count })
+	end
 	local hits = 0
 	local pass: number? = nil
 	local passFirst = false
+	-- The enemy that deals the hit being resolved, and how often the ultimate's own hits come (accuse).
+	local dealer: Fighter? = nil
+	local times = 1
+	-- More hits of the same blow are coming (Ultimate.alone): only the last one holds, or a boss's special
+	-- would be put off once for each.
+	local more = false
 	local function tagHit(before: number, target: Fighter)
 		if not pass then
 			return
@@ -6087,6 +6718,7 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 				)
 			then
 				event.pass = pass
+				event.from = if dealer then dealer.id else nil
 				return
 			end
 		end
@@ -6128,6 +6760,8 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 		elseif target.emperor and battle.raid then
 			-- And it breaks one of Emperor God's seals, or puts out a diamond.
 			emperorTook(battle, battle.raid, target.emperor, hero, false, events)
+		elseif target.staged and battle.raid then
+			StagedBosses.took(battle, battle.raid, hero, 0, true, true, events)
 		end
 		tagHit(before, target)
 		if suits and suit then
@@ -6169,7 +6803,7 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 		if landed[target] == ultimate.often then
 			give(target, "Often")
 		end
-		if not ultimate.lastHold or pass == ultimate.hits then
+		if not more and (not ultimate.lastHold or pass == ultimate.hits) then
 			hold(target, if ultimate.pulses then passFirst else hits == 1)
 		end
 		local curse = ultimate.curse
@@ -6221,7 +6855,7 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 			end
 		end
 		local shatter = ultimate.shatter
-		for step = 1, ultimate.hits or 1 do
+		for step = 1, times * (ultimate.hits or 1) do
 			if not ultimate.lockTarget or not target or not target.alive then
 				target = pick(better)
 			end
@@ -6303,6 +6937,28 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 			end
 		end
 		pass = replay.hits + 1
+	end
+
+	-- They turn on each other before the hero's own hits.
+	local accuse = ultimate.accuse
+	if accuse then
+		local line = {}
+		for _, enemy in targets do
+			if enemy.alive and not enemy.sanctuary and not enemy.dust then
+				table.insert(line, enemy)
+			end
+		end
+		pass = 1
+		if #line < 2 then
+			times = accuse.alone
+		else
+			Lasting.accuse(line, accuse.at, function(from: Fighter, target: Fighter)
+				dealer = from
+				hit(target, accuse.power)
+			end)
+			dealer = nil
+		end
+		pass = 2
 	end
 
 	local shape = ultimate.shape
@@ -6400,8 +7056,12 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 				then ultimate.power + math.min(crowd.max, crowd.each * (#targets - 1))
 				else ultimate.power + heat
 			for place, enemy in targets do
-				if enemy.alive then
-					hit(enemy, if places then places[math.min(place, #places)] else same)
+				local count = if #targets == 1 then ultimate.alone or 1 else 1
+				for i = 1, count do
+					if enemy.alive then
+						more = i < count
+						hit(enemy, if places then places[math.min(place, #places)] else same)
+					end
 				end
 			end
 		end
@@ -6586,12 +7246,23 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 			end
 		end
 	elseif shape == "Passes" then
-		for step = 1, ultimate.hits or 1 do
+		local untilFall = ultimate.untilFall
+		local steps = ultimate.hits or 1
+		for step = 1, steps do
 			pass = step
 			local pulses = ultimate.pulses
-			for index, enemy in standing() do
+			local line = standing()
+			for index, enemy in line do
 				passFirst = index == 1
 				hit(enemy, if pulses then pulses[step] else nil)
+			end
+			if untilFall and #standing() < #line then
+				-- Something broke. That will do.
+				emit(events, { kind = "FighterProc", source = hero.id, target = hero.id, cue = "Broke", count = step })
+				if step < steps then
+					gainEnergy(hero, (steps - step) * untilFall.energy, events)
+				end
+				break
 			end
 		end
 		if ultimate.board then
@@ -6671,6 +7342,35 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 				closing.max * hero.attack * hero.special
 			)
 			exact(enemy, due)
+		end
+	end
+
+	-- The Great Equalizer: the weakest one is struck, then every other one is brought down to it.
+	local even = ultimate.equalize
+	if even then
+		local weakest: Fighter? = nil
+		local others = {}
+		for _, enemy in standing() do
+			if not enemy.sanctuary and not enemy.dust then
+				table.insert(others, enemy)
+				if weakest == nil or enemy.hp / enemy.maxHp < weakest.hp / weakest.maxHp then
+					weakest = enemy
+				end
+			end
+		end
+		if weakest then
+			local alone = #others == 1
+			pass = 4
+			hit(weakest, if alone then even.max else even.strike)
+			pass = 5
+			local left = if weakest.alive then weakest.hp / weakest.maxHp else 0
+			for _, enemy in others do
+				if enemy ~= weakest and enemy.alive then
+					-- (With nothing left of the weakest one there's no share to stop at.)
+					local most = even.max * hero.attack * hero.special
+					exact(enemy, if left > 0 then math.min(most, enemy.hp - left * enemy.maxHp) else most)
+				end
+			end
 		end
 	end
 
@@ -6766,8 +7466,19 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 		end
 	end
 	local wire = ultimate.wire
+	if wire and wire.all then
+		local knot = {}
+		for _, enemy in struck do
+			if enemy.alive then
+				table.insert(knot, enemy)
+			end
+		end
+		for _, enemy in knot do
+			enemy.tied = { with = knot, source = hero, untilTime = battle.elapsed + wire.seconds, share = wire.share }
+		end
+	end
 	local first, second = struck[1], struck[2]
-	if wire and first and second and first ~= second and first.alive and second.alive then
+	if wire and not wire.all and first and second and first ~= second and first.alive and second.alive then
 		local untilTime = battle.elapsed + wire.seconds
 		first.wired = { partner = second, source = hero, untilTime = untilTime, share = wire.share }
 		second.wired = { partner = first, source = hero, untilTime = untilTime, share = wire.share }
@@ -6908,6 +7619,102 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 		hero.sanctuary = refuge
 		table.insert(rangeEffects(battle).flops, { hero = hero, timer = flop.seconds, flop = flop, refuge = refuge })
 	end
+	local crystal = ultimate.monolith
+	if crystal and hero.alive then
+		local standingOnes = rangeEffects(battle).monoliths
+		for i = #standingOnes, 1, -1 do
+			if standingOnes[i].hero == hero then
+				table.remove(standingOnes, i)
+			end
+		end
+		local whole = hero.maxHp * crystal.share
+		table.insert(standingOnes, {
+			hero = hero,
+			remaining = crystal.seconds,
+			left = whole,
+			whole = whole,
+			burst = crystal.burst,
+			heal = crystal.heal,
+		})
+	end
+	local fleet = ultimate.fleet
+	if fleet and hero.alive then
+		-- New ships take the place of the ones still there.
+		local flying = rangeEffects(battle).fleets
+		for i = #flying, 1, -1 do
+			if flying[i].hero == hero then
+				table.remove(flying, i)
+			end
+		end
+		table.insert(flying, { hero = hero, timer = SHIPS_ARRIVE, shots = 0, fleet = fleet })
+	end
+	local tantrum = ultimate.tantrum
+	if tantrum and hero.alive then
+		-- (A new one starts over.)
+		local runs = rangeEffects(battle).tantrums
+		for i = #runs, 1, -1 do
+			if runs[i].hero == hero then
+				table.remove(runs, i)
+			end
+		end
+		local every = tantrum.seconds / tantrum.blows
+		table.insert(runs, {
+			hero = hero,
+			timer = every,
+			gap = every,
+			left = tantrum.blows,
+			done = 0,
+			added = 0,
+			power = tantrum.power,
+			more = tantrum.more,
+		})
+	end
+	local lift = ultimate.lift
+	if lift then
+		table.insert(rangeEffects(battle).lifts, { hero = hero, remaining = lift })
+	end
+	if ultimate.unmake then
+		for _, enemy in struck do
+			if enemy.alive then
+				Lasting.unmake(enemy)
+			end
+		end
+	end
+	local hoard = ultimate.hoard
+	if hoard and #struck > 0 then
+		for _, ally in livingHeroes(battle) do
+			emit(events, {
+				kind = "FighterProc",
+				source = hero.id,
+				target = ally.id,
+				cue = "Hoard",
+				count = #struck,
+			})
+			applyStatus(ally, "Shield", events, { strength = hoard * #struck, source = hero })
+		end
+	end
+	local insure = ultimate.insure
+	if insure then
+		for _, ally in livingHeroes(battle) do
+			-- A new policy takes the place of the one it still has.
+			for i = #battle.policies, 1, -1 do
+				if battle.policies[i].holder == ally and battle.policies[i].hero == hero then
+					table.remove(battle.policies, i)
+				end
+			end
+			table.insert(battle.policies, {
+				hero = hero,
+				holder = ally,
+				remaining = insure.seconds,
+				below = insure.below,
+				heal = insure.heal,
+				energy = insure.energy,
+			})
+		end
+	end
+	if ultimate.busy then
+		hero.busyUntil = battle.elapsed + ultimate.busy
+	end
 	local wall = ultimate.wall
 	if wall and hero.alive then
 		table.insert(
@@ -7016,7 +7823,7 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 			hero = hero,
 			drain = drain,
 			timer = pool.every,
-			power = pool.power,
+			power = pool.power * boost,
 			pool = {
 				left = pool.ticks - 2,
 				every = pool.every,
@@ -7024,8 +7831,10 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 				strength = pool.strength,
 				finish = pool.finish,
 				halves = pool.halves,
+				echo = if pool.echo then ultimate.power * boost else nil,
 			},
 			carries = pool.carries,
+			screen = pool.screen,
 		})
 	end
 
@@ -7078,7 +7887,7 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 			hero = hero,
 			timer = delayed.seconds + (if delayed.snap then SNAP_DELAY else 0),
 			power = delayed.power,
-			swell = if swell then { perHit = swell.perHit, max = swell.max, hits = 0 } else nil,
+			swell = if swell then { perHit = swell.perHit, max = swell.max, hits = 0, taken = swell.taken } else nil,
 			carries = delayed.carries,
 			screen = delayed.screen,
 			split = delayed.split,
@@ -7087,6 +7896,7 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 			kinetic = delayed.kinetic,
 			shatter = shatter,
 			originals = if shatter or delayed.originals then struck else nil,
+			fells = delayed.fells,
 		})
 	end
 	local finish = ultimate.finisher
@@ -7365,7 +8175,7 @@ local function petStun(enemy: Fighter, seconds: number, events: { BattleEvent })
 	end
 end
 
--- Gives the fighter the step's effect (PetDefinitions' status). Burn, Poison and Wither go by the
+-- Gives the fighter the step's effect (PetDefinitions' status). Burn, Poison and Bleed go by the
 -- team's average attack.
 local function petStatus(pet: PetRun, step: SkillStep, fighter: Fighter, events: { BattleEvent })
 	local given = step.status
@@ -7792,6 +8602,7 @@ local function reportBossCharges(battle: Battle, events: { BattleEvent })
 						and fighter.defId == "RaidDrDemise"
 					then RAID.UNLEASHED_COOLDOWN
 					elseif fighter.emperor then fighter.emperor.cooldown
+					elseif fighter.staged then fighter.staged.cooldown
 					else special.cooldown,
 				pace = pace,
 			})
@@ -8110,7 +8921,9 @@ local function tickRaid(battle: Battle, events: { BattleEvent })
 	local id = boss.defId
 	raidTwist(battle, raid, events)
 	local changed = false
-	local fury = furyAt(now)
+	-- (A guild boss's damage ramps instead: tickWorld.)
+	local ramps = battle.world ~= nil
+	local fury = if ramps then 0 else furyAt(now)
 	if fury > view.fury then
 		view.fury = fury
 		emit(events, { kind = "Fury", id = boss.id, level = fury })
@@ -8211,8 +9024,13 @@ local function tickRaid(battle: Battle, events: { BattleEvent })
 	if boss.emperor and tickEmperor(battle, raid, boss.emperor, events) then
 		changed = true
 	end
-	boss.rushDamage = damage
-	boss.rushSpeed = speed
+	if boss.staged and StagedBosses.tick(battle, raid, events) then
+		changed = true
+	end
+	if not ramps then
+		boss.rushDamage = damage
+		boss.rushSpeed = speed
+	end
 	for _, fake in raid.fakes do
 		fake.rushDamage, fake.rushSpeed = damage, speed
 	end
@@ -8440,6 +9258,25 @@ function BattleSim.worldSync(battle: Battle, left: number)
 	end
 end
 
+-- The guild boss's level and HP left after the damage sent so far, when others got him further than this fight thinks.
+-- The events wait in the battle's queue.
+function BattleSim.guildSync(battle: Battle, level: number, left: number)
+	local world = battle.world
+	if world == nil or battle.phase ~= "Fighting" or not world.boss.alive then
+		return
+	end
+	local boss, view = world.boss, world.view
+	local newLevel, hp = GuildRules.afterHit(level, left, world.unsent)
+	local mine = view.level or 1
+	if newLevel < mine or (newLevel == mine and hp >= boss.hp) then
+		return
+	end
+	view.level = newLevel
+	boss.maxHp = GuildRules.bossHp(newLevel)
+	boss.hp = hp
+	emit(battle.queued, { kind = "WorldHp", id = boss.id, hp = hp, maxHp = boss.maxHp, level = newLevel })
+end
+
 -- Ends a World Boss fight from outside (the window closed: "Closed"). The events wait in the queue.
 function BattleSim.worldEnd(battle: Battle, ending: string)
 	local world = battle.world
@@ -8454,6 +9291,11 @@ end
 function BattleSim.worldEnding(battle: Battle): string?
 	local world = battle.world
 	return if world then world.ending else nil
+end
+
+-- The guild boss's level now: every time he goes down he stands up a level higher. Nil in any other fight.
+function BattleSim.guildLevel(battle: Battle): number?
+	return if battle.world then battle.world.view.level else nil
 end
 
 function BattleSim.snapshot(battle: Battle): Snapshot
@@ -8498,6 +9340,7 @@ function BattleSim.snapshot(battle: Battle): Snapshot
 					then (function(view: BattleTypes.RaidState): BattleTypes.RaidState
 						local copy = table.clone(view)
 						copy.dust = table.clone(view.dust)
+						copy.staged = StagedBosses.copy(view.staged)
 						return copy
 					end)(battle.raid.view)
 					else nil,
@@ -8566,6 +9409,7 @@ function BattleSim.new(
 		blasts = {},
 		loans = {},
 		wheels = {},
+		policies = {},
 		shieldTimer = 0,
 		boostTimer = 0,
 		dodgeTimer = 0,
@@ -8815,7 +9659,7 @@ end
 
 -- Gives the fighter with this id a status effect (StatusEffects), as a hero, pet or item would:
 -- `seconds` long and at `strength` (its usual ones if left out), from the fighter with sourceId (for
--- Burn, Poison and Wither, which go by its attack). For Studio tests until something in the game
+-- Burn, Poison and Bleed, which go by its attack). For Studio tests until something in the game
 -- gives the new effects. Its events come with the next step's. Returns whether it took.
 function BattleSim.applyStatus(
 	battle: Battle,
@@ -8927,7 +9771,7 @@ end
 
 -- The status tester: gives `effect`, at its usual length and strength, to every living hero
 -- ("Heroes"), every living enemy ("Enemies"), the enemy in front ("FrontEnemy") or the fighter with
--- that id. Burn, Poison and Wither go by the attack of a living fighter on the other side. Returns
+-- that id. Burn, Poison and Bleed go by the attack of a living fighter on the other side. Returns
 -- how many took it.
 function BattleSim.testStatus(battle: Battle, effect: Effect, target: string | number): number
 	if not StatusEffects.isEffect(effect) then
@@ -9145,6 +9989,9 @@ function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 					fireSpecial(battle, cutIn.fighter, events)
 				else
 					useUltimate(battle, cutIn.fighter, events)
+					if battle.raid and battle.raid.boss.staged then
+						StagedBosses.heroCast(battle, battle.raid, cutIn.fighter, events)
+					end
 				end
 			end
 		else
@@ -9213,6 +10060,7 @@ function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 				end
 				raid.fakes = {}
 				dustBack(raid, events)
+				StagedBosses.over(raid, events)
 			end
 			if plan and battle.wave >= #plan.rounds then
 				finishStage(battle, true, events)

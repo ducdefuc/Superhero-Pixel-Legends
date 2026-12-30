@@ -201,9 +201,9 @@ How many pets' passives give each stat, against before.
 
 #### Morris (Attack)
 
-- **Why:** Quills that stick: the back enemy can't heal and takes more from everyone.
+- **Why:** Quills that wound: the back enemy can't heal and takes more from everyone.
 - **Passive** (every hero, all battle): +3.2% attack speed, +8% crit damage. (8.0 of 8 points.)
-- **Skill: Quill Drop** (FUFF-THUNK!), every 15 s. Retuned. Three 2.5x attack quills on the back enemy in reach; it Withers (10% of attack a second, 4 s) and is Moonless for 5 s (20% more damage taken, no healing). (10.2 of 10.4 BP.)
+- **Skill: Quill Drop** (FUFF-THUNK!), every 15 s. Retuned. Three 2.5x attack quills on the back enemy in reach; it Bleeds (10% of attack a second, 4 s) and is Moonless for 5 s (20% more damage taken, no healing). (10.2 of 10.4 BP.)
 - **Look:** Kept; the quills stay stuck in the enemy (Moonless).
 
 #### Batty (Defense)
@@ -298,7 +298,7 @@ How many pets' passives give each stat, against before.
 
 - **Why:** Wolves hamstring their prey; it was under its price (0.56).
 - **Passive** (every hero, all battle): +12% attack, +8% crit damage. (16.0 of 16 points.)
-- **Skill: Two-Wolf Hunt** (GRR-RAAH!), every 15 s. Retuned. 6x attack on the front enemy in reach and 6x on the back one (one enemy alone takes both); each Withers (12% of attack a second, 4 s) and is Slowed 30% for 4 s. (18.2 of 17.6 BP.)
+- **Skill: Two-Wolf Hunt** (GRR-RAAH!), every 15 s. Retuned. 6x attack on the front enemy in reach and 6x on the back one (one enemy alone takes both); each Bleeds (12% of attack a second, 4 s) and is Slowed 30% for 4 s. (18.2 of 17.6 BP.)
 - **Look:** Kept; the bitten enemies limp (Slow).
 
 #### Hell Dino (Attack)

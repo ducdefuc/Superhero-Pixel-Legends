@@ -15,6 +15,7 @@ local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerData
 local SkinDefinitions = require(ReplicatedStorage.Features.Skins.SkinDefinitions)
 local Skins = require(ReplicatedStorage.Features.Skins.Skins)
 local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
+local GuildConfig = require(ReplicatedStorage.Features.Guild.GuildConfig)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local WorldBossConfig = require(ReplicatedStorage.Features.WorldBoss.WorldBossConfig)
 local WorldBossDefinitions = require(ReplicatedStorage.Features.WorldBoss.WorldBossDefinitions)
@@ -25,10 +26,23 @@ export type Tab = "Heroes" | "Eggs" | "Scrolls" | "Gear" | "Misc"
 -- What USE does: Hatch opens PETS on the HATCHERY tab; Scroll gives a chosen hero the scroll's
 -- XP (`scroll` is its kind in the save); Emblem opens EMBLEMS on a chosen hero; Gear opens Heroes >
 -- UPGRADE > GEAR on `gearTab`, and for a material on its `act` and `chapter`'s pieces; LootBag opens
--- a World Boss loot bag right there (WorldBoss remote's "Open"); Craft opens CRAFT MYTHIC
+-- a World Boss loot bag right there (WorldBoss remote's "Open"), GuildBag shows what's in a guild's and opens it there
+-- (BagWindow); Craft opens CRAFT MYTHIC
 -- (MythicCrafter), with SummonConfig.CRAFT_TOKENS or more; Recruit opens RECRUIT, whose INFINITY card
--- takes the item instead of Infinity Gems; Arena opens the ARENA, once it's open.
-export type Use = "Hero" | "Skin" | "Hatch" | "Scroll" | "Emblem" | "Gear" | "LootBag" | "Craft" | "Recruit" | "Arena"
+-- takes the item instead of Infinity Gems; Arena opens the ARENA, once it's open; GuildBoss opens the guild's WAR ROOM.
+export type Use =
+	"Hero"
+	| "Skin"
+	| "Hatch"
+	| "Scroll"
+	| "Emblem"
+	| "Gear"
+	| "LootBag"
+	| "GuildBag"
+	| "Craft"
+	| "Recruit"
+	| "Arena"
+	| "GuildBoss"
 
 export type BagItem = {
 	id: string,
@@ -185,6 +199,20 @@ local BagItems: { BagItem } = {
 		use = "Arena",
 	},
 	{
+		id = "BossTicket",
+		name = "Guild Boss Ticket",
+		tab = "Misc",
+		rarity = "Epic",
+		about = "An extra fight against the GUILD BOSS, used once the day's free fights are gone.",
+		found = "The + beside FIGHT in your guild's WAR ROOM.",
+		icon = UiIcons.Guild.Ticket,
+		letter = "T",
+		count = function(view: PlayerView): number
+			return view.guild.tickets
+		end,
+		use = "GuildBoss",
+	},
+	{
 		id = "Ore",
 		name = "Ore",
 		tab = "Misc",
@@ -211,7 +239,7 @@ for id, definition in HeroDefinitions do
 			tab = "Heroes",
 			rarity = definition.rarity,
 			about = "Use one copy to unlock this hero or add one grade. Used copies cannot be traded.",
-			found = "Recruit on any banner. Every Secret or Divine pull gives one copy.",
+			found = definition.elsewhere or "Recruit on any banner. Every Secret or Divine pull gives one copy.",
 			letter = string.sub(definition.name, 1, 1),
 			count = function(view: PlayerView): number
 				return view.heroItems[heroId] or 0
@@ -261,6 +289,27 @@ for _, boss in WorldBossDefinitions.BOSSES do
 			return view.worldBoss.bags[bagId] or 0
 		end,
 		use = "LootBag",
+		tradeable = true,
+	})
+end
+
+-- And for each of the guilds' (docs/GUILDS.md, "The bag").
+for _, bag in GuildConfig.BAGS do
+	local first = bag.drops[1]
+	local hero = if first.hero then HeroDefinitions[first.hero].name else ""
+	table.insert(BagItems, {
+		id = bag.id,
+		name = bag.name,
+		tab = "Misc",
+		rarity = "Mythic",
+		about = `Gear, tokens or ore, and {first.weight / GuildConfig.BAG_WHOLE * 100}% hold {hero}. OPEN shows all the odds first.`,
+		found = "Guilds: the pass, the shop, guild levels, boss crates and the weekly race.",
+		icon = uploaded(UiIcons.Guild.SmallBags[bag.id]),
+		letter = "B",
+		count = function(view: PlayerView): number
+			return view.guild.bags[bag.id] or 0
+		end,
+		use = "GuildBag",
 		tradeable = true,
 	})
 end

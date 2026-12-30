@@ -196,7 +196,7 @@ function Pillars.charge(layer: Frame, boss: View.FighterView, fill: number)
 	holder:SetAttribute("Rest", feet)
 	holder.Parent = layer
 	FX.tween(boss.root, 0.58, { Position = raised }, Enum.EasingStyle.Sine)
-	local shade = FX.shade(holder, Color3.fromRGB(20, 20, 30))
+	local shade = FX.shade(holder, Color3.fromRGB(34, 12, 16))
 	shade.Size = xy(4, 1)
 	shade.Position = xy(-1.5, 0)
 	FX.tween(shade, 0.4, { BackgroundTransparency = 0.55 })
@@ -270,7 +270,7 @@ function Pillars.fall(scene: FX.Scene)
 	local front = FX.holder(scene.effectLayer, "JudgementFalls", 1.48)
 	local sky = FX.holder(scene.groundLayer, "JudgementSky", 1.48)
 	local p = scene.pieces
-	Kit.wash(sky, Color3.fromRGB(58, 34, 10), 0.79, 0.85)
+	Kit.wash(sky, Color3.fromRGB(62, 11, 8), 0.79, 0.85)
 	scene.holdPose(0.71)
 	for i, spot in scene.targets do
 		local column = FX.image("FallingLight", Kit.sized(p.pillarLarge, 0.765), 3, front)

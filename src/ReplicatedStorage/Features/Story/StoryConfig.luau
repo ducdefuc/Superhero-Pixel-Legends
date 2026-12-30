@@ -4,19 +4,23 @@
 -- three difficulties that are the same stages with tougher enemies and better loot, three rounds a
 -- stage, 3 to 5 goons a round with fewer in the earlier rounds, an elite stage's last round 2 goons
 -- and its elite, and a boss stage's last round the boss alone. Every number below is Claude's
--- proposal, a starting value for the balance pass, except the drop chances (the owner's).
+-- proposal, a starting value for the balance pass, except the drop chances of acts 1 and 2 (the owner's).
 
 export type Difficulty = "Normal" | "Hard" | "Nightmare"
 
 -- What a fallen enemy is, for its drops.
 export type EnemyRank = "Goon" | "Elite" | "Boss"
 
+-- The chance of each rarity, by what the enemy is.
+export type Drops = { [EnemyRank]: { [string]: number } }
+
 export type DifficultyRules = {
 	name: string,
 	-- What every win pays in act 1 is multiplied by this (gems, hero XP, small scrolls, material; ore has
 	-- its own, StoryRules.oreTimes), and so is the first-clear bonus. The later acts go on from it in a straight line: act 2 climbs
 	-- from 3 to 4 on Normal, to 5 on Hard and to 6 on Nightmare, act 3 to 9, and so on (owner,
-	-- 2026-12-24; StoryRules.winPay).
+	-- 2026-12-24; StoryRules.winPay). Material doesn't: it's times this in every act, because the craft
+	-- prices are the same in every act (owner, 2026-12-29: "98 for 1 fight is literally 2 whole items").
 	rewardScale: number,
 	-- What every win pays in player XP is multiplied by this instead (PLAYER_XP_MAX). The later acts
 	-- use Nightmare's on every difficulty.
@@ -26,8 +30,8 @@ export type DifficultyRules = {
 	-- chapter's pieces can drop on any of its stages. The owner's table from their prototype
 	-- (2026-12-11); its Common is our Rare, the lowest rarity on the item sheets (Claude's reading).
 	-- The piece pops out of the enemy and goes straight to the bag, and stays there even if the
-	-- stage is lost.
-	drops: { [EnemyRank]: { [string]: number } },
+	-- stage is lost. An act in ACT_DROPS has its own table instead (StoryRules.drops).
+	drops: Drops,
 }
 
 local StoryConfig = {
@@ -41,7 +45,7 @@ local StoryConfig = {
 	-- The recommended team power of each act on each difficulty, from its first stage to its last. One
 	-- climb that never drops back (owner, 2026-12-22): each step starts where the last one ended
 	-- (docs/CONTENT_REBALANCE.md, "Story over five acts"). The ranges of acts 2 to 5 are the owner's
-	-- (2026-12-24). Acts 3 to 5 aren't built yet; each needs a check of its own then. A stage keeps its
+	-- (2026-12-24). Acts 4 and 5 aren't built yet; each needs a check of its own then. A stage keeps its
 	-- place in its difficulty's range by its own level (StoryDefinitions), by ratio, so boss stages
 	-- still stand out. The enemies' level is whatever level recommends that power (StoryRules.level).
 	ACT_POWER = {
@@ -84,6 +88,30 @@ local StoryConfig = {
 			},
 		},
 	} :: { [Difficulty]: DifficultyRules },
+
+	-- The drop chances of an act whose pieces aren't acts 1 and 2's Rare to Mythic, by act; the others use
+	-- RULES' own. Act 3's chapters drop 3 Epics, 2 Legendaries, 2 Mythics and 1 Secret (owner, 2026-12-29:
+	-- "so items scale up now"), so its goons drop what acts 1 and 2's elites do. A Secret only falls from a
+	-- boss, less often than from a Celestial Rush boss (0.5%). The numbers are Claude's proposal.
+	ACT_DROPS = {
+		[3] = {
+			Normal = {
+				Boss = { Secret = 0.0003, Mythic = 0.005, Legendary = 0.08, Epic = 0.1 },
+				Elite = { Mythic = 0.001, Legendary = 0.08, Epic = 0.08 },
+				Goon = { Legendary = 0.01, Epic = 0.15 },
+			},
+			Hard = {
+				Boss = { Secret = 0.0006, Mythic = 0.01, Legendary = 0.18, Epic = 0.12 },
+				Elite = { Mythic = 0.003, Legendary = 0.12, Epic = 0.12 },
+				Goon = { Legendary = 0.02, Epic = 0.2 },
+			},
+			Nightmare = {
+				Boss = { Secret = 0.001, Mythic = 0.015, Legendary = 0.3, Epic = 0.15 },
+				Elite = { Mythic = 0.005, Legendary = 0.18, Epic = 0.15 },
+				Goon = { Mythic = 0.0003, Legendary = 0.04, Epic = 0.2 },
+			},
+		},
+	} :: { [number]: { [Difficulty]: Drops } },
 
 	-- Every stage has this many rounds, one after the other, with BattleConfig.WAVE_BREAK between
 	-- them (the heroes get BattleConfig.HEAL_ON_WAVE_CLEAR of their HP back, as between waves).
@@ -156,8 +184,8 @@ local StoryConfig = {
 	-- chart"): 10, 16 and 23 in act 1 (Hard and Nightmare were 20 and 30), 29, 36 and 42 in act 2, and
 	-- so on to TOP_ORE. Every other stage scales with its last boss. Story stays the best ore farm;
 	-- the other modes pay less an hour.
-	-- The material by step, the same in every chapter (each chapter's material only crafts its own
-	-- gear, and gear is as strong in every chapter).
+	-- The material by step, the same in every chapter of every act (each chapter's material only crafts
+	-- its own gear, at the same prices).
 	WIN_MATERIALS = { 11, 13, 15, 19, 30 } :: { number },
 	-- Ore by step, plus ORE_PER_CHAPTER for every chapter before this one in act 1. The later acts all
 	-- count act 1's last chapter, and grow by the times instead (StoryRules.oreTimes).

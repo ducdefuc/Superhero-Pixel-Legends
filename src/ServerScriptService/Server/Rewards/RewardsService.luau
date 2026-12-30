@@ -4,20 +4,23 @@
 -- through RewardsProgress and Summoning. PlayerDataService sends updated numbers.
 --
 -- From the client: ("ClaimDaily"), ("ClaimQuest", id or nil for all), ("ClaimAchievement", id or nil
--- for all), ("ClaimPlaytime") for the playtime bar, ("Redeem", code), ("Setting", key, value), ("Refresh") at a
--- new day or a full playtime bar, ("CommunityShown") once the community window has opened.
+-- for all), ("ClaimPlaytime") for the playtime bar, ("ClaimHeroPass", tier or nil for all), ("ClaimRoutine") for the
+-- gems of ROUTINES, ("Redeem", code), ("Setting", key, value), ("Refresh") at a new day or a full playtime bar,
+-- ("CommunityShown") once the community window has opened.
 -- To the client: ("Claimed", reward, what) after a claim or a code, ("DailyHero", result) after the calendar
--- gave a hero, ("Refused", reason, what).
+-- gave a hero, ("HeroPassClaimed", HeroPassProgress.Given), ("RoutineClaimed", reward), ("Refused", reason, what).
 -- CheckLoyaltyGroup and VerifyLoyaltyLike advance the two steps. Only ClaimLoyalty grants a hero.
 
 local GroupService = game:GetService("GroupService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local HeroPassProgress = require(script.Parent.Parent.HeroPass.HeroPassProgress)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local RewardsConfig = require(ReplicatedStorage.Features.Rewards.RewardsConfig)
 local RewardsProgress = require(script.Parent.RewardsProgress)
+local RoutinesProgress = require(script.Parent.Parent.Routines.RoutinesProgress)
 local SummonTypes = require(ReplicatedStorage.Features.Summon.SummonTypes)
 local Summoning = require(script.Parent.Parent.Summon.Summoning)
 local VipPrivacy = require(script.Parent.Parent.Players.VipPrivacy)
@@ -143,6 +146,21 @@ function RewardsService.start()
 			end
 		elseif action == "ClaimPlaytime" then
 			reward, reason = RewardsProgress.claimPlaytime(data)
+		elseif action == "ClaimHeroPass" then
+			local given = HeroPassProgress.claim(data, value)
+			if given then
+				PlayerDataService.changed(player)
+				remote:FireClient(player, "HeroPassClaimed", given)
+			end
+			return
+		elseif action == "ClaimRoutine" then
+			local given = RoutinesProgress.claim(data)
+			if given then
+				RewardsProgress.grant(data, given)
+				PlayerDataService.changed(player)
+				remote:FireClient(player, "RoutineClaimed", given)
+			end
+			return
 		elseif action == "ClaimQuest" then
 			local ok, id = optionalId(value)
 			if not ok then

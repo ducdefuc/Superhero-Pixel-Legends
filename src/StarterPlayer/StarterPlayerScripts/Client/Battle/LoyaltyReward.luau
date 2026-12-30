@@ -23,7 +23,7 @@ local LoyaltyReward = {}
 export type Controller = {
 	close: () -> (),
 	setClaim: (string?) -> (),
-	-- A limited event's button has the shortcut's place (LimitedButton): it goes under it.
+	-- A limited event's button is there (LimitedButton): this one goes further down with ROUTINES (RoutinesButton).
 	setLowered: (boolean) -> (),
 }
 
@@ -131,10 +131,10 @@ local function shine(parent: Instance, x: number, y: number, diameter: number)
 	end
 end
 
--- 20% smaller than RECRUIT (BattleLayout.SIDE_SCALE), and clear of it and of the rows at the top right (ADMIN is
--- the lowest). While a limited event's button has its place, it goes under that one.
+-- 20% smaller than RECRUIT (BattleLayout.SIDE_SCALE), over it and under ROUTINES (RoutinesButton). While a limited
+-- event's button is there, both are further down.
 local HEIGHT = 0.16 * BattleLayout.SIDE_SCALE
-local PLACE, LOW_PLACE = at(0.99, 0.335), at(0.99, 0.525)
+local PLACE, LOW_PLACE = at(0.99, 0.487), at(0.99, 0.662)
 local function shortcut(hud: Frame)
 	local button = Instance.new("TextButton")
 	button.Name = "FreeHero"

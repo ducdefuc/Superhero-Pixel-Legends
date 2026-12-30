@@ -7,7 +7,7 @@ local FX = require(script.Parent.FighterScene)
 local FlashPoint = {}
 
 local FEET = Vector2.new(0.5, 1)
-local DARK = Color3.fromRGB(38, 20, 5)
+local DARK = Color3.fromRGB(38, 8, 2)
 -- The cracks, from his chest up, and his mouth, in his ultimate pose.
 local CRACKS = { Vector2.new(0.04, 0.5), Vector2.new(0.05, 0.6), Vector2.new(0.07, 0.7) }
 local MOUTH = Vector2.new(0.2, 0.8)
@@ -116,11 +116,11 @@ function FlashPoint.play(scene: FX.Scene)
 					return
 				end
 				-- The widest one burns whoever it reaches.
-				for _, struck in scene.hits do
-					if t < 1 and at.X.Scale + 0.03 < struck.spot.center.X.Scale then
+				for _, wounded in scene.hits do
+					if t < 1 and at.X.Scale + 0.03 < wounded.spot.center.X.Scale then
 						continue
 					end
-					struck.land()
+					wounded.land()
 				end
 				if not hit and (t >= 1 or at.X.Scale >= (left + right) / 2) then
 					hit = true

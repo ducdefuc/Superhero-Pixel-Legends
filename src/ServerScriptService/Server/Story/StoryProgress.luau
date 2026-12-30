@@ -27,7 +27,7 @@ type Difficulty = StoryConfig.Difficulty
 local StoryProgress = {}
 
 -- Rarities a piece can drop as, worst first.
-local DROP_RARITIES = { "Rare", "Epic", "Legendary", "Mythic" }
+local DROP_RARITIES = { "Rare", "Epic", "Legendary", "Mythic", "Secret" }
 
 -- One roll against the chances of each rarity (StoryConfig.drops), the rarest first: the rarity
 -- that dropped, or nil. `times` (2x DROPS: Passes.dropTimes) multiplies every chance.
@@ -57,7 +57,7 @@ function StoryProgress.rollDrop(
 	if act == nil or chapter == nil or StoryConfig.RULES[difficulty] == nil then
 		return nil
 	end
-	local rarity = rollRarity(rng, StoryRules.dropChances(enemyId, difficulty), times or 1)
+	local rarity = rollRarity(rng, StoryRules.dropChances(enemyId, act.number, difficulty), times or 1)
 	if rarity == nil then
 		return nil
 	end

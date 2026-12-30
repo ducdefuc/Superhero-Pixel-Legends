@@ -177,11 +177,11 @@ end
 
 local function storyPay(key, difficulty)
 	local pay = story.winPay(key, difficulty, false)
-	local _, _, stage = stages.find(key)
+	local act, _, stage = stages.find(key)
 	local mythic, enemies = 0, 0
 	for _, round in stage.rounds do
 		for _, enemy in round do
-			mythic += story.dropChances(enemy, difficulty).Mythic or 0
+			mythic += story.dropChances(enemy, act.number, difficulty).Mythic or 0
 			enemies += 1
 		end
 	end

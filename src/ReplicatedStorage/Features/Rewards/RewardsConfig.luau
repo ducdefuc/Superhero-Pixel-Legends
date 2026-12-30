@@ -118,7 +118,7 @@ RewardsConfig.STATS = {
 -- Measures read from the rest of the save rather than counted: the best Infinite wave, the player
 -- level, heroes owned, the best hero grade (+0 to +5), story stars on every difficulty, the most
 -- Boss Rush bosses beaten in one run, and heroes at the top Bond level. Then: Act 1's chapters
--- whose last stage was won on each difficulty, act 2's (`actTwo...`), and the stars of each act on
+-- whose last stage was won on each difficulty, act 2's and 3's (`actTwo...`), and the stars of each act on
 -- its own; heroes, gear pieces and pets owned of at least
 -- Mythic, Secret or Divine; and the best grade of a Mythic (or rarer) hero. Then: heroes ascended
 -- (any, and of at least Mythic); RAIDS WON, raid bosses beaten and raid bosses beaten on their
@@ -137,8 +137,12 @@ RewardsConfig.MEASURES = {
 	"actTwoNormal",
 	"actTwoHard",
 	"actTwoNightmare",
+	"actThreeNormal",
+	"actThreeHard",
+	"actThreeNightmare",
 	"actOneStars",
 	"actTwoStars",
+	"actThreeStars",
 	"mythicHeroes",
 	"secretHeroes",
 	"divineHeroes",
@@ -187,9 +191,12 @@ RewardsConfig.CHAPTER_MEASURES = {
 	actTwoNormal = { act = 2, difficulty = "Normal" },
 	actTwoHard = { act = 2, difficulty = "Hard" },
 	actTwoNightmare = { act = 2, difficulty = "Nightmare" },
+	actThreeNormal = { act = 3, difficulty = "Normal" },
+	actThreeHard = { act = 3, difficulty = "Hard" },
+	actThreeNightmare = { act = 3, difficulty = "Nightmare" },
 } :: { [string]: { act: number, difficulty: StoryConfig.Difficulty } }
 -- The act whose stars a stars measure counts.
-RewardsConfig.STAR_MEASURES = { actOneStars = 1, actTwoStars = 2 } :: { [string]: number }
+RewardsConfig.STAR_MEASURES = { actOneStars = 1, actTwoStars = 2, actThreeStars = 3 } :: { [string]: number }
 
 -- Each act's playable chapters and every star it has (3 a stage on every difficulty): the story
 -- achievements' goals. Each act keeps its own, so a new act never moves an old one's goal.
@@ -206,10 +213,10 @@ for index, act in StoryDefinitions.ACTS do
 	RewardsConfig.ACT_CHAPTERS[index] = chapters
 	RewardsConfig.ACT_STARS[index] = stages * 3 * #StoryConfig.DIFFICULTIES
 end
--- Every hero in the game.
+-- Every hero a recruit can give: nobody has to win a season's hero for the achievement.
 local heroCount = 0
-for _ in HeroDefinitions do
-	heroCount += 1
+for _, hero in HeroDefinitions do
+	heroCount += if hero.elsewhere then 0 else 1
 end
 RewardsConfig.HERO_COUNT = heroCount
 
@@ -341,7 +348,7 @@ RewardsConfig.ACHIEVEMENTS = {
 		"allHeroes",
 		"heroes",
 		RewardsConfig.HERO_COUNT,
-		`OWN ALL {RewardsConfig.HERO_COUNT} HEROES`,
+		`OWN {RewardsConfig.HERO_COUNT} HEROES`,
 		{ gems = 6000, eggs = 10 }
 	),
 	achievement("HEROES", "mythicGrade5", "mythicGrade", 5, "GET A MYTHIC HERO TO +5", { gems = 4000, large = 2 }),
@@ -439,6 +446,55 @@ RewardsConfig.ACHIEVEMENTS = {
 		RewardsConfig.ACT_STARS[2],
 		`EARN ALL {RewardsConfig.ACT_STARS[2]} STARS OF ACT 2`,
 		{ gems = 10000, eggs = 10, large = 5 }
+	),
+	-- Act 3 (2026-12-29): the same goals again, one step up.
+	achievement(
+		"STORY",
+		"actThreeChapter3",
+		"actThreeNormal",
+		3,
+		"CLEAR CHAPTER 3 OF ACT 3",
+		{ gems = 4000, eggs = 4 }
+	),
+	achievement(
+		"STORY",
+		"actThreeChapter6",
+		"actThreeNormal",
+		6,
+		"CLEAR CHAPTER 6 OF ACT 3",
+		{ gems = 6000, eggs = 6 }
+	),
+	achievement(
+		"STORY",
+		"actThree",
+		"actThreeNormal",
+		RewardsConfig.ACT_CHAPTERS[3],
+		"CLEAR ACT 3",
+		{ gems = 10000, eggs = 10 }
+	),
+	achievement(
+		"STORY",
+		"actThreeHard",
+		"actThreeHard",
+		RewardsConfig.ACT_CHAPTERS[3],
+		"CLEAR ACT 3 ON HARD",
+		{ gems = 12000, eggs = 12 }
+	),
+	achievement(
+		"STORY",
+		"actThreeNightmare",
+		"actThreeNightmare",
+		RewardsConfig.ACT_CHAPTERS[3],
+		"CLEAR ACT 3 ON NIGHTMARE",
+		{ gems = 15000, eggs = 15 }
+	),
+	achievement(
+		"STORY",
+		"allStarsThree",
+		"actThreeStars",
+		RewardsConfig.ACT_STARS[3],
+		`EARN ALL {RewardsConfig.ACT_STARS[3]} STARS OF ACT 3`,
+		{ gems = 15000, eggs = 15, large = 8 }
 	),
 	achievement("GEAR", "powerUp25", "powerUps", 25, "POWER UP GEAR 25 TIMES", { gems = 800 }),
 	achievement("GEAR", "reforge25", "reforges", 25, "REFORGE GEAR 25 TIMES", { gems = 800, ore = 200 }),

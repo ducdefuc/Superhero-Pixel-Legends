@@ -80,16 +80,16 @@ H("SymbioteVigilante", "Bruiser", "Retune",
   P("We Are Venom, ascended", "He heals 12%.", 21.6))
 
 H("ClawMutant", "Brawler", "Keep",
-  "Feral Lunge (one huge hit, Wither, Regen) is Wolverine (Claw Mutant), on budget, and suits his new Fighter "
+  "Feral Lunge (one huge hit, Bleed, Regen) is Wolverine (Claw Mutant), on budget, and suits his new Fighter "
   "class.",
-  U("Feral Lunge", "Leaps at the enemy with the most HP and carves an X: 17x attack, Wither 16% for 4 s; he "
+  U("Feral Lunge", "Leaps at the enemy with the most HP and carves an X: 17x attack, Bleed 16% for 4 s; he "
     "regenerates (Regen) for 4 s.",
-    shape="single", power=17, enemy=[("Wither", "hit", 4, 0.16)], self=[("Regen", 4, 0.03)]),
+    shape="single", power=17, enemy=[("Bleed", "hit", 4, 0.16)], self=[("Regen", 4, 0.03)]),
   "Kept, with the redrawn sheet's claws.",
   P("Berserker", "He regenerates 1.5% of his max HP a second; below 50% HP he deals 25% more damage and attacks "
     "10% faster.", 18),
   U("Feral Lunge: Weapon X", "17x attack.",
-    shape="single", power=17, enemy=[("Wither", "hit", 4, 0.16)], self=[("Regen", 4, 0.03)]),
+    shape="single", power=17, enemy=[("Bleed", "hit", 4, 0.16)], self=[("Regen", 4, 0.03)]),
   P("Berserker, ascended", "2% a second.", 20.3))
 
 H("DrSquidHero", "Brawler", "New",
@@ -316,18 +316,18 @@ H("Conqueror", "Caster", "Retune",
   P("Temporal Acceleration, ascended", "3.5 energy.", 28.35))
 
 H("Hellene", "Sniper", "Retune",
-  "Blades from the ground across the screen with Wither are Hela (Hellene) and her redrawn sheet; it was 0.68 of a "
-  "Mythic's budget. Stronger, and her targets don't heal.",
-  U("Blade Field", "Swords burst up under every enemy on the screen: 4.5x attack, Wither 12% for 5 s, and Moonless "
+  "Blades from the ground across the screen with Bleed are Hela (Hellene) and her redrawn sheet; it was 0.68 of a "
+  "Mythic's budget. Stronger, and her wounds don't heal.",
+  U("Blade Field", "Swords burst up under every enemy on the screen: 4.5x attack, Bleed 12% for 5 s, and Moonless "
     "for 4 s (20% more damage taken, no healing).",
-    shape="screen", power=4.5, enemy=[("Wither", "hit", 5, 0.12), ("Moonless", "hit", 4, 0.2)]),
+    shape="screen", power=4.5, enemy=[("Bleed", "hit", 5, 0.12), ("Moonless", "hit", 4, 0.2)]),
   "Kept as it is (the owner's review, 2026-12-13: good already).",
   P("Goddess of Death", "When an enemy falls, a blade erupts under the enemy with the least HP for 105% of her "
-    "attack, and it can't heal: Moonless 8% for 2 s.",
+    "attack, and its wound can't heal: Moonless 8% for 2 s.",
     # Three kills a round. The blade changes, but Moonless still costs the same on the focused enemy.
     3 * (1.05 + price.enemy_effect("Moonless", 1, 2, 0.08, True)) * 4.5),
   U("Blade Field: Queen of the Dead", "5x attack.",
-    shape="screen", power=5, enemy=[("Wither", "hit", 5, 0.12), ("Moonless", "hit", 4, 0.2)]),
+    shape="screen", power=5, enemy=[("Bleed", "hit", 5, 0.12), ("Moonless", "hit", 4, 0.2)]),
   P("Goddess of Death, ascended", "The blade deals 175%.", 28.2))
 
 H("MadRobot", "Sniper", "Retune",

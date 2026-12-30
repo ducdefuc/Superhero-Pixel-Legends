@@ -24,6 +24,9 @@ export type Settings = {
 	tradeRequests: boolean,
 	-- GAME: nobody but the player and the game's admins sees their VIP level (Server/Players/VipPrivacy).
 	hideVip: boolean,
+	-- GAME: the secret boss (SecretBoss): his fight starts without the pop-up, or he never shows up.
+	secretFight: boolean,
+	secretIgnore: boolean,
 	-- INFINITE: RESTART AT WAVE: on, clearing wave `restartWave` (or later) sends the Infinite run
 	-- back to wave 1 (BattleService; the best wave stays).
 	restartOn: boolean,
@@ -62,6 +65,8 @@ SettingsConfig.RESTART_MAX = 100000
 
 -- The GAME tab's switches, in order.
 SettingsConfig.TOGGLES = {
+	{ id = "secretFight", name = "AUTO FIGHT SECRET BOSS", text = "ON: HIS FIGHT STARTS WITHOUT ASKING YOU" },
+	{ id = "secretIgnore", name = "IGNORE SECRET BOSS", text = "ON: HE NEVER SHOWS UP IN YOUR INFINITE RUN" },
 	{ id = "damageNumbers", name = "DAMAGE NUMBERS", text = "NUMBERS POP OUT OF EVERY HIT" },
 	{ id = "screenShake", name = "SCREEN SHAKE", text = "THE SCREEN SHAKES WHEN AN ULTIMATE LANDS" },
 	{
@@ -102,6 +107,8 @@ function SettingsConfig.defaults(): Settings
 		banners = true,
 		tradeRequests = true,
 		hideVip = false,
+		secretFight = false,
+		secretIgnore = false,
 		restartOn = false,
 		restartWave = SettingsConfig.RESTART_WAVE,
 		music = SettingsConfig.VOLUME_STEPS,
@@ -182,6 +189,12 @@ function SettingsConfig.set(settings: Settings, key: unknown, value: unknown): b
 		return true
 	elseif isToggle(key) and typeof(value) == "boolean" then
 		loose[key] = value
+		-- Always fighting the secret boss and never seeing him don't go together.
+		if value and key == "secretFight" then
+			settings.secretIgnore = false
+		elseif value and key == "secretIgnore" then
+			settings.secretFight = false
+		end
 		return true
 	elseif isVolume(key) and typeof(value) == "number" and value == value then
 		loose[key] = math.clamp(math.floor(value), 0, SettingsConfig.VOLUME_STEPS)

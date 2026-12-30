@@ -1656,7 +1656,7 @@ local function showEffectCard(details: Details, gearId: string, quality: number)
 	details.passiveName.Text = if passiveName then string.upper(passiveName) else "NO PASSIVE"
 	if abilityName and abilityDesc then
 		details.abilityPill.Visible = true
-		details.abilityPillStroke.Color = rarityColor
+		SuperheroTheme.rarityStroke(details.abilityPillStroke, definition.rarity)
 		details.abilityPillText.Text = `ULT • {abilityCd or 0}S`
 		details.effectAccent.BackgroundColor3 = rarityColor
 		details.passiveName.Size = UDim2.fromScale(0.41, 0.24)

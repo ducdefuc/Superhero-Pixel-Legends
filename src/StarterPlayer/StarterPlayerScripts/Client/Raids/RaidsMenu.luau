@@ -1702,7 +1702,7 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 				frame.setFrame(defaultFrame)
 			end)
 
-			-- Full-screen custom Raid Arena Map
+			-- Full-bleed custom Raid Arena Map
 			local bg = UI.image(stage, "Map", Sheets.backgrounds[b.background].image, 0, 0, 1, 1)
 			bg.ScaleType = Enum.ScaleType.Crop
 			bg.ImageColor3 = if unlocked then st.tint else Color3.fromRGB(92, 96, 118)

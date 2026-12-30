@@ -49,6 +49,13 @@
 -- ("RaidAgain", the seconds), unless the player left it or turned AUTO RAID off meanwhile; a full
 -- gear bag stops it ("AutoRaidStopped", why). A loss ends it.
 --
+-- The secret boss (docs/BOSS_FIGHTS.md, "The secret boss"): after a cleared Infinite wave he may show up
+-- (SecretBoss.CHANCE). The battle stands still and the client gets "SecretBoss" (the seconds to choose), and
+-- answers with "SecretBoss": "Seen" (the pop-up is on the screen), "Info" (MORE INFO, open or closed), "Fight" or
+-- "Ignore"; "SecretBossGone" says he's gone again. His fight takes the run's place. When it ends the client gets
+-- "SecretBossResult", and Infinite goes on after SecretBoss.RESULT seconds or on "LeaveStage": with the next wave
+-- after a win, from wave 1 after a loss or if the player left the fight.
+--
 -- Coming back (docs/IDLE_REJOIN.md): what AUTO was fighting (resumePoint) goes in the save as the
 -- player leaves. On the first "Ready" of their next visit that stage, raid or World Boss starts in place
 -- of Infinite, with AUTO as it was ("StoryAuto", "AutoRaid", "WorldAuto"). The client says when Story's or
@@ -92,6 +99,9 @@ local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
 local WorldBossConfig = require(ReplicatedStorage.Features.WorldBoss.WorldBossConfig)
 local WorldBossRules = require(ReplicatedStorage.Features.WorldBoss.WorldBossRules)
+local GuildBoss = require(ReplicatedStorage.Features.Guild.GuildBoss)
+local GuildConfig = require(ReplicatedStorage.Features.Guild.GuildConfig)
+local GuildService = require(script.Parent.Parent.Guild.GuildService)
 local WorldBossService = require(script.Parent.Parent.WorldBoss.WorldBossService)
 local OriginBossRules = require(ReplicatedStorage.Features.OriginBoss.OriginBossRules)
 local RaidsConfig = require(ReplicatedStorage.Features.Raids.RaidsConfig)
@@ -99,6 +109,9 @@ local RaidsRules = require(ReplicatedStorage.Features.Raids.RaidsRules)
 local RaidsProgress = require(script.Parent.Parent.Raids.RaidsProgress)
 local RaidParty = require(script.Parent.Parent.Raids.RaidParty)
 local ResumeData = require(script.Parent.Parent.Idle.ResumeData)
+local SecretBoss = require(ReplicatedStorage.Features.SecretBoss.SecretBoss)
+local SecretBossOffer = require(script.Parent.Parent.SecretBoss.SecretBossOffer)
+local SecretBossProgress = require(script.Parent.Parent.SecretBoss.SecretBossProgress)
 local originRandom = Random.new()
 local raidRandom = Random.new()
 
@@ -118,6 +131,17 @@ type WorldLink = {
 	settled: boolean,
 }
 
+-- A guild boss fight's link to his shared HP (GuildService), as a WorldLink.
+type GuildLink = {
+	save: PlayerDataTypes.SaveData,
+	fight: GuildService.Fight,
+	pending: number,
+	sending: boolean,
+	counted: number,
+	sendTimer: number,
+	settled: boolean,
+}
+
 type Running = {
 	entrance: number?,
 	origin: OriginBossProgress.Run?,
@@ -125,6 +149,10 @@ type Running = {
 	raid: RaidsProgress.Run?,
 	raidCountdown: boolean?,
 	world: WorldLink?,
+	guild: GuildLink?,
+	-- The secret boss's fight, and, in Infinite, him waiting for an answer (the battle stands still).
+	secret: SecretBossProgress.Run?,
+	offer: SecretBossOffer.Offer?,
 	battle: BattleSim.Battle,
 	-- 1, 2 or 3: how many ticks run in the time one tick takes at normal speed.
 	speed: number,
@@ -168,11 +196,13 @@ local running: { [Player]: Running } = {}
 local eventsRemote: RemoteEvent? = nil
 -- Players who turned on admin mode's UNKILLABLE: their heroes don't drop below 1 HP.
 local unkillable: { [Player]: boolean } = {}
--- A piece admin mode forced for each player's next raid win (forceRaidPiece).
+-- A piece admin mode forced for each player's next raid win, or win over the secret boss (forceRaidPiece).
 local forcedPiece: { [Player]: string } = {}
 -- Players whose first "Ready" of the visit came: false while the last visit's fight is being taken up
 -- (resumeFight), then true.
 local greeted: { [Player]: boolean } = {}
+-- Players for whom admin mode brings the secret boss after this wave.
+local secretForced: { [Player]: boolean } = {}
 -- Story's and World Boss's AUTO, which run on the client; nil for both off.
 local modeAutos: { [Player]: { story: ResumeData.StoryAuto?, world: boolean } } = {}
 
@@ -274,6 +304,7 @@ local function newRun(
 				and not origin
 				and not raid
 				and story.worldBoss == nil
+				and story.raidBoss == nil
 			then {
 				key = story.key,
 				difficulty = StoryRules.readDifficulty(story.difficulty) or "Normal",
@@ -310,6 +341,10 @@ local function sendSnapshot(player: Player, run: Running)
 	local remote = eventsRemote
 	if remote then
 		remote:FireClient(player, "Snapshot", BattleSim.snapshot(run.battle), run.speed, run.battle.auto, run.paused)
+		local offer = run.offer
+		if offer and SecretBossOffer.up(offer) then
+			remote:FireClient(player, "SecretBoss", math.ceil(offer.left))
+		end
 	end
 end
 
@@ -327,6 +362,11 @@ local modes = ModeAnalytics.new({
 	own = function(player)
 		local save = PlayerDataService.get(player)
 		return save ~= nil and save == PlayerDataService.ownSave(player)
+	end,
+	played = function(player, mode, seconds)
+		if mode == "Infinite" then
+			PlayerDataService.infinitePlayed(player, seconds)
+		end
 	end,
 })
 
@@ -357,7 +397,8 @@ local parties = RaidParty.new({
 		local run = running[partyPlayer(id)]
 		return run ~= nil
 			and not BattleService.inChallenge(partyPlayer(id))
-			and not (run.story or run.raid or run.rush or run.world or run.origin or run.battle.lab)
+			and not (run.story or run.raid or run.rush or run.world or run.guild or run.origin or run.battle.lab)
+			and not (run.secret or run.offer)
 	end,
 	name = function(id)
 		return partyPlayer(id).DisplayName
@@ -572,10 +613,96 @@ local function settleWorld(player: Player, run: Running, tell: boolean, seconds:
 	end)
 end
 
+-- Sends a guild boss fight's damage so far (yields), as sendWorld does.
+local function sendGuild(player: Player, run: Running, last: boolean)
+	local link = run.guild
+	if link == nil then
+		return
+	end
+	if last then
+		while link.sending do
+			task.wait()
+		end
+	elseif link.sending or link.settled then
+		return
+	end
+	link.pending += BattleSim.worldTake(run.battle)
+	local amount = link.pending
+	if amount <= 0 then
+		return
+	end
+	link.pending = 0
+	link.sending = true
+	local outcome, level, left = GuildService.damage(player.UserId, link.save, link.fight, amount)
+	link.sending = false
+	if outcome == "Counted" then
+		link.counted += amount
+	elseif outcome == "Later" then
+		link.pending += amount
+	end
+	if last or running[player] ~= run then
+		return
+	end
+	if outcome == "Counted" then
+		BattleSim.guildSync(run.battle, level, left)
+	elseif outcome == "Refused" then
+		BattleSim.worldEnd(run.battle, "Closed")
+	end
+	flushQueued(player, run)
+end
+
+-- A guild boss fight is over, or the player left it: the rest of its damage is sent and it pays, and with `tell` the
+-- client gets its result.
+local function settleGuild(player: Player, run: Running, tell: boolean)
+	local link = run.guild
+	if link == nil or link.settled then
+		return
+	end
+	link.settled = true
+	GuildService.fightEnded(link.save)
+	settling[player] = (settling[player] or 0) + 1
+	task.spawn(function()
+		local ok, err = pcall(function()
+			sendGuild(player, run, true)
+			if link.pending > 0 then
+				sendGuild(player, run, true)
+			end
+			local save = link.save
+			if save ~= PlayerDataService.get(player) and save ~= PlayerDataService.ownSave(player) then
+				return
+			end
+			local prize, valor, best = GuildService.fightOver(player, save, link.fight, link.counted)
+			local remote = eventsRemote
+			if tell and remote and player.Parent == Players and running[player] == run then
+				remote:FireClient(player, "GuildBossResult", {
+					ending = BattleSim.worldEnding(run.battle) or "Defeated",
+					boss = link.fight.boss,
+					damage = link.counted,
+					best = best,
+					from = link.fight.level,
+					to = BattleSim.guildLevel(run.battle) or link.fight.level,
+					prize = prize,
+					valor = valor,
+				})
+			end
+		end)
+		local remaining = settling[player] - 1
+		settling[player] = if remaining > 0 then remaining else nil
+		if not ok then
+			warn(`[Guild] Failed to settle a boss fight for {player.UserId}: {err}`)
+		end
+	end)
+end
+
 local function leaving(player: Player, run: Running?)
 	parties.leave(player.UserId, false)
 	if run and run.world then
 		settleWorld(player, run, false)
+	elseif run and run.guild then
+		settleGuild(player, run, false)
+	elseif run and run.secret and running[player] == run and run.secret.save == PlayerDataService.get(player) then
+		-- Leaving the secret boss's fight is losing it. Leaving the game isn't (playerRemoving).
+		SecretBossProgress.lose(run.secret)
 	end
 end
 
@@ -606,6 +733,7 @@ function BattleService.playerRemoving(player: Player)
 	running[player] = nil
 	unkillable[player] = nil
 	forcedPiece[player] = nil
+	secretForced[player] = nil
 	greeted[player] = nil
 	modeAutos[player] = nil
 	leaving(player, run)
@@ -658,6 +786,8 @@ local function battleMode(run: Running): string
 		return "Boss Rush"
 	elseif run.origin then
 		return "Origin Boss"
+	elseif run.secret then
+		return "Secret Boss"
 	end
 	return "Infinite"
 end
@@ -755,7 +885,15 @@ function BattleService.leaveStage(player: Player)
 	local run = running[player]
 	if
 		run == nil
-		or (run.story == nil and run.rush == nil and run.origin == nil and run.raid == nil and run.world == nil)
+		or (
+			run.story == nil
+			and run.rush == nil
+			and run.origin == nil
+			and run.raid == nil
+			and run.world == nil
+			and run.guild == nil
+			and run.secret == nil
+		)
 	then
 		return
 	end
@@ -788,6 +926,7 @@ end
 -- An arena fight starts: any stage is left, and Infinite waits until it's over.
 function BattleService.enterArena(player: Player)
 	BattleService.leaveStage(player)
+	BattleService.dropSecret(player)
 	modes.started(player, "Arena")
 end
 
@@ -959,6 +1098,7 @@ local function handleRewards(player: Player, run: Running, events: { BattleTypes
 			and run.rush == nil
 			and run.origin == nil
 			and run.raid == nil
+			and run.secret == nil
 		then
 			PlayerDataService.waveCleared(player, event.wave)
 			syncLevels(player, run)
@@ -968,6 +1108,8 @@ local function handleRewards(player: Player, run: Running, events: { BattleTypes
 				if eventsRemote then
 					eventsRemote:FireClient(player, "InfiniteRestart", event.wave)
 				end
+			else
+				BattleService.rollSecret(player, run)
 			end
 		elseif event.kind == "WaveCleared" and run.rush and BattleSim.rushBreak(run.battle) then
 			breakSequence += 1
@@ -989,6 +1131,7 @@ local function handleRewards(player: Player, run: Running, events: { BattleTypes
 			and run.rush == nil
 			and run.origin == nil
 			and run.raid == nil
+			and run.secret == nil
 		then
 			PlayerDataService.runLost(player, event.wave)
 		elseif event.kind == "Death" and run.story then
@@ -1009,8 +1152,13 @@ local function handleRewards(player: Player, run: Running, events: { BattleTypes
 			end
 		elseif event.kind == "StageOver" and run.raid then
 			raidOver(player, run, event.won, event.seconds, event.falls)
+		elseif event.kind == "StageOver" and run.secret then
+			BattleService.secretOver(player, run, run.secret, event.won, event.seconds, event.falls)
 		elseif event.kind == "StageOver" and run.world then
+			PlayerDataService.track(player, "worldPlays", 1)
 			settleWorld(player, run, true, event.seconds, event.falls)
+		elseif event.kind == "StageOver" and run.guild then
+			settleGuild(player, run, true)
 		elseif event.kind == "StageOver" and run.rush then
 			rushOver(player, run, event.won, event.banked == true, event.seconds, event.falls)
 		elseif event.kind == "StageOver" then
@@ -1258,7 +1406,7 @@ function BattleService.idleState(player: Player): "Rest" | "Fighting" | "Busy"
 	if run == nil or run.battle.phase == "Over" then
 		return "Rest"
 	end
-	if run.paused or run.battle.lab or run.rush or run.origin or run.world then
+	if run.paused or run.battle.lab or run.rush or run.origin or run.world or run.guild or run.secret or run.offer then
 		return "Busy"
 	end
 	return if run.battle.phase == "WaveBreak" then "Rest" else "Fighting"
@@ -1277,6 +1425,8 @@ function playing(player: Player): ModeAnalytics.Mode?
 	local run = running[player]
 	if run == nil or run.battle.opening or run.paused or run.battle.lab or run.battle.phase == "Over" then
 		return nil
+	elseif run.offer and SecretBossOffer.up(run.offer) then
+		return nil
 	elseif run.story then
 		return "Story"
 	elseif run.raid then
@@ -1287,6 +1437,10 @@ function playing(player: Player): ModeAnalytics.Mode?
 		return "Origin Boss"
 	elseif run.world then
 		return "World Boss"
+	elseif run.guild then
+		return "Guild Boss"
+	elseif run.secret then
+		return "Secret Boss"
 	end
 	return "Infinite"
 end
@@ -1381,6 +1535,173 @@ function BattleService.startWorldBoss(player: Player, expected: unknown?): (bool
 	return true, ""
 end
 
+-- A guild boss fight: the main team against this week's at its level now, for one of the day's fights or a boss ticket.
+-- Returns whether it started, and why not.
+function BattleService.startGuildBoss(player: Player): (boolean, string)
+	local save = PlayerDataService.get(player)
+	if save == nil then
+		return false, "YOUR SAVE ISN'T LOADED YET"
+	elseif parties.active(player.UserId) then
+		return false, "LEAVE THE PARTY FIRST"
+	elseif parked(player) then
+		return false, "FINISH YOUR DUEL FIRST"
+	end
+	-- A second tap on FIGHT mustn't use another fight.
+	local current = running[player]
+	if current and current.guild and not current.guild.settled then
+		return false, "YOU'RE FIGHTING IT ALREADY"
+	end
+	local fight, reason = GuildService.beginFight(player)
+	if fight == nil then
+		return false, reason or ""
+	end
+	local plan = GuildBoss.plan(fight.boss, teamPowerOf(save), fight.level, fight.hp, fight.times)
+	local run = newRun(player, save, plan)
+	if run == nil then
+		GuildService.returnFight(player)
+		return false, "RECRUIT YOUR TEAM FIRST"
+	end
+	run.guild = {
+		save = save,
+		fight = fight,
+		pending = 0,
+		sending = false,
+		counted = 0,
+		sendTimer = GuildConfig.SEND_EVERY,
+		settled = false,
+	}
+	local before = running[player]
+	if before then
+		run.speed = before.speed
+	end
+	leaving(player, before)
+	running[player] = run
+	sendSnapshot(player, run)
+	modes.started(player, "Guild Boss")
+	PlayerDataService.changed(player)
+	return true, ""
+end
+
+-- After a cleared Infinite wave: whether the secret boss shows up before the next one. Not with SETTINGS' IGNORE
+-- SECRET BOSS on, not in the TEST LAB or the tutorial, and not while another player waits for this one (a raid
+-- party's lobby, a challenge).
+function BattleService.rollSecret(player: Player, run: Running)
+	local save = PlayerDataService.get(player)
+	if save == nil or run.battle.lab or run.offer then
+		return
+	end
+	local forced = secretForced[player]
+	if not forced then
+		if
+			save.settings.secretIgnore
+			or TutorialConfig.mission(save.tutorial)
+			or parties.contains(player.UserId)
+			or duels.busy(player)
+			or raidRandom:NextNumber() >= SecretBoss.CHANCE
+		then
+			return
+		end
+	end
+	secretForced[player] = nil
+	run.offer = SecretBossOffer.new()
+end
+
+-- He's gone without a fight: the run goes on, and the pop-up closes.
+function BattleService.dropSecret(player: Player)
+	local run = running[player]
+	if run and run.offer then
+		run.offer = nil
+		if eventsRemote then
+			eventsRemote:FireClient(player, "SecretBossGone")
+		end
+	end
+end
+
+-- FIGHT (or AUTO FIGHT SECRET BOSS): the main team against him, as strong as its power makes him. The Infinite run
+-- goes on from the save when it's over.
+function BattleService.startSecretBoss(player: Player): boolean
+	local save = PlayerDataService.get(player)
+	local before = running[player]
+	if save == nil or before == nil or before.offer == nil or not SecretBossOffer.up(before.offer) then
+		return false
+	end
+	local run = newRun(player, save, SecretBoss.plan(teamPowerOf(save)))
+	if run == nil then
+		BattleService.dropSecret(player)
+		return false
+	end
+	run.secret = SecretBossProgress.new(save, before.battle.wave)
+	run.speed = before.speed
+	running[player] = run
+	sendSnapshot(player, run)
+	modes.started(player, "Secret Boss")
+	return true
+end
+
+-- His fight ended: the save is paid, or Infinite goes back to wave 1, and the client gets the result.
+function BattleService.secretOver(
+	player: Player,
+	run: Running,
+	secret: SecretBossProgress.Run,
+	won: boolean,
+	seconds: number,
+	falls: number
+)
+	local forced: string? = nil
+	if won and SecretBoss.byPiece[forcedPiece[player]] then
+		forced = forcedPiece[player]
+		forcedPiece[player] = nil
+	end
+	local result = SecretBossProgress.finish(
+		secret,
+		won,
+		seconds,
+		falls,
+		raidRandom,
+		if run.battle.raid then run.battle.raid.boss else nil,
+		forced
+	)
+	if result then
+		PlayerDataService.changed(player)
+		if eventsRemote then
+			eventsRemote:FireClient(player, "SecretBossResult", result)
+		end
+	end
+end
+
+-- The clock of a player's secret boss moves on: he shows up, or leaves when nobody answered.
+local function stepOffer(player: Player, run: Running, offer: SecretBossOffer.Offer, deltaTime: number)
+	local moment = SecretBossOffer.step(offer, deltaTime)
+	if moment == "Leave" then
+		BattleService.dropSecret(player)
+	elseif moment == "Appear" then
+		local save = PlayerDataService.get(player)
+		if save and save.settings.secretFight then
+			BattleService.startSecretBoss(player)
+		elseif eventsRemote then
+			eventsRemote:FireClient(player, "SecretBoss", math.ceil(offer.left))
+		end
+	end
+end
+
+-- What the client's pop-up answers.
+local function answerSecret(player: Player, value: unknown, extra: unknown)
+	local run = running[player]
+	local offer = if run then run.offer else nil
+	if offer == nil or not SecretBossOffer.up(offer) then
+		return
+	end
+	if value == "Seen" then
+		SecretBossOffer.seen(offer)
+	elseif value == "Info" then
+		SecretBossOffer.info(offer, extra == true)
+	elseif value == "Fight" then
+		BattleService.startSecretBoss(player)
+	elseif value == "Ignore" then
+		BattleService.dropSecret(player)
+	end
+end
+
 -- The player's first "Ready" of a visit: starts what AUTO was fighting when they left, and says whether
 -- it did (its snapshot is sent). If it can't start any more, Infinite goes on.
 local function resumeFight(player: Player): boolean
@@ -1426,7 +1747,7 @@ function BattleService.refresh(player: Player)
 	if run == nil or save == nil or remote == nil then
 		return
 	end
-	if run.battle.opening or run.battle.lab or run.origin or run.raid then
+	if run.battle.opening or run.battle.lab or run.origin or run.raid or run.secret then
 		-- The TEST LAB picks its own team; the save's comes back when it ends.
 		return
 	end
@@ -1439,7 +1760,7 @@ end
 -- Sends what the battle has waiting at once (the admin tools), so it shows even while paused. In a
 -- Boss Rush run it's paid too (a boss felled by CLEAR WAVE drops its gear and goes on the pile).
 local function sendQueued(player: Player, run: Running)
-	if run.rush or run.origin or run.raid then
+	if run.rush or run.origin or run.raid or run.secret then
 		flushQueued(player, run)
 		return
 	end
@@ -1467,7 +1788,20 @@ function BattleService.restartFromSave(player: Player)
 		return
 	end
 	local run = running[player]
-	if run and (run.battle.opening or run.story or run.rush or run.origin or run.raid or run.world) then
+	BattleService.dropSecret(player)
+	if
+		run
+		and (
+			run.battle.opening
+			or run.story
+			or run.rush
+			or run.origin
+			or run.raid
+			or run.world
+			or run.guild
+			or run.secret
+		)
+	then
 		-- A story stage or Boss Rush run stops (unpaid): the new save's Infinite run starts. A World
 		-- Boss fight's damage still counts.
 		leaving(player, run)
@@ -1522,10 +1856,17 @@ function BattleService.admin(player: Player, command: string, value: any, target
 		return false, "NO BATTLE RUNNING"
 	end
 	local battle = run.battle
-	if (command == "Wave" or command == "Boss") and (run.story or run.rush or run.origin or run.raid) then
+	if (command == "Wave" or command == "Boss") and (run.story or run.rush or run.origin or run.raid or run.secret) then
 		return false, "NOT IN A STORY STAGE: LEAVE IT FIRST"
 	end
-	if command == "Wave" or command == "Boss" then
+	if command == "SecretBoss" then
+		if run.story or run.rush or run.origin or run.raid or run.world or run.guild or run.secret or battle.lab then
+			return false, "ONLY IN INFINITE"
+		end
+		secretForced[player] = true
+		return true, "HE SHOWS UP AFTER THIS WAVE"
+	elseif command == "Wave" or command == "Boss" then
+		BattleService.dropSecret(player)
 		if battle.lab then
 			-- The TEST LAB ends (jumpTo): AUTO comes back.
 			battle.auto = save.settings.auto
@@ -1613,10 +1954,11 @@ function BattleService.lab(player: Player, command: string, value: any): (boolea
 		return false, "NO BATTLE RUNNING"
 	end
 	local battle = run.battle
-	if run.story or run.rush or run.origin or run.raid then
+	if run.story or run.rush or run.origin or run.raid or run.secret then
 		return false, "NOT IN A STORY STAGE: LEAVE IT FIRST"
 	end
 	if command == "Start" then
+		BattleService.dropSecret(player)
 		local spec = value :: LabSpec
 		local team: { BattleTypes.TeamMember } = {}
 		local pet: BattleTypes.BattlePet? = nil
@@ -1855,6 +2197,9 @@ function BattleService.start()
 			elseif action == "LeaveStage" then
 				BattleService.leaveStage(player)
 				return
+			elseif action == "SecretBoss" then
+				answerSecret(player, value, extra)
+				return
 			elseif action == "StartOriginBoss" then
 				local ok, reason = BattleService.startOriginBoss(player, value, extra, squad)
 				if not ok then
@@ -1876,6 +2221,12 @@ function BattleService.start()
 				local ok, reason = BattleService.startWorldBoss(player, value)
 				if not ok then
 					battleEvents:FireClient(player, "WorldBossRefused", reason)
+				end
+				return
+			elseif action == "StartGuildBoss" then
+				local ok, reason = BattleService.startGuildBoss(player)
+				if not ok then
+					battleEvents:FireClient(player, "GuildBossRefused", reason)
 				end
 				return
 			elseif action == "StartBossRush" then
@@ -2021,6 +2372,18 @@ function BattleService.start()
 				end
 				continue
 			end
+			if run.offer then
+				stepOffer(player, run, run.offer, deltaTime)
+				continue
+			end
+			local secret = run.secret
+			if secret and secret.leave then
+				secret.leave -= deltaTime
+				if secret.leave <= 0 then
+					BattleService.leaveStage(player)
+					continue
+				end
+			end
 			local events, interval = BattleSim.advance(run, deltaTime)
 			if #events > 0 then
 				-- With the real seconds between steps, which the client glides moves over.
@@ -2032,6 +2395,14 @@ function BattleService.start()
 				if world.sendTimer <= 0 then
 					world.sendTimer = WorldBossConfig.SEND_EVERY
 					task.spawn(sendWorld, player, run, false)
+				end
+			end
+			local link = run.guild
+			if link and not link.settled then
+				link.sendTimer -= deltaTime
+				if link.sendTimer <= 0 then
+					link.sendTimer = GuildConfig.SEND_EVERY
+					task.spawn(sendGuild, player, run, false)
 				end
 			end
 		end

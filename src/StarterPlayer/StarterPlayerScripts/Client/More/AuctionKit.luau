@@ -1,6 +1,7 @@
 --!strict
 local F = game:GetService("ReplicatedStorage").Features
 local Tradeable = require(F.Auction.Tradeable)
+local LootBags = require(F.Bag.LootBags)
 local Gear = require(F.Gear.GearStats)
 local Heroes = require(F.Heroes.HeroDefinitions)
 local Pets = require(F.Pets.PetStats)
@@ -168,7 +169,7 @@ function K.picture(parent: GuiObject, item, x: number, y: number, w: number, h: 
 	elseif item.kind == "Pets" then
 		art.Image = Sheets.pets[id].portrait.image
 	elseif item.kind == "Bags" then
-		art.Image = Icons.WorldBossBags[id]
+		art.Image = LootBags.byId[id].icon
 	else
 		art.Image = Icons.Pets.EggIcon
 	end

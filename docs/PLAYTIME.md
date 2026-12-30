@@ -73,4 +73,4 @@ The 2x Playtime Streak pass: built 2026-12-28 and played in Studio the same day,
 `Playtime_Test` (13 of 13, one of them for the pass), its card in the SHOP, 2X GEMS in the window giving the pass (the
 owner's account has it as its maker, so no Robux were spent), every amount doubled at once, 450,000 waiting gems paid as
 900,000 once, and a second claim refused. Not tested: Roblox's own purchase window and the GIFT. The pass and its gift
-are on Roblox but off sale: put both on sale once the update is published.
+are on sale since 2026-12-28.

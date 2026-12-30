@@ -39,7 +39,7 @@ boss shows up. The goal is to beat your best wave, collect every hero and build 
 | Ultimates with a full-width cut-in banner | Same, styled as a comic panel (halftone background, "KA-POW" style text) | First release |
 | Summon: standard banner, x1/x10, odds page, pity, reveal animation | Same | First release |
 | Rarities: Rare 3★, Epic 4★, Legendary 5★, Mythic 6★ (rainbow) | Same, plus Secret 7★ and Divine (7 galaxy stars) above Mythic (owner, 2026-12-10; see "Rarities") | First release |
-| Duplicates: +1 grade (+5% HP/ATK) up to +5, then sell for 20 gems | Same up to +5 (since 2026-12-22 +3% for a Legendary and +2% for a Mythic or rarer); then a Mythic gives a mythic token (10 craft any Mythic) and others give nothing (owner, 2026-12-16) | First release |
+| Duplicates: +1 grade (+5% HP/ATK) up to +5, then sell for 20 gems | Same up to +5 (since 2026-12-22 +3% for a Legendary and +2% for a Mythic or rarer); then a few gems back by rarity, 5 to 20 (owner, 2026-12-29), and a Mythic a mythic token too (10 craft any Mythic; owner, 2026-12-16) | First release |
 | Hero levels from XP scrolls, team power, player level | Same | First release |
 | 1x/2x/3x battle speed | Same, free | First release |
 | Raid bosses: solo or party, Normal/Nightmare, gear drops, medals | Same, with party play from the start (see "Game modes") | Update 1 |
@@ -261,7 +261,7 @@ Until the owner says otherwise, the plan's decisions stand.
   |---|---|---|
   | Burn | Takes 5% of the caster's attack as fire damage every second | 5 s |
   | Poison | Loses 1% of its max HP every second (at most 60% of the caster's attack a tick) | 6 s |
-  | Wither | Takes 8% of the caster's attack every second | 4 s |
+  | Bleed | Takes 8% of the caster's attack every second | 4 s |
   | Freeze | Frozen solid, can't act | 1.5 s |
   | Stun | Can't act | 1 s |
   | Slow | Attacks 40% slower | 4 s |
@@ -397,7 +397,7 @@ Until the owner says otherwise, the plan's decisions stand.
 - **Raids:** wins are counted. Bosses drop their own gear set and some Mythics' medals; event raid
   bosses bring limited gear.
 - **World boss:** once it's gone, a timer counts down to the next.
-- **Secret boss (update 6 in this plan):** can show up at the start of any wave. FIGHT him for a
+- **Secret boss (built 2026-12-30: Dunphy the Duck, `docs/BOSS_FIGHTS.md`, "The secret boss"):** can show up at the start of any wave. FIGHT him for a
   chance at his gear, or IGNORE him and carry on. He's very hard: losing to him in Infinite sends
   you back to wave 1 (your best wave stays). The countdown pauses once while you read his MORE
   INFO. The prototype doesn't mention a break bar.
@@ -458,7 +458,7 @@ Until the owner says otherwise, the plan's decisions stand.
   everyone together, resets every day and changes every week; when it falls, every member claims a
   guild loot bag. The guild chest takes 1,000,000 gems to fill and each member opens it once a day.
   A guild loot bag gives one roll of the guild boss's drops, or can be traded unopened. The guild
-  has its own chat channel.
+  has its own chat channel. Replaced 2026-12-30 by the owner's spec: `docs/GUILDS.md`.
 - **Leaderboards:** top players and speedruns.
 - **Chat:** a button at the top left, next to Roblox's menu.
 
@@ -567,9 +567,12 @@ Some pairs of heroes are stronger on the same team: `docs/TEAM_UPS.md` (2026-12-
   2026-12-10; the numbers can change in the balance pass). See "Rarities".
 - Pity: a counter goes up with every summon and gives a guaranteed Mythic when it fills (the trailer
   shows 5,000). Any Mythic resets it; a Secret or Divine doesn't.
-- A new hero is added to the collection. A duplicate adds +1 grade up to +5. After that a Mythic
-  gives a **mythic token** and any other hero gives nothing (owner, 2026-12-16: the 20-gem sale is
-  gone). 10 mythic tokens craft any Mythic the player picks, event Mythics too: the tokens show in
+- A new hero is added to the collection. A duplicate adds +1 grade up to +5. After that it
+  gives a few gems back: Rare 5, Epic 10, Legendary 15, Mythic 20 (`SummonConfig.MAXED_GEMS`; owner,
+  2026-12-29: "+10 or +20 at the most", more for a rarer hero, the amounts are Claude's). The same on
+  every tier, and no gem boost counts. A Mythic gives a **mythic token** too (owner, 2026-12-16).
+  Secret and Divine give neither: they stay items in the BAG. From 2026-12-16 to 2026-12-29 a maxed
+  hero below Mythic gave nothing. 10 mythic tokens craft any Mythic the player picks, event Mythics too: the tokens show in
   the BAG (MISC), and USE opens CRAFT MYTHIC. A Mythic they already have gets +1 grade, like a
   duplicate, and one at +5 can't be picked. The server checks and spends the tokens (Summon
   remote's "Craft", `Summoning.craft`); a craft doesn't count toward pity and is logged as "Craft".
@@ -981,7 +984,7 @@ Steps 1 and 2 don't need any art, so art can be made at the same time.
 - **The sheet had no 1/2 marks**, so the effects were picked here (owner: "you pick them"): the big
   claw sweep is his attack effect (`effectScale` 0.9, `effectHeightScale` 2); Tendril Eruption uses
   the spike cluster (spikes), the ground tendril cluster (tendrils), the tall tendril (tall), the
-  ground burst (burst) and the dark shards (shards). `SymbioteVigilante` in
+  ground burst (burst) and the black drops (splatter). `SymbioteVigilante` in
   `tools/sprites/heroes.json` has the part numbers.
 - **Tendril Eruption** (new, picked by the owner, who wanted it to hit everyone): 3.5 times his
   attack on every enemy on the screen, and they're stunned for 2 seconds. Unlike every other
@@ -1878,8 +1881,8 @@ three times finer than the earlier batches' first cuts.
   menu says so.
 - **Duplicates:** a hero the player already has adds a grade, up to +5 (+5% HP and attack each;
   since 2026-12-22 +3% for a Legendary and +2% for a Mythic or rarer, `HeroStats.GRADE_BONUS`).
-  After +5 it was sold for 20 gems; since 2026-12-16 a Mythic gives a mythic token instead and
-  others give nothing (see "Summoning" above).
+  After +5 it was sold for 20 gems; since 2026-12-29 it gives 5 to 20 gems by its rarity, and
+  a Mythic a mythic token too (see "Summoning" above).
 - **Free recruits** (owner: build them now): a new save starts with no heroes and opens on a
   welcome screen: WELCOME, HERO! / 10 FREE RECRUITS / RECRUIT!. That's one free x10 that always gives
   at least 4 different heroes (when a summon is needed for that, it skips heroes already
@@ -2535,7 +2538,7 @@ three times finer than the earlier batches' first cuts.
     - Taunt pulls the enemies' attacks (the nearest taunting fighter first).
     - Undying holds HP at 1.
     - Reflect sends 30% of the HP lost back at the attacker.
-    - Burn, Wither and Poison deal damage every second, and Regen heals every second.
+    - Burn, Bleed and Poison deal damage every second, and Regen heals every second.
     - Shield soaks damage before HP, after Force Bubbles and the pets' shields.
 - **Moved onto it:**
   - Every ultimate stun (Spider Hero's webs and the others).
@@ -2546,7 +2549,7 @@ three times finer than the earlier batches' first cuts.
   - The pets' stuns, damage cuts (Guard) and haste. Their shields show the Shield icon.
   - The old events (`TeamShield`, `TeamBoost`, `TeamHaste`, `Stun`, `PetShield` and the rest) still
     come, for their art. A new `Status` event turns each icon on and off. A `Hit` from Burn, Poison,
-    Wither or Reflect carries `status`, and a Blind miss carries `blind`.
+    Bleed or Reflect carries `status`, and a Blind miss carries `blind`.
 - **Changes in how things play** (the owner decides):
   - A boss now shakes off an ultimate's stun twice as fast, as the plan says for every stun.
   - Two damage cuts no longer multiply: Reactor Barrier and a pet's damage cut on the same hero
@@ -2561,13 +2564,13 @@ three times finer than the earlier batches' first cuts.
     (`tools/ui/make_icons.py`, `UiIcons.Status`).
   - A new debuff says its name in its color over the fighter. Stun doesn't, because it has its art.
   - A frozen fighter stands still, tinted icy blue. A time-stopped one is teal.
-  - Burn, Poison, Wither and Reflect damage shows in the effect's color, with no attack.
+  - Burn, Poison, Bleed and Reflect damage shows in the effect's color, with no attack.
   - A hit a shield soaks whole says BLOCKED, and one that Undying holds says UNDYING.
   - On an ultimate's targets, the icon shows when the hit lands. On heroes, it shows when the scene
     gives out its heals and shields. A pet's effects show when its skill reaches the fighter.
 - **Proposals of mine** (the owner decides):
   - Shield's usual size: 20% of max HP (the plan gives none).
-  - Burn, Poison and Wither ignore dodge, shields and origins, but count the damage-taken effects.
+  - Burn, Poison and Bleed ignore dodge, shields and origins, but count the damage-taken effects.
   - A cleared wave ends the heroes' debuffs. Their buffs run on.
   - A fighter's effects end when it falls.
   - A Blind miss still gives the attacker energy.
@@ -2596,7 +2599,7 @@ three times finer than the earlier batches' first cuts.
     - Reflect sent 8 of each 26 back.
     - A small Shield blocked 5 hits whole (shown as hits for 0), then let damage through, and its
       icon went off.
-    - Poison ticked 128 (capped at 60% of the caster's attack), and Wither 17 (8% of 213).
+    - Poison ticked 128 (capped at 60% of the caster's attack), and Bleed 17 (8% of 213).
     - A cleared wave ended Weaken and kept Might. A fallen enemy's effects ended. The snapshot
       carries the effects.
     - Reactor Barrier, Pulse Overdrive, Field Orders, the Web stuns and the pets Invincible Dog,
@@ -2613,7 +2616,7 @@ three times finer than the earlier batches' first cuts.
 - **Not checked:** an icon waiting for an ultimate's hit to land (no ultimate gives the new
   effects yet), and a phone-sized screen.
 - **Not done:**
-  - Nothing in the game gives Burn, Poison, Wither, Freeze, Slow, Weaken, Armor break, Blind, Seal,
+  - Nothing in the game gives Burn, Poison, Bleed, Freeze, Slow, Weaken, Armor break, Blind, Seal,
     Despair, Moonless, Flattened, Time stop, Regen, Taunt, Undying or Reflect yet. Who gives which
     (passives, gear passives and abilities, pets, new ultimates) is still to design, probably by
     Codex. (Done the same day for heroes, pets and enemies: next section.)
@@ -2649,7 +2652,7 @@ The owner asked Claude, not Codex, to review every hero and pet for the status e
     - Geese weakens instead of stunning.
     - Skill texts name the effect, with `{1.status.seconds}` and `{1.status.strength}`.
   - **Enemies** (`EnemyDefinitions`):
-    - `attackStatus`: the Thug makes heroes Wither on a quarter of its attacks, the Drone gives Blind
+    - `attackStatus`: the Thug makes heroes Bleed on a quarter of its attacks, the Drone gives Blind
       30% for 3 s on every 4th attack, and the Brute gives Armor break on every hit.
     - A boss `special`: every 10 s, Demise gives Seal to the hero with the most energy and Despair
       to the team for 4 s. A Sealed Demise holds its special until the Seal ends.
@@ -2680,13 +2683,13 @@ The owner asked Claude, not Codex, to review every hero and pet for the status e
     - Each effect landed: Batty's Blind 26%, Alliloki's 17%, Geese's Weaken 25%, no stuns.
     - The texts read right at grades S and D.
   - The enemies over 40 s a wave:
-    - The Thug's Wither came on about a quarter of its attacks, the Drone's Blind on every 4th, the
+    - The Thug's Bleed came on about a quarter of its attacks, the Drone's Blind on every 4th, the
       Brute's Armor break on every hit.
     - Demise's special came every 10 s, with Seal on the hero with the most energy each time.
     - A Sealed Demise waited until the Seal ended.
   - The real battle (team Deathpool, Speedy Silver, Panther Hero, Death Monger):
-    - The enemies' Wither, Armor break and Blind came on, and so did the boss's Seal and Despair.
-    - So did Speedy's Haste, Panther's Reflect, Deathpool's Undying and Death Monger's Wither.
+    - The enemies' Bleed, Armor break and Blind came on, and so did the boss's Seal and Despair.
+    - So did Speedy's Haste, Panther's Reflect, Deathpool's Undying and Death Monger's Bleed.
     - Time stop's icon and teal tint came on and went off cleanly.
     - No script errors.
   - All 54 ultimate texts. The longest is Cold Soldier's, 160 characters.
@@ -2984,7 +2987,7 @@ panel.
   - **STATUS EFFECTS:**
     - Pick who (all heroes, all enemies, the front enemy or one hero), then one of the 22 effects,
       at its usual length and strength.
-    - Burn, Poison and Wither go by the attack of a fighter on the other side.
+    - Burn, Poison and Bleed go by the attack of a fighter on the other side.
     - CLEAR ALL takes every effect off everyone.
   - While admin mode is off, the battle and status tools are covered and the server refuses them,
     so nothing they do reaches a real save.
@@ -3047,11 +3050,11 @@ playable shows on the map, locked, as COMING SOON.
   (`story`: best stars by difficulty and stage key, such as `"1-1-3"`).
 - **Chapter 1:**
   - The background is Hell's Kitchen (`src/assets/Story_Mode/Act_1/Chapter_1/chapter1_map.png`).
-  - The goons: Street Punk (may wither you), Bruiser (armor break every 3rd hit), and Lookout
+  - The goons: Street Punk (may bleed you), Bruiser (armor break every 3rd hit), and Lookout
     (ranged; 1 s after taking his spot, then every 8 s, gives every enemy Might).
   - The boss is Cowseye, drawn from `chapter1_boss.png` (the owner's new name for
-    `chapter1_elite.webp`; the cut is the same). He withers with every 3rd attack, and
-    4 s in, then every 9 s, throws cards at every hero (1.2 times a hit, and Wither).
+    `chapter1_elite.webp`; the cut is the same). He bleeds with every 3rd attack, and
+    4 s in, then every 9 s, throws cards at every hero (1.2 times a hit, and Bleed).
   - An enemy's special can come early (`first` in EnemyDefinitions; the rest wait their
     `cooldown`). An enemy's timer only runs once it has walked in, which takes about 3 s. On
     Normal a Lookout lives a second or two after that and Cowseye about 6 s, so with only the
@@ -3784,7 +3787,7 @@ act has 46 stages: "Ten chapters an act".)
     rainbow fan. GO-GO-GO!
 - **Checked** (Studio, TEST LAB): each pet against 1, 3 and 5 dummies, each fired; no client or
   server errors. One video per scene: every beat shows, the word once, the statuses' markers
-  (Wither and Moonless, Blind, Guard, Armor Break, Haste) on the right fighters, the pet home at the
+  (Bleed and Moonless, Blind, Guard, Armor Break, Haste) on the right fighters, the pet home at the
   end, and the heroes kept fighting while the scenes played.
 - **Next:** the Legendary batch, P2 (Jeffy, Alliloki, Baby Trunk, Locked, Locky, Cosmoze).
 
@@ -3843,7 +3846,7 @@ act has 46 stages: "Ten chapters an act".)
     then a cyan ring, a star and a speed streak on each hero (Haste). KA-CHARGE!
   - Fenris, `TwoWolfHunt`: a green spirit wolf rises out of its shoulders; the black wolf leaps at
     the front enemy (a slash, a burst and a green ring) while the spirit's head arcs to the back one
-    for a second burst (Wither and Slow on both); a hop home in dust. GRR-RAAH!
+    for a second burst (Bleed and Slow on both); a hop home in dust. GRR-RAAH!
   - Hell Dino, `FurnaceRoar`: a duck, then the roar: nested crescents burst from its jaws over a
     hot glow, and their front edge rolls across the screen; each enemy it passes gets a gold star,
     rubble and an orange ring (Armor break). BRAAARR!
@@ -3854,7 +3857,7 @@ act has 46 stages: "Ten chapters an act".)
     (Reflect). KLIK-KLANK!
 - **Checked** (Studio, TEST LAB): each pet against 1, 3 and 5 dummies, each fired twice; no client
   or server errors. One video per scene: every beat shows, the word once, the status markers on the
-  right fighters (Weaken, Haste, Wither, Slow, Armor Break, Guard, Reflect; Geese's Seal lands, but
+  right fighters (Weaken, Haste, Bleed, Slow, Armor Break, Guard, Reflect; Geese's Seal lands, but
   its marker wasn't clear in the video's frames), the pet home at the end, and the fight kept going.
 - **Next:** the Secret and Divine batch, P4 (Grand Protector, Fon Fong Fan, Allyoth, Phoenix).
 
@@ -3931,7 +3934,7 @@ act has 46 stages: "Ten chapters an act".)
   an ultimate to end before it fires.
 - **Checked** (Studio), headless fights at wave 39:
   - with AUTO, all ten fired, and again about one cooldown later;
-  - each firing's hits, statuses (Wither, Seal, Stun, Armor break, Slow, Taunt, Guard, Reflect,
+  - each firing's hits, statuses (Bleed, Seal, Stun, Armor break, Slow, Taunt, Guard, Reflect,
     Shield, Haste), heal and energy matched its effects;
   - in MANUAL nothing fired by itself; a tap before the ability was ready, or on another slot, was
     refused, and a tap when it was ready fired it on the next tick;
@@ -4636,7 +4639,7 @@ act has 46 stages: "Ten chapters an act".)
   |---|---|---|---|
   | Burn | 255, 140, 40 | Shield | 60, 160, 255 |
   | Poison | 175, 230, 40 | Regen | 120, 250, 150 |
-  | Wither | 178, 120, 40 | Haste | 40, 215, 255 |
+  | Bleed | 235, 30, 65 | Haste | 40, 215, 255 |
   | Freeze | 175, 235, 255 | Might | 255, 100, 45 |
   | Stun | 255, 230, 60 | Guard | 175, 198, 240 |
   | Time stop | 60, 235, 210 | Taunt | 255, 95, 125 |
@@ -4828,8 +4831,12 @@ cast of each chapter (their "stage 1 to 9"), the origins, 63 items (7 a chapter)
     alone, which would have mixed the two acts.
 - **Pay in a straight line (owner, 2026-12-24: "scale it linearly"; `StoryRules.winPay`):** act 1 pays 1,
   2 and 3 times its Normal pay. Act 2 climbs from 3 to 4 times on Normal, to 5 on Hard and to 6 on
-  Nightmare, and act 5 ends at 15. It counts for gems, material, hero XP, small scrolls and the
-  first-clear gems, on what act 1's last stages pay. Ore climbs slower: 29 / 36 / 42 at act 2's last
+  Nightmare, and act 5 ends at 15. It counts for gems, hero XP, small scrolls and the
+  first-clear gems, on what act 1's last stages pay. Material counted too until 2026-12-29. Now every act pays
+  act 1's: 11 to 30 a win, 2 times on Hard and 3 on Nightmare (owner: "we cant keep scaling the story item
+  crafting. 98 for 1 fight is literally 2 whole items"), because the craft prices are the same in every act. The
+  story menu's plate says 1X, 2X and 3X in every act too ("UP TO" from act 2 on, where only the material is that
+  much more than on Normal). Ore climbs slower: 29 / 36 / 42 at act 2's last
   boss, and 100 at act 5 Nightmare's. Player XP stays at act 1 Nightmare's 858 at most (Infinite's
   rate), and the drop chances are unchanged, so act 2 Normal's are lower than act 1 Nightmare's. That's
   for the owner to judge.
@@ -4841,8 +4848,8 @@ cast of each chapter (their "stage 1 to 9"), the origins, 63 items (7 a chapter)
 - **The maps' floors:** the owner saw heroes "flying" on five maps. Their floors began 68 to 74% of the way
   down, and the upper row stands at 69%. The cut now raises those five floors
   (`tools/sprites/README.md`, "Where a map's floor begins"). No map had to be drawn again.
-- **Red splashes** of four enemies are black and white stars since 2026-12-28 (owner), like the rest of the red art
-  (`Superhero-Pixel-Legends-old-art/README.md`, the folder next to this one).
+- **Red splashes** of four enemies are red again since 2026-12-24 (owner), like the rest of the red art
+  (`stash/blood/README.md`).
 - **Testing it:** in admin mode, `Remotes.Admin:FireServer("StoryOpen", 2)` from the client's command bar
   wins every stage before act 2 on the throwaway save, so act 2 starts fresh. Without a number it wins
   every stage. Scripts: `tools/battle/verify_rebalance.luau` (powers and unlocks),

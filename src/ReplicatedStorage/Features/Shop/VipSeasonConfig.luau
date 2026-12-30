@@ -69,8 +69,9 @@ export type Save = {
 }
 
 local VipSeasonConfig = {
-	-- The arena's season these start with: Monday 2027-01-25, 00:00 UTC.
-	FIRST = 2,
+	-- The arena's season these start with: the one that began on 2026-12-28, so they're open as soon as this is published
+	-- (owner, 2026-12-30; it was season 2). Spending counts from then on.
+	FIRST = 1,
 
 	TITLE = 1,
 	BORDER = 2,
@@ -111,7 +112,7 @@ local VipSeasonConfig = {
 	WINNERS = 10,
 
 	-- The seasons' looks in turn, from FIRST on (tools/ui/make_season_looks.py draws them). After the last one they
-	-- go round again, so there should be a new one before season 7 (2027-06-14).
+	-- go round again, so there should be a new one before season 6 (2027-05-17).
 	THEMES = {
 		{
 			name = "FROST",

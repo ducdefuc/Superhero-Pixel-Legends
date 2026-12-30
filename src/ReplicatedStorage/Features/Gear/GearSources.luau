@@ -10,13 +10,16 @@ local BossRushDefinitions = require(Features.BossRush.BossRushDefinitions)
 local GearDefinitions = require(Features.Gear.GearDefinitions)
 local GearMaterials = require(Features.Gear.GearMaterials)
 local GearUpgrade = require(Features.Gear.GearUpgrade)
+local GuildBag = require(Features.Guild.GuildBag)
 local OriginBossConfig = require(Features.OriginBoss.OriginBossConfig)
 local OriginBossDefinitions = require(Features.OriginBoss.OriginBossDefinitions)
 local RaidsConfig = require(Features.Raids.RaidsConfig)
 local RaidsDefinitions = require(Features.Raids.RaidsDefinitions)
+local SecretBoss = require(Features.SecretBoss.SecretBoss)
 local StoryConfig = require(Features.Story.StoryConfig)
 local StoryDefinitions = require(Features.Story.StoryDefinitions)
 local StoryRules = require(Features.Story.StoryRules)
+local UiIcons = require(Features.UI.UiIcons)
 local WorldBossDefinitions = require(Features.WorldBoss.WorldBossDefinitions)
 
 -- What crafts the piece: how many, of what, and the chapter material's id (UiIcons.Materials), nil
@@ -35,6 +38,9 @@ export type Source = {
 	-- The fight's map (SpriteSheets.backgrounds) and its boss (SpriteSheets.enemies).
 	background: string?,
 	boss: string?,
+	-- Instead of those two for a piece no fight drops: pictures of where it comes from.
+	room: string?,
+	bag: string?,
 	craft: Craft?,
 }
 
@@ -57,8 +63,8 @@ local function bestOf(names: { string }, odds: { number }): string
 	return string.upper(names[best] or "")
 end
 
--- Which enemies of the chapter drop pieces of `rarity`, and where the odds are best.
-local function storyDrops(rarity: string, pool: { string }): string
+-- Which enemies of the act's chapter drop pieces of `rarity`, and where the odds are best.
+local function storyDrops(act: number, rarity: string, pool: { string }): string
 	local has: { [string]: boolean } = {}
 	for _, gearId in pool do
 		has[GearDefinitions[gearId].rarity] = true
@@ -78,9 +84,10 @@ local function storyDrops(rarity: string, pool: { string }): string
 	local bestDifficulty = ""
 	for _, difficulty in StoryConfig.DIFFICULTIES do
 		local rules = StoryConfig.RULES[difficulty]
+		local drops = StoryRules.drops(act, difficulty)
 		for _, rank in RANKS do
 			local chance = 0
-			for rolled, share in rules.drops[rank] do
+			for rolled, share in drops[rank] do
 				if given(rolled) == rarity then
 					chance += share
 				end
@@ -132,7 +139,7 @@ local function story(gearId: string, rarity: string): Source?
 	return {
 		mode = "STORY",
 		place = `CHAPTER {actNumber}-{chapterNumber}: {string.upper(chapter.name)}`,
-		how = storyDrops(rarity, StoryRules.chapterGear(actNumber, chapterNumber)),
+		how = storyDrops(actNumber, rarity, StoryRules.chapterGear(actNumber, chapterNumber)),
 		background = chapter.background,
 		boss = boss,
 		craft = if cost and material
@@ -198,6 +205,16 @@ function GearSources.of(gearId: string): Source?
 		}
 	end
 
+	if SecretBoss.byPiece[gearId] then
+		return {
+			mode = "SECRET BOSS",
+			place = string.upper(SecretBoss.BOSS.name),
+			how = "HE CAN SHOW UP AFTER ANY WAVE IN INFINITE. FIGHT HIM AND WIN.",
+			background = SecretBoss.BOSS.background,
+			boss = SecretBoss.ID,
+		}
+	end
+
 	for _, world in WorldBossDefinitions.BOSSES do
 		local pieces = (world.pieces :: any)[rarity] :: { string }?
 		if pieces and table.find(pieces, gearId) then
@@ -209,6 +226,17 @@ function GearSources.of(gearId: string): Source?
 				boss = world.id,
 			}
 		end
+	end
+
+	local bag = GuildBag.byPiece[gearId]
+	if bag then
+		return {
+			mode = "GUILD",
+			place = string.upper(bag.name),
+			how = "OPEN THIS BAG. THE GUILD PASS, THE GUILD SHOP, GUILD LEVELS, BOSS CRATES AND THE GUILD RACE GIVE THEM.",
+			room = UiIcons.Guild.Rooms.Vault,
+			bag = UiIcons.Guild.Bags[bag.id],
+		}
 	end
 
 	return story(gearId, rarity)

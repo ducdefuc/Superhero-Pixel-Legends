@@ -1,8 +1,9 @@
 --!strict
--- The team-ups (docs/TEAM_UPS.md): the owner's 45 pairs of heroes who are stronger on the same team.
+-- The team-ups (docs/TEAM_UPS.md): the owner's 52 pairs of heroes who are stronger on the same team.
 -- While both are on it, each of the two gets the pair's stat and its status effect.
 --
--- The pairs are the owner's: the first 23 on 2026-12-22 and 22 more, with their names, on 2026-12-28.
+-- The pairs are the owner's: the first 23 on 2026-12-22, 22 more on 2026-12-28 with their names,
+-- and 7 for story act 3's heroes on 2026-12-29, also with their names.
 -- The first 23 names and all the stats and effects are Claude's proposals. How big the stat
 -- is comes from the two heroes' rarities (TeamUps.share: 20% to 30%). A hero is in one pair at most,
 -- so a team of four can have two team-ups.
@@ -110,7 +111,7 @@ local TeamUpDefinitions: { TeamUp } = {
 		name = "Best Frenemies",
 		heroes = { "Deathpool", "ClawMutant" },
 		stat = "attackSpeed",
-		status = { on = "Attack", every = 3, effect = "Wither", seconds = 4, strength = 0.2 },
+		status = { on = "Attack", every = 3, effect = "Bleed", seconds = 4, strength = 0.2 },
 	},
 	{
 		id = "TitansEnforcers",
@@ -194,7 +195,7 @@ local TeamUpDefinitions: { TeamUp } = {
 		name = "Smoke and Talons",
 		heroes = { "CondorHero", "EnigmaHero" },
 		stat = "attack",
-		status = { on = "Attack", every = 3, effect = "Wither", seconds = 4, strength = 0.15 },
+		status = { on = "Attack", every = 3, effect = "Bleed", seconds = 4, strength = 0.15 },
 	},
 	{
 		id = "SinisterScience",
@@ -231,7 +232,7 @@ local TeamUpDefinitions: { TeamUp } = {
 		name = "Devil's Romance",
 		heroes = { "DareDemon", "Elektri" },
 		stat = "special",
-		status = { on = "Attack", every = 3, effect = "Wither", seconds = 4, strength = 0.15 },
+		status = { on = "Attack", every = 3, effect = "Bleed", seconds = 4, strength = 0.15 },
 	},
 	{
 		id = "GammaFamily",
@@ -241,8 +242,8 @@ local TeamUpDefinitions: { TeamUp } = {
 		status = { on = "WaveStart", effect = "Might", seconds = 8, strength = 0.2 },
 	},
 	{
-		id = "SymbioticBond",
-		name = "Symbiotic Bond",
+		id = "SymbioticBloodline",
+		name = "Symbiotic Bloodline",
 		heroes = { "SymbioteVigilante", "SymbioteFather" },
 		stat = "special",
 		status = { on = "Ultimate", effect = "Regen", seconds = 5, strength = 0.03 },
@@ -358,6 +359,56 @@ local TeamUpDefinitions: { TeamUp } = {
 		heroes = { "Saber", "SkullRider" },
 		stat = "attackSpeed",
 		status = { on = "Attack", every = 4, effect = "Moonless", seconds = 4, strength = 0.12 },
+	},
+	-- Story act 3's heroes.
+	{
+		id = "SubterraneanDominion",
+		name = "Subterranean Dominion",
+		heroes = { "TyranHero", "MoleGuyGagintoHero" },
+		stat = "maxHp",
+		status = { on = "Attack", every = 4, effect = "Confuse", seconds = 3, strength = 0.25 },
+	},
+	{
+		id = "SkrollEmpire",
+		name = "Skroll Empire",
+		heroes = { "BokpaiHero", "WonderSkrollHero" },
+		stat = "attack",
+		status = { on = "Attack", every = 4, effect = "Confuse", seconds = 3, strength = 0.25 },
+	},
+	{
+		id = "CouncilOfConquerors",
+		name = "Council of Conquerors",
+		heroes = { "RamaTitHero", "RedCenturiHero" },
+		stat = "maxHp",
+		status = { on = "Attack", every = 4, effect = "Slow", seconds = 3, strength = 0.2 },
+	},
+	{
+		id = "BrotherhoodAssassins",
+		name = "Brotherhood Assassins",
+		heroes = { "MorphiqueHero", "BladetoothHero" },
+		stat = "attackSpeed",
+		status = { on = "Attack", every = 4, effect = "Blind", seconds = 3, strength = 0.2 },
+	},
+	{
+		id = "HorsemanOfDeath",
+		name = "Horseman of Death",
+		heroes = { "ArkangelHero", "Crisis" },
+		stat = "energyGain",
+		status = { on = "Attack", every = 4, effect = "Moonless", seconds = 4, strength = 0.12 },
+	},
+	{
+		id = "GammaBrotherhood",
+		name = "Gamma Brotherhood",
+		heroes = { "BBombHero", "RedAngryHeroHero" },
+		stat = "maxHp",
+		status = { on = "Ultimate", effect = "Regen", seconds = 5, strength = 0.03 },
+	},
+	{
+		id = "GammaAbominations",
+		name = "Gamma Abominations",
+		heroes = { "AbomHero", "AberrantCroHero" },
+		stat = "attack",
+		status = { on = "Attack", every = 4, effect = "Weaken", seconds = 4, strength = 0.2 },
 	},
 }
 

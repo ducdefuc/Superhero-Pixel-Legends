@@ -118,15 +118,15 @@ A("ClawMutant", "New",
   "claw starburst. He tears through the line, and the more he's hurt the more he slashes, as his Berserker "
   "passive is.",
   U("Berserker Frenzy", "Tears along the line: 8 claw slashes, front to back and back, 1.5x attack each, plus "
-    "one more slash for every 10% of HP he's missing (up to 5 more); each Withers its target (8% of attack a "
+    "one more slash for every 10% of HP he's missing (up to 5 more); each Bleeds its target (8% of attack a "
     "second, 4 s). The last buries both claws in the enemy with the most HP: 5x, and the claws burst out of "
     "it.",
-    shape="sweep", hits=8, power=1.5, enemy=[("Wither", "hit", 4, 0.08)],
+    shape="sweep", hits=8, power=1.5, enemy=[("Bleed", "hit", 4, 0.08)],
     extra=[(2 * 1.5, "about 2 more slashes (missing about 20% HP)"), (5, "the last on the enemy with the most HP")]),
   "Gold claw slashes and X slashes flash along the line, faster and faster; the last plunges into the "
   "biggest enemy and the sheet's claw starburst explodes out of it, sparks flying.",
-  P("Adamantium Edge", "His crits carve an X: their target Withers (8% of attack a second, 4 s).",
-    2.5 * price.enemy_effect("Wither", 1, 4, 0.08) * POINTS))
+  P("Adamantium Edge", "His crits carve an X: their target Bleeds (8% of attack a second, 4 s).",
+    2.5 * price.enemy_effect("Bleed", 1, 4, 0.08) * POINTS))
 
 A("DrSquidHero", "New",
   "Tentacle Rampage strikes with every tentacle at once. The Kraken Overlord's tentacles think for themselves "

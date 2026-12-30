@@ -17,6 +17,8 @@ export type Setup = {
 	theirs: ArenaTeams.Team,
 	week: ArenaWeeks.Rule?,
 	auto: boolean,
+	-- How many times as fast as real time it goes (BattleConfig.SPEEDS).
+	speed: number,
 	-- Sent along with Start and Result, for the screen.
 	about: { [string]: any },
 }
@@ -25,6 +27,8 @@ type Adapter = {
 	send: (Player, string, any) -> (),
 	now: () -> number,
 	guid: () -> string,
+	-- The player picked this speed: the one they get (3x needs its pass), which is kept for next time.
+	pickSpeed: (Player, number) -> number,
 	-- The fight ended: what it changed goes along with the Result. `left` if the player is leaving the game.
 	finished: (Player, boolean, boolean) -> { [string]: any }?,
 	-- It broke and nobody won.
@@ -36,6 +40,7 @@ type Fight = {
 	battle: BattleSim.Battle,
 	about: { [string]: any },
 	starts: number,
+	speed: number,
 	owed: number,
 	remaining: number?,
 	secondFirst: boolean,
@@ -46,6 +51,8 @@ type Fight = {
 }
 
 local TICK = 1 / BattleConfig.TICK_RATE
+-- A server that falls behind catches up at most this many ticks at once.
+local TICKS_AT_ONCE = 8
 
 local ArenaSession = {}
 
@@ -117,6 +124,7 @@ function ArenaSession.new(api: Adapter)
 			battle = battle,
 			about = setup.about,
 			starts = api.now() + ArenaConfig.INTRO_SECONDS,
+			speed = setup.speed,
 			owed = 0,
 			secondFirst = Random.new():NextInteger(1, 2) == 2,
 			wanted = {},
@@ -130,6 +138,7 @@ function ArenaSession.new(api: Adapter)
 			roster = roster,
 			starts = fight.starts,
 			auto = setup.auto,
+			speed = setup.speed,
 			about = setup.about,
 		})
 	end
@@ -168,7 +177,7 @@ function ArenaSession.new(api: Adapter)
 		if action == "Return" then
 			release(player)
 			return true
-		elseif action ~= "Forfeit" and action ~= "Auto" and action ~= "Ultimate" then
+		elseif action ~= "Forfeit" and action ~= "Auto" and action ~= "Speed" and action ~= "Ultimate" then
 			return false
 		end
 		local fight = fights[player]
@@ -183,6 +192,11 @@ function ArenaSession.new(api: Adapter)
 				battle.auto = value
 				table.clear(fight.wanted)
 			end
+		elseif action == "Speed" then
+			if typeof(value) == "number" and table.find(BattleConfig.SPEEDS, value) then
+				fight.speed = api.pickSpeed(player, value)
+				api.send(player, "Speed", { id = fight.id, speed = fight.speed, locked = fight.speed ~= value })
+			end
 		elseif typeof(value) == "number" and charged(battle, value) then
 			fight.wanted[value] = true
 			askAgain(fight)
@@ -195,7 +209,7 @@ function ArenaSession.new(api: Adapter)
 			return
 		end
 		local battle = fight.battle
-		fight.owed = math.min(fight.owed + delta, TICK * 8)
+		fight.owed = math.min(fight.owed + delta * fight.speed, TICK * TICKS_AT_ONCE)
 		while fight.owed >= TICK do
 			fight.owed -= TICK
 			askAgain(fight)

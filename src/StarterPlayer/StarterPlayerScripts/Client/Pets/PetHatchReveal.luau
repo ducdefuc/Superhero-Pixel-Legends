@@ -968,12 +968,12 @@ function PetHatchReveal.play(layer: Frame, results: { HatchResult }, onDone: () 
 				spawnCoilArc(scene, Vector2.new(0.93, 0.38), Vector2.new(0.5, eggCenter.Y - hopHeight), stepColor, 10)
 				labText.Text = SURGE_ALERTS[stepRarity] or `{string.upper(stepRarity)} SURGE!!`
 				labText.TextColor3 = stepColor:Lerp(COLORS.White, 0.22)
-				labStroke.Color = stepColor
+				SuperheroTheme.rarityStroke(labStroke, stepRarity)
 				popScale(labBanner, 0.18, 1.24, 1.0)
 			else
 				labText.Text = "EGG HATCHING!"
 				labText.TextColor3 = stepColor:Lerp(COLORS.White, 0.22)
-				labStroke.Color = stepColor
+				SuperheroTheme.rarityStroke(labStroke, stepRarity)
 			end
 
 			if not pause(0.12) then
@@ -1546,7 +1546,7 @@ function PetHatchReveal.play(layer: Frame, results: { HatchResult }, onDone: () 
 			infoBar.ZIndex = 12
 			infoBar.Parent = scene
 			SuperheroTheme.corner(infoBar, 4)
-			SuperheroTheme.stroke(infoBar, finalColor, 2)
+			SuperheroTheme.rarityStroke(SuperheroTheme.stroke(infoBar, finalColor, 2), rarity)
 
 			local accentLeft = Instance.new("Frame")
 			accentLeft.BackgroundColor3 = finalColor

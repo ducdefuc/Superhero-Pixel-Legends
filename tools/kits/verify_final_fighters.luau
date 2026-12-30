@@ -61,7 +61,7 @@ local function attack(b, h, victim, crit)
 end
 local b, h, a, e = setup("ClawMutant")
 attack(b, h, e[1], true)
-assert(e[1].statuses.Wither, "Crit should wither")
+assert(e[1].statuses.Bleed, "Crit should bleed")
 for _, pair in { { 1, 9 }, { 0.7, 12 }, { 0.25, 14 } } do
 	b, h, a, e = setup("ClawMutant")
 	h.hp = h.maxHp * pair[1]

@@ -6,7 +6,7 @@ function m.play(scene: FX.Scene)
 	local h = FX.holder(scene.effectLayer, "Warforge", 2.5)
 	local p = scene.pieces
 	scene.holdPose(1.45)
-	Art.wash(h, Color3.fromRGB(12, 13, 20), 0.4, 1.15)
+	Art.wash(h, Color3.fromRGB(54, 0, 8), 0.4, 1.15)
 	local barrel = scene.onHero(Vector2.new(0.31, 0.77))
 	local endPoint = FX.middle(scene.targets)
 	for _, hit in scene.hits do

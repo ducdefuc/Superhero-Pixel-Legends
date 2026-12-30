@@ -21,7 +21,7 @@ function VenomTail.play(scene: FX.Scene)
 	end
 	local first = stance(scene.hits[1].spot)
 	FX.hop(flyer, first, 0.43, h * 0.56)
-	FX.pop(layer, "Drop", p.drop, scene.onHero(Vector2.new(0.12, 0.92)), 0, { time = 0.36 })
+	FX.pop(layer, "Drip", p.drop, scene.onHero(Vector2.new(0.12, 0.92)), 0, { time = 0.36 })
 	local finish = 0
 	for i, hit in scene.hits do
 		local spot = hit.spot
@@ -74,7 +74,7 @@ function VenomTail.play(scene: FX.Scene)
 			end
 			if last then
 				scene.impact(point)
-				FX.pop(layer, "Burst", p.splash, point, 0, { time = 0.58, to = 1.2 })
+				FX.pop(layer, "Splatter", p.splash, point, 0, { time = 0.58, to = 1.2 })
 				FX.pop(ground, "Pool", p.pool, spot.feet, 0.15, { anchor = Vector2.new(0.5, 0.84), time = 1.1 })
 			end
 		end)

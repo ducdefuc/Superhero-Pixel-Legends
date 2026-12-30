@@ -20,7 +20,7 @@ local help = {
 	{ "HEROES & SKINS", "List one unopened copy at a time. Heroes and skins you've used stay with you." },
 	{ "LISTINGS", "One free slot. Buy up to nine more at R$ 50 each. No fee to list." },
 	{ "STARTING PRICE", "1 to 1,000,000,000 gems for the whole stack. Tap 1 GEM for a quick start." },
-	{ "30 MINUTES", "Cancel only before the first bid. The item returns to MAIL." },
+	{ Rules.lasts(), "Cancel only before the first bid. The item returns to MAIL." },
 	{ "BIDDING", "Use regular gems. Start at the asking price, then raise by at least 5%, rounded up." },
 	{ "RAISE 10%", "Fills the amount for you. Bids are final. No bidding on your own item or top bid." },
 	{ "HELD GEMS", "We hold your top bid. When outbid you get an automatic refund, even offline." },
@@ -34,7 +34,7 @@ local empty =
 	{ "NO AUCTIONS RIGHT NOW", "YOU HAVE NO BIDS", "NO TRADEABLE ITEMS", "", "NO MAIL RIGHT NOW", "NO AUCTION HISTORY" }
 local function clock(label: TextLabel, ends: number)
 	local n = math.max(0, math.ceil(ends - workspace:GetServerTimeNow()))
-	label.Text = string.format("%d:%02d", n // 60, n % 60)
+	label.Text = if n >= 3600 then `{n // 3600}H {n % 3600 // 60}M` else string.format("%d:%02d", n // 60, n % 60)
 	label.TextColor3 = if n < C.EXTEND then P.CrimsonLight else P.White
 end
 local function timer(parent, ends, x, y, w, h)

@@ -8,7 +8,7 @@ asked Claude to do this review instead of Codex (2026-12-10).
 included. `docs/PLAN.md`, "Status effects: who gives them", has how it was built and tested. Where
 the build fills in what this review left open:
 
-- **Enemies:** the Thug's Wither comes on a quarter of its attacks, and the Drone's Blind (30%,
+- **Enemies:** the Thug's Bleed comes on a quarter of its attacks, and the Drone's Blind (30%,
   3 s) on every 4th. The Brute gives Armor break on every hit. Demise's special comes every 10 s,
   and its Despair lasts 4 s. These numbers are Claude's proposals.
 - **Batty and Alliloki:** their Blind is a skill step on every enemy on the screen.
@@ -48,12 +48,12 @@ the build fills in what this review left open:
 ## How the picks were made
 
 - **It fits the hero.** The effect matches the name, the powers and what the ultimate already
-  shows. A fire hero burns, blades make enemies wither, a speedster gets Haste.
+  shows. A fire hero burns, blades make enemies bleed, a speedster gets Haste.
 - **It fits the role:**
   - Tanks get control (stuns, Slow, Flattened) and buffs that keep them up or pull enemies onto them
     (Taunt, Guard, Reflect).
   - Fighters and Rangers get damage over time and debuffs that help the team hit harder (Burn,
-    Wither, Armor break, Weaken, Blind). Fighters who act alone get buffs on themselves.
+    Bleed, Armor break, Weaken, Blind). Fighters who act alone get buffs on themselves.
   - Supports keep giving team buffs.
 - **One effect per ultimate,** two at most. 20 of the 54 stay as they are: not every hero needs one.
 - **Every useful effect gets a source.** Seal is the exception: it waits for enemies that use
@@ -73,7 +73,7 @@ the build fills in what this review left open:
 | Rock Hero | Boulder Crash: 3x to the front enemies, 2 s stun | **Stun becomes Flattened** (6 s) | A boulder lands on them: flat as a drawing. Fewer stuns, and the cartoon effect has a home |
 | Shield Hero | Shield Charge: 4x to the front enemies, 1.5 s stun | Keeps the stun, **+ Guard** on self (30%, 5 s) | Shield up after the charge |
 | Symbiote Vigilante | Tendril Eruption: 3.5x to every enemy on the screen, 2 s stun | **+ Poison** on each enemy hit; the stun goes to 1.5 s and the power to 3x | It's venom |
-| Claw Mutant | Feral Lunge: 15x to the strongest enemy | **+ Wither** on the target (twice the usual: 16% a second), **+ Regen** on self | Claws, and his healing factor. No longer the same as Steel Mutant |
+| Claw Mutant | Feral Lunge: 15x to the strongest enemy | **+ Bleed** on the target (twice the usual: 16% a second), **+ Regen** on self | Claws, and his healing factor. No longer the same as Steel Mutant |
 | Insect Man | Quantum Quake: no damage, 2.5 s stun on every enemy on the screen | No change | Pure control is his whole identity |
 | Steel Mutant | Titanium Haymaker: 15x to the strongest enemy | **+ Armor break** on the target (5 s) | The punch cracks it open, and the team piles on |
 | Gauntlet Titan | Gem Cataclysm (the Snap): 4x to every enemy in reach | **+ Despair** on each enemy hit (6 s) | The Snap. A Divine hero should do more than hit everything once |
@@ -90,7 +90,7 @@ the build fills in what this review left open:
 | Beasto | Bounding Fury: 3.5x to every enemy in reach | **+ Might** on self (25%, 5 s) | The fury keeps going after the ultimate |
 | Cold Soldier | Iron Arm Shockwave: 7x to the front enemy, 2x to the rest | **+ Freeze** on the front enemy (1.5 s), **+ Slow** on the rest (4 s) | His name: the shockwave is cold |
 | Dare Demon | Billy Club Ricochet: 6 bounces of 2x | **+ Blind** on each enemy hit | The blind hero makes them fight in his world |
-| Death Monger | Blade Volley: 8 blades of 2x at random | **+ Wither** on each enemy hit | Blades |
+| Death Monger | Blade Volley: 8 blades of 2x at random | **+ Bleed** on each enemy hit | Blades |
 | Deathpool | Katana Cyclone: 3x to every enemy in reach, heals himself 30% | Keeps the heal, **+ Undying** on self (3 s) | His joke is that he can't die |
 | God Killer | Necrosword Reaping: 4 hits of 4x on the weakest | **+ Moonless** on each enemy hit | The Necrosword's darkness: no healing, and they take more |
 | Invisible Warrior | Unseen Frenzy: 5 hits of 3x on the strongest | **+ Blind** on each enemy hit | It can't see who's hitting it |
@@ -127,7 +127,7 @@ the build fills in what this review left open:
 | Flame Hero | Fire Tornado: 6 hits of 1.8x along the line | **+ Burn** on each enemy hit | Fire |
 | Galaxy Lord | Twin Blasters: 6 shots of 1.8x, front first | No change | A plain, early-game damage hero |
 | Green Imp | Pumpkin Bombs: 6 bombs of 2.1x at random | **+ Poison** on each enemy hit | Green gas bombs |
-| Hellene | Blade Field: 4x to every enemy on the screen | **+ Wither** on each enemy hit | A field of blades |
+| Hellene | Blade Field: 4x to every enemy on the screen | **+ Bleed** on each enemy hit | A field of blades |
 | Laser Eye | Optic Blast: 3x to every enemy in reach | No change | Kept plain. The only one left of the seven "hit everyone once" heroes |
 | Mad Robot | Annihilation Ray: 8x to the strongest enemy | No change | A plain nuke on the strongest |
 | Metal Hero | Pulse Barrage: 5 hits of 3x on the strongest | No change | Distinct already |
@@ -150,13 +150,13 @@ are at grade S.
 | Pet | Skill now | Proposal | Why |
 |---|---|---|---|
 | Ant Tony (Rare, Attack) | Buzz Brigade: 3 stings of 0.5x on every enemy | Stings 0.4x, **+ Poison** on every enemy | Stings |
-| Morris (Epic, Attack) | Quill Drop: 3 quills of 1.95x on the back enemy | Quills 1.8x, **+ Wither** | Quills |
+| Morris (Epic, Attack) | Quill Drop: 3 quills of 1.95x on the back enemy | Quills 1.8x, **+ Bleed** | Quills |
 | Batty (Epic, Defense) | Ghost Step: enemy attacks miss 26% for 6 s | **The dodge becomes Blind** on every enemy (26%, 6 s) | The same help, in the system (like Mirage) |
 | Toothlasher (Epic, Attack) | Ram Check: 4.68x to the front enemy | 4.2x, **+ Armor break** | The ram cracks it open |
 | Alliloki (Legendary, Support) | Look Over There: 25.5 energy, attacks miss 17% for 6 s | Keeps the energy, **the dodge becomes Blind** on every enemy (17%, 6 s) | "Look over there": they're looking the wrong way |
 | Locked (Legendary, Attack) | Bellows Breath: 0.85x, then 1.7x, on every enemy | 0.75x and 1.5x, **+ Burn** on every enemy | A fire breath |
 | Geese (Mythic, Attack) | Grab Bag: 8.3x to the strongest enemy, 0.6 s stun | **The stun becomes Weaken** (5 s) | It yoinks the enemy's weapon. One less stun |
-| Fenris (Mythic, Attack) | Two-Wolf Hunt: 4.95x to the front and to the back enemy | 4.6x each, **+ Wither** on both | Wolf bites |
+| Fenris (Mythic, Attack) | Two-Wolf Hunt: 4.95x to the front and to the back enemy | 4.6x each, **+ Bleed** on both | Wolf bites |
 | Hell Dino (Mythic, Attack) | Furnace Roar: 2.64x to every enemy on the screen | 2.4x, **+ Burn** on every enemy | A furnace |
 | Fon Fong Fan (Secret, Attack) | Jade Lattice: 8.1x to the strongest enemy, then 2.7x to every enemy | 7.5x, **+ Armor break** on the strongest | The lattice splits its armor |
 
@@ -172,7 +172,7 @@ The other 15 pets stay as they are:
 |---|---|---|
 | Burn | Star Hero, Arrow Hero, Flame Hero | Locked, Hell Dino |
 | Poison | Symbiote Vigilante, Green Imp | Ant Tony |
-| Wither | Claw Mutant, Death Monger, Hellene | Morris, Fenris |
+| Bleed | Claw Mutant, Death Monger, Hellene | Morris, Fenris |
 | Freeze | Cold Soldier | |
 | Stun | Shield Hero, Symbiote Vigilante, Insect Man, Trunk King, Agent Hero, Spider Hero, Trunk, Mind Professor, Professor Magnet, Red Witch | Ground |
 | Time stop | Conqueror | |
@@ -198,7 +198,7 @@ The other 15 pets stay as they are:
 The owner asked about heroes and pets, but half the debuffs only make sense on heroes. Today no enemy
 gives an effect, so a team never has to deal with one. A small start, for later:
 
-- **Thug:** some attacks give Wither (a knife).
+- **Thug:** some attacks give Bleed (a knife).
 - **Drone:** every few attacks it flashes and gives Blind.
 - **Brute:** its hits give Armor break.
 - **Demise (the boss):** a special every 10 s or so. It gives Seal to the hero with the most

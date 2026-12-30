@@ -12,8 +12,9 @@
 -- over a wearer that can be any hero. So it's drawn with the piece itself (its gear picture,
 -- GearScene.iconOf) and effect pieces borrowed from heroes', pets' and enemies' sheets (the module's
 -- `borrow`, GEAR_PLAN.md build step 4), never the wearer's own body, which only shows its attack pose
--- (and, for Shrink and Sting, shrinks: scene.shrink). One comic word (scene.word) at the strongest
--- beat, no zoom or shake. Times are real seconds.
+-- (and, where that's what the ability is, changes size, color or goes see-through for a moment:
+-- scene.shrink, scene.tint, scene.fade). One comic word (scene.word) at the strongest beat, no zoom or
+-- shake. Times are real seconds.
 --
 -- As with the pets, the fighters it reaches keep walking and dashing while it plays: each spot (the
 -- wearer's too) follows its fighter, so read it when you place something, and use PetScene.arc and
@@ -33,7 +34,7 @@ type Piece = FighterScene.Piece
 type Spot = FighterScene.Spot
 
 -- One fighter an effect reaches (PetScene's, with the fighter's id, to find the same fighter in
--- another step: the Wither on the enemy a throw hit).
+-- another step: the Bleed on the enemy a throw hit).
 export type Contact = PetScene.Contact
 export type Step = PetScene.Step
 
@@ -61,9 +62,13 @@ export type Scene = {
 	attackPose: (seconds: number) -> (),
 	-- Shows the ability's comic word at `at`; only the first call does.
 	word: (at: UDim2) -> (),
-	-- Shrinks the wearer's picture to `scale` times its size (from its feet) for `seconds`, then it
-	-- grows back.
+	-- Draws the wearer at `scale` times its size (from its feet) for `seconds`, then it's its own size
+	-- again: smaller, or a giant.
 	shrink: (scale: number, seconds: number) -> (),
+	-- The wearer goes see-through (`clear`: 1 can't be seen) for `seconds` of the battle, then it's back.
+	fade: (clear: number, seconds: number) -> (),
+	-- The wearer's picture takes `color` for `seconds` (a later color takes over).
+	tint: (color: Color3, seconds: number) -> (),
 	-- Whether the wearer has this status effect now, for a piece that stays while it lasts.
 	has: (effect: StatusEffects.Effect) -> boolean,
 	-- The battle's map picture, to copy, or nil if it has none.
@@ -89,6 +94,9 @@ GearScene.TIMEOUT = 3
 
 -- Seconds the wearer takes to shrink, and to grow back (Scene.shrink).
 GearScene.SHRINK_TIME = 0.14
+
+-- Seconds the wearer takes to go see-through, and to come back (Scene.fade).
+GearScene.FADE_TIME = 0.35
 
 -- A hero's height on the canvas (displayScale 1): sizes in hero heights are times this.
 GearScene.HERO_HEIGHT = PetScene.HERO_HEIGHT
@@ -187,6 +195,61 @@ function GearScene.popIcon(
 	end)
 end
 
+-- A point on or around a fighter: `x` hero heights ahead of its middle and `y` up from it. The same
+-- distance on the screen whatever its width and height.
+function GearScene.around(spot: Spot, x: number, y: number): UDim2
+	return spot.center + UDim2.fromScale(x * GearScene.HERO_HEIGHT * 9 / 16, -y * GearScene.HERO_HEIGHT)
+end
+
+-- Like PetScene.popOn, for a piece that stays: it pops in after `delay` from `from` times its size to `to`,
+-- holds where `at` says, and fades over its last `fade` seconds (0.2 if left out). `spin`: the degrees it
+-- turns while it shows. `color` tints it.
+function GearScene.hold(
+	holder: Instance,
+	name: string,
+	piece: Piece?,
+	at: () -> UDim2,
+	delay: number,
+	time: number,
+	options: {
+		from: number?,
+		to: number?,
+		fade: number?,
+		rotation: number?,
+		spin: number?,
+		zIndex: number?,
+		anchor: Vector2?,
+		color: Color3?,
+	}?
+)
+	if piece == nil then
+		return
+	end
+	local settings = options or {}
+	local fade = settings.fade or 0.2
+	local turned, spin = settings.rotation or 0, settings.spin or 0
+	FighterScene.after(holder, delay, function()
+		local label = FighterScene.image(name, piece, settings.zIndex or 6, holder)
+		label.AnchorPoint = settings.anchor or Vector2.new(0.5, 0.5)
+		label.ImageColor3 = settings.color or Color3.new(1, 1, 1)
+		FighterScene.grow(
+			label,
+			settings.from or 0.4,
+			settings.to or 1,
+			math.min(0.16, time / 3),
+			Enum.EasingStyle.Back
+		)
+		FighterScene.fade(label, fade, time - fade)
+		label.Position = at()
+		label.Rotation = turned
+		PetScene.every(label, time, function(t: number)
+			label.Position = at()
+			label.Rotation = turned + spin * t / time
+		end)
+		task.delay(time, label.Destroy, label)
+	end)
+end
+
 -- Throws the gear piece's picture (`height` hero heights tall) from where `from` says to where `to`
 -- says, from `delay` over `duration`: turning `spin` degrees, in an arc `lift` canvas heights high,
 -- easing in, and fading as it arrives. onArrive runs as it gets there.
@@ -262,6 +325,66 @@ function GearScene.middleOf(scene: Scene, contacts: { Contact }): UDim2
 		y += contact.spot.center.Y.Scale
 	end
 	return UDim2.fromScale(x / #contacts, y / #contacts)
+end
+
+-- The ground in the middle of the contacts' line, read now (ahead of the wearer if there are none).
+function GearScene.footOf(scene: Scene, contacts: { Contact }): UDim2
+	local y = 0
+	for _, contact in contacts do
+		y += contact.spot.feet.Y.Scale
+	end
+	return UDim2.fromScale(
+		GearScene.middleOf(scene, contacts).X.Scale,
+		if #contacts > 0 then y / #contacts else scene.hero.feet.Y.Scale
+	)
+end
+
+-- A wash of `color` behind the fighters from `at`, for `time` seconds: `clear` see-through at its
+-- strongest (0 to 1), and fading over its last third.
+function GearScene.wash(ground: Frame, color: Color3, clear: number, at: number, time: number)
+	FighterScene.after(ground, at, function()
+		local shade = FighterScene.shade(ground, color)
+		FighterScene.tween(shade, math.min(0.15, time / 4), { BackgroundTransparency = clear })
+		FighterScene.tweenLater(time * 2 / 3, shade, time / 3, { BackgroundTransparency = 1 })
+		FighterScene.after(ground, time, function()
+			shade:Destroy()
+		end)
+	end)
+end
+
+-- The gear piece's picture, `height` hero heights tall, for a scene that moves it itself (nil if it has
+-- none). A weapon's picture points up and to the right: turned 135 degrees it points down.
+function GearScene.prop(holder: Instance, scene: Scene, height: number, zIndex: number): ImageLabel?
+	local icon = GearScene.iconOf(scene.gearId, height * GearScene.HERO_HEIGHT)
+	return if icon then GearScene.iconLabel("Prop", icon, zIndex, holder) else nil
+end
+
+-- A piece that turns over a fighter's head from `delay` for `time` seconds, `spin` degrees in all, and
+-- fades over its last third (being confused, a mark).
+function GearScene.turnOver(
+	holder: Instance,
+	piece: Piece?,
+	at: () -> UDim2,
+	scale: number,
+	delay: number,
+	time: number,
+	spin: number
+)
+	if piece == nil then
+		return
+	end
+	FighterScene.after(holder, delay, function()
+		local label = FighterScene.image("Turning", piece, 8, holder)
+		FighterScene.grow(label, scale * 0.4, scale, 0.15, Enum.EasingStyle.Back)
+		FighterScene.fade(label, time / 3, time * 2 / 3)
+		PetScene.every(label, time, function(t: number)
+			label.Position = at()
+			label.Rotation = spin * t / time
+		end)
+		FighterScene.after(holder, time, function()
+			label:Destroy()
+		end)
+	end)
 end
 
 -- Where something that sweeps the enemy line ends: `overshoot` canvas widths past the furthest of the
@@ -346,6 +469,15 @@ function GearScene.landOn(scene: Scene, index: number, id: number?)
 	local contact = GearScene.contactOn(scene, index, id)
 	if contact then
 		contact.land()
+	end
+end
+
+-- Lands a contact, and what the ability's effects numbered `also` do to the same fighter (the statuses
+-- that go with a hit).
+function GearScene.landWith(scene: Scene, contact: Contact, also: { number })
+	contact.land()
+	for _, index in also do
+		GearScene.landOn(scene, index, contact.id)
 	end
 end
 

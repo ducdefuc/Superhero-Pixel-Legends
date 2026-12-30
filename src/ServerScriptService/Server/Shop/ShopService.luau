@@ -24,6 +24,12 @@
 --   the event runs. One whose receipt comes after it gives Infinity Gems.
 -- - Arena Tickets (ArenaConfig.TICKET_PACKS) are developer products, as often as a player likes, sold once the arena
 --   is open. A fight pays fixed points and tokens, so they aren't a paid random item.
+-- - Boss tickets (GuildConfig.TICKET_PACKS, docs/GUILDS.md) are the same for the guild boss, sold once the guilds'
+--   season is open. A fight pays fixed tokens and VALOR.
+-- - ELITE of the guild pass (GuildConfig.ELITE_PRODUCT, docs/GUILDS.md) is a developer product for the season going
+--   on. Every tier shows what it gives, so it isn't a paid random item either.
+-- - The HERO PASS (HeroPassConfig.PASSES, docs/HERO_PASS.md) is a developer product as well, bought once: its hero comes
+--   with it. A second receipt gives Infinity Gems.
 -- - A pass's upgrades (ShopConfig.UPGRADES) are developer products too, for players who have the pass: bought
 --   up to UPGRADES_MOST times each and kept. A receipt past that (two prompts open at once) gives Infinity
 --   Gems instead.
@@ -36,11 +42,12 @@
 --   every screen their level (the chat tag).
 --
 -- The "Shop" remote: the client sends "BuyPack" (pack id), "BuyPass" (pass id), "BuyOffer" (offer id), "BuyLuck",
--- "BuyTokens" (token pack id), "BuyTickets" (ticket pack id), "BuyUpgrade" (pass id), "Gift"
+-- "BuyTokens" (token pack id), "BuyTickets" and "BuyBossTickets" (ticket pack id), "BuyHeroPass", "BuyUpgrade" (pass id), "Gift"
 -- (pass or offer id, the receiver's user id), "ClaimVip", "ClaimVipLevel" (level) and "State"; it hears "State"
 -- ({ restricted }), "Bought" (pack id, gems, first buy), "PassGot" (pass id), "OfferGot" (offer id,
 -- OfferGrant.Given), "LuckGot" (SUPER LUCK fights), "TokensGot" (Doom Tokens, or 0 and Infinity Gems),
--- "TicketsGot" (Arena Tickets; ArenaMenu shows it),
+-- "TicketsGot" (Arena Tickets; ArenaMenu shows it), "BossTicketsGot" (boss tickets; GuildMenu shows it),
+-- "HeroPassGot" (its hero's id, or nil and Infinity Gems for one they have already),
 -- "UpgradeGot" (pass id, how many they have now, Infinity Gems if they had them all already),
 -- "GiftSent" (pass or offer id, name), "GiftReceived" (pass or offer id, from name, Infinity
 -- Gems if they had it already), "GiftRefunded" (pass or offer id, gems), "VipClaimed"
@@ -57,6 +64,10 @@ local ArenaConfig = require(ReplicatedStorage.Features.Arena.ArenaConfig)
 local ArenaRules = require(ReplicatedStorage.Features.Arena.ArenaRules)
 local DoomTokens = require(ReplicatedStorage.Features.Events.DoomTokens)
 local EventOffers = require(ReplicatedStorage.Features.Shop.EventOffers)
+local GuildConfig = require(ReplicatedStorage.Features.Guild.GuildConfig)
+local GuildRules = require(ReplicatedStorage.Features.Guild.GuildRules)
+local HeroPassConfig = require(ReplicatedStorage.Features.HeroPass.HeroPassConfig)
+local HeroPassRules = require(ReplicatedStorage.Features.HeroPass.HeroPassRules)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local PlayerDataConfig = require(ReplicatedStorage.Features.PlayerData.PlayerDataConfig)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
@@ -65,7 +76,11 @@ local RewardsConfig = require(ReplicatedStorage.Features.Rewards.RewardsConfig)
 local ShopConfig = require(ReplicatedStorage.Features.Shop.ShopConfig)
 local VipRules = require(ReplicatedStorage.Features.Shop.VipRules)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
+local ArenaClock = require(script.Parent.Parent.Arena.ArenaClock)
 local DoomProgress = require(script.Parent.Parent.Events.DoomProgress)
+local GuildProgress = require(script.Parent.Parent.Guild.GuildProgress)
+local HeroPassProgress = require(script.Parent.Parent.HeroPass.HeroPassProgress)
+local Progress = require(script.Parent.Parent.PlayerData.Progress)
 local OfferGrant = require(script.Parent.OfferGrant)
 local ShopLog = require(script.Parent.ShopLog)
 local VipSeasonService = require(script.Parent.VipSeasonService)
@@ -257,6 +272,34 @@ local function grantTickets(player: Player, data: SaveData, pack: ArenaConfig.Ti
 	return true
 end
 
+-- A boss ticket pack's receipt: they wait in the save, also without a guild.
+local function grantBossTickets(player: Player, data: SaveData, pack: GuildConfig.TicketPack): boolean
+	data.guild.tickets += pack.tickets
+	log(data, "BossTickets", pack.id, 0, 0)
+	tell(player, "BossTicketsGot", pack.tickets)
+	return true
+end
+
+-- ELITE of the guild pass (docs/GUILDS.md): for the season going on, or Infinity Gems for a player who has it.
+local function grantElite(player: Player, data: SaveData): boolean
+	GuildProgress.refresh(data, ArenaClock.now(), Progress.giveSkinItem)
+	local gems = if GuildProgress.unlockElite(data) then 0 else GuildConfig.ELITE_REFUND
+	data.infinityGems += gems
+	log(data, "GuildElite", "GuildElite", gems, 0)
+	tell(player, "EliteGot", gems)
+	return true
+end
+
+-- The HERO PASS's receipt: it opens and its hero comes, or Infinity Gems for a player who has it.
+local function grantHeroPass(player: Player, data: SaveData, pass: HeroPassConfig.Pass): boolean
+	local new = HeroPassProgress.unlock(data, pass)
+	local gems = if new then 0 else pass.price * ShopConfig.GIFT_REFUND_PER_ROBUX
+	data.infinityGems += gems
+	log(data, "HeroPass", pass.id, gems, 0)
+	tell(player, "HeroPassGot", if new then pass.hero else nil, gems)
+	return true
+end
+
 -- A pass upgrade's receipt: one more, or Infinity Gems for a player who has them all.
 local function grantUpgrade(player: Player, data: SaveData, passId: string): boolean
 	local gems = 0
@@ -329,8 +372,21 @@ local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
 		local refill = EventOffers.REFILL.productId ~= 0 and receipt.ProductId == EventOffers.REFILL.productId
 		local tokenPack = DoomTokens.product(receipt.ProductId)
 		local ticketPack = ArenaRules.ticketProduct(receipt.ProductId)
+		local bossPack = GuildRules.ticketProduct(receipt.ProductId)
 		local upgraded = ShopConfig.upgradeOf(receipt.ProductId)
-		local known = slot or refill or upgraded or pack or giftPass or offer or tokenPack or ticketPack
+		local elite = GuildConfig.ELITE_PRODUCT ~= 0 and receipt.ProductId == GuildConfig.ELITE_PRODUCT
+		local heroPass = HeroPassRules.ofProduct(receipt.ProductId)
+		local known = slot
+			or refill
+			or upgraded
+			or pack
+			or giftPass
+			or offer
+			or tokenPack
+			or ticketPack
+			or bossPack
+			or elite
+			or heroPass
 		if not known then
 			warn(`[Shop] {player.UserId} bought product {receipt.ProductId}, which isn't in ShopConfig`)
 			return Enum.ProductPurchaseDecision.NotProcessedYet
@@ -347,11 +403,20 @@ local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
 			if refill then
 				return grantLuck(player, data)
 			end
+			if elite then
+				return grantElite(player, data)
+			end
+			if heroPass then
+				return grantHeroPass(player, data, heroPass)
+			end
 			if tokenPack then
 				return grantTokens(player, data, tokenPack)
 			end
 			if ticketPack then
 				return grantTickets(player, data, ticketPack)
+			end
+			if bossPack then
+				return grantBossTickets(player, data, bossPack)
 			end
 			if upgraded then
 				return grantUpgrade(player, data, upgraded)
@@ -376,8 +441,11 @@ local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
 		local robux = if slot
 			then ShopConfig.AUCTION_SLOT_PRICE
 			elseif refill then EventOffers.REFILL.price
+			elseif elite then GuildConfig.ELITE_PRICE
+			elseif heroPass then heroPass.price
 			elseif tokenPack then tokenPack.price
 			elseif ticketPack then ticketPack.price
+			elseif bossPack then bossPack.price
 			elseif upgraded then ShopConfig.UPGRADES[upgraded].price
 			elseif pack then pack.price
 			elseif offer then offer.price
@@ -533,6 +601,46 @@ local function buyLuck(player: Player)
 	end
 end
 
+-- Why the guilds' season sells nothing now.
+local function guildClosed(): string
+	return if GuildRules.clock(ArenaClock.now()).over then "THE SEASON HAS ENDED" else "THE SEASON OPENS SOON"
+end
+
+-- ELITE of the guild pass, for the player themself. It has nothing random in it, so everyone can buy it.
+local function buyElite(player: Player)
+	local data = PlayerDataService.ownSave(player)
+	if data == nil then
+		return
+	elseif GuildConfig.ELITE_PRODUCT == 0 then
+		refuse(player, "ELITE ISN'T ON SALE YET")
+	elseif not GuildRules.clock(ArenaClock.now()).open then
+		refuse(player, guildClosed())
+	elseif data.guild.id == "" then
+		refuse(player, "JOIN A GUILD FIRST")
+	elseif data.guild.elite then
+		refuse(player, "ELITE IS YOURS ALREADY")
+	else
+		MarketplaceService:PromptProductPurchase(player, GuildConfig.ELITE_PRODUCT)
+	end
+end
+
+-- The HERO PASS, for the player themself. It has nothing random in it, so everyone can buy it.
+local function buyHeroPass(player: Player)
+	local data = PlayerDataService.ownSave(player)
+	if data == nil then
+		return
+	end
+	HeroPassProgress.refresh(data)
+	local pass = HeroPassRules.current()
+	if pass.product == 0 then
+		refuse(player, "THE HERO PASS ISN'T ON SALE YET")
+	elseif data.heroPass.owned then
+		refuse(player, "THE HERO PASS IS YOURS ALREADY")
+	else
+		MarketplaceService:PromptProductPurchase(player, pass.product)
+	end
+end
+
 -- A Doom Token pack, for the player themself.
 local function buyTokens(player: Player, packId: unknown)
 	local pack = DoomTokens.pack(packId)
@@ -557,6 +665,25 @@ local function buyTickets(player: Player, packId: unknown)
 	local open = ArenaRules.clock(workspace:GetServerTimeNow()).open
 	if not open and player:GetAttribute("ArenaTester") ~= true then
 		refuse(player, "THE ARENA OPENS SOON")
+	elseif pack.productId == 0 then
+		refuse(player, "THIS PACK ISN'T ON SALE YET")
+	else
+		MarketplaceService:PromptProductPurchase(player, pack.productId)
+	end
+end
+
+-- A boss ticket pack, for the player themself, once they can fight the guild boss.
+local function buyBossTickets(player: Player, packId: unknown)
+	local pack = GuildRules.ticketPack(packId)
+	local data = PlayerDataService.ownSave(player)
+	if pack == nil or data == nil then
+		return
+	end
+	local clock = GuildRules.clock(ArenaClock.now())
+	if not clock.open and (clock.over or player:GetAttribute("GuildTester") ~= true) then
+		refuse(player, guildClosed())
+	elseif data.guild.id == "" then
+		refuse(player, "JOIN A GUILD FIRST")
 	elseif pack.productId == 0 then
 		refuse(player, "THIS PACK ISN'T ON SALE YET")
 	else
@@ -738,6 +865,12 @@ function ShopService.start()
 			buyTokens(player, value)
 		elseif action == "BuyTickets" then
 			buyTickets(player, value)
+		elseif action == "BuyBossTickets" then
+			buyBossTickets(player, value)
+		elseif action == "BuyElite" then
+			buyElite(player)
+		elseif action == "BuyHeroPass" then
+			buyHeroPass(player)
 		elseif action == "BuyUpgrade" then
 			buyUpgrade(player, value)
 		elseif action == "Gift" then

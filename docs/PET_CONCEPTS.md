@@ -36,7 +36,7 @@
 | Baby Trunk | Legendary | Defense | +12% max HP | Branch Brace | Each living hero gets an 8.5% max-HP shield and takes 0.83× damage for 6 s | 15 s |
 | Locked | Legendary | Attack | +8% attack, +3.2% attack speed | Bellows Breath | Two breaths hit each enemy in reach for 0.85A and 1.70A | 15 s |
 | Locky | Legendary | Support | +12% energy gain | Pocket Outlet | Give each living hero 40.8 energy | 12 s |
-| Cosmoze | Legendary | Defense | +8% max HP, −2.4% damage taken | Orbit Reserve | 6 s shield pool worth 17% of living team max HP, weighted toward hurt heroes | 15 s |
+| Cosmoze | Legendary | Defense | +8% max HP, −2.4% damage taken | Orbit Reserve | 6 s shield pool worth 17% of living team max HP, weighted toward wounded heroes | 15 s |
 | Geese | Mythic | Attack | +12% attack, +2 pp crit chance | Grab Bag | 8.30A and 0.6 s stun to the highest-HP enemy in reach | 15 s |
 | Throggy | Mythic | Support | +13% energy gain, +2.4% attack speed | Hammer Battery | Give each living hero 33 energy in two pulses and 1.33× attack speed for 5 s | 15 s |
 | Fenris | Mythic | Attack | +14% attack, +1.6% attack speed | Two-Wolf Hunt | 4.95A to the front and 4.95A to the back enemy in reach. Both can hit one target | 15 s |

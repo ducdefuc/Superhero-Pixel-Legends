@@ -5,6 +5,7 @@ local Config = require(F.Trade.TradeConfig)
 local Passes = require(F.Shop.Passes)
 local GearRolls = require(F.Gear.GearRolls)
 local Tradeable = require(F.Auction.Tradeable)
+local LootBags = require(F.Bag.LootBags)
 type Save = Data.SaveData
 type Item = Config.Item
 
@@ -130,9 +131,7 @@ function Inventory.take(data: Save, item: Item)
 			end
 		end
 	elseif item.kind == "Bags" then
-		local bags = data.worldBoss.bags
-		local left = bags[item.id] - item.count
-		bags[item.id] = if left > 0 then left else nil
+		LootBags.add(data, item.id, -item.count)
 	elseif item.kind == "Eggs" then
 		data.eggs -= item.count
 	elseif item.kind == "Skins" then
@@ -173,8 +172,7 @@ function Inventory.grant(data: Save, item: Item, commit: boolean)
 		)
 		data.unlockedPets[item.id] = true
 	elseif item.kind == "Bags" then
-		local bags = data.worldBoss.bags
-		bags[item.id] = (bags[item.id] or 0) + item.count
+		LootBags.add(data, item.id, item.count)
 	elseif item.kind == "Eggs" then
 		data.eggs += item.count
 	elseif item.kind == "Skins" then

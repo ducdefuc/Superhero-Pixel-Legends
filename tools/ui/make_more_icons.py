@@ -8,7 +8,7 @@ All icons follow the exact visual standard of `make_icons.py` and `make_nav_icon
 
 Outputs:
   src/assets/UI/icon_more_*.png   24x24 -> 96x96 hub tile icons (Rewards, Codes, Settings,
-                                  Leaderboard, Auction House, Guild)
+                                  Leaderboard, Auction House, Guild, Hero Pass)
   src/assets/UI/icon_set_*.png    20x20 -> 80x80 Settings row icons (Damage Numbers, Screen
                                   Shake, Flashes, Comic Words, Master/Battle/Menu Audio)
   build/more_icons_preview.png    Magnified contact sheet on themed tile backgrounds for review
@@ -296,6 +296,36 @@ def build_more_guild() -> list[str]:
     ]
 
 
+def build_more_hero_pass() -> list[str]:
+    """24x24 Gold-framed emerald pass card with a hero star over three rising steps (its tiers)."""
+    return [
+        "........................",
+        ".....kkkkkkkkkkkkkk.....",
+        "....kYYYYYYYYYYYYYYk....",
+        "....kYyyyykkkkyyyygk....",
+        "....kYykkkkkkkkkkygk....",
+        "....kYkEEEeeeeeeekgk....",
+        "....kYkEeeekkeeeekgk....",
+        "....kYkEeekYYkeeekgk....",
+        "....kYkekkkYYkkkekgk....",
+        "....kYkkYYYYYYYYkkgk....",
+        "....kYkekYYyyYYkekgk....",
+        "....kYkeekYyyYkeekgk....",
+        "....kYkekYykkyYkekgk....",
+        "....kYkekykeekykfkgk....",
+        "....kYkeekeeeekffkgk....",
+        "....kYkeeeeefkkkkkgk....",
+        "....kYkeeekkkkYYYkgk....",
+        "....kYkkkkYYYkYyykgk....",
+        "....kYkYYkYyykYyykgk....",
+        "....kYkYykYyykYyykgk....",
+        "....kYkkkkkkkkkkkkgk....",
+        "....kgggggggggggggok....",
+        ".....kkkkkkkkkkkkkk.....",
+        "........................",
+    ]
+
+
 # ---------------------------------------------------------------------------
 # 20x20 SETTINGS ROW ICONS
 # ---------------------------------------------------------------------------
@@ -515,6 +545,7 @@ def main() -> None:
         ("icon_more_leaderboard", build_more_leaderboard(), 24, 24, (58, 68, 92, 255)),
         ("icon_more_auction", build_more_auction(), 24, 24, (58, 68, 92, 255)),
         ("icon_more_guild", build_more_guild(), 24, 24, (58, 68, 92, 255)),
+        ("icon_more_hero_pass", build_more_hero_pass(), 24, 24, (44, 112, 40, 255)),
     ]
     set_specs = [
         ("icon_set_damage", build_set_damage(), 20, 20, (26, 38, 68, 255)),

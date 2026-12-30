@@ -86,7 +86,7 @@ function ResultKit.list(
 			list
 		)
 		row.ZIndex = 25
-		Theme.stroke(row, tint, 1.3)
+		Theme.rarityStroke(Theme.stroke(row, tint, 1.6), rarity)
 		Theme.gradient(row, C.Inset:Lerp(tint, 0.21), C.Track, 0)
 		local icon = Theme.icon("Gear", "", scale(0.018, 0.07), scale(0.115, 0.86), row, false)
 		icon.ZIndex = 26

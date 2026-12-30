@@ -11,7 +11,7 @@
 -- or players who used the old one are told they already used it.
 --
 -- The codes are the owner's (2026-12-25: these four are active and RELEASE has expired; NEWDISCORD 2026-12-27;
--- ARENA 2026-12-28).
+-- ARENA 2026-12-28; NEWACT3 2026-12-29, when NEWACT expired; GUILDS 2026-12-30, when ARENA expired).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -33,13 +33,15 @@ local RewardCodes: { [string]: Code } = {
 	-- An older WELCOME was a code until 2026-12-22: whoever used that one can use this one too.
 	WELCOME = { reward = { gems = 50000 }, savedAs = "WELCOME-2" },
 	NEWCONTENT = { reward = { gems = 150000 }, minLevel = 40 },
-	NEWACT = { reward = { gems = 150000 }, minLevel = 40 },
+	NEWACT3 = { reward = { gems = 150000 }, minLevel = 40 },
 	DOOMSDAY = { reward = { gems = 150000 }, minLevel = 40 },
-	ARENA = { reward = { gems = 150000 }, minLevel = 40 },
+	GUILDS = { reward = { gems = 150000 }, minLevel = 40 },
 	NEWDISCORD = { reward = { gems = 150000 }, community = true },
 
-	-- Expired (2026-12-25, 00:00 UTC).
+	-- Expired (RELEASE 2026-12-25, NEWACT 2026-12-29, ARENA 2026-12-30, all 00:00 UTC).
 	RELEASE = { reward = { gems = 500000 }, minLevel = 30, expires = 1798156800 },
+	NEWACT = { reward = { gems = 150000 }, minLevel = 40, expires = 1798502400 },
+	ARENA = { reward = { gems = 150000 }, minLevel = 40, expires = 1798588800 },
 }
 
 return RewardCodes

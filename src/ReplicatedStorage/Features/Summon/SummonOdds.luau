@@ -10,7 +10,9 @@
 --     the event's heroes, with even odds, and may come more often than the tier says, which Rare
 --     pays for. The other rarities have every hero, with even odds (no featured Mythic).
 -- - `luck` (the 2x RECRUIT LUCK pass and its upgrades, Passes.luckTimes; 1 or nil for none): every function
---   that gives odds or rolls takes it last, so the odds page shows what the roll uses.
+--   that gives odds or rolls takes it, so the odds page shows what the roll uses.
+-- - `opened`: the heroes found elsewhere (HeroDefinitions' `elsewhere`, so on no banner) that this player has in
+--   their recruits all the same, like the HERO PASS's (HeroPassRules.opened). Theirs only, so it goes along with `luck`.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -37,6 +39,9 @@ export type FeaturedState = {
 	remaining: number,
 	slot: number,
 }
+
+-- Hero ids.
+export type Opened = { [string]: boolean }
 
 local SummonOdds = {}
 
@@ -105,7 +110,7 @@ function SummonOdds.featuredPool(now: number?): { string }
 	local excluded = SummonOdds.eventExcluded(now)
 	local pool = {}
 	for heroId, definition in HeroDefinitions do
-		if definition.rarity == SummonConfig.PITY_RARITY and not excluded[heroId] then
+		if definition.rarity == SummonConfig.PITY_RARITY and not definition.elsewhere and not excluded[heroId] then
 			table.insert(pool, heroId)
 		end
 	end
@@ -172,7 +177,7 @@ end
 
 -- Hero ids by rarity for `pool` ("Standard" or "Event"), each list sorted by id so rolls don't
 -- depend on table order.
-function SummonOdds.heroesByRarity(pool: string?, now: number?): { [string]: { string } }
+function SummonOdds.heroesByRarity(pool: string?, now: number?, opened: Opened?): { [string]: { string } }
 	local poolName = pool or "Standard"
 	local excluded = SummonOdds.eventExcluded(now)
 	local only = if poolName == "Event" then SummonOdds.eventBanner(now).only else {}
@@ -182,8 +187,10 @@ function SummonOdds.heroesByRarity(pool: string?, now: number?): { [string]: { s
 	end
 	for heroId, definition in HeroDefinitions do
 		local list = byRarity[definition.rarity]
+		-- One found elsewhere is on no banner until the player has opened him.
+		local here = not definition.elsewhere or (opened ~= nil and opened[heroId] == true)
 		-- The rarities the event has its own heroes for are filled in below.
-		if list and not only[definition.rarity] and not excluded[heroId] then
+		if list and here and not only[definition.rarity] and not excluded[heroId] then
 			table.insert(list, heroId)
 		end
 	end
@@ -221,12 +228,18 @@ end
 
 -- The chance of each rarity on one summon of tier `banner` and pool `pool`, with the chances of
 -- rarities that have no heroes passed on to the others. Rarities with no heroes get 0.
-function SummonOdds.rarityOdds(banner: string?, pool: string?, now: number?, luck: number?): { [string]: number }
+function SummonOdds.rarityOdds(
+	banner: string?,
+	pool: string?,
+	now: number?,
+	luck: number?,
+	opened: Opened?
+): { [string]: number }
 	local base = bannerOdds(banner, luck)
 	if pool == "Event" then
 		base = boosted(base, SummonOdds.eventBanner(now).boost)
 	end
-	local byRarity = SummonOdds.heroesByRarity(pool, now)
+	local byRarity = SummonOdds.heroesByRarity(pool, now, opened)
 	local filled = 0
 	for _, rarity in SummonConfig.RARITY_ORDER do
 		if #byRarity[rarity] > 0 then
@@ -241,10 +254,16 @@ function SummonOdds.rarityOdds(banner: string?, pool: string?, now: number?, luc
 end
 
 -- The chance of each hero on one summon of tier `banner` and pool `pool`.
-function SummonOdds.heroOdds(banner: string?, pool: string?, now: number?, luck: number?): { [string]: number }
+function SummonOdds.heroOdds(
+	banner: string?,
+	pool: string?,
+	now: number?,
+	luck: number?,
+	opened: Opened?
+): { [string]: number }
 	local poolName = pool or "Standard"
-	local byRarity = SummonOdds.heroesByRarity(poolName, now)
-	local rarityOdds = SummonOdds.rarityOdds(banner, poolName, now, luck)
+	local byRarity = SummonOdds.heroesByRarity(poolName, now, opened)
+	local rarityOdds = SummonOdds.rarityOdds(banner, poolName, now, luck, opened)
 	local odds: { [string]: number } = {}
 	local featuredId = if poolName == "Standard" then SummonOdds.featuredState(now).current else nil
 
@@ -285,6 +304,18 @@ function SummonOdds.pityRarity(pool: string?, now: number?): string?
 	return nil
 end
 
+-- Which heroes are opened, in one word: what's kept for one player isn't used for another.
+function SummonOdds.openedKey(opened: Opened?): string
+	local ids = {}
+	for heroId, on in opened or {} do
+		if on then
+			table.insert(ids, heroId)
+		end
+	end
+	table.sort(ids)
+	return table.concat(ids, "+")
+end
+
 -- Every hero that can be summoned on a (tier, pool, rotation) state, sorted by id, and its chance.
 local rollTables: { [string]: { { heroId: string, chance: number } } } = {}
 
@@ -292,7 +323,8 @@ local function getRollTable(
 	banner: string?,
 	pool: string?,
 	now: number?,
-	luck: number?
+	luck: number?,
+	opened: Opened?
 ): { { heroId: string, chance: number } }
 	local tierKey = if banner and SummonConfig.BANNERS[banner] then banner else "Standard"
 	local poolKey = if pool and table.find(SummonConfig.POOL_ORDER, pool) then pool else "Standard"
@@ -300,14 +332,14 @@ local function getRollTable(
 	local featuredId = if poolKey == "Standard" then (SummonOdds.featuredState(now).current or "") else ""
 	-- Two banners can both be active either side of a second, so the table is kept by banner.
 	local eventKey = `{event.banner.id}{if event.active then "" else "Ended"}`
-	local cacheKey = `{tierKey}:{poolKey}:{eventKey}:{featuredId}:{luck or 1}`
+	local cacheKey = `{tierKey}:{poolKey}:{eventKey}:{featuredId}:{luck or 1}:{SummonOdds.openedKey(opened)}`
 
 	local cached = rollTables[cacheKey]
 	if cached then
 		return cached
 	end
 	local made = {}
-	for heroId, chance in SummonOdds.heroOdds(tierKey, poolKey, now, luck) do
+	for heroId, chance in SummonOdds.heroOdds(tierKey, poolKey, now, luck, opened) do
 		if chance > 0 then
 			table.insert(made, { heroId = heroId, chance = chance })
 		end
@@ -330,9 +362,10 @@ function SummonOdds.roll(
 	banner: string?,
 	pool: string?,
 	now: number?,
-	luck: number?
+	luck: number?,
+	opened: Opened?
 ): string?
-	local entries = getRollTable(banner, pool, now, luck)
+	local entries = getRollTable(banner, pool, now, luck, opened)
 	if rarity == nil and exclude == nil then
 		local pick = rng:NextNumber()
 		for _, entry in entries do

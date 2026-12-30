@@ -738,7 +738,7 @@ local function buildHatcheryPage(
 		centerEgg.Image = imageId
 		centerEgg.ImageColor3 = if shadowed then SILHOUETTE_COLOR else COLORS.White
 		coreReadout.Text = labelText
-		SuperheroTheme.divineBorder(coreBadgeStroke, rarity == "Divine")
+		SuperheroTheme.rarityStroke(coreBadgeStroke, rarity, accentColor)
 		if rarity == "Divine" then
 			coreBadge.BackgroundColor3 = COLORS.White
 			coreBadge.BackgroundTransparency = 0.04
@@ -750,7 +750,6 @@ local function buildHatcheryPage(
 				ColorSequenceKeypoint.new(0.60, Color3.fromRGB(26, 116, 232)),
 				ColorSequenceKeypoint.new(1, Color3.fromRGB(54, 206, 255)),
 			})
-			coreBadgeStroke.Color = COLORS.White
 			coreReadout.TextColor3 = Color3.fromRGB(255, 246, 186)
 			centerSunburst.ImageColor3 = Color3.fromRGB(255, 226, 98)
 			spawnPawPops(Color3.fromRGB(255, 224, 82), 6, Color3.fromRGB(64, 222, 255))
@@ -765,7 +764,6 @@ local function buildHatcheryPage(
 				ColorSequenceKeypoint.new(0.78, Color3.fromRGB(142, 26, 224)),
 				ColorSequenceKeypoint.new(1, Color3.fromRGB(196, 56, 255)),
 			})
-			coreBadgeStroke.Color = Color3.fromRGB(212, 84, 255)
 			coreReadout.TextColor3 = Color3.fromRGB(242, 188, 255)
 			centerSunburst.ImageColor3 = Color3.fromRGB(204, 68, 255)
 			spawnPawPops(Color3.fromRGB(212, 68, 255), 6, Color3.fromRGB(68, 16, 128))
@@ -773,7 +771,6 @@ local function buildHatcheryPage(
 			coreBadge.BackgroundColor3 = COLORS.Ink
 			coreBadge.BackgroundTransparency = 0.24
 			coreBadgeGrad.Enabled = false
-			coreBadgeStroke.Color = accentColor
 			coreReadout.TextColor3 = accentColor:Lerp(COLORS.White, 0.20)
 			centerSunburst.ImageColor3 = accentColor:Lerp(COLORS.White, 0.18)
 			spawnPawPops(accentColor, 6)
@@ -788,8 +785,7 @@ local function buildHatcheryPage(
 				coreBadge.BackgroundColor3 = COLORS.Ink
 				coreBadge.BackgroundTransparency = 0.24
 				coreBadgeGrad.Enabled = false
-				SuperheroTheme.divineBorder(coreBadgeStroke, false)
-				coreBadgeStroke.Color = COLORS.EmeraldLight
+				SuperheroTheme.rarityStroke(coreBadgeStroke, nil, COLORS.EmeraldLight)
 				coreReadout.Text = "BIO-INCUBATOR  •  25 PETS"
 				coreReadout.TextColor3 = COLORS.EmeraldLight
 			end
@@ -840,10 +836,6 @@ local function buildHatcheryPage(
 
 		-- Rarity Egg Tier Header Row (click to preview that rarity egg in the incubator!)
 		local isDual = rarity == "Secret" or rarity == "Divine"
-		local tierStrokeColor = if rarity == "Divine"
-			then COLORS.White
-			elseif rarity == "Secret" then Color3.fromRGB(212, 84, 255)
-			else color
 		local tierTextColor = if rarity == "Divine"
 			then Color3.fromRGB(255, 246, 186)
 			elseif rarity == "Secret" then Color3.fromRGB(242, 188, 255)
@@ -859,8 +851,8 @@ local function buildHatcheryPage(
 		tierRow.ZIndex = 7
 		tierRow.Parent = ratesList
 		SuperheroTheme.corner(tierRow, 3)
-		local tierStroke = SuperheroTheme.stroke(tierRow, tierStrokeColor, if isDual then 1.8 else 1.5)
-		SuperheroTheme.divineBorder(tierStroke, rarity == "Divine")
+		local tierStroke = SuperheroTheme.stroke(tierRow, color, if isDual then 1.8 else 1.5)
+		SuperheroTheme.rarityStroke(tierStroke, rarity)
 		if rarity == "Secret" then
 			local tg = Instance.new("UIGradient")
 			tg.Rotation = 12

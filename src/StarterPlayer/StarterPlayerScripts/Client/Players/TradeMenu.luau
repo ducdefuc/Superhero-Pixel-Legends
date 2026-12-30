@@ -12,7 +12,7 @@ local Pets = require(F.Pets.PetDefinitions)
 local PetStats = require(F.Pets.PetStats)
 local SkinDefinitions = require(F.Skins.SkinDefinitions)
 local Skins = require(F.Skins.Skins)
-local Bosses = require(F.WorldBoss.WorldBossDefinitions)
+local LootBags = require(F.Bag.LootBags)
 local Sheets = require(F.Sprites.SpriteSheets)
 local Icons = require(F.UI.UiIcons)
 local Kit = require(script.Parent.Parent.UI.MenuKit)
@@ -112,7 +112,8 @@ local function describe(item: Item): (string, string, string, string)
 		local wearer = string.upper(Heroes[SkinDefinitions[id].hero].name)
 		return name, rarity, `x{item.count}`, `UNUSED SKIN  •  ONLY {wearer} CAN WEAR IT`
 	elseif item.kind == "Bags" then
-		return Bosses.byBag[id].bagName, "Legendary", `x{item.count}`, "UNOPENED WORLD BOSS LOOT BAG"
+		local bag = LootBags.byId[id]
+		return bag.name, "Legendary", `x{item.count}`, `UNOPENED {bag.from} LOOT BAG`
 	end
 	return "Pet Egg", "Rare", `x{item.count}`, "UNHATCHED PET EGG"
 end
@@ -151,7 +152,7 @@ local function tile(
 		local pet = Sheets.pets[id]
 		art.Image = if pet then pet.portrait.image else ""
 	elseif item.kind == "Bags" then
-		art.Image = Icons.WorldBossBags[id]
+		art.Image = LootBags.byId[id].icon
 	else
 		art.Image = Icons.Pets.EggIcon
 	end

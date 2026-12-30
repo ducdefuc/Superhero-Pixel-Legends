@@ -76,7 +76,8 @@ local count = 0
 for _ in SkinDefinitions do
 	count += 1
 end
-equal(count, #ALL + 1, "skins in the game, with the Emperor God's")
+-- The Emperor God's, Dark Bolt's and Masteros's have checks of their own.
+equal(count, #ALL + 3, "skins in the game, with the Emperor God's, Dark Bolt's and Masteros's")
 for _, hero in ALL do
 	local id = `{hero}Secret`
 	local skin = SkinDefinitions[id]

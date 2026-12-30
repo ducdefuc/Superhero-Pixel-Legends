@@ -265,8 +265,8 @@ local ZONE_NAMES: { [string]: string } = {
 	TenRingsTemple = "TEN RINGS TEMPLE",
 }
 
-local DROP_ORDER = { "Rare", "Epic", "Legendary", "Mythic" }
-local RARITY_LETTERS = { Mythic = "M", Legendary = "L", Epic = "E", Rare = "R" }
+local DROP_ORDER = { "Rare", "Epic", "Legendary", "Mythic", "Secret" }
+local RARITY_LETTERS = { Secret = "S", Mythic = "M", Legendary = "L", Epic = "E", Rare = "R" }
 local RARITY_RANK = { Rare = 1, Epic = 2, Legendary = 3, Mythic = 4, Secret = 5, Divine = 6 }
 
 local ENEMY_SLOTS = 5
@@ -410,7 +410,7 @@ local RANK_NAMES: { [string]: string } = { Boss = "BOSS", Elite = "ELITE", Goon 
 local function gearSource(menu: StoryMenu, gearId: string): GearPreview.Source
 	local _, chapter, stage = StoryDefinitions.find(menu.selected)
 	local rarity = GearDefinitions[gearId].rarity
-	local chances = StoryConfig.RULES[menu.difficulty].drops
+	local chances = StoryRules.drops(menu.act, menu.difficulty)
 	if chapter == nil or stage == nil then
 		return { text = "", chance = "" }
 	end
@@ -1208,14 +1208,17 @@ local function buildDetails(
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.2, zIndex = 8 }
 	)
 
+	-- The goons' odds beside the title, and the elite's or boss's under both, as wide as the box: an act 3
+	-- boss drops four rarities.
 	local dropLines: { TextLabel } = {}
 	for index = 1, 2 do
+		local left = if index == 1 then 0.32 else 0.028
 		local line = SuperheroTheme.text(
 			`Drops{index}`,
 			"",
 			COLORS.OffWhite,
-			UDim2.fromScale(0.32, 0.04 + (index - 1) * 0.21),
-			UDim2.fromScale(0.655, 0.20),
+			UDim2.fromScale(left, 0.04 + (index - 1) * 0.21),
+			UDim2.fromScale(0.975 - left, 0.20),
 			gearTray,
 			{ align = Enum.TextXAlignment.Right, strokeThickness = 1.2, zIndex = 8 }
 		)
@@ -1757,10 +1760,11 @@ local function refreshDifficulty(menu: StoryMenu)
 		setButtonIconVisible(button, not open)
 	end
 
-	-- From act 2 on the times grow through the difficulty, up to this.
-	local times = StoryRules.topPayScale(menu.act, menu.difficulty)
+	-- 1x, 2x and 3x in every act (owner, 2026-12-29). From act 2 on only the material is that much more
+	-- than on Normal and the rest climbs slower, so it's "up to".
+	local times = StoryConfig.RULES[menu.difficulty].rewardScale
 	local color = StoryMenu.difficultyColor(menu.difficulty)
-	menu.diffPillText.Text = if menu.act > 1 then `UP TO {times}X REWARDS` else `{times}X REWARDS`
+	menu.diffPillText.Text = if menu.act > 1 and times > 1 then `UP TO {times}X REWARDS` else `{times}X REWARDS`
 	menu.diffPillText.TextColor3 = color
 	menu.diffPillStroke.Color = color
 end
@@ -2762,14 +2766,13 @@ local function refreshDetails(menu: StoryMenu)
 
 	-- Chapter Gear Drops tray (drop rates + gear strip of up to GEAR_SLOTS pieces, worst first and the
 	-- rarest last, as the World Boss loot)
-	local drops = StoryConfig.RULES[difficulty].drops
-	local lines = {}
+	local drops = StoryRules.drops(menu.act, difficulty)
+	local lines = { `GOONS: {dropText(drops.Goon, view)}` }
 	if stage.kind == "Boss" then
 		table.insert(lines, `BOSS: {dropText(drops.Boss, view)}`)
 	elseif stage.kind == "Elite" then
 		table.insert(lines, `ELITE: {dropText(drops.Elite, view)}`)
 	end
-	table.insert(lines, `GOONS: {dropText(drops.Goon, view)}`)
 	for index, line in details.dropLines do
 		line.Text = lines[index] or ""
 	end
@@ -2783,7 +2786,7 @@ local function refreshDetails(menu: StoryMenu)
 			MenuKit.showGear(details.gearIcons[index], gearId)
 			local stroke = holder:FindFirstChildOfClass("UIStroke")
 			if stroke then
-				stroke.Color = COLORS.Rarity[GearDefinitions[gearId].rarity] or COLORS.Steel
+				SuperheroTheme.rarityStroke(stroke, GearDefinitions[gearId].rarity)
 				stroke.Thickness = 2
 			end
 		end
@@ -3459,7 +3462,7 @@ local function gearChip(parent: Frame, order: number, gearId: string): Frame
 	aspect.AspectRatio = 1
 	aspect.Parent = chip
 	SuperheroTheme.corner(chip, 3)
-	SuperheroTheme.stroke(chip, COLORS.Rarity[GearDefinitions[gearId].rarity] or COLORS.Steel, 2.2)
+	SuperheroTheme.rarityStroke(SuperheroTheme.stroke(chip, COLORS.Steel, 2.2), GearDefinitions[gearId].rarity)
 	local icon = Instance.new("ImageLabel")
 	icon.Name = "Icon"
 	icon.BackgroundTransparency = 1

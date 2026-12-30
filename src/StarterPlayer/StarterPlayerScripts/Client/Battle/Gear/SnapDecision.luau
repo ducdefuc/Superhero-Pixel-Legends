@@ -3,7 +3,7 @@
 -- G2 2026-12-13). The sai shows in the wearer's hand, then the wearer throws it three times, one
 -- after another, each spinning to its enemy and leaving a red slash: the enemy at the front, the one
 -- with the least HP, then the one at the back, with a red cross on the last (SHIK-SHIK-SHANK!). Each
--- throw lands its hit and the Wither on that enemy. Pieces: the sai's own picture, and Deathpool's
+-- throw lands its hit and the Bleed on that enemy. Pieces: the sai's own picture, and Deathpool's
 -- two slashes and cross.
 
 local FighterScene = require(script.Parent.Parent.FighterScene)
@@ -12,7 +12,7 @@ local GearScene = require(script.Parent.GearScene)
 
 type Scene = GearScene.Scene
 
--- The throws: their Strike's number in the ability (its Wither is the next), when each leaves the
+-- The throws: their Strike's number in the ability (its Bleed is the next), when each leaves the
 -- wearer's hand, and the slash it leaves.
 local THROWS = {
 	{ strike = 1, at = 0.16, slash = "slash" },

@@ -6,7 +6,6 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 
 local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
@@ -16,6 +15,7 @@ local BossRushRules = require(ReplicatedStorage.Features.BossRush.BossRushRules)
 local EnemyDefinitions = require(ReplicatedStorage.Features.Enemies.EnemyDefinitions)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
+local HeroPassRules = require(ReplicatedStorage.Features.HeroPass.HeroPassRules)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
 local TeamUps = require(ReplicatedStorage.Features.TeamUps.TeamUps)
@@ -47,6 +47,7 @@ local BossScenes = require(script.Parent.Bosses.OriginScenes)
 local RaidScenes = require(script.Parent.Bosses.RaidScenes)
 local RaidFinales = require(script.Parent.Bosses.RaidFinales)
 local EmperorScenes = require(script.Parent.Bosses.EmperorScenes)
+local BossFightScenes = require(script.Parent.Bosses.BossFightScenes)
 local PlanetEater = require(script.Parent.Bosses.PlanetEater)
 local GalaxyCollapse = require(script.Parent.Bosses.GalaxyCollapse)
 local Pillars = require(script.Parent.Bosses.PillarsOfCreation)
@@ -74,10 +75,13 @@ local PlayMenu = require(script.Parent.Parent.Play.PlayMenu)
 local CommunityInvite = require(script.Parent.Parent.More.CommunityInvite)
 local MoreMenu = require(script.Parent.Parent.More.MoreMenu)
 local LimitedButton = require(script.Parent.LimitedButton)
+local RoutinesButton = require(script.Parent.RoutinesButton)
 local LoyaltyReward = require(script.Parent.LoyaltyReward)
 local OfflineReward = require(script.Parent.OfflineReward)
+local RoutinesMenu = require(script.Parent.Parent.Routines.RoutinesMenu)
 local ShopMenu = require(script.Parent.Parent.Shop.ShopMenu)
 local RevivePrompt = require(script.Parent.Parent.Shop.RevivePrompt)
+local SecretBossScreens = require(script.Parent.Parent.SecretBoss.SecretBossScreens)
 local ClientSettings = require(script.Parent.Parent.More.ClientSettings)
 local AdminPanel = require(script.Parent.Parent.Admin.AdminPanel)
 local TestLab = require(script.Parent.Parent.Admin.TestLab)
@@ -90,8 +94,13 @@ local LootReveal = require(script.Parent.Parent.WorldBoss.LootReveal)
 local OriginBossMenu = require(script.Parent.Parent.OriginBoss.OriginBossMenu)
 local RaidsMenu = require(script.Parent.Parent.Raids.RaidsMenu)
 local ArenaMenu = require(script.Parent.Parent.Arena.ArenaMenu)
-local RaidBosses = require(ReplicatedStorage.Features.Raids.RaidsDefinitions)
+local GuildMenu = require(script.Parent.Parent.Guild.GuildMenu)
+local GuildBoss = require(ReplicatedStorage.Features.Guild.GuildBoss)
+-- Every boss on the raids' engine: the raids' own, the events' and the five boss fights.
+local RaidBosses = require(ReplicatedStorage.Features.Bosses.BossFights)
+local SecretBoss = require(ReplicatedStorage.Features.SecretBoss.SecretBoss)
 local RaidsConfig = require(ReplicatedStorage.Features.Raids.RaidsConfig)
+local RoutinesConfig = require(ReplicatedStorage.Features.Routines.RoutinesConfig)
 local PullChat = require(script.Parent.Parent.Summon.PullChat)
 local SummonMenu = require(script.Parent.Parent.Summon.SummonMenu)
 local FirstMission = require(script.Parent.Parent.Tutorial.FirstMission)
@@ -122,6 +131,7 @@ local Wingmen = UltimateCatalog.Wingmen
 local DailyDose = UltimateCatalog.LASTING.Dose
 local SceneClock = require(script.Parent.SceneClock)
 local WarmPictures = require(script.Parent.WarmPictures)
+local WorldCamera = require(script.Parent.WorldCamera)
 local SCENES = UltimateCatalog.SCENES
 
 -- The pets' skills, by pet (PetDefinitions): each shows its skill and lands what it does when its
@@ -191,6 +201,8 @@ type Leap = {
 	hitSuits: { [number]: string },
 	hitPasses: { [number]: number },
 	hitDamage: { [number]: number }?,
+	-- The enemies that dealt a hit themselves (Hit.from), by hit.
+	hitFrom: { [number]: number }?,
 	returnHeals: { [number]: FighterScene.ReturnHeal }?,
 	-- Targets of a line effect applied before the first hit.
 	marked: { [number]: boolean }?,
@@ -282,13 +294,6 @@ local FLASH_TIME = 0.3
 -- When an ultimate lands (ultimateImpact) the screen goes over the top: the world zooms in on the
 -- impact and shakes hard, flashes white then the hero's color, the scene dims under the effects,
 -- shockwave rings burst out and a comic word (ULTIMATE_WORDS) slams in.
-local SHAKE_TIME = 0.6
-local SHAKE_SIZE = 0.024
-local SHAKE_STEPS = 14
-local ZOOM = 1.12
-local ZOOM_IN_TIME = 0.07
-local ZOOM_HOLD_TIME = 0.25
-local ZOOM_OUT_TIME = 0.45
 local WHITE_FLASH_TIME = 0.12
 local COLOR_FLASH_DELAY = 0.08
 local COLOR_FLASH_TIME = 0.4
@@ -307,6 +312,8 @@ local ENEMY_CARD_TIME = 0.26
 -- is its ultimate).
 local BOSS_SHOT_SCALE = 1.6
 local RESULT_DELAY = 1.4
+-- The secret boss's fight is a raid's to the engine, but not to the screens.
+local SECRET_BOSS = SecretBoss.ID
 -- The battle screen's AUTO outside Infinite: how long a result waits before going on by itself (as AUTO
 -- RAID's RaidsConfig.AUTO_COUNTDOWN).
 local AUTO_SECONDS = 3
@@ -454,42 +461,42 @@ local function buildBackground(world: Frame, canvas: Frame): (name: string?) -> 
 
 	-- Seamless sky/floor edge extensions shown only on screens taller than 16:9 (e.g. 4:3 tablets)
 	-- so there are zero dark letterbox bars while the 16:9 battle stage and fighter footing stay locked.
-	local function makeEdgeStrip(name: string, anchorY: number, posY: number): ImageLabel
-		local strip = Instance.new("ImageLabel")
-		strip.Name = name
-		strip.AnchorPoint = Vector2.new(0.5, anchorY)
-		strip.Position = UDim2.fromScale(0.5, posY)
-		strip.Size = UDim2.fromScale(1, 0)
-		strip.BackgroundTransparency = 1
-		strip.ScaleType = Enum.ScaleType.Stretch
-		strip.ResampleMode = BattleLayout.resampleMode()
-		strip.Visible = false
-		strip.ZIndex = 1
-		strip.Parent = layer
-		return strip
+	local function makeEdgeBleed(name: string, anchorY: number, posY: number): ImageLabel
+		local bleed = Instance.new("ImageLabel")
+		bleed.Name = name
+		bleed.AnchorPoint = Vector2.new(0.5, anchorY)
+		bleed.Position = UDim2.fromScale(0.5, posY)
+		bleed.Size = UDim2.fromScale(1, 0)
+		bleed.BackgroundTransparency = 1
+		bleed.ScaleType = Enum.ScaleType.Stretch
+		bleed.ResampleMode = BattleLayout.resampleMode()
+		bleed.Visible = false
+		bleed.ZIndex = 1
+		bleed.Parent = layer
+		return bleed
 	end
-	local topEdge = makeEdgeStrip("TopEdge", 1, 0)
-	local bottomEdge = makeEdgeStrip("BottomEdge", 0, 1)
+	local topBleed = makeEdgeBleed("TopBleed", 1, 0)
+	local bottomBleed = makeEdgeBleed("BottomBleed", 0, 1)
 	local currentPicture = SpriteSheets.backgrounds.Infinite
 	local lastScaleX, lastScaleY = 1, 1
 
-	local function syncEdges()
+	local function syncBleeds()
 		local hasImg = currentPicture.image ~= ""
 		local tall = lastScaleY > 1.001
 		local extraY = math.max(0, (lastScaleY - 1) * 0.5 + 0.004)
 		local stripH = math.max(1, math.floor(currentPicture.size.Y * 0.14))
 
-		topEdge.Image = currentPicture.image
-		topEdge.ImageRectOffset = Vector2.new(0, stripH)
-		topEdge.ImageRectSize = Vector2.new(currentPicture.size.X, -stripH)
-		topEdge.Size = UDim2.fromScale(lastScaleX, extraY)
-		topEdge.Visible = hasImg and tall
+		topBleed.Image = currentPicture.image
+		topBleed.ImageRectOffset = Vector2.new(0, stripH)
+		topBleed.ImageRectSize = Vector2.new(currentPicture.size.X, -stripH)
+		topBleed.Size = UDim2.fromScale(lastScaleX, extraY)
+		topBleed.Visible = hasImg and tall
 
-		bottomEdge.Image = currentPicture.image
-		bottomEdge.ImageRectOffset = Vector2.new(0, currentPicture.size.Y)
-		bottomEdge.ImageRectSize = Vector2.new(currentPicture.size.X, -stripH)
-		bottomEdge.Size = UDim2.fromScale(lastScaleX, extraY)
-		bottomEdge.Visible = hasImg and tall
+		bottomBleed.Image = currentPicture.image
+		bottomBleed.ImageRectOffset = Vector2.new(0, currentPicture.size.Y)
+		bottomBleed.ImageRectSize = Vector2.new(currentPicture.size.X, -stripH)
+		bottomBleed.Size = UDim2.fromScale(lastScaleX, extraY)
+		bottomBleed.Visible = hasImg and tall
 	end
 
 	local function setPicture(name: string?)
@@ -497,14 +504,14 @@ local function buildBackground(world: Frame, canvas: Frame): (name: string?) -> 
 		currentPicture = picture
 		image.Image = picture.image
 		image.Visible = picture.image ~= ""
-		syncEdges()
+		syncBleeds()
 	end
 	setPicture(nil)
 
 	PixelCanvas.onViewportScaleChanged(canvas, function(scaleX: number, scaleY: number)
 		lastScaleX, lastScaleY = scaleX, scaleY
 		scene.Size = UDim2.fromScale(scaleX, 1)
-		syncEdges()
+		syncBleeds()
 	end)
 	return setPicture
 end
@@ -596,7 +603,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 	-- Server-timed impacts have their own cue immediately before damage or a full block.
 	local raidContacts: { [number]: number } = {}
 	-- Hits of this step whose art is on its way, by target (UltimateCatalog.LANDS), and attacks that
-	-- something caught, by attacker (the FighterProc's cue: ArmorHit, WrongDoor or WallBlock).
+	-- something caught, by attacker (the FighterProc's cue: ArmorHit, WrongDoor, WallBlock or CrystalHit).
 	-- (`hold`: the art itself says when, UltimateCatalog.holdFor.)
 	local artLands: { [number]: { source: number?, delay: number, hold: ((land: () -> ()) -> ())? } } = {}
 	local caught: { [number]: string } = {}
@@ -654,6 +661,8 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 	local loyalty: LoyaltyReward.Controller? = nil
 	-- The SHOP (docs/MONETIZATION.md), from the left rail's SHOP tile and the currency panel's +.
 	local shopMenu: ShopMenu.ShopMenu? = nil
+	-- ROUTINES with the HERO PASS (docs/ROUTINES.md), from its button on the right and the pass's card in the SHOP.
+	local routines: { menu: RoutinesMenu.RoutinesMenu, button: RoutinesButton.Button }? = nil
 	-- Whether the last stage asked for was a Boss Rush run (a StageRefused goes to its menu).
 	local rushAsked = false
 	local rushDecision = RushDecision.create(menuLayer, battleRequest, function()
@@ -696,7 +705,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		SoundPlayer.setBossFight(rushing or hud.bossId ~= nil)
 	end
 
-	-- Closes MORE, the SHOP and PLAYTIME STREAK (every other menu calls this as it opens).
+	-- Closes MORE, the SHOP, ROUTINES and PLAYTIME STREAK (every other menu calls this as it opens).
 	local function closeMore()
 		PlaytimeMenu.close()
 		if loyalty then
@@ -707,6 +716,9 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		end
 		if shopMenu and ShopMenu.isOpen(shopMenu) then
 			ShopMenu.close(shopMenu)
+		end
+		if routines then
+			routines.menu.close()
 		end
 	end
 	local function closeAdmin()
@@ -722,6 +734,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 	-- Closes the story menu, and the other modes' menus too.
 	local function closeStory()
 		ArenaMenu.close()
+		GuildMenu.close()
 		if raids then
 			raids.close()
 		end
@@ -819,6 +832,24 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		end,
 	})
 
+	-- The player's data as the server last sent it (nil until it has).
+	local latestView: any = nil
+	-- The secret boss of Infinite (docs/BOSS_FIGHTS.md): his pop-up and his result.
+	local secretBoss = SecretBossScreens.create(menuLayer, {
+		covered = function()
+			return RevivePrompt.covered(revivePrompt)
+		end,
+		paused = function()
+			return paused
+		end,
+		owner = function()
+			return latestView
+		end,
+		send = function(action: string, value: any?, extra: any?)
+			battleRequest:FireServer(action, value, extra)
+		end,
+	})
+
 	-- Whether AUTO goes on behind an open menu with the last fight's result kept off the screen (Story, the raids
 	-- and World Boss; owner, 2026-12-28).
 	local function resultWaits(): boolean
@@ -852,6 +883,9 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		end
 		if shopMenu and ShopMenu.isOpen(shopMenu) then
 			ShopMenu.close(shopMenu)
+		end
+		if routines then
+			routines.menu.close()
 		end
 		local menu = moreMenu
 		if menu == nil then
@@ -1111,15 +1145,6 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			BattleStats.close(battleStats)
 		end
 	end)
-	LimitedButton.create(hudLayer, function(bossId: string)
-		if raids then
-			raids.open(bossId)
-		end
-	end, function(shown: boolean)
-		if loyalty then
-			loyalty.setLowered(shown)
-		end
-	end)
 	moreMenu = MoreMenu.create(menuLayer, {
 		onClose = function()
 			BattleHud.setActiveTab(hud, "Play")
@@ -1145,8 +1170,98 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				raids.event("ShopRefused", why)
 			end
 		end,
+		onHeroPass = function()
+			closeMore()
+			if routines then
+				routines.menu.open(true)
+				BattleHud.setActiveTab(hud, "Shop")
+			end
+		end,
 		layers = { menuLayer, revealLayer },
 	})
+	do
+		local menu = RoutinesMenu.create(menuLayer, {
+			onClose = function()
+				BattleHud.setActiveTab(hud, "Play")
+			end,
+			onBack = function()
+				openShop("Passes", false)
+			end,
+			onQuests = function()
+				toggleMore("Rewards")
+				if moreMenu then
+					MoreMenu.showQuests(moreMenu)
+				end
+			end,
+			-- GO: the step's mode, as its own button opens it. A run or a party that's on has to end first.
+			onGo = function(place: RoutinesConfig.Place)
+				BattleHud.setActiveTab(hud, "Play")
+				local current = if stageDone then nil else stage
+				if current and current.rush then
+					if place ~= "Rush" then
+						rushDecision.abandon()
+					end
+				elseif raids and (hud.party or place == "Raids") then
+					raids.open()
+				elseif place == "Story" and storyMenu then
+					if current then
+						StoryMenu.openActs(storyMenu, current.key, StoryRules.readDifficulty(current.difficulty))
+					else
+						StoryMenu.openActs(storyMenu)
+					end
+				elseif place == "Origin" and originBossMenu then
+					OriginBossMenu.open(originBossMenu)
+				elseif place == "Rush" and bossRushMenu then
+					BossRushMenu.open(bossRushMenu)
+				elseif place == "Arena" then
+					ArenaMenu.open()
+				elseif place == "Recruit" and summonMenu then
+					SummonMenu.open(summonMenu)
+					BattleHud.setActiveTab(hud, "Summon")
+				elseif place == "Hatch" and petsMenu then
+					PetsMenu.openHatchery(petsMenu)
+					BattleHud.setActiveTab(hud, "Pets")
+				elseif place == "Infinite" and stage then
+					battleRequest:FireServer("LeaveStage")
+				elseif place == "Guild" then
+					if latestView and latestView.guild.id ~= "" then
+						GuildMenu.openWar()
+					else
+						GuildMenu.open()
+					end
+					BattleHud.setActiveTab(hud, "More")
+				elseif place == "World" and worldMenu then
+					worldMenu.open()
+				end
+			end,
+		})
+		local button = RoutinesButton.create(hudLayer, { menuLayer, revealLayer }, function()
+			closeMore()
+			closeAdmin()
+			closeStory()
+			closeBag()
+			if playersList then
+				PlayersList.close(playersList)
+			end
+			if battleStats then
+				BattleStats.close(battleStats)
+			end
+			menu.open()
+		end)
+		routines = { menu = menu, button = button }
+	end
+	LimitedButton.create(hudLayer, function(bossId: string)
+		if raids then
+			raids.open(bossId)
+		end
+	end, function(shown: boolean)
+		if loyalty then
+			loyalty.setLowered(shown)
+		end
+		if routines then
+			routines.button.setLowered(shown)
+		end
+	end)
 	playerHud.plusButton.root.Activated:Connect(function()
 		SoundPlayer.play("ui_click")
 		openShop("Infinity", false)
@@ -1241,6 +1356,24 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		end,
 		onOffer = function(passId: string)
 			offerPass(passId, "BEST NEEDS THE AUTO EQUIP BEST PASS")
+		end,
+	})
+	GuildMenu.create(menuLayer, {
+		onStart = function()
+			closeAdmin()
+			closeMore()
+			closeStory()
+			closeBag()
+			BattleHud.setActiveTab(hud, "Play")
+		end,
+		onClose = function()
+			BattleHud.setActiveTab(hud, "Play")
+		end,
+		restricted = function()
+			return shopMenu == nil or ShopMenu.restricted(shopMenu)
+		end,
+		onVip = function()
+			openShop("Passes", false, "VIP")
 		end,
 	})
 	raids = RaidsMenu.create(menuLayer, {
@@ -1499,6 +1632,8 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		hud.modeAuto.root.Selectable = hud.modeAuto.root.Interactable
 		if current == nil or stageDone then
 			BattleHud.setModeBar(hud, nil)
+		elseif current.raidBoss == SECRET_BOSS then
+			BattleHud.setModeBar(hud, { leave = "LEAVE FIGHT", hasLeaveDialog = true })
 		elseif current.raidBoss then
 			BattleHud.setModeBar(hud, {
 				hasLeaveDialog = hud.party,
@@ -1506,7 +1641,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				auto = onOff(if guestRaid then "HOST REPEAT" else "AUTO RAID", raidAuto),
 				autoOn = raidAuto,
 			})
-		elseif current.originBoss then
+		elseif current.originBoss or GuildBoss.is(current.worldBoss) then
 			BattleHud.setModeBar(hud, { leave = "LEAVE FIGHT" })
 		elseif current.worldBoss then
 			local on = worldMenu ~= nil and worldMenu.autoOn()
@@ -1539,6 +1674,10 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			rushDecision.abandon()
 			return
 		end
+		if stage.raidBoss == SECRET_BOSS and not stageDone then
+			secretBoss.leave()
+			return
+		end
 		if worldMenu then
 			worldMenu.setAuto(false)
 		end
@@ -1557,7 +1696,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			-- The server keeps it and answers "AutoRaid", which redraws the row.
 			battleRequest:FireServer("SetAutoRaid", not raidAuto)
 			return
-		elseif current.originBoss then
+		elseif current.originBoss or GuildBoss.is(current.worldBoss) then
 			return
 		elseif current.worldBoss then
 			if worldMenu then
@@ -1674,8 +1813,6 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			HeroesMenu.forgeAnswered(heroesMenu, kind, first, second, third)
 		end
 	end)
-	-- The player's data as the server last sent it (nil until it has).
-	local latestView: any = nil
 	local mission = FirstMission.create(hud, battleRequest, hudLayer, {
 		isCovered = function(): boolean
 			return stage ~= nil or RevivePrompt.covered(revivePrompt)
@@ -1838,6 +1975,11 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			ArenaMenu.open()
 			BattleHud.setActiveTab(hud, "Play")
 		end,
+		onGuildBoss = function()
+			closeBag()
+			GuildMenu.openWar()
+			BattleHud.setActiveTab(hud, "More")
+		end,
 		onUseScroll = function(heroId: string, kind: string)
 			playerData:FireServer("UseScroll", heroId, kind)
 		end,
@@ -1890,7 +2032,10 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			gearRemote:FireServer("Lock", pieceId, locked)
 		end,
 		onOpenBag = function(bagId: string, all: boolean)
-			worldBossRemote:FireServer("Open", bagId, all)
+			-- A guild's bag has its own window.
+			if not GuildMenu.openBag(bagId) then
+				worldBossRemote:FireServer("Open", bagId, all)
+			end
 		end,
 		-- Mythic tokens' CRAFT MYTHIC (SummonService), answered by BagMenu.craftAnswered.
 		onCraft = function(heroId: string)
@@ -2109,7 +2254,11 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			if moreMenu then
 				MoreMenu.setData(moreMenu, view)
 				-- The MORE tile's red dot: something in MORE > REWARDS can be claimed.
-				hud.moreTile.setNotify(view.auctionMail > 0 or (view.rewards ~= nil and view.rewards.claimable > 0))
+				hud.moreTile.setNotify(
+					view.auctionMail > 0
+						or (view.rewards ~= nil and view.rewards.claimable > 0)
+						or GuildMenu.waiting(view)
+				)
 			end
 			RevivePrompt.setGems(revivePrompt, if typeof(view.infinityGems) == "number" then view.infinityGems else 0)
 			if worldMenu then
@@ -2118,8 +2267,12 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			end
 			if shopMenu then
 				ShopMenu.setData(shopMenu, view)
-				-- The SHOP tile's red dot: VIP's daily gift or a VIP level's reward is waiting.
-				hud.shopTile.setNotify(Passes.vipWaiting(view))
+				-- The SHOP tile's red dot: VIP's daily gift, a VIP level's reward or a tier of the HERO PASS is waiting.
+				hud.shopTile.setNotify(Passes.vipWaiting(view) or HeroPassRules.waiting(view.heroPass) > 0)
+			end
+			if routines then
+				routines.menu.setData(view)
+				routines.button.setData(view)
 			end
 			if playMenu then
 				PlayMenu.setData(playMenu, view)
@@ -2128,6 +2281,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				raids.data(view)
 			end
 			ArenaMenu.setData(view)
+			GuildMenu.setData(view)
 			-- The LIMITED EVENT! button's red dot: a finished event quest is waiting.
 			LimitedButton.setNotify(view.doom ~= nil and view.doom.claimable > 0)
 			if storyMenu then
@@ -2179,60 +2333,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 	-- says, as an ultimate's animation plays at 1x whatever the speed): each Move glides over one.
 	local stepTime = tickTime()
 
-	-- The world zooms in around worldFocus (a point on the canvas, which stays put) and shakes by
-	-- shakeOffset.
-	local worldScale = Instance.new("UIScale")
-	worldScale.Parent = world
-	local worldFocus = Vector2.zero
-	local shakeOffset = Vector2.zero
-	local function placeWorld()
-		world.AnchorPoint = worldFocus
-		world.Position = UDim2.fromScale(worldFocus.X + shakeOffset.X, worldFocus.Y + shakeOffset.Y)
-	end
-
-	local shakeCount = 0
-	local function shake(strength: number?)
-		-- SETTINGS > SCREEN SHAKE.
-		if not ClientSettings.on("screenShake") then
-			return
-		end
-		shakeCount += 1
-		local mine = shakeCount
-		SceneClock.spawn(function()
-			for step = 1, SHAKE_STEPS do
-				if mine ~= shakeCount then
-					return
-				end
-				local size = SHAKE_SIZE * (strength or 1) * (1 - (step - 1) / SHAKE_STEPS)
-				shakeOffset = Vector2.new((math.random() * 2 - 1) * size, (math.random() * 2 - 1) * size)
-				placeWorld()
-				SceneClock.wait(SHAKE_TIME / SHAKE_STEPS)
-			end
-			shakeOffset = Vector2.zero
-			placeWorld()
-		end)
-	end
-
-	-- A quick punch in on focus, then back out. A zoom landing while another is still out keeps
-	-- that one's focus, so the picture doesn't jump.
-	local zoomCount = 0
-	local function zoomPunch(focus: UDim2)
-		zoomCount += 1
-		local mine = zoomCount
-		if worldScale.Scale == 1 then
-			worldFocus = Vector2.new(focus.X.Scale, focus.Y.Scale)
-			placeWorld()
-		end
-		TweenService:Create(worldScale, SceneClock.tweenInfo(ZOOM_IN_TIME, Enum.EasingStyle.Quad), { Scale = ZOOM })
-			:Play()
-		SceneClock.delay(ZOOM_IN_TIME + ZOOM_HOLD_TIME, function()
-			if mine ~= zoomCount then
-				return
-			end
-			local info = SceneClock.tweenInfo(ZOOM_OUT_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
-			TweenService:Create(worldScale, info, { Scale = 1 }):Play()
-		end)
-	end
+	local shake, zoomPunch = WorldCamera.create(world)
 
 	-- Where the fighters of one side are, on average (the middle of the screen if none are up).
 	local function sideCenter(side: string): UDim2
@@ -2286,16 +2387,32 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 	local function raidState(id: number, state: BattleTypes.RaidState)
 		local current = stage
 		local view = fighters[id]
-		if not current or not current.raidBoss or not view or hud.bossId ~= id then
+		-- (A guild boss has a raid boss's kit too.)
+		local bossId = if current then current.raidBoss or current.worldBoss else nil
+		local boss = if bossId then RaidBosses.byId[bossId] else nil
+		if not current or not boss or not view or hud.bossId ~= id then
 			return
 		end
-		local boss = RaidBosses.byId[current.raidBoss]
 		-- The name of the part he's in after his twist (Emperor God has one more).
 		local last = if state.part == 3 then boss.last else nil
 		local partName = string.upper(if last then last.name else boss.twistName)
 		local before = current.raidState
 		if state.twisted and not (before and before.twisted and before.part == state.part) then
-			Effects.banner(effectLayer, partName, view.color)
+			local parts = if BossFightScenes.has(boss.id) then #BossFightScenes.lines(boss.id) + 1 else 0
+			local stageLine = if parts > 0 then `STAGE {state.part} OF {parts}` else nil
+			-- (Under the World Boss's damage meter.)
+			Effects.banner(effectLayer, partName, view.color, stageLine, if current.worldBoss then 0.405 else nil)
+		end
+		if BossFightScenes.has(boss.id) then
+			current.raidState = state
+			SceneClock.run(speed, function()
+				BossFightScenes.state(groundLayer, state)
+			end)
+			if current.raidBoss then
+				-- (On a guild's HP the parts go by time.)
+				BattleHud.markBossHp(hud, BossFightScenes.lines(boss.id), state.part - 1)
+			end
+			return
 		end
 		if current.raidBoss == "EmperorGodBoss" then
 			-- His counts wait for the hits that change them, so his scenes write the bar's name themselves.
@@ -2378,6 +2495,13 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		local current = stage
 		local view = fighters[id]
 		if not current or not view or hud.bossId ~= id then
+			return
+		end
+		if GuildBoss.is(view.info.defId) then
+			current.worldState = state
+			BattleHud.setWorldMeters(hud, state)
+			BattleHud.setGuildLevel(hud, state.level or 1)
+			BattleHud.setWorldDamage(hud, state.dealt)
 			return
 		end
 		local boss = WorldBossDefinitions.byId[view.info.defId]
@@ -2594,18 +2718,20 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			BossRushMenu.hideResult(rushMenu)
 		end
 		if worldMenu then
-			if not snapshot.stage or not snapshot.stage.worldBoss then
+			local worldBoss = if snapshot.stage then snapshot.stage.worldBoss else nil
+			if worldBoss == nil or GuildBoss.is(worldBoss) then
 				worldMenu.setAuto(false)
 			end
 			worldMenu.loaded()
 		end
+		GuildMenu.loaded(snapshot.stage ~= nil and GuildBoss.is(snapshot.stage.worldBoss))
 		local originMenu = originBossMenu
 		if originMenu and OriginBossMenu.resultOpen(originMenu) then
 			OriginBossMenu.hideResult(originMenu)
 		end
 		local current = snapshot.stage
 		if raids then
-			raids.loaded(current ~= nil and current.raidBoss ~= nil)
+			raids.loaded(current ~= nil and current.raidBoss ~= nil and current.raidBoss ~= SECRET_BOSS)
 		end
 		local background: string? = nil
 		local stageHud: BattleHud.StageHud? = nil
@@ -2619,15 +2745,42 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				or (latestView and latestView.firstMission ~= nil)
 				or (current ~= nil and current.worldBoss ~= nil)
 		)
+		-- The boss fights' bosses (a raid's kit) bring their own scenes, also as a guild's boss.
+		local function beginBossFight(id: string)
+			local state = if current then current.raidState else nil
+			local fought = if boss then fighters[boss.id] else nil
+			if state == nil or fought == nil or not BossFightScenes.has(id) then
+				return
+			end
+			SceneClock.run(speed, function()
+				BossFightScenes.begin(groundLayer, effectLayer, fought, state, {
+					fighters = fighters,
+					impact = function(focus: UDim2, word: string)
+						bigImpact(focus, fought.color, nil, { id = id, word = word })
+					end,
+					shake = shake,
+					relabel = function(text: string)
+						if hud.bossId == fought.info.id then
+							hud.bossName.Text = text
+						end
+					end,
+				})
+			end)
+		end
 		if current and current.raidBoss then
 			local raidBoss = RaidBosses.byId[current.raidBoss]
 			background = raidBoss.background
 			BossScenes.preload(raidBoss.id, groundLayer)
+			local secret = raidBoss.id == SECRET_BOSS
 			stageHud = {
-				label = if raidBoss.event then string.upper(raidBoss.name) else "RAIDS",
-				origin = raidBoss.origin,
-				difficulty = string.upper(current.difficulty),
-				difficultyColor = Origins.COLORS[raidBoss.origin],
+				label = if raidBoss.event
+					then string.upper(raidBoss.name)
+					elseif secret then "SECRET BOSS"
+					elseif BossFightScenes.has(raidBoss.id) then "BOSS FIGHT"
+					else "RAIDS",
+				origin = raidBoss.origin or "Neutral",
+				difficulty = if secret then raidBoss.title else string.upper(current.difficulty),
+				difficultyColor = if raidBoss.origin then Origins.COLORS[raidBoss.origin] else Origins.NEUTRAL,
 				rounds = 1,
 				bossLast = true,
 			}
@@ -2643,6 +2796,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 						end)
 					end)
 				end
+				beginBossFight(raidBoss.id)
 				raidState(emperorId, state)
 			end
 		elseif current and current.originBoss then
@@ -2662,18 +2816,21 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			end
 		elseif current and current.worldBoss then
 			-- A World Boss fight: his shared HP on the boss bar, the damage dealt on the wave panel.
-			local worldBoss = WorldBossDefinitions.byId[current.worldBoss]
+			local guildBoss = GuildBoss.byId[current.worldBoss]
+			local worldBoss: { title: string, background: string }? = guildBoss
+				or WorldBossDefinitions.byId[current.worldBoss]
 			BossScenes.preload(current.worldBoss, groundLayer)
 			local enemy = EnemyDefinitions[current.worldBoss]
 			background = if worldBoss then worldBoss.background else nil
 			stageHud = {
-				label = "WORLD BOSS",
-				difficulty = if worldBoss then worldBoss.title else "",
-				difficultyColor = if enemy then enemy.color else GOLD,
+				label = if guildBoss then "GUILD BOSS" else "WORLD BOSS",
+				difficulty = if guildBoss then "NEUTRAL" elseif worldBoss then worldBoss.title else "",
+				difficultyColor = if guildBoss then Origins.NEUTRAL elseif enemy then enemy.color else GOLD,
 				rounds = 1,
 				bossLast = true,
 				world = true,
 			}
+			beginBossFight(current.worldBoss)
 		elseif current and current.rush then
 			-- A Boss Rush run: BOSS n/10 and its pile so far on the wave panel, in each Celestial's arena.
 			local rushBoss = BossRushDefinitions.get(snapshot.wave)
@@ -2732,10 +2889,12 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				playMenu,
 				if current and current.rush
 					then "BOSS RUSH"
+					elseif current and current.raidBoss == SECRET_BOSS then "SECRET BOSS"
 					elseif current and current.raidBoss then (if RaidBosses.byId[current.raidBoss].event
 						then string.upper(RaidBosses.byId[current.raidBoss].name)
 						else "RAIDS")
 					elseif current and current.originBoss then "ORIGIN BOSS"
+					elseif current and GuildBoss.is(current.worldBoss) then "GUILD BOSS"
 					elseif current and current.worldBoss then "WORLD BOSS"
 					elseif current then StoryDefinitions.label(current.key)
 					else nil
@@ -2805,6 +2964,10 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		elseif view.info.defId == "EmperorGodBoss" then
 			SceneClock.run(speed, function()
 				EmperorScenes.fall(groundLayer)
+			end)
+		elseif BossFightScenes.has(view.info.defId) then
+			SceneClock.run(speed, function()
+				BossFightScenes.over(groundLayer)
 			end)
 		elseif view.info.side == "Hero" then
 			local mark = groundLayer:FindFirstChild("DoomRetort" .. view.info.id)
@@ -2989,7 +3152,8 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		landHit: () -> (),
 		suit: string?,
 		pass: number?,
-		amount: number?
+		amount: number?,
+		from: number?
 	)
 		-- Shows when the hero lands. Until then the target counts it as incoming, so if the
 		-- hit kills it, it falls when he lands.
@@ -3003,6 +3167,11 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			local dealt = leap.hitDamage or {}
 			dealt[#leap.hitTargets] = amount
 			leap.hitDamage = dealt
+		end
+		if from then
+			local dealers = leap.hitFrom or {}
+			dealers[#leap.hitTargets] = from
+			leap.hitFrom = dealers
 		end
 		local drops = leap.shieldDrops
 		local id = target.info.id
@@ -3033,7 +3202,8 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		suit: string?,
 		pass: number?,
 		late: number?,
-		arrives: boolean?
+		arrives: boolean?,
+		dealtBy: number?
 	)
 		local target = fighters[targetId]
 		if target == nil then
@@ -3076,7 +3246,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 					)
 				end
 			end
-			-- A tick of Burn, Poison or Wither, or damage Reflect sent back: no attack to show, just the
+			-- A tick of Burn, Poison or Bleed, or damage Reflect sent back: no attack to show, just the
 			-- number in the effect's color.
 			SoundPlayer.play("status_dot_tick")
 			FighterView.takeHit(target, hpAfter)
@@ -3167,6 +3337,10 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		end
 		if ultimate and raidContacts[targetId] == sourceId then
 			raidContacts[targetId] = nil
+			landHit()
+			return
+		end
+		if passive and BossFightScenes.fromInside(groundLayer, attacker) then
 			landHit()
 			return
 		end
@@ -3335,7 +3509,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		if ultimate then
 			local leap = pendingLeap
 			if leap and leap.hero == attacker then
-				queueContact(leap, target, landHit, suit, pass, damage)
+				queueContact(leap, target, landHit, suit, pass, damage, dealtBy)
 			else
 				-- The delayed blast's art comes from the server cue, outside the punch scene.
 				local ultimateData = ultimateOf(attacker)
@@ -3382,6 +3556,26 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			SoundPlayer.playEnemyAttack(attacker.info.defId, style == "Projectile", speed)
 		end
 		local effect = FighterView.effect(attacker)
+		if BossFightScenes.has(attacker.info.defId) then
+			local own = false
+			SceneClock.run(speed, function()
+				own = BossFightScenes.attack(groundLayer, target)
+			end)
+			if own then
+				-- (Grandganto's arm comes up under the hero.)
+				task.delay(
+					BossFightScenes.STRIKE / speed,
+					incoming(target, function()
+						land()
+						if burst then
+							FighterView.hitStop(target, hitStopTime(crit), true)
+							SoundPlayer.play("hit_normal", { volume = 0.7 })
+						end
+					end)
+				)
+				return
+			end
+		end
 		if style == "Projectile" then
 			local from, to = FighterView.front(attacker), FighterView.center(target)
 			if stage and stage.raidBoss and attacker.info.side == "Enemy" then
@@ -3528,6 +3722,9 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			FighterView.heal(view, hp, restoreTime)
 		end
 		BattleHud.setHeroHp(hud, id, hp, restoreTime)
+		if view.boss and BossFightScenes.has(view.info.defId) then
+			BattleHud.setBossHp(hud, id, hp, view.info.maxHp)
+		end
 		if hp > before then
 			if not revived then
 				SoundPlayer.play("combat_heal")
@@ -3539,10 +3736,11 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 	-- A story stage's round starts: its number, the stage's name on the first, and the boss's
 	-- cut-in on a boss stage's last.
 	local function onRoundStart(current: BattleTypes.StageView, round: number)
-		if current.originBoss or current.raidBoss then
+		local guildBoss = if current.worldBoss then GuildBoss.byId[current.worldBoss] else nil
+		if current.originBoss or current.raidBoss or guildBoss then
 			local boss = if current.raidBoss
 				then RaidBosses.byId[current.raidBoss]
-				else OriginBossDefinitions.byId[current.originBoss :: string]
+				else guildBoss or OriginBossDefinitions.byId[current.originBoss :: string]
 			local art = SpriteSheets.enemies[boss.id]
 			SoundPlayer.play("battle_boss_cutin", { force = true })
 			CutIn.play(cutInLayer, {
@@ -3730,6 +3928,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			pictureSize = if art then art.card.size else nil,
 			fromRight = true,
 			mirrored = mirrored,
+			shade = if definition then definition.shade else nil,
 		})
 	end
 
@@ -3865,10 +4064,15 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			end
 			EmperorScenes.hold(groundLayer)
 		end
+		-- Dunphy's rockets go up now and come down with cues of their own.
+		if BossFightScenes.has(hero.info.defId) and BossFightScenes.cast(groundLayer) then
+			return
+		end
 		-- Custom boss scenes hold their hits until the animation lands.
 		if cast == nil and hero.info.side == "Enemy" and BossScenes.has(hero.info.defId) then
 			local state = if stage then stage.originState or stage.worldState or stage.raidState else nil
-			cast = { awakened = state ~= nil and state.twisted, count = 0 }
+			local staged = if stage and stage.raidState then stage.raidState.staged else nil
+			cast = { awakened = state ~= nil and state.twisted, count = if staged then staged.count else 0 }
 		end
 		if cast and hero.art then
 			SoundPlayer.playUltimateCast(hero.info.defId)
@@ -4111,7 +4315,17 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				number = #targets
 			end
 			local landed = false
+			local dealer = if leap.hitFrom then fighters[leap.hitFrom[index]] else nil
 			table.insert(hits, {
+				by = if dealer
+					then {
+						spot = spotOf(dealer),
+						look = FighterView.look(dealer),
+						strike = function()
+							FighterView.attack(dealer, ATTACK_POSE_TIME)
+						end,
+					}
+					else nil,
 				spot = spots[number],
 				target = number,
 				suit = leap.hitSuits[index],
@@ -4237,6 +4451,10 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			end,
 			heal = heal,
 			impact = impact,
+			look = function(index: number): FighterScene.Look?
+				local view = targets[index]
+				return if view then FighterView.look(view) else nil
+			end,
 			glitch = function(index: number, duration: number)
 				local view = targets[index]
 				if view and fighters[view.info.id] == view then
@@ -4282,7 +4500,9 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			end
 			heal()
 			impact(sideCenter(fallbackSide))
-			if fighters[hero.info.id] == hero and hero.alive and latestScene[hero] == sceneToken then
+			-- (`stays`: he comes back when what he became is over, not here.)
+			local stays = module ~= nil and module.stays == true and ok
+			if fighters[hero.info.id] == hero and hero.alive and latestScene[hero] == sceneToken and not stays then
 				latestScene[hero] = nil
 				FighterView.setHidden(hero, false)
 				FighterView.fade(hero, 0, 0.1)
@@ -4585,19 +4805,39 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 
 	-- An attack missed: the attack plays, and a decoy (Trickster's Mirage) takes it with a MISS, or
 	-- it's a plain MISS on a fighter without one.
-	local function onMiss(sourceId: number, targetId: number)
+	local function onMiss(sourceId: number, targetId: number, ducked: boolean?)
 		local target = fighters[targetId]
 		if target == nil then
+			return
+		end
+		if ducked then
+			-- The ultimate plays as always, but all of it goes over his head (Dunphy).
+			local function over()
+				SoundPlayer.play("hit_miss")
+				Effects.number(
+					effectLayer,
+					FighterView.center(target) - UDim2.fromScale(0, target.height * 0.3),
+					"DUCKED",
+					MISS_COLOR,
+					false
+				)
+			end
+			local leap = pendingLeap
+			if leap and leap.hero.info.id == sourceId then
+				queueContact(leap, target, over)
+			else
+				over()
+			end
 			return
 		end
 		local cue = caught[sourceId]
 		caught[sourceId] = nil
 		local striker = fighters[sourceId]
 		if cue and striker then
-			if cue == "WallBlock" then
-				-- It burns up in the wall between them (NoFlyZone draws it).
+			if cue == "WallBlock" or cue == "CrystalHit" or cue == "LiftMiss" then
+				-- It burns up in the wall between them (NoFlyZone draws it), or hits the crystal (DoNotTouch).
 				FighterView.attack(striker, ATTACK_POSE_TIME / speed)
-				SoundPlayer.playEnemyAttack(striker.info.defId, true, speed)
+				SoundPlayer.playEnemyAttack(striker.info.defId, striker.info.ranged, speed)
 			elseif cue == "ArmorHit" then
 				-- The enemy he holds in front of him takes it.
 				showAttack(striker, target, function()
@@ -4919,6 +5159,10 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		if event.kind == "Hit" then
 			latestHp[event.target] = event.hp
 			hpChanges[event.target] = (hpChanges[event.target] or 0) + 1
+			local risen = fighters[event.target]
+			if risen and risen.newest then
+				risen.newest = event.hp
+			end
 		elseif event.kind == "Heal" or event.kind == "HpCost" then
 			latestHp[event.id] = event.hp
 			hpChanges[event.id] = (hpChanges[event.id] or 0) + 1
@@ -5164,8 +5408,24 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				end
 			end,
 			shrink = function(scale: number, seconds: number)
-				FighterView.setGrow(view, scale, GearScene.SHRINK_TIME)
-				task.delay(seconds, FighterView.setGrow, view, 1, GearScene.SHRINK_TIME)
+				FighterView.setScale(view, scale, GearScene.SHRINK_TIME)
+				task.delay(seconds, FighterView.setScale, view, 1, GearScene.SHRINK_TIME)
+			end,
+			fade = function(clear: number, seconds: number)
+				-- It lasts as long as the effect it shows, which runs on the battle's clock.
+				local real = seconds / speed
+				local change = math.min(GearScene.FADE_TIME, real / 3)
+				FighterView.fade(view, clear, change)
+				task.delay(real - change, FighterView.fade, view, 0, change)
+			end,
+			tint = function(color: Color3, seconds: number)
+				FighterView.setTint(view, color)
+				task.delay(seconds, function()
+					-- (Unless its scene gave it another color since.)
+					if view.tint == color then
+						FighterView.setTint(view, nil)
+					end
+				end)
 			end,
 			has = function(effect: StatusEffects.Effect): boolean
 				local now = statusNow[view.info.id]
@@ -5531,6 +5791,15 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				end
 				return line
 			end,
+			team = function(): { FighterScene.Spot }
+				local team = {}
+				for _, view in fighters do
+					if view.info.side == "Hero" and view.alive then
+						table.insert(team, spotOf(view))
+					end
+				end
+				return team
+			end,
 			impact = function(focus: UDim2)
 				SoundPlayer.play("ult_explosion_big")
 				ultimateImpact(hero, focus)
@@ -5565,10 +5834,11 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 
 	local function handle(event: BattleEvent)
 		if event.kind == "WaveCleared" or event.kind == "Defeat" or event.kind == "StageOver" then
-			if stage and stage.raidBoss then
+			if stage and (stage.raidBoss or stage.raidState) then
 				RaidFinales.clear(groundLayer, effectLayer)
 				SceneClock.run(speed, function()
 					EmperorScenes.over(groundLayer, event.kind == "StageOver" and event.won)
+					BossFightScenes.over(groundLayer, not (event.kind == "StageOver" and event.won))
 				end)
 			end
 			DetonatorPunch.clear(effectLayer)
@@ -5581,7 +5851,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			-- The battle dropped whatever was still to land. (A planted shield stays.)
 			RainCheck.clear(effectLayer)
 			SnowedIn.clear(effectLayer)
-			UltimateCatalog.releaseLasting(effectLayer)
+			UltimateCatalog.releaseLasting(effectLayer, false, true)
 		end
 		-- A force bubble's soak only goes with the pet shield's soak right after it.
 		if event.kind ~= "PetShield" and event.kind ~= "Barrier" then
@@ -5671,7 +5941,8 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				event.suit,
 				event.pass,
 				event.late,
-				event.arrives
+				event.arrives,
+				event.from
 			)
 		elseif event.kind == "Death" then
 			local victim = fighters[event.id]
@@ -5695,7 +5966,8 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			local view = fighters[event.id]
 			if view then
 				local art = FighterView.ultimatePieces(view)
-				FrozenMoment.ghost(view.root, if event.active then art.afterimage else nil)
+				FrozenMoment.ghost(view.root, if event.active and not event.decoy then art.afterimage else nil)
+				FrozenMoment.decoy(view.root, if event.active then event.decoy else nil)
 				if not event.active then
 					local trail = FighterScene.holder(effectLayer, "VanishingDouble", 0.5)
 					FighterScene.pop(trail, "Wake", art.wind, FighterView.center(view), 0, { time = 0.36 })
@@ -5850,7 +6122,14 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			if finale then
 				finales[event.source] = finale / speed
 			end
-			if (event.cue == "ArmorHit" or event.cue == "WallBlock") and event.origin then
+			if
+				(
+					event.cue == "ArmorHit"
+					or event.cue == "WallBlock"
+					or event.cue == "CrystalHit"
+					or event.cue == "LiftMiss"
+				) and event.origin
+			then
 				caught[event.origin] = event.cue
 			elseif event.cue == "WrongDoor" then
 				caught[event.target] = event.cue
@@ -6024,7 +6303,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			local hero = fighters[event.source]
 			local tick = if hero then UltimateCatalog.TICKS[ultimateOf(hero).kind] else nil
 			if hero and tick then
-				local context = laterOf(hero, "Tick", event.targets)
+				local context = laterOf(hero, "Tick", event.targets, event.loud)
 				context.final = event.final
 				SceneClock.run(speed, function()
 					tick.update(effectLayer, groundLayer, context)
@@ -6076,7 +6355,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				onUltimate(event.id, nil, event.celestial, nil, event.copied, event.hand)
 			end)
 		elseif event.kind == "Miss" then
-			onMiss(event.source, event.target)
+			onMiss(event.source, event.target, event.ducked)
 		elseif event.kind == "Status" then
 			local stopped = fighters[event.id]
 			local leap = pendingLeap
@@ -6225,7 +6504,8 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				end
 			elseif event.won then
 				SoundPlayer.play("battle_stage_clear", { force = true })
-				Effects.banner(effectLayer, "STAGE CLEAR!", GOLD)
+				local secret = current ~= nil and current.raidBoss == SECRET_BOSS
+				Effects.banner(effectLayer, if secret then "SECRET BOSS DOWN!" else "STAGE CLEAR!", GOLD)
 			else
 				SoundPlayer.play("battle_defeat", { force = true })
 				Effects.banner(effectLayer, "DEFEATED", DAMAGE_TO_HERO_COLOR, "YOUR TEAM FELL")
@@ -6300,6 +6580,33 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 								task.defer(release)
 							end
 						end
+					elseif BossFightScenes.has(boss.info.defId) then
+						-- What hits with this cue lands as its art gets there; a shield that stops it, at once.
+						local lands = BossFightScenes.lands(boss.info.defId, event.what)
+						if lands then
+							for _, v in group do
+								raidContacts[v.info.id] = event.id
+								artLands[v.info.id] = { source = event.id, delay = lands / speed }
+							end
+						end
+						local rate = speed
+						local function show()
+							SceneClock.run(rate, function()
+								BossFightScenes.cue(groundLayer, event.what, group, event.name)
+							end)
+						end
+						local count = if leap and leap.hero.info.side == "Hero" then #leap.hits else 0
+						if leap and count > 0 and BossFightScenes.byHit(event.what) then
+							-- An ultimate did it: it shows as the hit lands.
+							local release = BossFightScenes.wait(groundLayer, show)
+							local land = leap.hits[count]
+							leap.hits[count] = function()
+								land()
+								SceneClock.run(rate, release)
+							end
+						else
+							show()
+						end
 					else
 						RaidScenes.cue(
 							effectLayer,
@@ -6324,6 +6631,20 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		elseif event.kind == "WorldHp" then
 			latestHp[event.id] = event.hp
 			BattleHud.setBossHp(hud, event.id, event.hp, event.maxHp)
+			if event.level and fighters[event.id] and fighters[event.id].info.maxHp ~= event.maxHp then
+				FighterView.rise(fighters[event.id], event.hp, event.maxHp)
+			end
+			local fought = if stage then stage.worldState else nil
+			if event.level and fought and fought.level ~= event.level then
+				-- The guild boss fell and is back a level higher, in the middle of the fight.
+				if event.level > (fought.level or 0) then
+					SoundPlayer.play("battle_stage_clear", { force = true })
+					local line = `AND IT'S BACK STRONGER: LEVEL {event.level}`
+					Effects.banner(effectLayer, "IT FALLS!", GOLD, line, 0.405)
+				end
+				fought.level = event.level
+				BattleHud.setGuildLevel(hud, event.level)
+			end
 		elseif event.kind == "PrismLight" then
 			local boss, primary = fighters[event.source], fighters[event.target]
 			if boss and primary then
@@ -6519,6 +6840,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			BattleHud.setPaused(hud, paused)
 			AbilitySquares.setPaused(abilitySquares, paused)
 			load(payload :: Snapshot)
+			secretBoss.loaded()
 			gotSnapshot = true
 			task.defer(checkOnboarding)
 			-- A story stage starts with a snapshot rather than a WaveStart, so its first round's
@@ -6652,6 +6974,18 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 					worldMenu.result(payload, worldMenu.autoOn() and RevivePrompt.covered(revivePrompt))
 				end
 			end)
+		elseif kind == "GuildBossResult" and typeof(payload) == "table" then
+			BattleHud.setWorldDamage(hud, payload.damage)
+			local loaded = loadCount
+			task.delay(RESULT_DELAY, function()
+				if loaded == loadCount then
+					GuildMenu.result(payload)
+				end
+			end)
+		elseif kind == "SecretBoss" or kind == "SecretBossGone" or kind == "SecretBossResult" then
+			secretBoss.event(kind, payload)
+		elseif kind == "GuildBossRefused" and typeof(payload) == "string" then
+			GuildMenu.refused(payload)
 		elseif kind == "WorldBossRefused" and typeof(payload) == "string" then
 			if worldMenu then
 				worldMenu.refused(payload)

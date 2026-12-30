@@ -175,6 +175,32 @@ Sentri is Divine and doesn't ascend.
 | Canto | Tenfold Sovereign |
 | Living Beam | Photon Wraith |
 
+## Story Act 3's heroes, batch S3-4 (Claude's proposals, built 2026-12-29)
+
+| Hero | Ascended name |
+|---|---|
+| Morphique | Thousandface |
+| Bokpai | Storm Geode |
+| Arkangel | Pale Horseman |
+| Absorbing Guy | Magma Convict |
+| Rama Tit | Eternal Pharaoh |
+
+## Story Act 3's heroes, batches S3-5 and S3-6 (Claude's proposals, built 2026-12-29)
+
+| Hero | Ascended name |
+|---|---|
+| Bladetooth | Savage Maneater |
+| B-Bomb | Cobalt Meltdown |
+| Wonder Skroll Lieutenant | Skroll Field Marshal |
+| Aberrant Cro | Perfect Organism |
+| Tyran | Evergreen Caesar |
+| Red Centuri | Zero-Hour Centurion |
+| Wonder Skroll | Fourfold Emperor |
+| Abom | Living Catastrophe |
+| Red Angry Hero | Scorched General |
+| Exudos | Twilight Templar |
+| Mole Guy & Gaginto | Kings of the Underworld |
+
 ## Art that already exists
 
 Since 2026-12-15 `src/assets/Ascended_Heroes` holds a sheet for every one of the 74 heroes

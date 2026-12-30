@@ -34,6 +34,8 @@ export type Options = {
 	fromRight: boolean?,
 	-- Flip the picture (a hero's card for a hero fighting as a boss, so it faces left too).
 	mirrored: boolean?,
+	-- The picture's tint, for an enemy that's shown as a dark shape (EnemyDefinitions' shade).
+	shade: Color3?,
 }
 
 local CutIn = {}
@@ -181,6 +183,7 @@ function CutIn.play(layer: Frame, options: Options)
 		label.Name = "Picture"
 		label.BackgroundTransparency = 1
 		label.Image = picture
+		label.ImageColor3 = options.shade or Color3.new(1, 1, 1)
 		if options.mirrored then
 			label.ImageRectOffset = Vector2.new(pictureSize.X, 0)
 			label.ImageRectSize = Vector2.new(-pictureSize.X, pictureSize.Y)

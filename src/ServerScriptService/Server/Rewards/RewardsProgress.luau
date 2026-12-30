@@ -2,20 +2,26 @@
 -- MORE > REWARDS worked out on plain save data (no Roblox instances): the login calendar, the daily
 -- and weekly quests, the achievements and the codes, and paying their rewards. Every claim is checked and paid
 -- here on the server; the client only asks. The lists and numbers are in RewardsConfig, the codes in
--- RewardCodes. Other services count what the player does with RewardsProgress.track.
+-- RewardCodes. Other services count what the player does with RewardsProgress.track, and every quest done there moves
+-- the HERO PASS along (HeroPassRules).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BondConfig = require(ReplicatedStorage.Features.Bond.BondConfig)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
+local HeroPassConfig = require(ReplicatedStorage.Features.HeroPass.HeroPassConfig)
+local HeroPassRules = require(ReplicatedStorage.Features.HeroPass.HeroPassRules)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
 local RaidsDefinitions = require(ReplicatedStorage.Features.Raids.RaidsDefinitions)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitions)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local RewardsConfig = require(ReplicatedStorage.Features.Rewards.RewardsConfig)
+local ArenaClock = require(script.Parent.Parent.Arena.ArenaClock)
 local DoomProgress = require(script.Parent.Parent.Events.DoomProgress)
+local GuildProgress = require(script.Parent.Parent.Guild.GuildProgress)
+local RoutinesProgress = require(script.Parent.Parent.Routines.RoutinesProgress)
 local RewardCodes = require(script.Parent.RewardCodes)
 
 type SaveData = PlayerDataTypes.SaveData
@@ -152,9 +158,37 @@ function RewardsProgress.refresh(data: SaveData, now: number)
 	end
 end
 
+-- Counts `amount` of `stat` for the quests `ids`. Returns the HERO PASS's points for the ones done now: `each`, and `all`
+-- on top with the last of them.
+local function countQuests(
+	ids: { string },
+	byId: { [string]: RewardsConfig.Quest },
+	progress: { [string]: number },
+	stat: string,
+	amount: number,
+	each: number,
+	all: number
+): number
+	local done, left = 0, 0
+	for _, id in ids do
+		local quest = byId[id]
+		if quest == nil then
+			continue
+		end
+		local before = progress[id] or 0
+		if quest.stat == stat and before < quest.goal then
+			progress[id] = math.min(before + amount, quest.goal)
+			done += if progress[id] >= quest.goal then 1 else 0
+		end
+		left += if (progress[id] or 0) < quest.goal then 1 else 0
+	end
+	return done * each + (if done > 0 and left == 0 then all else 0)
+end
+
 -- Counts `amount` of `stat` (one of RewardsConfig.STATS): the lifetime counter, and today's and
--- this week's quests that count it, the limited event's too.
+-- this week's quests that count it, the limited event's too. ROUTINES counts some that aren't in STATS.
 function RewardsProgress.track(data: SaveData, stat: string, amount: number, now: number?)
+	RoutinesProgress.track(data, stat, amount, now)
 	if amount <= 0 or amount ~= amount or not table.find(RewardsConfig.STATS, stat) then
 		return
 	end
@@ -162,19 +196,27 @@ function RewardsProgress.track(data: SaveData, stat: string, amount: number, now
 	local time = now or os.time()
 	rewards.stats[stat] = (rewards.stats[stat] or 0) + amount
 	DoomProgress.track(data, stat, amount, time)
+	GuildProgress.track(data, stat, amount, now or ArenaClock.now())
 	RewardsProgress.refresh(data, time)
-	for _, id in RewardsConfig.questsForDay(rewards.questDay) do
-		local quest = RewardsConfig.questById[id]
-		if quest and quest.stat == stat then
-			rewards.questProgress[id] = math.min((rewards.questProgress[id] or 0) + amount, quest.goal)
-		end
-	end
-	for _, id in RewardsConfig.questsForWeek(rewards.weekNumber) do
-		local quest = RewardsConfig.weeklyById[id]
-		if quest and quest.stat == stat then
-			rewards.weekProgress[id] = math.min((rewards.weekProgress[id] or 0) + amount, quest.goal)
-		end
-	end
+	local daily = countQuests(
+		RewardsConfig.questsForDay(rewards.questDay),
+		RewardsConfig.questById,
+		rewards.questProgress,
+		stat,
+		amount,
+		HeroPassConfig.DAILY,
+		HeroPassConfig.DAILY_ALL
+	)
+	local weekly = countQuests(
+		RewardsConfig.questsForWeek(rewards.weekNumber),
+		RewardsConfig.weeklyById,
+		rewards.weekProgress,
+		stat,
+		amount,
+		HeroPassConfig.WEEKLY,
+		HeroPassConfig.WEEKLY_ALL
+	)
+	HeroPassRules.earn(data.heroPass, daily + weekly)
 end
 
 -- Which day of the playtime streak `day` is: the one after the last filled day (after the last of the round, day

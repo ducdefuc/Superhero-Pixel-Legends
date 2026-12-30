@@ -3,7 +3,9 @@
 -- comes down on an enemy seconds later ("MissileDown"), or together with his ultimate, twice as hard
 -- ("MissileCalled").
 
+local SpriteSheets = require(game:GetService("ReplicatedStorage").Features.Sprites.SpriteSheets)
 local FX = require(script.Parent.FighterScene)
+local View = require(script.Parent.FighterView)
 
 local FireAndForget = {}
 
@@ -13,8 +15,23 @@ local CLIMB = 0.42
 -- As the battle's own (PassiveRunner's MISSILE_FALL), and with the ultimate (UltimateCatalog.LANDS).
 local FALL, CALLED = 0.35, 0.16
 
+-- The pieces for a hero whose missiles come from its weapon (Quackmageddon): Dunphy's.
+local function borrowed(): { [string]: FX.Piece }
+	local art = SpriteSheets.enemies.DunphyBoss.ultimateEffects
+	return {
+		rocket = View.imageArt(art.rocket, 0.75) :: any,
+		muzzle = View.imageArt(art.flash, 0.6) :: any,
+		smoke = View.imageArt(art.smoke, 0.5) :: any,
+		star = View.imageArt(art.impact, 0.6) :: any,
+		boom = View.imageArt(art.impact, 1) :: any,
+	}
+end
+
 function FireAndForget.update(layer: Frame, _ground: Frame, context: FX.Later)
 	local p = context.pieces
+	if p.nose == nil then
+		p = borrowed()
+	end
 	local rocket = p.rocket or p.down
 	if context.stage == "MissileUp" then
 		local h = FX.holder(layer, "FireAndForget", 1)

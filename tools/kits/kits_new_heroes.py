@@ -89,19 +89,19 @@ H("Elektri", "Assassin", "New",
   "An assassin: she strikes whoever is looking the other way, and nobody is left to tell.",
   U("No Witnesses", "Throws her sai through the line: 1.5x attack to every enemy in place. Then she strikes the enemy "
     "with the least HP for 5.5x; if it falls she strikes the next one, up to 4 in all. The one that survives keeps "
-    "her sai in it and Withers (15% of attack a second, 5 s).",
+    "her sai in it and Bleeds (15% of attack a second, 5 s).",
     shape="all", power=1.5, extra=[(5.5 * 0.95, "the first strike"), (5.5 * 0.75, "about 0.75 more strikes"),
-                                   (0.15 * 5, "the Wither on the survivor")]),
+                                   (0.15 * 5, "the Bleed on the survivor")]),
   "New: the sai fly out in red arcs; she flickers from enemy to enemy, a red crescent on each, faster every time.",
   P("Unseen Blade", "She deals 18% more damage to enemies that are attacking another hero.", 18 * 0.85))
 A("Elektri", "New",
   "The ascended sheet multiplies her sai: two, three, then four in a ring, opening like a flower. The base move "
   "hunts one enemy at a time; this one closes on them all.",
   U("Blade Lotus", "Six sai bloom around the enemies and stab in: 1.1x attack each, at random enemies. Then she cuts "
-    "a giant X and rips them out: 1.2x attack to every enemy in place, plus 1.1x for each sai in it, and they Wither "
+    "a giant X and rips them out: 1.2x attack to every enemy in place, plus 1.1x for each sai in it, and they Bleed "
     "(8% of attack a second, 4 s).",
     shape="random", hits=6, power=1.1, extra=[(1.2 * 3, "the X"), (6 * 0.9 * 1.1, "each sai ripped out"),
-                                              (0.08 * 4 * 3, "the Wither")]),
+                                              (0.08 * 4 * 3, "the Bleed")]),
   "The sheet's rings of sai open over the line like petals and close one by one; the huge red X lands and all six "
   "fly back to her.",
   P("Red Mist", "When an enemy falls to her, she vanishes for 1 s: no enemy can attack her.",

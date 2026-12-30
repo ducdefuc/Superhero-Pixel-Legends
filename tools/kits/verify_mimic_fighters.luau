@@ -61,7 +61,7 @@ assert(h.hp == before, "No repeat heal")
 b, h, a, enemies = setup("CorveGlavius")
 hits = cast(b, h)
 assert(#hits == 10 and hits[1].pass == 1 and hits[6].pass == 2, "Each pass hits the full line")
-assert(h.statuses.Undying.timer == 4 and enemies[1].statuses.Wither.timer == 4, "Four seconds of Wither and Undying")
+assert(h.statuses.Undying.timer == 4 and enemies[1].statuses.Bleed.timer == 4, "Four seconds of Bleed and Undying")
 assert(pass.lifesteal(b, h) == 0.25, "Temporary lifesteal")
 for _ = 1, 6 do
 	pass.beforeAttack(b, h, enemies[1], {})
@@ -115,7 +115,7 @@ assert(
 	copy == a.id and #hits == 10 and not h.statuses.Undying and pass.lifesteal(b, h) == 0,
 	"Copy both passes without the buffs"
 )
-assert(enemies[1].statuses.Wither and enemies[1].statuses.Wither.source == h, "Wither belongs to the mimic")
+assert(enemies[1].statuses.Bleed and enemies[1].statuses.Bleed.source == h, "Bleed belongs to the mimic")
 hits, copy = cast(b, h)
 assert(copy == a.id and #hits == 10, "His own cast cannot overwrite memory")
 sim.jumpTo(b, 1, b.team, nil)

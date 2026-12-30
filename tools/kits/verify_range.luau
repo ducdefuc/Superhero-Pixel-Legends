@@ -59,9 +59,9 @@ end
 local b, h, a, e = setup("ArrowHero")
 assert(pass.beforeAttack(b, h, e[1], {}) == 2, "Iaido first attack")
 pass.afterAttack(b, h, e[1], false, true, {})
-assert(e[1].statuses.Wither and pass.beforeAttack(b, h, e[1], {}) == 1, "Iaido once and wither")
+assert(e[1].statuses.Bleed and pass.beforeAttack(b, h, e[1], {}) == 1, "Iaido once and bleed")
 local hits = cast(b, h)
-assert(#hits == 5 and e[2].statuses.Wither, "First cut")
+assert(#hits == 5 and e[2].statuses.Bleed, "First cut")
 e[5].alive = false
 local cuts = 0
 for _, v in advance(b, 36) do

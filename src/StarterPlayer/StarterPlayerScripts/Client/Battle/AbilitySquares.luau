@@ -39,6 +39,7 @@ type Square = {
 	stroke: UIStroke,
 	-- The rim's color while it isn't ready (the piece's rarity).
 	color: Color3,
+	rarity: string?,
 	scale: UIScale,
 	-- Its cooldown; the seconds left when the battle last said, when (os.clock()) that was, and
 	-- whether it was counting down then.
@@ -112,7 +113,6 @@ local function buildSquare(
 	scale.Parent = button
 	local stroke = Instance.new("UIStroke")
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	stroke.Color = rarityColor
 	stroke.Thickness = 1.5
 	stroke.Parent = button
 
@@ -157,6 +157,7 @@ local function buildSquare(
 		seconds = seconds,
 		stroke = stroke,
 		color = rarityColor,
+		rarity = definition and definition.rarity,
 		scale = scale,
 		cooldown = math.max(view.cooldown, 0.1),
 		timer = view.timer,
@@ -275,10 +276,10 @@ function AbilitySquares.animate(squares: Squares, now: number)
 			square.seconds.Text = text
 		end
 		if ready then
-			square.stroke.Color = COLORS.GoldLight
+			SuperheroTheme.rarityStroke(square.stroke, nil, COLORS.GoldLight)
 			square.stroke.Thickness = 1.5 + glow
 		else
-			square.stroke.Color = square.color
+			SuperheroTheme.rarityStroke(square.stroke, square.rarity, square.color)
 			square.stroke.Thickness = 1.5
 		end
 	end

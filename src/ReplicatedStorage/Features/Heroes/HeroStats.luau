@@ -596,6 +596,68 @@ local function describeShape(ultimate: Ultimate): string
 			later.power
 		)}x attack to each`
 	end
+	local accuse = ultimate.accuse
+	if accuse and accuse.at == "MostHp" then
+		return `Every other enemy in place spends its next attack on the one with the most HP: {number(accuse.power)}x attack each. Then the hero kicks that one for {number(
+			ultimate.power
+		)}x, {if accuse.alone == 2 then "twice" else `{accuse.alone} times`} if it stands alone`
+	elseif accuse then
+		return `Every enemy in place spends its next attack on the one beside it: {number(accuse.power)}x attack. Then {ultimate.hits} shots of {number(
+			ultimate.power
+		)}x at the enemy with the most HP, {accuse.alone} times as many if it stands alone`
+	end
+	local spikes = ultimate.crystals
+	if spikes then
+		return `Hits every enemy in place for {number(ultimate.power)}x attack, plus {number(spikes.each)}x for every splinter in the ground (up to {number(
+			spikes.max
+		)}x more). That uses the splinters up`
+	end
+	local crystal = ultimate.monolith
+	if crystal then
+		return `A crystal in front of the team takes every hit meant for a hero until it has taken {percent(
+			crystal.share
+		)}% of the hero's max HP. If they break it, it goes off: {number(crystal.burst)}x attack to every enemy in place. If it still stands after {number(
+			crystal.seconds
+		)}s, or as the wave ends, the hero heals {percent(crystal.heal)}% of max HP`
+	end
+	if later and later.fells then
+		return `Hits every enemy in place for {number(ultimate.power)}x attack. {number(later.seconds)}s later each of them that is below {percent(
+			later.fells
+		)}% HP falls and the others take {number(later.power)}x (a Boss always takes the hit)`
+	end
+	local level = ultimate.equalize
+	if level then
+		return `{ultimate.hits} hits of {number(ultimate.power)}x attack on every enemy in place, then {number(
+			level.strike
+		)}x on the one with the lowest percentage of HP. Every other one drops to the percentage that one has left, for up to {number(
+			level.max
+		)}x attack each. If it falls they all take the {number(level.max)}x, and so does an enemy that stands alone`
+	end
+	if later and ultimate.busy then
+		return `Becomes the floor for {number(ultimate.busy)}s and doesn't attack. Then the floor gets up: {number(
+			later.power
+		)}x attack to every enemy in place{carried(later)}`
+	end
+	local lava = ultimate.pool
+	if later and lava then
+		return `For {number(lava.ticks * lava.every)}s the ground under the enemies is lava: {number(lava.power)}x attack a second to every enemy in it, also those that walk in, and Slow ({StatusEffects.brief(
+			"Slow",
+			lava.strength,
+			true
+		)}). Then the ball comes down: {number(later.power)}x to every enemy in place`
+	end
+	local policy = ultimate.insure
+	if policy then
+		return `Insures every hero for {number(policy.seconds)}s: the first time its HP is below {percent(policy.below)}% it heals {percent(
+			policy.heal
+		)}% of max HP. A hero that never needed it gets {policy.energy} energy at the end`
+	end
+	local fleet = ultimate.fleet
+	if fleet then
+		return `{fleet.ships} ships fly over the team for {number(fleet.seconds)}s and each fires once a second: {number(
+			fleet.power
+		)}x attack to a random enemy, and the hero with the least HP heals {percent(fleet.heal)}% of max HP`
+	end
 	if shape == "None" then
 		return ""
 	end
@@ -1022,10 +1084,175 @@ local function describeEffects(ultimate: Ultimate): string
 	return table.concat(parts, ". ")
 end
 
+-- What each ultimate of Story Act 3's Legendaries and Mythics does (docs/ACT3_HEROES.md), in the words of its
+-- design and with its own numbers.
+local function lasts(ultimate: any, effect: string): string
+	for _, given in ultimate.statuses or {} do
+		if given.effect == effect then
+			return number(given.seconds)
+		end
+	end
+	return "0"
+end
+local function strongBy(ultimate: any, effect: string): string
+	for _, given in ultimate.statuses or {} do
+		if given.effect == effect then
+			return percent(given.strength)
+		end
+	end
+	return "0"
+end
+local TOLD: { [string]: (any) -> string } = {
+	ManyHappyReturns = function(u)
+		return `Claws through every enemy in place for {number(u.power)}x attack, and is gone: for {number(u.vanish)}s nobody can reach the hero. Then back from behind: {number(
+			u.delayedBlast.power
+		)}x to every enemy in place`
+	end,
+	NineLives = function(u)
+		return `{u.hits} pounces of {number(u.power)}x attack, each on the enemy with the least HP. For {lasts(
+			u,
+			"Undying"
+		)}s the hero can't fall (Undying)`
+	end,
+	PickUpTheSpare = function(u)
+		return `Bowls himself through the line: {number(u.power)}x attack to every enemy in place, and {number(
+			u.returnPower
+		)}x on the way back to those that still stand. Taunts for {lasts(u, "Taunt")}s`
+	end,
+	ContentsUnderPressure = function(u)
+		local later = u.delayedBlast
+		return `Taunts for {lasts(u, "Taunt")}s and holds it in. Then lets go: {number(later.power)}x attack to every enemy in place, plus {number(
+			later.swell.perHit
+		)}x for each hit the hero took meanwhile (up to {number(later.swell.max)}x more){carried(later)}`
+	end,
+	KnockKnock = function(u)
+		return `Closes a force field round the enemies and knocks once, right through it: {number(u.power)}x attack to every enemy in place, and they take {strongBy(
+			u,
+			"ArmorBreak"
+		)}% more damage for {lasts(u, "ArmorBreak")}s (Armor break). The next {u.teamEmpower.attacks} attacks of every hero deal {percent(
+			u.teamEmpower.value
+		)}% more`
+	end,
+	FistSalute = function(u)
+		return `Seven volleys of three fists, {u.hits} in all, each at a random enemy: {number(u.power)}x attack. Every hero deals {strongBy(
+			u,
+			"Might"
+		)}% more damage for {lasts(u, "Might")}s (Might)`
+	end,
+	GroupHug = function(u)
+		return `Winds its tentacles round every enemy in place and squeezes: {number(u.power)}x attack. For {number(
+			u.wire.seconds
+		)}s they are tied together: {percent(u.wire.share)}% of the damage one of them takes hits each of the others too`
+	end,
+	HeartToHeart = function(u)
+		local beats = u.pulses
+		return `Throws its own heart into the line. It beats {#beats} times, harder each time: {number(beats[1])}x, {number(
+			beats[2]
+		)}x and {number(beats[3])}x attack to every enemy in place. Then it comes home and the hero heals {percent(
+			u.selfHeal
+		)}% of max HP`
+	end,
+	Undermined = function(u)
+		return `The ground gives way under every enemy in place: {number(u.power)}x attack, and they're in the hole for {number(
+			u.seconds
+		)}s (Stun). They climb out {strongBy(u, "Slow")}% slower for {lasts(u, "Slow")}s (Slow)`
+	end,
+	FountainOfYouth = function(u)
+		return `Geysers under every enemy in place: {number(u.power)}x attack. It rains on the heroes: each heals {percent(
+			u.heal
+		)}% of max HP, what it doesn't need becomes a Shield, and it attacks {strongBy(u, "Haste")}% faster for {lasts(
+			u,
+			"Haste"
+		)}s (Haste)`
+	end,
+	FiveMinutesAgo = function(u)
+		return `Arrows from five minutes ago arrive from behind: {number(u.power)}x attack to every enemy in place. The attack each of them was about to make never happened: it has to start over`
+	end,
+	TimesUp = function(u)
+		return `The hand of a giant clock goes round {u.hits} times: {number(u.power)}x attack to every enemy in place each time. Then it stops, and so do they, for {lasts(
+			u,
+			"TimeStop"
+		)}s (Time stop)`
+	end,
+	KnuckleSandwich = function(u)
+		return `Both fists, one from each side: {number(u.power)}x attack to every enemy in place from the front and {number(
+			u.returnPower
+		)}x from behind. That leaves them Flattened for {lasts(u, "Flattened")}s: they take {strongBy(u, "Flattened")}% more damage and attack {strongBy(
+			u,
+			"Flattened"
+		)}% slower`
+	end,
+	FourAgainstOne = function(u)
+		local four = u.pulses
+		return `All four powers on every enemy in place. The arm: {number(four[1])}x attack. The fire: {number(four[2])}x. Then the force field closes over them, and the rock fist hits them twice in there: {number(
+			four[3]
+		)}x each time`
+	end,
+	TemperTantrum = function(u)
+		local fit = u.tantrum
+		return `Taunts, and pounds the ground {fit.blows} times in {number(fit.seconds)}s: {number(fit.power)}x attack to every enemy in place each time. Every hit he takes meanwhile sets him off again: one more blow (up to {fit.more} more)`
+	end,
+	TableFlip = function(u)
+		return `Turns over the ground the enemies stand on: {number(u.power)}x attack to every enemy in place, and they lie there for {number(
+			u.seconds
+		)}s (Stun). Then the rest of it comes down on them: {number(u.delayedBlast.power)}x`
+	end,
+	GiveMeTwenty = function(u)
+		return `{u.hits} punches of {number(u.power)}x attack down the line, one enemy after the other and over again`
+	end,
+	ShockAndAwe = function(u)
+		return `Shock: {number(u.power)}x attack to every enemy in place, {u.alone} times if it stands alone. Awe: they stand there for {number(
+			u.seconds
+		)}s (Stun) and deal {strongBy(u, "Weaken")}% less damage for {lasts(u, "Weaken")}s (Weaken)`
+	end,
+	HigherGround = function(u)
+		return `Lifts every hero off the ground for {number(u.lift)}s, where melee enemies can't reach them. They deal {strongBy(
+			u,
+			"Might"
+		)}% more damage for {lasts(u, "Might")}s (Might)`
+	end,
+	RoundTable = function(u)
+		return `A round shield for every hero takes damage worth {percent(u.absorb)}% of its max HP, and the hero deals {strongBy(
+			u,
+			"Might"
+		)}% more damage (Might), for {number(u.seconds)}s. Then the shields come together as one table and it falls on the enemies: {number(
+			u.delayedBlast.power
+		)}x attack to every enemy in place{carried(u.delayedBlast)}`
+	end,
+	FindersKeepers = function(u)
+		return `Emeralds burst out under every enemy in place: {number(u.power)}x attack. Taunts for {lasts(u, "Taunt")}s. For every enemy hit, every hero gets a Shield worth {percent(
+			u.hoard
+		)}% of its max HP`
+	end,
+	MillionYearNap = function(u)
+		return `Amber closes over every enemy in place: {number(u.power)}x attack, and they're stuck in it for {number(
+			u.seconds
+		)}s (Stun). Then Gaginto smashes all of it: {number(u.delayedBlast.power)}x`
+	end,
+	-- The two Secrets of 2026-12-30.
+	OneWord = function(u)
+		return `Says one word: {number(u.power)}x attack to every enemy on the screen. It echoes {u.pool.ticks - 1} times, {number(
+			u.pool.every
+		)}s apart, each half as strong as the one before. If another hero uses its ultimate meanwhile, the next echo is as strong as the word was`
+	end,
+	UntilSomethingBreaks = function(u)
+		return `Slams both fists into the ground up to {u.hits} times, {number(u.power)}x attack to every enemy in place each time, and stops when an enemy falls: every slam it didn't need gives it {number(
+			u.untilFall.energy
+		)} energy back. Taunts for {lasts(u, "Taunt")}s and takes {strongBy(u, "Guard")}% less damage for {lasts(
+			u,
+			"Guard"
+		)}s (Guard)`
+	end,
+}
+
 -- What the ultimate does, in a few words, for the Heroes menu.
 function HeroStats.describeUltimate(ultimate: Ultimate): string
+	local told = TOLD[ultimate.kind]
+	if told then
+		return told(ultimate)
+	end
 	if ultimate.kind == "GhostIaido" then
-		return "Draws a golden crescent through the line for 2x attack and Wither (8% per second for 4s). After 1s, the cuts strike again for 2.5x on survivors."
+		return "Draws a golden crescent through the line for 2x attack and Bleed (8% per second for 4s). After 1s, the cuts reopen for 2.5x on survivors."
 	elseif ultimate.kind == "NovaOutlaw" then
 		return "Fires six shots for 1.7x attack each at the front enemy, moving on if it falls. A nova hits the line for 1.3x."
 	elseif ultimate.kind == "MissileSwarm" then
@@ -1089,7 +1316,7 @@ function HeroStats.describeUltimate(ultimate: Ultimate): string
 	elseif ultimate.kind == "PhoenixEternal" then
 		return "Cleanses the team, heals standing heroes for 18% max HP and revives every fallen ally at 30%. Hits the screen for 2x attack and Burns for 15% per second for 5s."
 	elseif ultimate.kind == "BerserkerFrenzy" then
-		return "Slashes back and forth 8 times for 1.5x attack each, plus one slash per 10% missing HP (up to 5 extra). Each slash causes Wither for 4s at 8% attack per second. Finishes the enemy with the most HP for 5x attack."
+		return "Slashes back and forth 8 times for 1.5x attack each, plus one slash per 10% missing HP (up to 5 extra). Each slash causes Bleed for 4s at 8% attack per second. Finishes the enemy with the most HP for 5x attack."
 	elseif ultimate.kind == "Shatterweb" then
 		return "Hits the line for 1x attack and Stuns for 1s. The web then shatters on those enemies for 3.2x attack and gives them 10% Armor break for 4s."
 	elseif ultimate.kind == "PhotonCaptain" then

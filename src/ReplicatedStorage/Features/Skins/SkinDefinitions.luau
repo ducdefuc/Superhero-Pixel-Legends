@@ -67,6 +67,26 @@ local SkinDefinitions: { [string]: Skin } = {
 		from = "SHOP'S SKINS TAB",
 		found = "The SHOP: the SKINS tab. The Arena: CHALLENGER's reward in season 1. Or from another player.",
 	},
+	-- The two Secrets of 2026-12-30 (docs/NEW_SECRETS.md): Dark Bolt's is the last tier of ELITE on the guild pass's
+	-- first season (GuildConfig.SEASONS), Masteros's the last of the HERO PASS (HeroPassConfig).
+	DarkBoltSecret = {
+		name = "Silent Seraph",
+		hero = "DarkBolt",
+		art = "DarkBoltSecret",
+		bonus = 0.25,
+		color = Color3.fromRGB(120, 244, 250),
+		from = "GUILD PASS",
+		found = "Tier 30 of ELITE on the guild pass, season 1.",
+	},
+	MasterosSecret = {
+		name = "Trophy King",
+		hero = "Masteros",
+		art = "MasterosSecret",
+		bonus = 0.25,
+		color = Color3.fromRGB(255, 196, 60),
+		from = "HERO PASS",
+		found = "Tier 30 of the Hero Pass.",
+	},
 }
 
 return SkinDefinitions

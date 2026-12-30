@@ -139,7 +139,7 @@
           90,
           91
         ],
-        "shards": [
+        "splatter": [
           65,
           66,
           67,
@@ -7116,7 +7116,8 @@
       },
       "ultimateEffectWidths": {
         "ring": 1.66
-      }
+      },
+      "ultimateEffectsOf": "Shukri_A"
     },
     "DeceptiveGod_A": {
       "source": "src/assets/Ascended_Heroes/deceptive_god_A.png",
@@ -9164,7 +9165,8 @@
         "star": 0.6,
         "claw": 0.54
       },
-      "ultimateEffectWidths": {}
+      "ultimateEffectWidths": {},
+      "ultimateEffectsOf": "PantherHero_A"
     },
     "Rowg_A": {
       "source": "src/assets/Ascended_Heroes/rowg_A.png",
@@ -17723,6 +17725,4300 @@
       "ultimateEffectWidths": {
         "blade": 3.319
       }
+    },
+    "MorphiqueHero": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_1/chapter1_boss.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 10,
+      "effectWidth": 0.7,
+      "effectHeightScale": 1,
+      "hitEffect": 12,
+      "hitEffectHeight": 0.7,
+      "ultimateEffects": {
+        "runner": [
+          22,
+          21
+        ],
+        "slide": 23,
+        "pair": 31,
+        "bust": 20,
+        "moon": 19,
+        "hook": 25,
+        "sweep": 29,
+        "wedge": 32,
+        "burst": 30,
+        "flash": 13,
+        "echo": [
+          35,
+          36,
+          37,
+          26,
+          44
+        ],
+        "shards": [
+          28,
+          33,
+          34,
+          41,
+          42,
+          43
+        ],
+        "bolt": 24
+      },
+      "ultimateEffectHeights": {
+        "runner": 1.0,
+        "slide": 0.7,
+        "pair": 0.85,
+        "bust": 0.75,
+        "moon": 0.9,
+        "hook": 0.9,
+        "burst": 1.2,
+        "flash": 1.0,
+        "echo": 0.75,
+        "shards": 0.6
+      },
+      "ultimateEffectWidths": {
+        "sweep": 1.2,
+        "wedge": 1.9,
+        "bolt": 1.0
+      }
+    },
+    "MorphiqueHero_A": {
+      "source": "src/assets/Ascended_Heroes/chapter3asencions/morphique_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          17,
+          1,
+          2,
+          3,
+          15,
+          16,
+          18,
+          19,
+          20
+        ],
+        [
+          23,
+          4,
+          5,
+          21,
+          22,
+          24,
+          25
+        ]
+      ],
+      "attack": [
+        27,
+        6,
+        7,
+        8,
+        26,
+        28,
+        29
+      ],
+      "ultimate": [
+        31,
+        9,
+        10,
+        30,
+        32,
+        33,
+        34,
+        35,
+        36,
+        44
+      ],
+      "hit": [
+        37,
+        11,
+        12,
+        13,
+        14,
+        38,
+        39,
+        40,
+        41,
+        42
+      ],
+      "death": 43,
+      "effect": 58,
+      "effectWidth": 0.7,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        65,
+        50,
+        51,
+        52,
+        53,
+        54,
+        64,
+        66,
+        72,
+        73,
+        74
+      ],
+      "hitEffectHeight": 0.9,
+      "ultimateEffects": {
+        "face": [
+          83,
+          95,
+          107
+        ],
+        "duo": [
+          89,
+          76,
+          102
+        ],
+        "trio": [
+          90,
+          103
+        ],
+        "dash": [
+          137,
+          121,
+          135,
+          136,
+          164
+        ],
+        "gunner": [
+          86,
+          75,
+          84,
+          96,
+          97,
+          108,
+          109
+        ],
+        "squad": [
+          153,
+          116,
+          128,
+          151,
+          152,
+          154,
+          170,
+          171,
+          172
+        ],
+        "ring": [
+          114,
+          122,
+          123,
+          124,
+          125,
+          139,
+          140,
+          141,
+          142,
+          143,
+          144,
+          145,
+          165,
+          166,
+          167,
+          168
+        ],
+        "moon": [
+          81,
+          80,
+          82,
+          94,
+          105,
+          106,
+          111
+        ],
+        "triple": [
+          126,
+          146,
+          147
+        ],
+        "spark": [
+          149,
+          115,
+          127,
+          148,
+          150,
+          169
+        ],
+        "star": [
+          155,
+          117,
+          118,
+          119,
+          120,
+          129,
+          133,
+          156,
+          173,
+          174,
+          175,
+          176,
+          177,
+          179
+        ],
+        "bits": [
+          130,
+          131,
+          132,
+          134,
+          157,
+          158,
+          159,
+          160,
+          161,
+          162,
+          163,
+          178
+        ]
+      },
+      "ultimateEffectHeights": {
+        "face": 0.62,
+        "duo": 0.7,
+        "trio": 0.7,
+        "gunner": 0.95,
+        "squad": 1.25,
+        "ring": 1.2,
+        "moon": 0.95,
+        "spark": 0.9,
+        "star": 1.9,
+        "bits": 0.6
+      },
+      "ultimateEffectWidths": {
+        "dash": 1.3,
+        "triple": 1.0
+      }
+    },
+    "BokpaiHero": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_7/chapter7_elite2.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": [
+        21,
+        7,
+        8,
+        11,
+        22,
+        23,
+        24
+      ],
+      "effectHeight": 0.85,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "lance": 12,
+        "splinter": 13,
+        "spike": [
+          27,
+          28
+        ],
+        "twin": 29,
+        "tower": 30,
+        "cluster": 31,
+        "range": [
+          32,
+          33,
+          34
+        ],
+        "giant": [
+          35,
+          36,
+          37,
+          38
+        ],
+        "arc": 45,
+        "crown": 47,
+        "ring": 48,
+        "shards": [
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57
+        ],
+        "stub": 25,
+        "flash": 20
+      },
+      "ultimateEffectHeights": {
+        "spike": 0.95,
+        "twin": 0.95,
+        "tower": 1.5,
+        "cluster": 1.15,
+        "giant": 1.9,
+        "arc": 0.9,
+        "crown": 0.85,
+        "shards": 0.75,
+        "flash": 0.7
+      },
+      "ultimateEffectWidths": {
+        "lance": 0.8,
+        "splinter": 0.42,
+        "range": 1.9,
+        "ring": 1.6,
+        "stub": 0.5
+      }
+    },
+    "BokpaiHero_A": {
+      "source": "src/assets/Ascended_Heroes/chapter3asencions/bokpai_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          14,
+          1,
+          2,
+          12,
+          13,
+          15
+        ],
+        [
+          17,
+          3,
+          4,
+          16,
+          18,
+          30
+        ]
+      ],
+      "attack": [
+        19,
+        5,
+        6,
+        20,
+        21,
+        31
+      ],
+      "ultimate": [
+        22,
+        7,
+        8,
+        23,
+        24,
+        32
+      ],
+      "hit": [
+        27,
+        9,
+        10,
+        11,
+        25,
+        26,
+        28
+      ],
+      "death": 29,
+      "displayScale": 1.21,
+      "effect": 52,
+      "effectHeight": 0.785,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "giant": 53,
+        "pillar": 51,
+        "cluster": 49,
+        "row": 48,
+        "lance": 44,
+        "flock": [
+          45,
+          46,
+          47,
+          50
+        ],
+        "star": [
+          57,
+          54,
+          55,
+          56,
+          58,
+          66,
+          67
+        ],
+        "fork": 37,
+        "branch": 36,
+        "bolt": 35,
+        "web": 39,
+        "flash": 38,
+        "spark": 41,
+        "sprout": 64,
+        "splinter": 47,
+        "shards": [
+          59,
+          60,
+          61,
+          62,
+          63,
+          68,
+          69
+        ]
+      },
+      "ultimateEffectHeights": {
+        "giant": 1.653,
+        "pillar": 1.24,
+        "cluster": 0.992,
+        "star": 1.157,
+        "branch": 0.744,
+        "web": 0.496,
+        "flash": 0.744,
+        "spark": 0.413,
+        "sprout": 0.496,
+        "shards": 0.579
+      },
+      "ultimateEffectWidths": {
+        "row": 1.488,
+        "lance": 0.661,
+        "flock": 0.744,
+        "fork": 0.909,
+        "bolt": 0.992,
+        "splinter": 0.347
+      }
+    },
+    "ArkangelHero": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_8/chapter8_elite.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "displayScale": 1.1,
+      "effect": [
+        9,
+        10
+      ],
+      "effectWidth": 0.727,
+      "effectHeightScale": 1,
+      "hitEffect": 14,
+      "hitEffectHeight": 0.727,
+      "ultimateEffects": {
+        "feather": 7,
+        "quill": 92,
+        "fan": 24,
+        "volley": [
+          56,
+          57,
+          58,
+          59
+        ],
+        "cross": [
+          51,
+          52,
+          53,
+          54,
+          55
+        ],
+        "whirl": [
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67,
+          68,
+          69,
+          70,
+          71,
+          72,
+          73,
+          74
+        ],
+        "sweep": [
+          77,
+          75,
+          76
+        ],
+        "thorn": [
+          78,
+          79,
+          80,
+          81,
+          82
+        ],
+        "bloom": [
+          83,
+          84,
+          85,
+          86,
+          87
+        ],
+        "rain": [
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95,
+          96,
+          97
+        ],
+        "star": 13,
+        "down": [
+          98,
+          99,
+          100,
+          101,
+          103,
+          104,
+          105
+        ]
+      },
+      "ultimateEffectHeights": {
+        "quill": 0.564,
+        "fan": 0.864,
+        "cross": 0.909,
+        "whirl": 1.273,
+        "thorn": 0.864,
+        "bloom": 1.091,
+        "rain": 0.909,
+        "star": 0.545,
+        "down": 0.455
+      },
+      "ultimateEffectWidths": {
+        "feather": 0.455,
+        "volley": 1.545,
+        "sweep": 1.364
+      }
+    },
+    "ArkangelHero_A": {
+      "source": "src/assets/Ascended_Heroes/chapter3asencions/arkangel_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          20,
+          1,
+          2,
+          3,
+          10,
+          29,
+          30,
+          31,
+          32
+        ],
+        [
+          21,
+          4,
+          11,
+          12,
+          13,
+          33,
+          34,
+          35,
+          36
+        ]
+      ],
+      "attack": [
+        22,
+        14,
+        15,
+        16,
+        17,
+        23,
+        24,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42
+      ],
+      "ultimate": [
+        25,
+        5,
+        6,
+        7,
+        8,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49
+      ],
+      "hit": [
+        26,
+        9,
+        18,
+        19,
+        27,
+        28,
+        50,
+        51
+      ],
+      "death": 52,
+      "displayScale": 1.4,
+      "effect": 57,
+      "effectWidth": 0.607,
+      "effectHeightScale": 1,
+      "hitEffect": 62,
+      "hitEffectHeight": 0.643,
+      "ultimateEffects": {
+        "tornado": [
+          124,
+          108,
+          109,
+          110,
+          111,
+          145,
+          146,
+          166,
+          167,
+          168
+        ],
+        "whirl": [
+          69,
+          74,
+          75,
+          76,
+          87,
+          88,
+          94,
+          95,
+          96,
+          97,
+          98
+        ],
+        "blade": 77,
+        "quill": 79,
+        "feather": 54,
+        "volley": [
+          99,
+          100,
+          101,
+          117,
+          119,
+          120,
+          121,
+          136,
+          137,
+          138,
+          139,
+          160
+        ],
+        "swarm": [
+          102,
+          103,
+          104,
+          105,
+          122,
+          123,
+          140,
+          141,
+          142,
+          162,
+          163,
+          164
+        ],
+        "burst": [
+          113,
+          112,
+          114,
+          115,
+          125,
+          126,
+          127,
+          147,
+          148,
+          149,
+          150,
+          169,
+          170,
+          171
+        ],
+        "fan": [
+          71,
+          82,
+          83,
+          84,
+          91
+        ],
+        "arc": [
+          72,
+          73,
+          85,
+          86,
+          92,
+          93
+        ],
+        "bits": [
+          128,
+          129,
+          130,
+          151,
+          152,
+          153,
+          154
+        ]
+      },
+      "ultimateEffectHeights": {
+        "tornado": 1.429,
+        "whirl": 1.071,
+        "quill": 0.643,
+        "swarm": 0.929,
+        "burst": 1.071,
+        "fan": 0.714,
+        "arc": 0.786,
+        "bits": 0.357
+      },
+      "ultimateEffectWidths": {
+        "blade": 0.964,
+        "feather": 0.357,
+        "volley": 1.286
+      }
+    },
+    "AbsorbingGuyHero": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_5/chapter5_elite.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "displayScale": 1.03,
+      "effect": 13,
+      "effectHeight": 0.777,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "crack": 48,
+        "rocks": [
+          49,
+          43,
+          50,
+          51,
+          60
+        ],
+        "spikes": 47,
+        "slam": [
+          33,
+          23,
+          34,
+          35,
+          36,
+          37
+        ],
+        "drop": [
+          29,
+          21,
+          22,
+          28,
+          30
+        ],
+        "ring": [
+          45,
+          42,
+          46,
+          58,
+          59
+        ],
+        "ball": 7,
+        "thud": [
+          31,
+          32
+        ],
+        "swirl": 44,
+        "star": 15,
+        "bits": [
+          16,
+          17,
+          18,
+          19,
+          20
+        ]
+      },
+      "ultimateEffectHeights": {
+        "rocks": 0.728,
+        "spikes": 1.214,
+        "slam": 1.359,
+        "drop": 1.068,
+        "thud": 0.922,
+        "star": 0.68,
+        "bits": 0.437
+      },
+      "ultimateEffectWidths": {
+        "crack": 1.65,
+        "ring": 1.65,
+        "ball": 0.777,
+        "swirl": 1.456
+      }
+    },
+    "AbsorbingGuyHero_A": {
+      "source": "src/assets/Ascended_Heroes/chapter3asencions/absorbing_guy_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          30,
+          10,
+          21,
+          31,
+          42,
+          5,
+          9,
+          20,
+          48,
+          52
+        ],
+        [
+          32,
+          6,
+          22,
+          3,
+          11,
+          16,
+          17,
+          43,
+          49
+        ]
+      ],
+      "attack": [
+        33,
+        12,
+        23,
+        35,
+        44,
+        45,
+        50,
+        51,
+        18,
+        24,
+        34
+      ],
+      "ultimate": [
+        25,
+        26,
+        46,
+        1,
+        2,
+        7,
+        36
+      ],
+      "hit": [
+        38,
+        15,
+        28,
+        37,
+        41,
+        8,
+        27,
+        39,
+        40
+      ],
+      "death": 47,
+      "displayScale": 1.055,
+      "effect": [
+        64,
+        53,
+        65,
+        66,
+        67,
+        78
+      ],
+      "effectHeight": 0.805,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "crack": [
+          107,
+          98,
+          99,
+          108,
+          109,
+          111,
+          112,
+          114
+        ],
+        "ring": [
+          110,
+          95,
+          97,
+          122,
+          123
+        ],
+        "spout": [
+          139,
+          140,
+          141
+        ],
+        "geyser": [
+          142,
+          126,
+          133,
+          143,
+          144,
+          145,
+          146
+        ],
+        "flames": [
+          147,
+          128,
+          134,
+          148,
+          150
+        ],
+        "stone": 151,
+        "ball": 100,
+        "chained": 101,
+        "meteor": [
+          103,
+          83,
+          84,
+          89,
+          102
+        ],
+        "eruption": [
+          104,
+          85,
+          87,
+          88,
+          90,
+          91,
+          106
+        ],
+        "boom": [
+          154,
+          129,
+          131,
+          137,
+          138,
+          152,
+          155
+        ],
+        "flat": [
+          157,
+          158,
+          165
+        ],
+        "crater": 159,
+        "rock": 57,
+        "sprout": [
+          72,
+          59,
+          73,
+          74
+        ]
+      },
+      "ultimateEffectHeights": {
+        "spout": 0.805,
+        "geyser": 1.327,
+        "stone": 0.901,
+        "ball": 1.279,
+        "chained": 1.612,
+        "meteor": 1.612,
+        "boom": 1.137,
+        "rock": 0.285,
+        "sprout": 0.474
+      },
+      "ultimateEffectWidths": {
+        "crack": 1.895,
+        "ring": 1.801,
+        "flames": 1.327,
+        "eruption": 2.464,
+        "flat": 1.706,
+        "crater": 1.137
+      }
+    },
+    "RamaTitHero": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_10/chapter10_elite.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "displayScale": 1.05,
+      "effect": 8,
+      "effectWidth": 0.667,
+      "effectHeightScale": 1,
+      "hitEffect": 10,
+      "hitEffectHeight": 0.714,
+      "ultimateEffects": {
+        "ankh": 7,
+        "glow": 12,
+        "beam": 39,
+        "pyramid": 27,
+        "charged": [
+          28,
+          29,
+          30
+        ],
+        "burst": 48,
+        "ring": [
+          34,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          62
+        ],
+        "twinkle": [
+          19,
+          20,
+          21,
+          23
+        ],
+        "coin": 9,
+        "rays": 40,
+        "cracked": 32,
+        "bits": [
+          37,
+          38,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61
+        ]
+      },
+      "ultimateEffectHeights": {
+        "ankh": 0.59,
+        "glow": 0.952,
+        "charged": 1.286,
+        "burst": 1.048,
+        "ring": 0.905,
+        "twinkle": 0.476,
+        "coin": 0.286,
+        "rays": 0.762,
+        "bits": 0.476
+      },
+      "ultimateEffectWidths": {
+        "beam": 1.429,
+        "pyramid": 1.333,
+        "cracked": 1.048
+      }
+    },
+    "RamaTitHero_A": {
+      "source": "src/assets/Ascended_Heroes/chapter3asencions/rama_tit_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          24,
+          2,
+          3,
+          4,
+          5,
+          20,
+          21,
+          22,
+          23,
+          25,
+          26
+        ],
+        [
+          30,
+          6,
+          7,
+          8,
+          9,
+          27,
+          28,
+          29,
+          31,
+          32
+        ]
+      ],
+      "attack": {
+        "parts": [
+          35
+        ],
+        "box": [
+          380,
+          0,
+          608,
+          260
+        ],
+        "also": [
+          10,
+          11,
+          33,
+          34,
+          36,
+          37,
+          38,
+          39,
+          40
+        ]
+      },
+      "ultimate": {
+        "parts": [
+          35
+        ],
+        "box": [
+          608,
+          0,
+          783,
+          260
+        ],
+        "also": [
+          1,
+          12,
+          13,
+          14,
+          15,
+          16,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46
+        ]
+      },
+      "hit": [
+        48,
+        17,
+        18,
+        19,
+        47,
+        49,
+        50,
+        51,
+        52,
+        53
+      ],
+      "death": 54,
+      "displayScale": 1.06,
+      "effect": 66,
+      "effectWidth": 0.708,
+      "effectHeightScale": 1,
+      "hitEffect": 62,
+      "hitEffectHeight": 0.755,
+      "ultimateEffects": {
+        "gate": 81,
+        "launch": 82,
+        "door": 80,
+        "ship": 84,
+        "fire": 85,
+        "plain": 83,
+        "bolt": 97,
+        "fleet": [
+          86,
+          87,
+          88
+        ],
+        "seal": 79,
+        "glow": [
+          67,
+          55
+        ],
+        "eruption": [
+          99,
+          100,
+          101,
+          102,
+          103,
+          104,
+          105,
+          106,
+          107
+        ],
+        "ankh": 63,
+        "rain": [
+          93,
+          94,
+          95,
+          96,
+          98
+        ],
+        "bits": [
+          109,
+          110,
+          111,
+          112,
+          113
+        ],
+        "twinkle": [
+          68,
+          69,
+          70,
+          71,
+          72,
+          77,
+          78
+        ]
+      },
+      "ultimateEffectHeights": {
+        "gate": 1.792,
+        "launch": 1.651,
+        "door": 1.132,
+        "bolt": 1.132,
+        "seal": 0.755,
+        "glow": 0.943,
+        "eruption": 1.698,
+        "ankh": 0.566,
+        "rain": 1.038,
+        "bits": 0.425,
+        "twinkle": 0.566
+      },
+      "ultimateEffectWidths": {
+        "ship": 0.943,
+        "fire": 0.896,
+        "plain": 0.849,
+        "fleet": 1.415
+      }
+    },
+    "BladetoothHero": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_4/chapter4_elite.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 9,
+      "effectHeight": 0.85,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "claws": 9,
+        "dash": 12,
+        "glint": 13,
+        "rake": [
+          31,
+          30,
+          32,
+          33
+        ],
+        "hook": 27,
+        "arcs": 28,
+        "cross": 29,
+        "rush": 34,
+        "burst": 41,
+        "rocks": [
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          50,
+          51
+        ],
+        "crack": 49,
+        "streaks": [
+          39,
+          38,
+          40
+        ]
+      },
+      "ultimateEffectHeights": {
+        "glint": 0.8,
+        "rake": 1.15,
+        "arcs": 1.15,
+        "rocks": 0.8,
+        "streaks": 1.15
+      },
+      "ultimateEffectWidths": {
+        "claws": 1.3,
+        "dash": 1.3,
+        "hook": 1.4,
+        "cross": 1.6,
+        "rush": 1.8,
+        "burst": 1.7,
+        "crack": 1.9
+      }
+    },
+    "BladetoothHero_A": {
+      "source": "src/assets/Ascended_Heroes/chapter3asencions/bladetooth_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          5,
+          3,
+          4,
+          6,
+          7,
+          8,
+          9
+        ],
+        [
+          12,
+          10,
+          11,
+          13,
+          14,
+          15,
+          16
+        ]
+      ],
+      "attack": [
+        17,
+        18,
+        19,
+        20,
+        21,
+        23
+      ],
+      "ultimate": [
+        24,
+        1,
+        2,
+        22,
+        25,
+        26,
+        27,
+        28
+      ],
+      "hit": [
+        30,
+        29,
+        31,
+        32,
+        33,
+        34
+      ],
+      "death": 35,
+      "displayScale": 1.04,
+      "effect": 39,
+      "effectHeight": 0.817,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "fan": 41,
+        "rake": 42,
+        "hook": 56,
+        "fall": 57,
+        "sweep": 58,
+        "wave": 59,
+        "cross": 60,
+        "lattice": 68,
+        "flurry": 69,
+        "nova": [
+          71,
+          62,
+          63,
+          64,
+          70,
+          72,
+          73,
+          82,
+          83
+        ],
+        "slash": 74,
+        "dust": [
+          52,
+          53,
+          54
+        ],
+        "bits": [
+          65,
+          66,
+          75,
+          76,
+          77
+        ]
+      },
+      "ultimateEffectHeights": {
+        "fan": 1.058,
+        "rake": 1.01,
+        "hook": 1.058,
+        "fall": 1.01,
+        "lattice": 1.538,
+        "nova": 1.875,
+        "slash": 1.154,
+        "dust": 0.625,
+        "bits": 0.673
+      },
+      "ultimateEffectWidths": {
+        "sweep": 1.49,
+        "wave": 1.346,
+        "cross": 1.538,
+        "flurry": 1.827
+      }
+    },
+    "BBombHero": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_6/chapter6_elite.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "displayScale": 1.2,
+      "effect": 8,
+      "effectHeight": 0.75,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "ball": 21,
+        "roll": 22,
+        "swirl": [
+          19,
+          18,
+          20
+        ],
+        "ground": [
+          23,
+          24
+        ],
+        "burst": 25,
+        "ring": [
+          26,
+          27
+        ],
+        "crack": 30,
+        "spout": [
+          31,
+          28,
+          29,
+          32,
+          33,
+          34
+        ],
+        "rocks": [
+          37,
+          38,
+          39,
+          35,
+          36,
+          57
+        ],
+        "star": 11,
+        "arcs": [
+          41,
+          40
+        ],
+        "heap": [
+          44,
+          45,
+          46,
+          47,
+          48,
+          43,
+          42
+        ]
+      },
+      "ultimateEffectHeights": {
+        "ball": 1.0,
+        "swirl": 1.0,
+        "spout": 1.042,
+        "rocks": 0.708,
+        "star": 0.833,
+        "arcs": 0.917
+      },
+      "ultimateEffectWidths": {
+        "roll": 1.458,
+        "ground": 1.333,
+        "burst": 1.5,
+        "ring": 1.583,
+        "crack": 1.583,
+        "heap": 1.167
+      }
+    },
+    "BBombHero_A": {
+      "source": "src/assets/Ascended_Heroes/chapter3asencions/b_bomb_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          16,
+          5
+        ],
+        [
+          17,
+          11
+        ]
+      ],
+      "attack": [
+        18,
+        6,
+        12,
+        22,
+        23
+      ],
+      "ultimate": [
+        19,
+        1,
+        2,
+        3,
+        4,
+        7,
+        24,
+        25
+      ],
+      "hit": [
+        21,
+        8,
+        9,
+        10,
+        13,
+        14,
+        15,
+        20,
+        26
+      ],
+      "death": 27,
+      "displayScale": 1.29,
+      "effect": 37,
+      "effectHeight": 0.736,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "ring": 62,
+        "crown": 63,
+        "halo": 60,
+        "geyser": [
+          70,
+          64,
+          65,
+          66,
+          71,
+          72,
+          80
+        ],
+        "spire": [
+          68,
+          69
+        ],
+        "spout": [
+          73,
+          67,
+          74,
+          75
+        ],
+        "fan": 59,
+        "flame": 57,
+        "blaze": 58,
+        "heap": 79,
+        "slab": 78,
+        "ridge": 81,
+        "star": 40,
+        "rock": 43,
+        "flames": [
+          54,
+          55,
+          56
+        ]
+      },
+      "ultimateEffectHeights": {
+        "geyser": 1.55,
+        "spire": 1.008,
+        "spout": 0.969,
+        "flame": 0.736,
+        "blaze": 0.814,
+        "star": 0.853
+      },
+      "ultimateEffectWidths": {
+        "ring": 1.55,
+        "crown": 2.093,
+        "halo": 1.085,
+        "fan": 1.24,
+        "heap": 1.163,
+        "slab": 0.93,
+        "ridge": 1.55,
+        "rock": 0.31,
+        "flames": 1.085
+      }
+    },
+    "WonderSkrollLieutenantHero": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_7/chapter7_elite.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": [
+        31
+      ],
+      "effectWidth": 0.8,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        13,
+        7,
+        14
+      ],
+      "hitEffectHeight": 0.85,
+      "ultimateEffects": {
+        "dome": 33,
+        "arm": 11,
+        "fist": [
+          29,
+          22
+        ],
+        "hook": 12,
+        "shield": 34,
+        "loop": 49,
+        "super": [
+          53
+        ],
+        "boom": [
+          56,
+          44,
+          45,
+          54,
+          55,
+          57,
+          60,
+          61
+        ],
+        "rocks": [
+          16,
+          17,
+          18,
+          19,
+          20,
+          21
+        ],
+        "knuckle": 8,
+        "ring": [
+          58,
+          46,
+          47,
+          48
+        ]
+      },
+      "ultimateEffectHeights": {
+        "hook": 1.1,
+        "shield": 1.0,
+        "loop": 1.5,
+        "boom": 1.55,
+        "rocks": 0.8,
+        "knuckle": 0.65
+      },
+      "ultimateEffectWidths": {
+        "dome": 2.2,
+        "arm": 1.8,
+        "fist": 1.75,
+        "super": 2.4,
+        "ring": 2.2
+      }
+    },
+    "WonderSkrollLieutenantHero_A": {
+      "source": "src/assets/Ascended_Heroes/chapter3asencions/wonder_skroll_lieutenant_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          3,
+          2,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          38
+        ],
+        [
+          12,
+          1,
+          10,
+          11,
+          13,
+          14,
+          15,
+          16,
+          39,
+          40
+        ]
+      ],
+      "attack": [
+        18,
+        17,
+        19,
+        20,
+        21,
+        22,
+        23,
+        41,
+        42,
+        47
+      ],
+      "ultimate": [
+        26,
+        24,
+        25,
+        27,
+        28,
+        29,
+        30,
+        43,
+        44,
+        48,
+        49
+      ],
+      "hit": [
+        33,
+        31,
+        32,
+        34,
+        35,
+        36,
+        37,
+        45
+      ],
+      "death": 46,
+      "displayScale": 1.133,
+      "effect": [
+        63
+      ],
+      "effectWidth": 0.75,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        59,
+        50,
+        51,
+        52,
+        60,
+        61,
+        62,
+        68,
+        71
+      ],
+      "hitEffectHeight": 0.838,
+      "ultimateEffects": {
+        "fist": 55,
+        "up": [
+          56,
+          57
+        ],
+        "fat": 73,
+        "twin": 74,
+        "trio": 94,
+        "drop": [
+          76,
+          72,
+          77,
+          78,
+          83
+        ],
+        "flame": [
+          82,
+          84
+        ],
+        "hook": 75,
+        "finale": [
+          95,
+          85,
+          86,
+          96,
+          100,
+          102,
+          103
+        ],
+        "chips": [
+          64,
+          65,
+          66,
+          67,
+          69,
+          70
+        ],
+        "ball": 53
+      },
+      "ultimateEffectHeights": {
+        "up": 0.927,
+        "drop": 1.147,
+        "flame": 1.28,
+        "hook": 0.971,
+        "chips": 0.53,
+        "ball": 0.53
+      },
+      "ultimateEffectWidths": {
+        "fist": 1.236,
+        "fat": 1.192,
+        "twin": 1.28,
+        "trio": 1.677,
+        "finale": 2.03
+      }
+    },
+    "AberrantCroHero": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_9/chapter9_elite_2.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "displayScale": 1.03,
+      "effect": 12,
+      "effectHeight": 0.874,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "arm": 10,
+        "hook": 11,
+        "twins": 13,
+        "knot": 29,
+        "wreath": 28,
+        "trio": 27,
+        "many": 26,
+        "curl": [
+          31,
+          32
+        ],
+        "sun": 33,
+        "coil": 42,
+        "nub": 19,
+        "glow": 43,
+        "sparks": [
+          40,
+          30,
+          36,
+          37,
+          38,
+          39,
+          41
+        ]
+      },
+      "ultimateEffectHeights": {
+        "hook": 0.971,
+        "knot": 1.214,
+        "wreath": 1.262,
+        "many": 1.019,
+        "sun": 1.65,
+        "coil": 1.165,
+        "nub": 0.583,
+        "glow": 0.34,
+        "sparks": 0.777
+      },
+      "ultimateEffectWidths": {
+        "arm": 1.553,
+        "twins": 1.359,
+        "trio": 1.65,
+        "curl": 1.65
+      }
+    },
+    "AberrantCroHero_A": {
+      "source": "src/assets/Ascended_Heroes/chapter3asencions/aberrant_cro_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          2,
+          1
+        ],
+        3
+      ],
+      "attack": [
+        4,
+        5,
+        6
+      ],
+      "ultimate": [
+        7,
+        11
+      ],
+      "hit": [
+        8,
+        9,
+        10
+      ],
+      "death": 12,
+      "displayScale": 1.143,
+      "effect": [
+        19,
+        20
+      ],
+      "effectHeight": 0.831,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "heart": [
+          65,
+          46,
+          52,
+          64,
+          66,
+          67,
+          81,
+          82,
+          83
+        ],
+        "core": {
+          "parts": [
+            65
+          ],
+          "box": [
+            659,
+            648,
+            727,
+            716
+          ],
+          "round": true
+        },
+        "nova": [
+          69,
+          53,
+          68,
+          70,
+          71,
+          76,
+          84,
+          85,
+          86
+        ],
+        "whirl": [
+          62,
+          45,
+          48,
+          49,
+          50,
+          51,
+          61,
+          63,
+          79,
+          80
+        ],
+        "jaws": 43,
+        "left": 41,
+        "right": 42,
+        "spark": [
+          30,
+          14,
+          28,
+          29,
+          31,
+          32,
+          33,
+          34
+        ],
+        "reach": 37,
+        "fork": 40,
+        "curl": 27,
+        "beads": [
+          60,
+          78
+        ]
+      },
+      "ultimateEffectHeights": {
+        "heart": 1.575,
+        "core": 0.481,
+        "nova": 1.706,
+        "whirl": 1.4,
+        "jaws": 0.875,
+        "left": 1.05,
+        "right": 1.05,
+        "spark": 0.7,
+        "reach": 1.006,
+        "fork": 1.006,
+        "curl": 0.612
+      },
+      "ultimateEffectWidths": {
+        "beads": 1.4
+      }
+    },
+    "TyranHero": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_9/chapter9_elite.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": [
+        16,
+        14,
+        15
+      ],
+      "effectWidth": 0.8,
+      "effectHeightScale": 1,
+      "hitEffect": 17,
+      "hitEffectHeight": 0.85,
+      "ultimateEffects": {
+        "drill": 38,
+        "mound": [
+          39,
+          31,
+          32,
+          33,
+          40,
+          41
+        ],
+        "side": 35,
+        "rush": [
+          37,
+          30,
+          43,
+          44
+        ],
+        "big": 51,
+        "breach": [
+          52,
+          45,
+          46,
+          47,
+          53,
+          54,
+          55,
+          56,
+          72
+        ],
+        "boom": [
+          73,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          81
+        ],
+        "rocks": [
+          74,
+          64,
+          65,
+          66,
+          67,
+          75,
+          76,
+          77,
+          82
+        ],
+        "squad": [
+          48,
+          49,
+          50
+        ],
+        "chips": [
+          18,
+          7,
+          19,
+          20,
+          21,
+          22,
+          23
+        ]
+      },
+      "ultimateEffectHeights": {
+        "drill": 1.4,
+        "mound": 1.45,
+        "breach": 1.5,
+        "boom": 1.25,
+        "rocks": 0.85,
+        "squad": 1.5,
+        "chips": 0.6
+      },
+      "ultimateEffectWidths": {
+        "side": 1.4,
+        "rush": 1.6,
+        "big": 2.2
+      }
+    },
+    "TyranHero_A": {
+      "source": "src/assets/Ascended_Heroes/chapter3asencions/tyran_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          14,
+          3,
+          15,
+          16,
+          17,
+          35
+        ],
+        [
+          18,
+          11,
+          19,
+          20,
+          21,
+          36
+        ]
+      ],
+      "attack": [
+        22,
+        4,
+        5,
+        12,
+        13,
+        23,
+        24,
+        25,
+        26,
+        34,
+        37,
+        38,
+        39
+      ],
+      "ultimate": [
+        27,
+        1,
+        2,
+        6,
+        7,
+        8,
+        28,
+        40,
+        41
+      ],
+      "hit": [
+        29,
+        9,
+        10,
+        30,
+        31,
+        32,
+        33,
+        42
+      ],
+      "death": 43,
+      "displayScale": 1.08,
+      "effect": [
+        58,
+        47,
+        70
+      ],
+      "effectWidth": 0.787,
+      "effectHeightScale": 1,
+      "hitEffect": 63,
+      "hitEffectHeight": 0.833,
+      "ultimateEffects": {
+        "fortress": 87,
+        "drill": 80,
+        "bit": [
+          89,
+          79,
+          88,
+          90,
+          91,
+          92
+        ],
+        "launch": 82,
+        "mound": [
+          83,
+          78,
+          84,
+          85,
+          86
+        ],
+        "pit": 130,
+        "geyser": [
+          110,
+          97,
+          98,
+          111
+        ],
+        "eruption": [
+          112,
+          93,
+          95,
+          99,
+          100,
+          101,
+          113,
+          114,
+          115,
+          134
+        ],
+        "row": [
+          116,
+          102,
+          103,
+          117,
+          118,
+          119,
+          120,
+          121,
+          122,
+          123,
+          135,
+          136
+        ],
+        "burst": [
+          138,
+          124,
+          125,
+          137,
+          139,
+          143
+        ],
+        "twinkle": 69,
+        "drops": [
+          73,
+          54,
+          67,
+          68,
+          74
+        ]
+      },
+      "ultimateEffectHeights": {
+        "drill": 1.435,
+        "bit": 1.065,
+        "launch": 1.296,
+        "mound": 1.343,
+        "geyser": 1.806,
+        "eruption": 1.759,
+        "burst": 1.019,
+        "twinkle": 0.417,
+        "drops": 0.556
+      },
+      "ultimateEffectWidths": {
+        "fortress": 2.13,
+        "pit": 1.759,
+        "row": 2.13
+      }
+    },
+    "RedCenturiHero": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_10/chapter10_elite_2.png",
+      "alpha": 128,
+      "dilate": 1,
+      "orange": [
+        [
+          0,
+          262,
+          1229,
+          819
+        ]
+      ],
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "displayScale": 1.05,
+      "effect": [
+        8,
+        9,
+        17,
+        21
+      ],
+      "effectWidth": 0.762,
+      "effectHeightScale": 1,
+      "hitEffect": 11,
+      "hitEffectHeight": 0.857,
+      "ultimateEffects": {
+        "reticle": 22,
+        "lock": 23,
+        "aim": 14,
+        "arrow": [
+          26,
+          27,
+          31
+        ],
+        "volley": [
+          28,
+          29,
+          30,
+          32
+        ],
+        "fan": [
+          33,
+          38,
+          39,
+          50,
+          58
+        ],
+        "gate": [
+          40,
+          34,
+          51,
+          52,
+          60
+        ],
+        "nova": 41,
+        "wave": [
+          42,
+          43
+        ],
+        "broken": [
+          44,
+          45,
+          46,
+          53,
+          54
+        ],
+        "bits": [
+          35,
+          36,
+          37,
+          47,
+          48,
+          49,
+          55,
+          56,
+          57,
+          59
+        ]
+      },
+      "ultimateEffectHeights": {
+        "reticle": 1.048,
+        "lock": 1.095,
+        "aim": 0.952,
+        "nova": 1.333,
+        "wave": 1.19,
+        "broken": 1.143,
+        "bits": 1.0
+      },
+      "ultimateEffectWidths": {
+        "arrow": 1.524,
+        "volley": 1.619,
+        "fan": 1.619,
+        "gate": 2.095
+      }
+    },
+    "RedCenturiHero_A": {
+      "source": "src/assets/Ascended_Heroes/chapter3asencions/red_centuri_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "orange": [
+        [
+          0,
+          262,
+          1229,
+          819
+        ]
+      ],
+      "idle": [
+        [
+          34,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          35,
+          36
+        ],
+        [
+          37,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          31,
+          38
+        ]
+      ],
+      "attack": [
+        39,
+        15,
+        16,
+        17,
+        18,
+        40,
+        41,
+        42
+      ],
+      "ultimate": [
+        43,
+        1,
+        2,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        32,
+        44,
+        45,
+        46
+      ],
+      "hit": [
+        47,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        33,
+        48,
+        49,
+        50
+      ],
+      "death": 51,
+      "displayScale": 1.184,
+      "effect": 60,
+      "effectWidth": 0.718,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        65,
+        64
+      ],
+      "hitEffectHeight": 0.802,
+      "ultimateEffects": {
+        "dial": [
+          96,
+          82,
+          95
+        ],
+        "face": 94,
+        "gear": [
+          92,
+          80,
+          81,
+          93,
+          97
+        ],
+        "clock": [
+          89,
+          79,
+          88,
+          90
+        ],
+        "disc": [
+          91,
+          98
+        ],
+        "hand": [
+          107,
+          99,
+          104,
+          105,
+          106,
+          108,
+          109,
+          110
+        ],
+        "wave": [
+          102,
+          103
+        ],
+        "trio": [
+          111
+        ],
+        "spin": [
+          114,
+          112,
+          113,
+          115,
+          116,
+          117,
+          118
+        ],
+        "star": [
+          119,
+          100,
+          101,
+          120,
+          121,
+          122,
+          123,
+          124,
+          148
+        ],
+        "halo": [
+          125,
+          126,
+          127,
+          128,
+          129,
+          130,
+          131
+        ],
+        "shards": [
+          132,
+          133,
+          134,
+          135,
+          136,
+          137,
+          138,
+          139,
+          140
+        ]
+      },
+      "ultimateEffectHeights": {
+        "dial": 1.647,
+        "face": 1.351,
+        "gear": 1.182,
+        "clock": 1.182,
+        "disc": 1.267,
+        "hand": 1.478,
+        "trio": 0.971,
+        "spin": 1.14,
+        "star": 1.267,
+        "shards": 0.76
+      },
+      "ultimateEffectWidths": {
+        "wave": 1.689,
+        "halo": 1.605
+      }
+    },
+    "WonderSkrollHero": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_7/chapter7_boss.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 13,
+      "effectHeight": 0.9,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "punch": [
+          26,
+          27,
+          40,
+          42
+        ],
+        "down": [
+          30,
+          29,
+          31,
+          32,
+          33
+        ],
+        "up": [
+          28,
+          45,
+          46,
+          47
+        ],
+        "blaze": 34,
+        "twin": [
+          36,
+          43,
+          35,
+          37,
+          38,
+          48,
+          49
+        ],
+        "hook": [
+          39,
+          41,
+          44
+        ],
+        "meteor": 53,
+        "crash": [
+          54,
+          55
+        ],
+        "star": 56,
+        "rocks": [
+          58,
+          50,
+          51,
+          52,
+          57,
+          59,
+          60,
+          63,
+          64
+        ],
+        "ring": 62,
+        "fist": 10,
+        "sleeve": {
+          "parts": [
+            26
+          ],
+          "box": [
+            92,
+            489,
+            160,
+            531
+          ]
+        }
+      },
+      "ultimateEffectHeights": {
+        "down": 1.6,
+        "up": 1.5,
+        "hook": 1.3,
+        "crash": 1.25,
+        "star": 1.15,
+        "rocks": 0.95,
+        "fist": 0.7,
+        "sleeve": 0.34
+      },
+      "ultimateEffectWidths": {
+        "punch": 2.2,
+        "blaze": 1.75,
+        "twin": 1.75,
+        "meteor": 1.95,
+        "ring": 2.0
+      }
+    },
+    "WonderSkrollHero_A": {
+      "source": "src/assets/Ascended_Heroes/chapter3asencions/wonder_skroll_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          14,
+          6,
+          7,
+          13,
+          15,
+          16,
+          17,
+          47,
+          59,
+          60
+        ],
+        [
+          18,
+          8,
+          9,
+          10,
+          19,
+          20,
+          21,
+          22,
+          48,
+          49,
+          50,
+          61
+        ]
+      ],
+      "attack": [
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        51,
+        52,
+        53,
+        54,
+        62,
+        63
+      ],
+      "ultimate": [
+        33,
+        1,
+        2,
+        3,
+        4,
+        5,
+        11,
+        32,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        55,
+        56,
+        57
+      ],
+      "hit": [
+        43,
+        12,
+        40,
+        41,
+        42,
+        44,
+        45,
+        46,
+        58,
+        64,
+        65
+      ],
+      "death": 66,
+      "displayScale": 1.1,
+      "effect": 76,
+      "effectHeight": 0.864,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "fist": 104,
+        "arm": 105,
+        "sleeve": {
+          "parts": [
+            105
+          ],
+          "box": [
+            408,
+            503,
+            470,
+            540
+          ]
+        },
+        "blaze": [
+          106,
+          107
+        ],
+        "spiral": [
+          126,
+          114,
+          127
+        ],
+        "dome": 128,
+        "combo": [
+          139,
+          115,
+          119,
+          140
+        ],
+        "boom": [
+          141,
+          116,
+          117,
+          120,
+          121
+        ],
+        "ring": [
+          142,
+          124,
+          125,
+          143,
+          144
+        ],
+        "meteor": 109,
+        "four": [
+          97,
+          98,
+          99,
+          100,
+          101,
+          102,
+          103,
+          110,
+          111,
+          112,
+          113
+        ],
+        "star": [
+          68,
+          77,
+          78,
+          79,
+          91,
+          92,
+          93
+        ]
+      },
+      "ultimateEffectHeights": {
+        "fist": 1.091,
+        "sleeve": 0.327,
+        "spiral": 1.727,
+        "boom": 1.773,
+        "four": 1.045,
+        "star": 0.818
+      },
+      "ultimateEffectWidths": {
+        "arm": 2.0,
+        "blaze": 1.727,
+        "dome": 2.0,
+        "combo": 1.727,
+        "ring": 1.727,
+        "meteor": 1.636
+      }
+    },
+    "AbomHero": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_5/chapter5_boss.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "displayScale": 1.2,
+      "effect": 10,
+      "effectHeight": 0.792,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "crater": 31,
+        "spout": 29,
+        "wide": 40,
+        "surge": 48,
+        "eruption": [
+          49,
+          47,
+          50,
+          51,
+          52,
+          53
+        ],
+        "flip": [
+          54,
+          55,
+          56,
+          57,
+          58
+        ],
+        "ring": [
+          37,
+          39,
+          36,
+          26,
+          38,
+          22,
+          23,
+          46,
+          45,
+          44
+        ],
+        "crack": 59,
+        "fall": 27,
+        "rocks": [
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66
+        ],
+        "star": 13
+      },
+      "ultimateEffectHeights": {
+        "spout": 0.958,
+        "eruption": 1.417,
+        "fall": 0.917,
+        "rocks": 0.75,
+        "star": 0.958
+      },
+      "ultimateEffectWidths": {
+        "crater": 1.083,
+        "wide": 1.833,
+        "surge": 1.75,
+        "flip": 1.75,
+        "ring": 1.75,
+        "crack": 1.667
+      }
+    },
+    "AbomHero_A": {
+      "source": "src/assets/Ascended_Heroes/chapter3asencions/abom_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          18,
+          2,
+          3,
+          7,
+          8,
+          9,
+          19,
+          20,
+          21,
+          39,
+          40
+        ],
+        [
+          22,
+          1,
+          4,
+          10,
+          11,
+          12,
+          23,
+          41
+        ]
+      ],
+      "attack": [
+        24,
+        13,
+        25,
+        42,
+        43
+      ],
+      "ultimate": [
+        26,
+        14,
+        15,
+        27,
+        28,
+        29,
+        30,
+        32
+      ],
+      "hit": [
+        33,
+        5,
+        6,
+        16,
+        17,
+        31,
+        34,
+        35,
+        36,
+        37,
+        44,
+        45
+      ],
+      "death": 38,
+      "displayScale": 1.42,
+      "effect": [
+        49,
+        48,
+        50,
+        61,
+        66,
+        68
+      ],
+      "effectHeight": 0.704,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "slab": 89,
+        "eruption": [
+          81,
+          69,
+          70,
+          71,
+          72,
+          73,
+          74,
+          75,
+          82,
+          83,
+          84
+        ],
+        "geyser": [
+          90,
+          91,
+          93,
+          94
+        ],
+        "spout": [
+          95,
+          96,
+          97
+        ],
+        "ring": [
+          87,
+          78
+        ],
+        "surge": [
+          85,
+          86
+        ],
+        "spikes": 98,
+        "stone": 99,
+        "chunks": [
+          100,
+          101,
+          102
+        ],
+        "dust": [
+          103,
+          104,
+          105,
+          106,
+          107,
+          108,
+          109,
+          110
+        ],
+        "veins": [
+          111,
+          112,
+          113,
+          114,
+          115,
+          116
+        ],
+        "star": 52
+      },
+      "ultimateEffectHeights": {
+        "geyser": 1.127,
+        "spout": 0.88,
+        "chunks": 0.669,
+        "dust": 0.599,
+        "star": 0.81
+      },
+      "ultimateEffectWidths": {
+        "slab": 1.62,
+        "eruption": 1.831,
+        "ring": 1.69,
+        "surge": 1.761,
+        "spikes": 1.408,
+        "stone": 0.599,
+        "veins": 1.338
+      }
+    },
+    "RedAngryHeroHero": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_6/chapter6_boss.png",
+      "alpha": 128,
+      "dilate": 1,
+      "orange": [
+        [
+          0,
+          262,
+          1229,
+          819
+        ]
+      ],
+      "orangeFrom": 0.4,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "displayScale": 1.2,
+      "effect": 8,
+      "effectHeight": 0.792,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "dash": 7,
+        "streak": 9,
+        "star": 11,
+        "pow": 23,
+        "boom": 12,
+        "nova": 39,
+        "lava": 24,
+        "ring": 25,
+        "eruption": [
+          29,
+          20,
+          21,
+          30,
+          31
+        ],
+        "jets": [
+          26,
+          27,
+          28
+        ],
+        "wings": 22,
+        "flare": 33,
+        "rocks": [
+          34,
+          35,
+          36,
+          37,
+          38,
+          46,
+          47,
+          48,
+          49,
+          50
+        ]
+      },
+      "ultimateEffectHeights": {
+        "star": 0.875,
+        "pow": 1.042,
+        "boom": 1.042,
+        "nova": 1.167,
+        "eruption": 1.542,
+        "jets": 1.333,
+        "rocks": 0.792
+      },
+      "ultimateEffectWidths": {
+        "dash": 1.083,
+        "streak": 1.167,
+        "lava": 1.583,
+        "ring": 1.667,
+        "wings": 1.667,
+        "flare": 1.417
+      }
+    },
+    "RedAngryHeroHero_A": {
+      "source": "src/assets/Ascended_Heroes/chapter3asencions/red_angry_hero_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "orange": [
+        [
+          0,
+          295,
+          1229,
+          819
+        ]
+      ],
+      "orangeFrom": 0.4,
+      "idle": [
+        [
+          15,
+          1,
+          3,
+          8,
+          16,
+          29,
+          35
+        ],
+        [
+          17,
+          2,
+          23,
+          27,
+          30,
+          31,
+          37
+        ]
+      ],
+      "attack": [
+        19,
+        4,
+        9,
+        20,
+        24,
+        32
+      ],
+      "ultimate": [
+        25,
+        10,
+        11,
+        12,
+        13
+      ],
+      "hit": [
+        21,
+        5,
+        6,
+        7,
+        14,
+        22,
+        33
+      ],
+      "death": 34,
+      "displayScale": 1.21,
+      "effect": 44,
+      "effectHeight": 0.785,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "jet": 70,
+        "ring": 74,
+        "wide": [
+          75,
+          76,
+          77,
+          78,
+          89
+        ],
+        "lava": [
+          79,
+          80,
+          81,
+          82,
+          83
+        ],
+        "column": [
+          84,
+          69,
+          85,
+          86
+        ],
+        "triple": [
+          105,
+          90,
+          93,
+          106,
+          107
+        ],
+        "mountain": [
+          110,
+          91,
+          97,
+          98,
+          111,
+          114,
+          115,
+          116,
+          117,
+          118,
+          119
+        ],
+        "dust": [
+          120,
+          121
+        ],
+        "smoke": [
+          55,
+          54,
+          56,
+          63,
+          64
+        ],
+        "rocks": [
+          49,
+          41,
+          48,
+          52,
+          60,
+          61
+        ],
+        "star": [
+          45,
+          58,
+          59
+        ]
+      },
+      "ultimateEffectHeights": {
+        "jet": 0.785,
+        "column": 1.405,
+        "triple": 1.529,
+        "smoke": 0.826,
+        "rocks": 0.702,
+        "star": 1.033
+      },
+      "ultimateEffectWidths": {
+        "ring": 1.322,
+        "wide": 1.488,
+        "lava": 1.57,
+        "mountain": 2.066,
+        "dust": 1.612
+      }
+    },
+    "ExudosHero": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_8/chapter8_elite_2.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": [
+        9,
+        10,
+        19,
+        20
+      ],
+      "effectWidth": 0.85,
+      "effectHeightScale": 1,
+      "hitEffect": 14,
+      "hitEffectHeight": 0.9,
+      "ultimateEffects": {
+        "rings": 23,
+        "disc": 21,
+        "cage": 22,
+        "pillar": [
+          25,
+          24,
+          26
+        ],
+        "gem": 48,
+        "halo": [
+          44,
+          31,
+          32,
+          33,
+          43,
+          45,
+          46,
+          47
+        ],
+        "star": [
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          34,
+          35
+        ],
+        "nova": [
+          56,
+          36,
+          37,
+          38,
+          39,
+          40,
+          55,
+          57,
+          58,
+          59
+        ],
+        "eye": [
+          28,
+          27,
+          29
+        ],
+        "lock": 30,
+        "shards": [
+          41,
+          42,
+          60,
+          61,
+          62,
+          63,
+          64,
+          65
+        ]
+      },
+      "ultimateEffectHeights": {
+        "disc": 0.95,
+        "pillar": 1.35,
+        "gem": 1.35,
+        "halo": 1.25,
+        "star": 0.95,
+        "nova": 1.45,
+        "lock": 1.25,
+        "shards": 1.1
+      },
+      "ultimateEffectWidths": {
+        "rings": 1.7,
+        "cage": 1.5,
+        "eye": 1.7
+      }
+    },
+    "ExudosHero_A": {
+      "source": "src/assets/Ascended_Heroes/chapter3asencions/exudos_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          20,
+          1,
+          2,
+          3,
+          21,
+          22
+        ],
+        [
+          24,
+          4,
+          5,
+          6,
+          7,
+          23,
+          25,
+          26,
+          27,
+          28
+        ]
+      ],
+      "attack": [
+        29,
+        8,
+        9,
+        10,
+        30,
+        31,
+        40
+      ],
+      "ultimate": [
+        32,
+        11,
+        12,
+        13,
+        14,
+        15,
+        33,
+        34,
+        41,
+        42
+      ],
+      "hit": [
+        36,
+        16,
+        17,
+        18,
+        19,
+        35,
+        37,
+        38,
+        39
+      ],
+      "death": 43,
+      "displayScale": 1.116,
+      "effect": 49,
+      "effectWidth": 0.762,
+      "effectHeightScale": 1,
+      "hitEffect": 54,
+      "hitEffectHeight": 0.851,
+      "ultimateEffects": {
+        "seal": 60,
+        "disc": 61,
+        "shield": 62,
+        "table": 66,
+        "rim": 74,
+        "left": 63,
+        "right": 64,
+        "top": 65,
+        "bottom": 67,
+        "star": 70,
+        "nova": [
+          72,
+          68,
+          69,
+          71,
+          73,
+          87,
+          88,
+          97,
+          98
+        ],
+        "swirl": [
+          78,
+          75,
+          76,
+          77,
+          79,
+          80,
+          89,
+          90,
+          93
+        ],
+        "bits": [
+          81,
+          82,
+          83,
+          84,
+          85,
+          86,
+          91,
+          92,
+          94,
+          95,
+          96
+        ]
+      },
+      "ultimateEffectHeights": {
+        "seal": 0.627,
+        "disc": 0.896,
+        "shield": 1.299,
+        "table": 1.434,
+        "left": 1.12,
+        "right": 1.12,
+        "star": 1.12,
+        "nova": 1.747,
+        "swirl": 1.21,
+        "bits": 0.896
+      },
+      "ultimateEffectWidths": {
+        "rim": 2.24,
+        "top": 1.434,
+        "bottom": 1.434
+      }
+    },
+    "MoleGuyGagintoHero": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_9/chapter9_boss.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        2,
+        3
+      ],
+      "attack": 4,
+      "ultimate": [
+        5,
+        1,
+        6,
+        7,
+        8
+      ],
+      "hit": 9,
+      "death": 10,
+      "displayScale": 1.3,
+      "effect": [
+        18,
+        17
+      ],
+      "effectHeight": 0.731,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "gem": [
+          31,
+          23,
+          32,
+          33,
+          34
+        ],
+        "tall": [
+          35,
+          24,
+          25,
+          36
+        ],
+        "wide": [
+          38,
+          26,
+          27,
+          37,
+          39
+        ],
+        "cluster": [
+          59,
+          58,
+          60,
+          61,
+          62,
+          63,
+          64
+        ],
+        "jewel": 51,
+        "glow": 28,
+        "ring": 29,
+        "wave": 65,
+        "crack": 30,
+        "burst": 40,
+        "star": 19,
+        "rocks": [
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47
+        ],
+        "dust": [
+          21,
+          11,
+          12,
+          20,
+          22
+        ]
+      },
+      "ultimateEffectHeights": {
+        "gem": 0.808,
+        "tall": 1.038,
+        "cluster": 0.923,
+        "jewel": 0.423,
+        "glow": 0.808,
+        "star": 0.885,
+        "rocks": 0.731,
+        "dust": 0.577
+      },
+      "ultimateEffectWidths": {
+        "wide": 1.769,
+        "ring": 1.231,
+        "wave": 1.385,
+        "crack": 1.308,
+        "burst": 1.538
+      }
+    },
+    "MoleGuyGagintoHero_A": {
+      "source": "src/assets/Ascended_Heroes/chapter3asencions/mole_guy_gaginto_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          4,
+          1,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13
+        ],
+        [
+          15,
+          14,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23
+        ]
+      ],
+      "attack": [
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        50,
+        51,
+        52
+      ],
+      "ultimate": [
+        33,
+        2,
+        3,
+        34,
+        35,
+        36,
+        37,
+        48,
+        53,
+        54
+      ],
+      "hit": [
+        39,
+        38,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        55,
+        56
+      ],
+      "death": 49,
+      "displayScale": 1.42,
+      "effect": 59,
+      "effectHeight": 0.704,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "crack": 80,
+        "veins": [
+          81,
+          82,
+          83,
+          84,
+          90
+        ],
+        "spire": 85,
+        "shard": 86,
+        "twin": 87,
+        "crown": [
+          88,
+          89
+        ],
+        "mountain": [
+          99,
+          91,
+          92,
+          93,
+          94,
+          100,
+          101,
+          102,
+          103,
+          104,
+          105
+        ],
+        "boulder": 106,
+        "amber": [
+          74,
+          75,
+          76,
+          77,
+          78,
+          79
+        ],
+        "block": 104,
+        "hammer": [
+          108,
+          107,
+          109,
+          118,
+          119
+        ],
+        "burst": [
+          62,
+          69
+        ],
+        "twinkle": 73,
+        "ridge": [
+          95,
+          96,
+          97,
+          98
+        ],
+        "rocks": [
+          72,
+          57,
+          66,
+          67,
+          68,
+          70,
+          71
+        ]
+      },
+      "ultimateEffectHeights": {
+        "spire": 1.021,
+        "shard": 0.739,
+        "twin": 1.021,
+        "crown": 1.092,
+        "mountain": 1.303,
+        "boulder": 0.669,
+        "amber": 0.634,
+        "block": 0.704,
+        "burst": 0.81,
+        "twinkle": 0.599,
+        "rocks": 0.599
+      },
+      "ultimateEffectWidths": {
+        "crack": 1.197,
+        "veins": 1.408,
+        "hammer": 0.915,
+        "ridge": 1.549
+      }
+    },
+    "DarkBolt": {
+      "source": "src/assets/Heroes/Range/Secret/dark_bolt.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          19,
+          1,
+          2,
+          3,
+          17,
+          18,
+          20
+        ],
+        [
+          23,
+          4,
+          5,
+          6,
+          21,
+          22,
+          24
+        ]
+      ],
+      "attack": [
+        27,
+        7,
+        8,
+        9,
+        25,
+        26,
+        28,
+        29
+      ],
+      "ultimate": [
+        30,
+        10,
+        11,
+        12,
+        13,
+        14,
+        31,
+        32,
+        33,
+        39,
+        40
+      ],
+      "hit": [
+        36,
+        15,
+        16,
+        34,
+        35,
+        37,
+        38,
+        41
+      ],
+      "death": 42,
+      "displayScale": 1.13,
+      "effect": 46,
+      "effectWidth": 0.85,
+      "effectHeightScale": 1,
+      "hitEffect": 51,
+      "hitEffectHeight": 0.72,
+      "ultimateEffects": {
+        "hush": [
+          82,
+          83,
+          84,
+          85,
+          86,
+          87
+        ],
+        "ring": [
+          74,
+          76,
+          79,
+          80,
+          81
+        ],
+        "burst": 77,
+        "cone": 68,
+        "arc": 70,
+        "arcs": [
+          63,
+          64,
+          65,
+          66
+        ],
+        "beam": 69,
+        "star": 73,
+        "wave": 60,
+        "mote": 55
+      },
+      "ultimateEffectHeights": {
+        "hush": 1.1,
+        "ring": 1.6,
+        "burst": 1.6,
+        "cone": 2.0,
+        "arc": 3.4,
+        "arcs": 1.5,
+        "beam": 1.1,
+        "star": 1.0,
+        "wave": 1.0,
+        "mote": 0.16
+      }
+    },
+    "Masteros": {
+      "source": "src/assets/Heroes/Tanks/Secret/masteros.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          17,
+          1,
+          5,
+          18
+        ],
+        [
+          19,
+          2,
+          20,
+          21,
+          22
+        ]
+      ],
+      "attack": [
+        23,
+        3,
+        6,
+        7,
+        8,
+        24,
+        25,
+        26
+      ],
+      "ultimate": [
+        27,
+        14,
+        28
+      ],
+      "hit": [
+        29,
+        4,
+        9,
+        10,
+        11,
+        12,
+        13,
+        15,
+        16,
+        30,
+        31,
+        33
+      ],
+      "death": 32,
+      "displayScale": 1.15,
+      "effect": 42,
+      "effectHeight": 0.8,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "flame": 58,
+        "ground": 61,
+        "cracks": [
+          59,
+          60
+        ],
+        "rockLeft": [
+          62,
+          51,
+          52,
+          63,
+          64,
+          65
+        ],
+        "rockRight": [
+          66,
+          53,
+          67,
+          68,
+          69,
+          70,
+          71
+        ],
+        "pillar": [
+          75,
+          72,
+          76,
+          84,
+          85
+        ],
+        "giant": [
+          77,
+          73,
+          74,
+          78,
+          79,
+          80,
+          81,
+          82,
+          83
+        ],
+        "boom": [
+          43,
+          36
+        ],
+        "rubble": [
+          86,
+          87
+        ],
+        "rock": 88,
+        "fist": [
+          40,
+          35,
+          41,
+          46,
+          49
+        ],
+        "wave": [
+          89,
+          90,
+          94
+        ],
+        "spark": 37
+      },
+      "ultimateEffectHeights": {
+        "flame": 0.8,
+        "ground": 0.55,
+        "cracks": 0.7,
+        "rockLeft": 0.95,
+        "rockRight": 0.95,
+        "pillar": 1.9,
+        "giant": 2.6,
+        "boom": 1.7,
+        "rubble": 0.5,
+        "rock": 0.4,
+        "fist": 0.8,
+        "wave": 0.9,
+        "spark": 0.36
+      }
+    },
+    "DarkBoltSecret": {
+      "source": "src/assets/Skins/dark_bolt_skin.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          26,
+          1,
+          2,
+          3,
+          18,
+          27,
+          39
+        ],
+        [
+          28,
+          4,
+          5,
+          19,
+          40
+        ]
+      ],
+      "attack": [
+        30,
+        6,
+        7,
+        20,
+        21,
+        22,
+        29,
+        35,
+        41
+      ],
+      "ultimate": [
+        31,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        36,
+        37,
+        42,
+        43,
+        44,
+        45
+      ],
+      "hit": [
+        32,
+        16,
+        17,
+        23,
+        24,
+        25,
+        33,
+        46
+      ],
+      "death": 38,
+      "displayScale": 1.2,
+      "effect": [
+        54,
+        55
+      ],
+      "effectWidth": 0.62,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        65,
+        47,
+        48,
+        64,
+        66,
+        72,
+        73
+      ],
+      "hitEffectHeight": 0.8,
+      "ultimateEffects": {
+        "hush": [
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93
+        ],
+        "ring": [
+          74,
+          94,
+          95,
+          96,
+          97,
+          98,
+          99,
+          100,
+          101,
+          102,
+          103,
+          104,
+          105,
+          106,
+          107,
+          108
+        ],
+        "burst": [
+          116,
+          109,
+          110,
+          115,
+          117,
+          132,
+          133
+        ],
+        "cone": 78,
+        "arc": 83,
+        "arcs": [
+          79,
+          80,
+          81
+        ],
+        "beam": 82,
+        "star": [
+          126,
+          113,
+          114,
+          135,
+          136
+        ],
+        "wave": 67,
+        "mote": 129,
+        "fork": [
+          75,
+          76,
+          77
+        ],
+        "pillar": 118,
+        "floor": [
+          130,
+          111,
+          119,
+          120
+        ]
+      },
+      "ultimateEffectHeights": {
+        "hush": 1.1,
+        "ring": 1.6,
+        "burst": 1.7,
+        "cone": 2.0,
+        "arc": 3.4,
+        "arcs": 1.5,
+        "beam": 1.1,
+        "star": 1.0,
+        "wave": 1.0,
+        "mote": 0.16,
+        "fork": 0.7,
+        "pillar": 2.0
+      },
+      "ultimateEffectWidths": {
+        "floor": 2.4
+      }
+    },
+    "MasterosSecret": {
+      "source": "src/assets/Skins/masteros_skin.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "displayScale": 1.18,
+      "effect": 41,
+      "effectHeight": 0.8,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "flame": 9,
+        "ground": 47,
+        "cracks": 47,
+        "rockLeft": [
+          18,
+          7,
+          8,
+          15,
+          16,
+          17,
+          19,
+          21,
+          22
+        ],
+        "rockRight": [
+          18,
+          7,
+          8,
+          15,
+          16,
+          17,
+          19,
+          21,
+          22
+        ],
+        "pillar": [
+          42,
+          35,
+          36,
+          37,
+          43,
+          44,
+          45,
+          46,
+          54
+        ],
+        "giant": [
+          42,
+          35,
+          36,
+          37,
+          43,
+          44,
+          45,
+          46,
+          54
+        ],
+        "boom": [
+          40,
+          34
+        ],
+        "rubble": 47,
+        "rock": 7,
+        "fist": 11,
+        "wave": 13,
+        "spark": 20,
+        "gems": 39,
+        "rays": 38,
+        "comet": 29,
+        "gem1": 23,
+        "gem2": 26,
+        "gem3": 25,
+        "gem4": 32,
+        "gem5": 31,
+        "gem6": 33
+      },
+      "ultimateEffectHeights": {
+        "flame": 0.8,
+        "ground": 0.8,
+        "cracks": 0.8,
+        "rockLeft": 0.95,
+        "rockRight": 0.95,
+        "pillar": 1.9,
+        "giant": 2.6,
+        "boom": 2.2,
+        "rubble": 0.6,
+        "rock": 0.4,
+        "fist": 0.8,
+        "wave": 0.9,
+        "spark": 0.36,
+        "gems": 1.5,
+        "rays": 1.3,
+        "comet": 0.8,
+        "gem1": 0.34,
+        "gem2": 0.34,
+        "gem3": 0.34,
+        "gem4": 0.34,
+        "gem5": 0.34,
+        "gem6": 0.34
+      }
     }
   },
   "enemies": {
@@ -22918,6 +27214,2646 @@
       },
       "displayScale": 1.35,
       "flip": true
+    },
+    "BrotherhoodMutant": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_1/chapter1_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "orange": [
+        [
+          0,
+          178,
+          838,
+          288
+        ]
+      ],
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "hit": 4,
+      "death": 5,
+      "effect": 6,
+      "effectHeight": 0.6,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        8,
+        9,
+        7,
+        10,
+        13,
+        11,
+        12
+      ],
+      "hitEffectHeight": 0.5,
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 0.96,
+      "flip": true
+    },
+    "MutantBrute": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_1/chapter1_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "orange": [
+        [
+          0,
+          454,
+          838,
+          565
+        ],
+        [
+          326,
+          399,
+          511,
+          450
+        ]
+      ],
+      "idle": [
+        14,
+        15
+      ],
+      "attack": 16,
+      "hit": 17,
+      "death": 18,
+      "effect": [
+        30,
+        22,
+        21,
+        31,
+        29,
+        23,
+        20,
+        25,
+        35,
+        36,
+        38,
+        24,
+        19
+      ],
+      "effectWidth": 0.85,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        32,
+        37,
+        28,
+        34,
+        40,
+        26,
+        27,
+        33,
+        39
+      ],
+      "hitEffectHeight": 0.4,
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 1.15,
+      "flip": true
+    },
+    "PsychicMutant": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_1/chapter1_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "orange": [
+        [
+          0,
+          736,
+          838,
+          891
+        ]
+      ],
+      "idle": [
+        41,
+        42
+      ],
+      "attack": 43,
+      "hit": 44,
+      "death": 45,
+      "effect": [
+        57,
+        47,
+        52,
+        61,
+        53,
+        58,
+        48,
+        66,
+        67,
+        68,
+        49,
+        51,
+        63,
+        56
+      ],
+      "effectWidth": 0.36,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        57,
+        47,
+        52,
+        61,
+        53,
+        58,
+        48,
+        66,
+        67,
+        68,
+        49,
+        51,
+        63,
+        56
+      ],
+      "hitEffectHeight": 0.42,
+      "ultimateEffects": {
+        "buff": [
+          59,
+          60,
+          54,
+          50,
+          55,
+          64,
+          62,
+          46,
+          65
+        ]
+      },
+      "ultimateEffectWidths": {
+        "buff": 1.1
+      },
+      "displayScale": 0.95,
+      "flip": true
+    },
+    "Morphique": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_1/chapter1_boss.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 10,
+      "effectWidth": 0.42,
+      "effectHeightScale": 1,
+      "hitEffect": 12,
+      "hitEffectHeight": 0.6,
+      "ultimateEffects": {
+        "card": [
+          22,
+          21
+        ],
+        "burst": 30
+      },
+      "ultimateEffectHeights": {
+        "burst": 0.75
+      },
+      "ultimateEffectWidths": {
+        "card": 0.7
+      },
+      "upright": [
+        "card"
+      ],
+      "displayScale": 1.3,
+      "flip": true
+    },
+    "HunterRobot": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_2/chapter2_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "orange": [
+        [
+          0,
+          167,
+          835,
+          278
+        ]
+      ],
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "hit": 4,
+      "death": 5,
+      "effect": 9,
+      "effectWidth": 0.42,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        11,
+        8,
+        13,
+        12,
+        6,
+        7,
+        14,
+        10
+      ],
+      "hitEffectHeight": 0.5,
+      "displayScale": 0.97,
+      "flip": true
+    },
+    "HeavyHunterRobot": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_2/chapter2_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "orange": [
+        [
+          0,
+          446,
+          835,
+          568
+        ]
+      ],
+      "idle": [
+        15,
+        16
+      ],
+      "attack": 17,
+      "hit": 18,
+      "death": 19,
+      "effect": 22,
+      "effectHeight": 0.6,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        24,
+        23,
+        20,
+        25,
+        28,
+        21,
+        27,
+        26
+      ],
+      "hitEffectHeight": 0.5,
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 1.18,
+      "flip": true
+    },
+    "SurveillanceDrone": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_2/chapter2_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "orange": [
+        [
+          0,
+          723,
+          835,
+          891
+        ]
+      ],
+      "idle": [
+        29,
+        30
+      ],
+      "attack": 31,
+      "hit": 32,
+      "death": 33,
+      "effect": [
+        36,
+        35,
+        34
+      ],
+      "effectHeight": 0.42,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        36,
+        35,
+        34
+      ],
+      "hitEffectHeight": 0.42,
+      "ultimateEffects": {
+        "buff": 37
+      },
+      "ultimateEffectHeights": {
+        "buff": 0.95
+      },
+      "displayScale": 0.8,
+      "flip": true
+    },
+    "SentiRobotBoss": {
+      "source": "src/assets/Heroes/Range/Mythic/senti_robot.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 9,
+      "effectWidth": 0.5,
+      "effectHeightScale": 1,
+      "hitEffect": 12,
+      "hitEffectHeight": 0.6,
+      "ultimateEffects": {
+        "card": 22,
+        "burst": 32
+      },
+      "ultimateEffectHeights": {
+        "burst": 0.8
+      },
+      "ultimateEffectWidths": {
+        "card": 0.75
+      },
+      "displayScale": 1.6,
+      "flip": true
+    },
+    "EnhancedMercenary": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_3/chapter3_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "hit": 4,
+      "death": 5,
+      "effect": 7,
+      "effectHeight": 0.6,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        8,
+        9,
+        11,
+        10,
+        12,
+        6,
+        13
+      ],
+      "hitEffectHeight": 0.5,
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 0.97,
+      "flip": true
+    },
+    "EnhancedBrute": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_3/chapter3_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        14,
+        15
+      ],
+      "attack": 16,
+      "hit": 17,
+      "death": 18,
+      "effect": 22,
+      "effectWidth": 0.8,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        23,
+        21,
+        19,
+        24,
+        20,
+        25
+      ],
+      "hitEffectHeight": 0.5,
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 1.15,
+      "flip": true
+    },
+    "GeneticTechnician": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_3/chapter3_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        26,
+        27
+      ],
+      "attack": 28,
+      "hit": 29,
+      "death": 30,
+      "effect": [
+        35,
+        41,
+        31,
+        32,
+        40,
+        42,
+        39,
+        34,
+        36
+      ],
+      "effectWidth": 0.42,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        8,
+        9,
+        11,
+        10,
+        12,
+        6,
+        13
+      ],
+      "hitEffectHeight": 0.42,
+      "ultimateEffects": {
+        "buff": [
+          33,
+          43,
+          38,
+          37
+        ]
+      },
+      "ultimateEffectHeights": {
+        "buff": 0.9
+      },
+      "displayScale": 0.96,
+      "flip": true
+    },
+    "JuggTitanBoss": {
+      "source": "src/assets/Heroes/Tanks/Legendary/jugg_titan.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 9,
+      "effectHeight": 0.65,
+      "effectHeightScale": 1,
+      "hitEffect": 12,
+      "hitEffectHeight": 0.65,
+      "ultimateEffects": {
+        "fan": 34,
+        "slam": [
+          57,
+          48,
+          49
+        ],
+        "burst": 56
+      },
+      "ultimateEffectHeights": {
+        "fan": 0.95,
+        "burst": 0.8
+      },
+      "ultimateEffectWidths": {
+        "slam": 1.2
+      },
+      "mirror": [
+        "effect",
+        "fan"
+      ],
+      "displayScale": 1.5,
+      "flip": true
+    },
+    "MagneticMutant": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_4/chapter4_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "hit": 4,
+      "death": 5,
+      "effect": [
+        8,
+        12,
+        6
+      ],
+      "effectWidth": 0.42,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        10,
+        13,
+        7,
+        14,
+        9,
+        11
+      ],
+      "hitEffectHeight": 0.5,
+      "displayScale": 0.96,
+      "flip": true
+    },
+    "MetalGuardian": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_4/chapter4_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        15,
+        16
+      ],
+      "attack": 17,
+      "hit": 18,
+      "death": 19,
+      "effect": [
+        22,
+        23
+      ],
+      "effectHeight": 0.62,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        25,
+        21,
+        20,
+        24,
+        26,
+        27,
+        28
+      ],
+      "hitEffectHeight": 0.5,
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 1.18,
+      "flip": true
+    },
+    "PsychicChanneler": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_4/chapter4_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        29,
+        30
+      ],
+      "attack": 31,
+      "hit": 32,
+      "death": 33,
+      "effect": [
+        36,
+        35,
+        37,
+        38,
+        40,
+        34
+      ],
+      "effectWidth": 0.32,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        10,
+        13,
+        7,
+        14,
+        9,
+        11
+      ],
+      "hitEffectHeight": 0.42,
+      "ultimateEffects": {
+        "buff": 39
+      },
+      "ultimateEffectWidths": {
+        "buff": 1.1
+      },
+      "displayScale": 0.94,
+      "flip": true
+    },
+    "Bladetooth": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_4/chapter4_elite.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 9,
+      "effectHeight": 0.62,
+      "effectHeightScale": 1,
+      "hitEffect": 13,
+      "hitEffectHeight": 0.6,
+      "ultimateEffects": {
+        "slam": 41,
+        "burst": 29
+      },
+      "ultimateEffectHeights": {
+        "burst": 0.8
+      },
+      "ultimateEffectWidths": {
+        "slam": 1.05
+      },
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 1.3,
+      "flip": true
+    },
+    "ProfessorMagnetBoss": {
+      "source": "src/assets/Heroes/Range/Secret/professor_magnet.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          50
+        ],
+        [
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          51
+        ]
+      ],
+      "attack": [
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29
+      ],
+      "ultimate": [
+        1,
+        2,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40
+      ],
+      "hit": [
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        52
+      ],
+      "death": 49,
+      "effect": 59,
+      "effectWidth": 0.6,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        68,
+        71,
+        85,
+        84,
+        69,
+        70,
+        89
+      ],
+      "hitEffectHeight": 0.5,
+      "ultimateEffects": {
+        "fan": [
+          117,
+          112,
+          108,
+          114,
+          109,
+          115,
+          116,
+          119,
+          111,
+          113,
+          110,
+          118
+        ],
+        "card": [
+          170,
+          140,
+          174,
+          173,
+          139,
+          172,
+          171
+        ],
+        "burst": [
+          147,
+          142,
+          186,
+          181,
+          177,
+          141,
+          143,
+          189,
+          176,
+          149,
+          188,
+          179,
+          187,
+          175,
+          184,
+          148,
+          178,
+          146,
+          183,
+          145,
+          182,
+          150,
+          144,
+          185,
+          180
+        ]
+      },
+      "ultimateEffectHeights": {
+        "burst": 0.85
+      },
+      "ultimateEffectWidths": {
+        "fan": 1.2,
+        "card": 0.8
+      },
+      "mirror": [
+        "hitEffect"
+      ],
+      "displayScale": 1.45,
+      "flip": true
+    },
+    "GammaMutant": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_5/chapter5_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "hit": 4,
+      "death": 5,
+      "effect": [
+        7,
+        6,
+        9
+      ],
+      "effectHeight": 0.52,
+      "effectHeightScale": 1,
+      "hitEffect": 8,
+      "hitEffectHeight": 0.5,
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 0.98,
+      "flip": true
+    },
+    "GammaBrute": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_5/chapter5_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        10,
+        11
+      ],
+      "attack": 12,
+      "hit": 13,
+      "death": 14,
+      "effect": 17,
+      "effectWidth": 0.85,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        19,
+        20,
+        15,
+        18,
+        16,
+        21
+      ],
+      "hitEffectHeight": 0.5,
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 1.2,
+      "flip": true
+    },
+    "GammaScientist": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_5/chapter5_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        22,
+        23
+      ],
+      "attack": 24,
+      "hit": 25,
+      "death": 26,
+      "effect": [
+        33,
+        30,
+        32,
+        31
+      ],
+      "effectWidth": 0.42,
+      "effectHeightScale": 1,
+      "hitEffect": 8,
+      "hitEffectHeight": 0.42,
+      "ultimateEffects": {
+        "buff": [
+          34,
+          28,
+          27,
+          29
+        ]
+      },
+      "ultimateEffectWidths": {
+        "buff": 1.0
+      },
+      "displayScale": 0.94,
+      "flip": true
+    },
+    "AbsorbingGuy": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_5/chapter5_elite.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 13,
+      "effectHeight": 0.6,
+      "effectHeightScale": 1,
+      "hitEffect": 15,
+      "hitEffectHeight": 0.6,
+      "ultimateEffects": {
+        "slam": [
+          33,
+          35,
+          36,
+          37,
+          23,
+          34
+        ],
+        "fan": [
+          45,
+          46,
+          42,
+          59,
+          58
+        ]
+      },
+      "ultimateEffectWidths": {
+        "slam": 1.15,
+        "fan": 1.4
+      },
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 1.3,
+      "flip": true
+    },
+    "Abom": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_5/chapter5_boss.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 10,
+      "effectHeight": 0.65,
+      "effectHeightScale": 1,
+      "hitEffect": 13,
+      "hitEffectHeight": 0.65,
+      "ultimateEffects": {
+        "slam": 40,
+        "fan": [
+          37,
+          39,
+          36,
+          26,
+          38,
+          22,
+          23,
+          46,
+          45,
+          44
+        ]
+      },
+      "ultimateEffectWidths": {
+        "slam": 1.15,
+        "fan": 1.5
+      },
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 1.5,
+      "flip": true
+    },
+    "GammaSoldier": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_6/chapter6_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "orange": [
+        [
+          0,
+          167,
+          835,
+          281
+        ]
+      ],
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "hit": 4,
+      "death": 5,
+      "effect": [
+        8,
+        7,
+        10,
+        6,
+        11
+      ],
+      "effectWidth": 0.42,
+      "effectHeightScale": 1,
+      "hitEffect": 9,
+      "hitEffectHeight": 0.5,
+      "displayScale": 0.96,
+      "flip": true
+    },
+    "GammaHeavy": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_6/chapter6_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "orange": [
+        [
+          0,
+          447,
+          835,
+          557
+        ],
+        [
+          389,
+          403,
+          512,
+          449
+        ]
+      ],
+      "idle": [
+        12,
+        13
+      ],
+      "attack": 14,
+      "hit": 15,
+      "death": 16,
+      "effect": [
+        22,
+        23,
+        17,
+        21
+      ],
+      "effectHeight": 0.65,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        24,
+        20,
+        18,
+        19,
+        26,
+        25
+      ],
+      "hitEffectHeight": 0.5,
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 1.18,
+      "flip": true
+    },
+    "RadiationTechnician": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_6/chapter6_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "orange": [
+        [
+          0,
+          730,
+          835,
+          891
+        ],
+        [
+          0,
+          167,
+          835,
+          281
+        ]
+      ],
+      "idle": [
+        27,
+        28
+      ],
+      "attack": 29,
+      "hit": 30,
+      "death": 31,
+      "effect": [
+        36,
+        35,
+        42,
+        32,
+        37,
+        41,
+        40,
+        34,
+        38,
+        33
+      ],
+      "effectWidth": 0.32,
+      "effectHeightScale": 1,
+      "hitEffect": 9,
+      "hitEffectHeight": 0.42,
+      "ultimateEffects": {
+        "buff": 39
+      },
+      "ultimateEffectHeights": {
+        "buff": 0.9
+      },
+      "displayScale": 0.95,
+      "flip": true
+    },
+    "BBomb": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_6/chapter6_elite.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 8,
+      "effectHeight": 0.65,
+      "effectHeightScale": 1,
+      "hitEffect": 11,
+      "hitEffectHeight": 0.6,
+      "ultimateEffects": {
+        "slam": 25,
+        "fan": 22
+      },
+      "ultimateEffectHeights": {
+        "fan": 0.95
+      },
+      "ultimateEffectWidths": {
+        "slam": 1.0
+      },
+      "mirror": [
+        "effect",
+        "fan"
+      ],
+      "displayScale": 1.4,
+      "flip": true
+    },
+    "RedAngryHero": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_6/chapter6_boss.png",
+      "alpha": 128,
+      "dilate": 1,
+      "orange": [
+        [
+          0,
+          262,
+          1229,
+          819
+        ]
+      ],
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 8,
+      "effectHeight": 0.7,
+      "effectHeightScale": 1,
+      "hitEffect": 11,
+      "hitEffectHeight": 0.65,
+      "ultimateEffects": {
+        "slam": [
+          29,
+          30,
+          31,
+          20,
+          21
+        ],
+        "burst": 23
+      },
+      "ultimateEffectHeights": {
+        "slam": 1.15,
+        "burst": 0.75
+      },
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 1.5,
+      "flip": true
+    },
+    "SkrollInfiltrator": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_7/chapter7_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "hit": 4,
+      "death": 5,
+      "effect": 6,
+      "effectWidth": 0.4,
+      "effectHeightScale": 1,
+      "hitEffect": 7,
+      "hitEffectHeight": 0.5,
+      "displayScale": 0.95,
+      "flip": true
+    },
+    "EnhancedSkroll": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_7/chapter7_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        8,
+        9
+      ],
+      "attack": 10,
+      "hit": 11,
+      "death": 12,
+      "effect": 15,
+      "effectHeight": 0.6,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        16,
+        13,
+        14,
+        19,
+        18,
+        17
+      ],
+      "hitEffectHeight": 0.5,
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 1.15,
+      "flip": true
+    },
+    "SkrollScientist": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_7/chapter7_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        20,
+        21
+      ],
+      "attack": 22,
+      "hit": 23,
+      "death": 24,
+      "effect": [
+        29,
+        28,
+        30,
+        35,
+        34
+      ],
+      "effectHeight": 0.42,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        29,
+        28,
+        30,
+        35,
+        34
+      ],
+      "hitEffectHeight": 0.42,
+      "ultimateEffects": {
+        "buff": [
+          32,
+          38,
+          25,
+          36,
+          27,
+          26,
+          37,
+          31,
+          33
+        ]
+      },
+      "ultimateEffectHeights": {
+        "buff": 0.95
+      },
+      "displayScale": 0.94,
+      "flip": true
+    },
+    "WonderSkrollLieutenant": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_7/chapter7_elite.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 15,
+      "effectHeight": 0.55,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        13,
+        7,
+        14
+      ],
+      "hitEffectHeight": 0.6,
+      "ultimateEffects": {
+        "card": 30,
+        "burst": [
+          56,
+          54,
+          45,
+          55,
+          61,
+          44,
+          57,
+          60
+        ]
+      },
+      "ultimateEffectHeights": {
+        "burst": 0.85
+      },
+      "ultimateEffectWidths": {
+        "card": 0.5
+      },
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 1.28,
+      "flip": true
+    },
+    "Bokpai": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_7/chapter7_elite2.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 12,
+      "effectWidth": 0.55,
+      "effectHeightScale": 1,
+      "hitEffect": 20,
+      "hitEffectHeight": 0.6,
+      "ultimateEffects": {
+        "slam": 31,
+        "burst": [
+          50,
+          41,
+          54,
+          49,
+          44,
+          39,
+          55,
+          57,
+          42,
+          52,
+          40,
+          51,
+          56,
+          53,
+          43
+        ]
+      },
+      "ultimateEffectHeights": {
+        "burst": 0.75
+      },
+      "ultimateEffectWidths": {
+        "slam": 0.95
+      },
+      "displayScale": 1.2,
+      "flip": true
+    },
+    "WonderSkroll": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_7/chapter7_boss.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 13,
+      "effectHeight": 0.6,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        15,
+        7
+      ],
+      "hitEffectHeight": 0.65,
+      "ultimateEffects": {
+        "card": 53,
+        "burst": 56
+      },
+      "ultimateEffectHeights": {
+        "burst": 0.85
+      },
+      "ultimateEffectWidths": {
+        "card": 0.75
+      },
+      "mirror": [
+        "effect"
+      ],
+      "upright": [
+        "card"
+      ],
+      "displayScale": 1.4,
+      "flip": true
+    },
+    "AncientMutantWarrior": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_8/chapter8_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "hit": 4,
+      "death": 5,
+      "effect": 6,
+      "effectHeight": 0.55,
+      "effectHeightScale": 1,
+      "hitEffect": 7,
+      "hitEffectHeight": 0.5,
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 0.97,
+      "flip": true
+    },
+    "CelestialEnhancedGuardian": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_8/chapter8_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        8,
+        9
+      ],
+      "attack": 10,
+      "hit": 11,
+      "death": 12,
+      "effect": 14,
+      "effectHeight": 0.6,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        15,
+        16,
+        17,
+        13
+      ],
+      "hitEffectHeight": 0.5,
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 1.18,
+      "flip": true
+    },
+    "GeneticPriest": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_8/chapter8_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        18,
+        19
+      ],
+      "attack": 20,
+      "hit": 21,
+      "death": 22,
+      "effect": 24,
+      "effectHeight": 0.45,
+      "effectHeightScale": 1,
+      "hitEffect": 24,
+      "hitEffectHeight": 0.42,
+      "ultimateEffects": {
+        "buff": [
+          26,
+          28,
+          23,
+          25,
+          27
+        ]
+      },
+      "ultimateEffectHeights": {
+        "buff": 0.95
+      },
+      "displayScale": 1.01,
+      "flip": true
+    },
+    "Arkangel": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_8/chapter8_elite.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": [
+        9,
+        10
+      ],
+      "effectWidth": 0.5,
+      "effectHeightScale": 1,
+      "hitEffect": 14,
+      "hitEffectHeight": 0.6,
+      "ultimateEffects": {
+        "fan": [
+          64,
+          67,
+          60,
+          72,
+          66,
+          70,
+          61,
+          73,
+          71,
+          62,
+          74,
+          68,
+          63,
+          65,
+          69
+        ],
+        "card": [
+          27,
+          28,
+          25,
+          29,
+          30,
+          26
+        ]
+      },
+      "ultimateEffectHeights": {
+        "fan": 1.1
+      },
+      "ultimateEffectWidths": {
+        "card": 0.7
+      },
+      "displayScale": 1.31,
+      "flip": true
+    },
+    "Exudos": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_8/chapter8_elite_2.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": [
+        9,
+        19,
+        10,
+        20
+      ],
+      "effectWidth": 0.55,
+      "effectHeightScale": 1,
+      "hitEffect": 13,
+      "hitEffectHeight": 0.55,
+      "ultimateEffects": {
+        "fan": 21,
+        "card": 12,
+        "burst": [
+          56,
+          37,
+          39,
+          55,
+          40,
+          57,
+          59,
+          58,
+          38,
+          36
+        ]
+      },
+      "ultimateEffectHeights": {
+        "fan": 1.0,
+        "burst": 0.9
+      },
+      "ultimateEffectWidths": {
+        "card": 0.5
+      },
+      "displayScale": 1.28,
+      "flip": true
+    },
+    "CrisisBoss": {
+      "source": "src/assets/Heroes/Tanks/Secret/crisis.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        4,
+        5
+      ],
+      "attack": [
+        2,
+        6,
+        7,
+        12
+      ],
+      "ultimate": [
+        1,
+        3,
+        8
+      ],
+      "hit": [
+        9,
+        10,
+        13
+      ],
+      "death": 11,
+      "effect": [
+        22,
+        35,
+        23
+      ],
+      "effectWidth": 0.6,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        31,
+        15,
+        14,
+        19,
+        30,
+        18,
+        43,
+        34,
+        32,
+        38,
+        41,
+        42,
+        29
+      ],
+      "hitEffectHeight": 0.65,
+      "ultimateEffects": {
+        "slam": [
+          65,
+          66,
+          76
+        ],
+        "burst": [
+          67,
+          70,
+          69,
+          71,
+          68
+        ]
+      },
+      "ultimateEffectHeights": {
+        "slam": 1.05,
+        "burst": 0.7
+      },
+      "displayScale": 1.55,
+      "flip": true
+    },
+    "MoloidWarrior": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_9/chapter9_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "hit": 4,
+      "death": 5,
+      "effect": 7,
+      "effectWidth": 0.8,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        8,
+        9,
+        11,
+        6,
+        10,
+        12
+      ],
+      "hitEffectHeight": 0.5,
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 0.86,
+      "flip": true
+    },
+    "MoloidBrute": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_9/chapter9_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        13,
+        14
+      ],
+      "attack": 15,
+      "hit": 16,
+      "death": 17,
+      "effect": [
+        19,
+        18,
+        21,
+        20
+      ],
+      "effectHeight": 0.6,
+      "effectHeightScale": 1,
+      "hitEffect": 22,
+      "hitEffectHeight": 0.35,
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 1.12,
+      "flip": true
+    },
+    "MoloidShaman": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_9/chapter9_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        23,
+        24
+      ],
+      "attack": 25,
+      "hit": 26,
+      "death": 27,
+      "effect": [
+        30,
+        29,
+        28,
+        36,
+        35,
+        34,
+        31,
+        32
+      ],
+      "effectWidth": 0.36,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        30,
+        29,
+        28,
+        36,
+        35,
+        34,
+        31,
+        32
+      ],
+      "hitEffectHeight": 0.42,
+      "ultimateEffects": {
+        "buff": 33
+      },
+      "ultimateEffectWidths": {
+        "buff": 1.1
+      },
+      "displayScale": 1.0,
+      "flip": true
+    },
+    "Tyran": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_9/chapter9_elite.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": [
+        9,
+        11,
+        10
+      ],
+      "effectWidth": 0.5,
+      "effectHeightScale": 1,
+      "hitEffect": 17,
+      "hitEffectHeight": 0.55,
+      "ultimateEffects": {
+        "card": [
+          37,
+          30,
+          44,
+          43
+        ],
+        "burst": [
+          73,
+          60,
+          59,
+          57,
+          62,
+          81,
+          61,
+          58,
+          63
+        ]
+      },
+      "ultimateEffectHeights": {
+        "burst": 0.8
+      },
+      "ultimateEffectWidths": {
+        "card": 0.6
+      },
+      "upright": [
+        "card"
+      ],
+      "displayScale": 1.18,
+      "flip": true
+    },
+    "AberrantCro": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_9/chapter9_elite_2.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 10,
+      "effectWidth": 0.95,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        40,
+        41,
+        38,
+        39
+      ],
+      "hitEffectHeight": 0.55,
+      "ultimateEffects": {
+        "fan": 33,
+        "card": 27
+      },
+      "ultimateEffectHeights": {
+        "fan": 1.1
+      },
+      "ultimateEffectWidths": {
+        "card": 0.75
+      },
+      "mirror": [
+        "effect"
+      ],
+      "upright": [
+        "card"
+      ],
+      "displayScale": 1.3,
+      "flip": true
+    },
+    "MoleGuyGaginto": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_9/chapter9_boss.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        2,
+        3
+      ],
+      "attack": [
+        4,
+        6
+      ],
+      "ultimate": [
+        5,
+        8,
+        7,
+        1
+      ],
+      "hit": 9,
+      "death": 10,
+      "effect": [
+        18,
+        17
+      ],
+      "effectHeight": 0.45,
+      "effectHeightScale": 1,
+      "hitEffect": 19,
+      "hitEffectHeight": 0.45,
+      "ultimateEffects": {
+        "slam": [
+          35,
+          25,
+          24,
+          36
+        ],
+        "fan": 29
+      },
+      "ultimateEffectWidths": {
+        "slam": 0.75,
+        "fan": 0.9
+      },
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 1.75,
+      "flip": true
+    },
+    "ChronalSoldier": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_10/chapter10_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "hit": 4,
+      "death": 5,
+      "effect": 6,
+      "effectHeight": 0.6,
+      "effectHeightScale": 1,
+      "hitEffect": 7,
+      "hitEffectHeight": 0.5,
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 0.96,
+      "flip": true
+    },
+    "ChronalGuardian": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_10/chapter10_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        8,
+        9
+      ],
+      "attack": 10,
+      "hit": 11,
+      "death": 12,
+      "effect": 13,
+      "effectHeight": 0.62,
+      "effectHeightScale": 1,
+      "hitEffect": 14,
+      "hitEffectHeight": 0.55,
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 1.12,
+      "flip": true
+    },
+    "ChronalTechnician": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_10/chapter10_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        15,
+        16
+      ],
+      "attack": 17,
+      "hit": 18,
+      "death": 19,
+      "effect": 20,
+      "effectWidth": 0.36,
+      "effectHeightScale": 1,
+      "hitEffect": 7,
+      "hitEffectHeight": 0.42,
+      "ultimateEffects": {
+        "buff": [
+          22,
+          24,
+          26,
+          27,
+          23,
+          28,
+          25,
+          21
+        ]
+      },
+      "ultimateEffectHeights": {
+        "buff": 0.9
+      },
+      "displayScale": 0.96,
+      "flip": true
+    },
+    "RamaTit": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_10/chapter10_elite.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 8,
+      "effectWidth": 0.5,
+      "effectHeightScale": 1,
+      "hitEffect": 10,
+      "hitEffectHeight": 0.55,
+      "ultimateEffects": {
+        "slam": 48,
+        "fan": [
+          44,
+          62,
+          47,
+          41,
+          34,
+          46,
+          42,
+          43,
+          45
+        ]
+      },
+      "ultimateEffectWidths": {
+        "slam": 1.0,
+        "fan": 1.2
+      },
+      "upright": [
+        "effect"
+      ],
+      "displayScale": 1.2,
+      "flip": true
+    },
+    "RedCenturi": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_10/chapter10_elite_2.png",
+      "alpha": 128,
+      "dilate": 1,
+      "orange": [
+        [
+          0,
+          262,
+          1229,
+          819
+        ]
+      ],
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": [
+        8,
+        9,
+        21,
+        17
+      ],
+      "effectWidth": 0.5,
+      "effectHeightScale": 1,
+      "hitEffect": 11,
+      "hitEffectHeight": 0.6,
+      "ultimateEffects": {
+        "card": [
+          26,
+          27,
+          31
+        ],
+        "burst": 41
+      },
+      "ultimateEffectHeights": {
+        "burst": 0.8
+      },
+      "ultimateEffectWidths": {
+        "card": 0.6
+      },
+      "displayScale": 1.25,
+      "flip": true
+    },
+    "ConquerorBoss": {
+      "source": "src/assets/Heroes/Range/Mythic/conqueror.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 20,
+      "effectWidth": 0.6,
+      "effectHeightScale": 1,
+      "hitEffect": 93,
+      "hitEffectHeight": 0.65,
+      "ultimateEffects": {
+        "slam": 53,
+        "burst": 75,
+        "fan": [
+          71,
+          72,
+          73
+        ]
+      },
+      "ultimateEffectHeights": {
+        "slam": 1.15,
+        "burst": 0.8,
+        "fan": 1.1
+      },
+      "displayScale": 1.45,
+      "flip": true
+    },
+    "DunphyBoss": {
+      "source": "src/assets/Boss_Fights/dunphy_the_duck.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": [
+        12,
+        22
+      ],
+      "effectWidth": 0.62,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        16,
+        7,
+        15,
+        17,
+        25,
+        26
+      ],
+      "hitEffectHeight": 0.62,
+      "ultimateEffects": {
+        "flash": 14,
+        "rocket": 29,
+        "salvo": [
+          39,
+          44,
+          45,
+          56
+        ],
+        "impact": [
+          50,
+          51
+        ],
+        "boom": [
+          52,
+          38,
+          40,
+          41,
+          42,
+          43,
+          57,
+          58,
+          61,
+          62
+        ],
+        "smoke": [
+          53,
+          54,
+          55,
+          59,
+          60,
+          63
+        ],
+        "fireball": 49,
+        "bullet": 11,
+        "casing": 9,
+        "slam": [
+          50,
+          51
+        ],
+        "fan": [
+          50,
+          51
+        ]
+      },
+      "ultimateEffectHeights": {
+        "flash": 0.7,
+        "rocket": 0.42,
+        "salvo": 1.2,
+        "impact": 1.1,
+        "boom": 2.4,
+        "smoke": 1.1,
+        "fireball": 0.6,
+        "bullet": 0.2,
+        "casing": 0.13,
+        "slam": 1.0,
+        "fan": 0.85
+      },
+      "displayScale": 1.62,
+      "flip": true,
+      "mirror": [
+        "effect"
+      ]
+    },
+    "GrandgantoBoss": {
+      "source": "src/assets/Boss_Fights/grandganto.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          25,
+          5,
+          7,
+          8,
+          9,
+          10,
+          11,
+          26
+        ],
+        [
+          28,
+          12,
+          13,
+          14,
+          15,
+          27,
+          29
+        ]
+      ],
+      "attack": [
+        30,
+        16,
+        17,
+        18,
+        19,
+        31,
+        32,
+        33
+      ],
+      "ultimate": [
+        34,
+        1,
+        2,
+        3,
+        4,
+        6,
+        20,
+        35,
+        36
+      ],
+      "hit": [
+        37,
+        21,
+        22,
+        23,
+        24,
+        38,
+        39
+      ],
+      "death": 40,
+      "effect": 50,
+      "effectHeight": 0.95,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        55,
+        56
+      ],
+      "hitEffectHeight": 0.6,
+      "ultimateEffects": {
+        "rift": 65,
+        "crack": 64,
+        "arm": 67,
+        "reach": 68,
+        "pair": 79,
+        "four": 70,
+        "six": 80,
+        "grab": 82,
+        "pound": [
+          77,
+          73,
+          78,
+          89,
+          91
+        ],
+        "swing": [
+          76,
+          71,
+          72,
+          75,
+          88
+        ],
+        "burst": [
+          55,
+          56
+        ],
+        "curl": 43,
+        "glint": 84,
+        "slam": [
+          55,
+          56
+        ],
+        "fan": [
+          55,
+          56
+        ]
+      },
+      "ultimateEffectHeights": {
+        "rift": 1.0,
+        "crack": 0.6,
+        "arm": 1.2,
+        "reach": 0.9,
+        "pair": 1.1,
+        "four": 1.3,
+        "six": 2.0,
+        "grab": 1.25,
+        "pound": 1.4,
+        "swing": 0.9,
+        "burst": 0.9,
+        "curl": 0.5,
+        "glint": 0.3,
+        "slam": 1.0,
+        "fan": 0.85
+      },
+      "displayScale": 1.6,
+      "flip": true,
+      "mirror": [
+        "effect"
+      ]
+    },
+    "ApilfiskBoss": {
+      "source": "src/assets/Boss_Fights/apilfisk.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          25,
+          1,
+          2,
+          3,
+          5,
+          26,
+          27,
+          28
+        ],
+        [
+          29,
+          6,
+          7,
+          8,
+          30,
+          31
+        ]
+      ],
+      "attack": [
+        32,
+        9,
+        10,
+        11,
+        12,
+        13,
+        33
+      ],
+      "ultimate": [
+        34,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        35,
+        40
+      ],
+      "hit": [
+        37,
+        20,
+        21,
+        22,
+        23,
+        24,
+        38,
+        39
+      ],
+      "death": 41,
+      "effect": [
+        64,
+        65
+      ],
+      "effectWidth": 0.85,
+      "effectHeightScale": 1,
+      "hitEffect": 82,
+      "hitEffectHeight": 0.62,
+      "ultimateEffects": {
+        "orb": 62,
+        "vortex": [
+          63,
+          69
+        ],
+        "breath": 68,
+        "stream": 67,
+        "wave": 75,
+        "crescent": [
+          77,
+          78
+        ],
+        "eruption": [
+          79,
+          71,
+          72,
+          73,
+          80,
+          81,
+          83
+        ],
+        "burst": 82,
+        "lash": 49,
+        "coil": 50,
+        "tentacle": 44,
+        "curl": 87,
+        "slam": [
+          79,
+          71,
+          72,
+          73,
+          80,
+          81,
+          83
+        ],
+        "fan": 82
+      },
+      "ultimateEffectHeights": {
+        "orb": 0.6,
+        "vortex": 1.4,
+        "breath": 1.8,
+        "stream": 0.9,
+        "wave": 1.4,
+        "crescent": 1.8,
+        "eruption": 1.7,
+        "burst": 1.1,
+        "lash": 0.9,
+        "coil": 0.55,
+        "tentacle": 1.1,
+        "curl": 0.7,
+        "slam": 1.0,
+        "fan": 0.85
+      },
+      "displayScale": 1.62,
+      "flip": true,
+      "mirror": [
+        "effect"
+      ]
+    },
+    "DwelleranBoss": {
+      "source": "src/assets/Boss_Fights/dwelleran.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          9,
+          6,
+          16,
+          18
+        ],
+        [
+          10,
+          15,
+          20
+        ]
+      ],
+      "attack": [
+        11,
+        5,
+        21,
+        22
+      ],
+      "ultimate": [
+        7,
+        1,
+        2,
+        12,
+        13,
+        24
+      ],
+      "hit": [
+        14,
+        3,
+        23,
+        25
+      ],
+      "death": 17,
+      "effect": [
+        48,
+        49,
+        50,
+        55
+      ],
+      "effectWidth": 0.85,
+      "effectHeightScale": 1,
+      "hitEffect": 36,
+      "hitEffectHeight": 0.62,
+      "ultimateEffects": {
+        "slash": 29,
+        "claws": 30,
+        "cross": 37,
+        "jaws": [
+          46,
+          54
+        ],
+        "shut": 47,
+        "rush": [
+          48,
+          49,
+          50,
+          55
+        ],
+        "ring": 51,
+        "vortex": [
+          52,
+          53,
+          43,
+          56
+        ],
+        "pack": [
+          57,
+          58
+        ],
+        "maw": [
+          61,
+          60,
+          62
+        ],
+        "swirl": 63,
+        "burst": 64,
+        "hole": [
+          67,
+          65,
+          66,
+          68,
+          69,
+          70
+        ],
+        "fang": 71,
+        "slam": 36,
+        "fan": 63
+      },
+      "ultimateEffectHeights": {
+        "slash": 0.9,
+        "claws": 0.9,
+        "cross": 0.8,
+        "jaws": 1.6,
+        "shut": 1.1,
+        "rush": 0.9,
+        "ring": 1.3,
+        "vortex": 1.8,
+        "pack": 1.3,
+        "maw": 3.4,
+        "swirl": 2.2,
+        "burst": 1.2,
+        "hole": 1.4,
+        "fang": 0.5,
+        "slam": 1.0,
+        "fan": 0.85
+      },
+      "orange": [
+        [
+          0,
+          340,
+          1500,
+          1000
+        ]
+      ],
+      "displayScale": 1.7,
+      "flip": true,
+      "mirror": [
+        "effect"
+      ]
+    },
+    "HydraBoss": {
+      "source": "src/assets/Boss_Fights/hydra.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 10,
+      "effectWidth": 0.62,
+      "effectHeightScale": 1,
+      "hitEffect": 13,
+      "hitEffectHeight": 0.6,
+      "ultimateEffects": {
+        "spark": [
+          8,
+          7,
+          9
+        ],
+        "fire": [
+          12,
+          24
+        ],
+        "twin": 29,
+        "triple": 28,
+        "curve": 30,
+        "burst": 13,
+        "floor": [
+          14,
+          15,
+          16
+        ],
+        "line": [
+          40,
+          41
+        ],
+        "tall": 37,
+        "blaze": [
+          42,
+          38,
+          43
+        ],
+        "row": 44,
+        "camp": [
+          35,
+          34,
+          36,
+          39
+        ],
+        "star": 25,
+        "slam": 13,
+        "fan": 13
+      },
+      "ultimateEffectHeights": {
+        "spark": 0.5,
+        "fire": 0.8,
+        "twin": 1.6,
+        "triple": 1.7,
+        "curve": 1.1,
+        "burst": 1.1,
+        "floor": 0.5,
+        "line": 0.8,
+        "tall": 1.7,
+        "blaze": 1.1,
+        "row": 0.7,
+        "camp": 1.4,
+        "star": 0.8,
+        "slam": 1.0,
+        "fan": 0.85
+      },
+      "extraEffects": {
+        "source": "src/assets/Boss_Fights/hydra_head.png",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "head": 1
+        },
+        "ultimateEffectHeights": {
+          "head": 1.12
+        }
+      },
+      "displayScale": 1.72,
+      "flip": true,
+      "mirror": [
+        "effect"
+      ]
     }
   },
   "petSize": {
@@ -24620,6 +31556,215 @@
           "SingedFieldJacket",
           "InitiatesGi"
         ]
+      },
+      {
+        "atlas": "Act3Chapter1",
+        "source": "src/assets/Story_Mode/Act_3/Chapter_1/chapter1_items.png",
+        "columns": 5,
+        "rows": 2,
+        "items": [
+          "BrotherhoodKnife",
+          "BrotherhoodVest",
+          "PsionicCirclet",
+          "CrescentReaper",
+          "HornguardCarapace",
+          "MetamorphBlades",
+          "CrownOfEvolution"
+        ]
+      },
+      {
+        "atlas": "Act3Chapter2",
+        "source": "src/assets/Story_Mode/Act_3/Chapter_2/chapter2_items.png",
+        "columns": 5,
+        "rows": 2,
+        "items": [
+          "HunterRifle",
+          "HunterPlating",
+          "HunterVisor",
+          "HunterBeamCannon",
+          "PrimeHunterArmor",
+          "AdaptiveCore",
+          "FinalDirective"
+        ]
+      },
+      {
+        "atlas": "Act3Chapter3",
+        "source": "src/assets/Story_Mode/Act_3/Chapter_3/chapter3_items.png",
+        "columns": 5,
+        "rows": 2,
+        "items": [
+          "PistonHammer",
+          "EnhancedCombatVest",
+          "EnhancerSerum",
+          "MagmaMace",
+          "UnstoppableArmor",
+          "TitansRubyHeart",
+          "CataclysmAxe"
+        ]
+      },
+      {
+        "atlas": "Act3Chapter4",
+        "source": "src/assets/Story_Mode/Act_3/Chapter_4/chapter4_items.png",
+        "columns": 5,
+        "rows": 2,
+        "items": [
+          "MagneticLance",
+          "ScrapIronPlate",
+          "LodestonePendant",
+          "BladetoothsClaws",
+          "MagnetsRegalia",
+          "CrownOfPolarity",
+          "PoleshiftBlade"
+        ]
+      },
+      {
+        "atlas": "Act3Chapter5",
+        "source": "src/assets/Story_Mode/Act_3/Chapter_5/chapter5_items.png",
+        "columns": 5,
+        "rows": 2,
+        "items": [
+          "GammaKnuckles",
+          "GammaHazardPlate",
+          "GammaShardNecklace",
+          "IrradiatedGauntlet",
+          "GammaReactorPlate",
+          "AbominableHeart",
+          "GammaKingsGauntlet"
+        ]
+      },
+      {
+        "atlas": "Act3Chapter6",
+        "source": "src/assets/Story_Mode/Act_3/Chapter_6/chapter6_items.png",
+        "columns": 5,
+        "rows": 2,
+        "items": [
+          "BreachingHammer",
+          "GammaTrooperArmor",
+          "CommandersAmulet",
+          "RedHotAxe",
+          "PressurePlateArmor",
+          "RedlineCore",
+          "AxeOfTheRedGeneral"
+        ]
+      },
+      {
+        "atlas": "Act3Chapter7",
+        "source": "src/assets/Story_Mode/Act_3/Chapter_7/chapter7_items.png",
+        "columns": 5,
+        "rows": 2,
+        "items": [
+          "InfiltratorsKris",
+          "SkrollSkinsuit",
+          "SkrollGenomeMedallion",
+          "FrostclawGauntlet",
+          "CrystalbackArmor",
+          "FourfoldSigil",
+          "WonderFist"
+        ]
+      },
+      {
+        "atlas": "Act3Chapter8",
+        "source": "src/assets/Story_Mode/Act_3/Chapter_8/chapter8_items.png",
+        "columns": 5,
+        "rows": 2,
+        "items": [
+          "CelestialKhopesh",
+          "TempleGuardianCuirass",
+          "GeneSealPendant",
+          "ArkangelsWingblade",
+          "HorsemansPlate",
+          "CrownOfTheFirstOne",
+          "ScepterOfEvolution"
+        ]
+      },
+      {
+        "atlas": "Act3Chapter9",
+        "source": "src/assets/Story_Mode/Act_3/Chapter_9/chapter9_items.png",
+        "columns": 5,
+        "rows": 2,
+        "items": [
+          "MoloidCleaver",
+          "StonehideArmor",
+          "EmeraldClawAmulet",
+          "VolcanicMaul",
+          "ThreeHeadedDragonMail",
+          "ScepterOfTheUnderground",
+          "HeartOfTheDeep"
+        ]
+      },
+      {
+        "atlas": "Act3Chapter10",
+        "source": "src/assets/Story_Mode/Act_3/Chapter_10/chapter10_items.png",
+        "columns": 5,
+        "rows": 2,
+        "items": [
+          "ChronalBlade",
+          "TimekeepersSuit",
+          "WingsOfTimeAmulet",
+          "CenturisWarAxe",
+          "CenturisWarPlate",
+          "Chronosphere",
+          "EternitysEdge"
+        ]
+      },
+      {
+        "atlas": "Act3MythicArmor1",
+        "source": "src/assets/Story_Mode/Act_3/Mythic_armor/mythic_armor_1.png",
+        "columns": 3,
+        "rows": 2,
+        "items": [
+          "ShapeshiftersHide",
+          "OverseerWarplate",
+          "LivingMagmaArmor",
+          "MagneticSovereignArmor",
+          "AbsorbingHide",
+          "SupergammaArmor"
+        ]
+      },
+      {
+        "atlas": "Act3MythicArmor2",
+        "source": "src/assets/Story_Mode/Act_3/Mythic_armor/mythic_armor_2.png",
+        "columns": 2,
+        "rows": 2,
+        "items": [
+          "UnseenMantle",
+          "CelestialColossusArmor",
+          "CrystalGolemArmor",
+          "ConquerorsChronalArmor"
+        ]
+      },
+      {
+        "atlas": "GuildSilentKing",
+        "source": "src/assets/Guild/silent_king_gear.png",
+        "columns": 3,
+        "rows": 3,
+        "items": [
+          "KingsTuningFork",
+          "SoundproofPlate",
+          "RoyalEarpiece",
+          "Shoutbreaker",
+          "VowOfSilence",
+          "TheUnspoken",
+          "TheLastWord",
+          null,
+          null
+        ]
+      },
+      {
+        "atlas": "SecretBossDunphy",
+        "source": "src/assets/Boss_Fights/dunphy_gear.png",
+        "columns": 4,
+        "rows": 2,
+        "items": [
+          "Quackshot",
+          "DownVest",
+          "PowerTie",
+          "WebbedWarBoots",
+          "DecoyDuck",
+          "MallardPlate",
+          "NestEgg",
+          "Quackmageddon"
+        ]
       }
     ]
   },
@@ -24790,6 +31935,70 @@
       "source": "src/assets/Story_Mode/Act_2/Chapter_9/chapter9_map_2.png",
       "floor": 0.74,
       "floorTop": 0.64
+    },
+    "MutantHideout": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_1/chapter1_map.png",
+      "filter": false
+    },
+    "HunterFactory": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_2/chapter2_map.png",
+      "filter": false
+    },
+    "EnhancementLab": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_3/chapter3_map.png",
+      "orange": [
+        [
+          850,
+          466,
+          1338,
+          636
+        ]
+      ],
+      "filter": false
+    },
+    "MagnetFortress": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_4/chapter4_map.png",
+      "floor": 0.68,
+      "filter": false
+    },
+    "GammaRuins": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_5/chapter5_map.png",
+      "filter": false
+    },
+    "GammaBase": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_6/chapter6_map.png",
+      "orange": [
+        [
+          217,
+          190,
+          452,
+          443
+        ],
+        [
+          931,
+          54,
+          1338,
+          452
+        ]
+      ],
+      "filter": false
+    },
+    "SkrollShip": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_7/chapter7_map.png",
+      "floor": 0.66,
+      "filter": false
+    },
+    "EvolutionTemple": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_8/chapter8_map.png",
+      "filter": false
+    },
+    "MoloidKingdom": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_9/chapter9_map.png",
+      "filter": false
+    },
+    "ChronalCitadel": {
+      "source": "src/assets/Story_Mode/Act_3/Chapter_10/chapter10_map.png",
+      "filter": false
     }
   }
 }

@@ -28,6 +28,9 @@
 -- and the Ten Rings' has none (owner, 2026-12-24):
 --   chapter 9, the Extremis lab: goons, elite, goons, elite, goons, boss
 --   chapter 10, the temple of the Ten Rings: goons, goons, goons, boss
+--
+-- Act 3, Age of Evolution (2026-12-29, docs/STORY_ACT3.md), too: the owner's cast, with two elites in each of
+-- chapters 7 to 10; the names and the levels (on from act 2's 107) are Claude's proposals.
 
 export type StageKind = "Goons" | "Elite" | "Boss"
 
@@ -1568,6 +1571,862 @@ local StoryDefinitions = {
 									"TenRingsMystic",
 								},
 								{ "Canto" },
+							},
+						},
+					},
+				},
+			},
+		},
+		{
+			number = 3,
+			name = "AGE OF EVOLUTION",
+			chapters = {
+				-- Chapter 1.
+				{
+					number = 1,
+					name = "BROTHERHOOD RISING",
+					background = "MutantHideout",
+					playable = true,
+					goons = { "MutantBrute", "BrotherhoodMutant", "PsychicMutant" },
+					stages = {
+						{
+							kind = "Goons",
+							name = "HIDDEN DOOR",
+							level = 108,
+							node = SHORT[1],
+							rounds = {
+								{ "BrotherhoodMutant", "BrotherhoodMutant", "BrotherhoodMutant" },
+								{ "MutantBrute", "BrotherhoodMutant", "BrotherhoodMutant", "PsychicMutant" },
+								{
+									"MutantBrute",
+									"BrotherhoodMutant",
+									"BrotherhoodMutant",
+									"BrotherhoodMutant",
+									"PsychicMutant",
+								},
+							},
+						},
+						{
+							kind = "Goons",
+							name = "RALLY HALL",
+							level = 109,
+							node = SHORT[2],
+							rounds = {
+								{ "MutantBrute", "BrotherhoodMutant", "PsychicMutant" },
+								{ "MutantBrute", "MutantBrute", "BrotherhoodMutant", "PsychicMutant" },
+								{ "MutantBrute", "MutantBrute", "BrotherhoodMutant", "PsychicMutant", "PsychicMutant" },
+							},
+						},
+						{
+							kind = "Boss",
+							name = "A FACE LIKE YOURS",
+							level = 111,
+							node = SHORT[3],
+							rounds = {
+								{ "MutantBrute", "BrotherhoodMutant", "BrotherhoodMutant", "PsychicMutant" },
+								{
+									"MutantBrute",
+									"MutantBrute",
+									"BrotherhoodMutant",
+									"BrotherhoodMutant",
+									"PsychicMutant",
+								},
+								{ "Morphique" },
+							},
+						},
+					},
+				},
+				-- Chapter 2.
+				{
+					number = 2,
+					name = "BUILT TO HUNT",
+					background = "HunterFactory",
+					playable = true,
+					goons = { "HeavyHunterRobot", "HunterRobot", "SurveillanceDrone" },
+					stages = {
+						{
+							kind = "Goons",
+							name = "PARTS LINE",
+							level = 112,
+							node = SHORT[1],
+							rounds = {
+								{ "HunterRobot", "HunterRobot", "HunterRobot" },
+								{ "HeavyHunterRobot", "HunterRobot", "HunterRobot", "SurveillanceDrone" },
+								{
+									"HeavyHunterRobot",
+									"HunterRobot",
+									"HunterRobot",
+									"HunterRobot",
+									"SurveillanceDrone",
+								},
+							},
+						},
+						{
+							kind = "Goons",
+							name = "TARGET PRACTICE",
+							level = 113,
+							node = SHORT[2],
+							rounds = {
+								{ "HeavyHunterRobot", "HunterRobot", "SurveillanceDrone" },
+								{ "HeavyHunterRobot", "HeavyHunterRobot", "HunterRobot", "SurveillanceDrone" },
+								{
+									"HeavyHunterRobot",
+									"HeavyHunterRobot",
+									"HunterRobot",
+									"SurveillanceDrone",
+									"SurveillanceDrone",
+								},
+							},
+						},
+						{
+							kind = "Boss",
+							name = "THE HUNT BEGINS",
+							level = 115,
+							node = SHORT[3],
+							rounds = {
+								{ "HeavyHunterRobot", "HunterRobot", "HunterRobot", "SurveillanceDrone" },
+								{
+									"HeavyHunterRobot",
+									"HeavyHunterRobot",
+									"HunterRobot",
+									"HunterRobot",
+									"SurveillanceDrone",
+								},
+								{ "SentiRobotBoss" },
+							},
+						},
+					},
+				},
+				-- Chapter 3.
+				{
+					number = 3,
+					name = "BEYOND HUMAN",
+					background = "EnhancementLab",
+					playable = true,
+					goons = { "EnhancedBrute", "EnhancedMercenary", "GeneticTechnician" },
+					stages = {
+						{
+							kind = "Goons",
+							name = "SERUM TANKS",
+							level = 116,
+							node = SHORT[1],
+							rounds = {
+								{ "EnhancedMercenary", "EnhancedMercenary", "EnhancedMercenary" },
+								{ "EnhancedBrute", "EnhancedMercenary", "EnhancedMercenary", "GeneticTechnician" },
+								{
+									"EnhancedBrute",
+									"EnhancedMercenary",
+									"EnhancedMercenary",
+									"EnhancedMercenary",
+									"GeneticTechnician",
+								},
+							},
+						},
+						{
+							kind = "Goons",
+							name = "SIDE EFFECTS",
+							level = 117,
+							node = SHORT[2],
+							rounds = {
+								{ "EnhancedBrute", "EnhancedMercenary", "GeneticTechnician" },
+								{ "EnhancedBrute", "EnhancedBrute", "EnhancedMercenary", "GeneticTechnician" },
+								{
+									"EnhancedBrute",
+									"EnhancedBrute",
+									"EnhancedMercenary",
+									"GeneticTechnician",
+									"GeneticTechnician",
+								},
+							},
+						},
+						{
+							kind = "Boss",
+							name = "NOTHING STOPS HIM",
+							level = 119,
+							node = SHORT[3],
+							rounds = {
+								{ "EnhancedBrute", "EnhancedMercenary", "EnhancedMercenary", "GeneticTechnician" },
+								{
+									"EnhancedBrute",
+									"EnhancedBrute",
+									"EnhancedMercenary",
+									"EnhancedMercenary",
+									"GeneticTechnician",
+								},
+								{ "JuggTitanBoss" },
+							},
+						},
+					},
+				},
+				-- Chapter 4.
+				{
+					number = 4,
+					name = "MAGNETIC NORTH",
+					background = "MagnetFortress",
+					playable = true,
+					goons = { "MetalGuardian", "MagneticMutant", "PsychicChanneler" },
+					stages = {
+						{
+							kind = "Goons",
+							name = "FLOATING STEEL",
+							level = 120,
+							node = MEDIUM[1],
+							rounds = {
+								{ "MagneticMutant", "MagneticMutant", "MagneticMutant" },
+								{ "MetalGuardian", "MagneticMutant", "MagneticMutant", "PsychicChanneler" },
+								{
+									"MetalGuardian",
+									"MagneticMutant",
+									"MagneticMutant",
+									"MagneticMutant",
+									"PsychicChanneler",
+								},
+							},
+						},
+						{
+							kind = "Goons",
+							name = "BROKEN BRIDGE",
+							level = 121,
+							node = MEDIUM[2],
+							rounds = {
+								{ "MetalGuardian", "MagneticMutant", "PsychicChanneler" },
+								{ "MetalGuardian", "MetalGuardian", "MagneticMutant", "PsychicChanneler" },
+								{
+									"MetalGuardian",
+									"MetalGuardian",
+									"MagneticMutant",
+									"PsychicChanneler",
+									"PsychicChanneler",
+								},
+							},
+						},
+						{
+							kind = "Elite",
+							name = "CLAWS OUT",
+							level = 122,
+							node = MEDIUM[3],
+							rounds = {
+								{ "MetalGuardian", "MagneticMutant", "MagneticMutant", "PsychicChanneler" },
+								{
+									"MetalGuardian",
+									"MetalGuardian",
+									"MagneticMutant",
+									"MagneticMutant",
+									"PsychicChanneler",
+								},
+								{ "Bladetooth", "MagneticMutant", "PsychicChanneler" },
+							},
+						},
+						{
+							kind = "Goons",
+							name = "IRON HALLS",
+							level = 123,
+							node = MEDIUM[4],
+							rounds = {
+								{ "MetalGuardian", "MagneticMutant", "PsychicChanneler" },
+								{ "MetalGuardian", "MagneticMutant", "MagneticMutant", "PsychicChanneler" },
+								{
+									"MetalGuardian",
+									"MetalGuardian",
+									"MagneticMutant",
+									"MagneticMutant",
+									"PsychicChanneler",
+								},
+							},
+						},
+						{
+							kind = "Boss",
+							name = "MASTER OF METAL",
+							level = 125,
+							node = MEDIUM[5],
+							rounds = {
+								{ "MetalGuardian", "MagneticMutant", "MagneticMutant", "PsychicChanneler" },
+								{
+									"MetalGuardian",
+									"MetalGuardian",
+									"MagneticMutant",
+									"MagneticMutant",
+									"PsychicChanneler",
+								},
+								{ "ProfessorMagnetBoss" },
+							},
+						},
+					},
+				},
+				-- Chapter 5.
+				{
+					number = 5,
+					name = "GAMMA FALLOUT",
+					background = "GammaRuins",
+					playable = true,
+					goons = { "GammaBrute", "GammaMutant", "GammaScientist" },
+					stages = {
+						{
+							kind = "Goons",
+							name = "CRACKED REACTOR",
+							level = 126,
+							node = MEDIUM[1],
+							rounds = {
+								{ "GammaMutant", "GammaMutant", "GammaMutant" },
+								{ "GammaBrute", "GammaMutant", "GammaMutant", "GammaScientist" },
+								{ "GammaBrute", "GammaMutant", "GammaMutant", "GammaMutant", "GammaScientist" },
+							},
+						},
+						{
+							kind = "Goons",
+							name = "GLOWING HALLS",
+							level = 127,
+							node = MEDIUM[2],
+							rounds = {
+								{ "GammaBrute", "GammaMutant", "GammaScientist" },
+								{ "GammaBrute", "GammaBrute", "GammaMutant", "GammaScientist" },
+								{ "GammaBrute", "GammaBrute", "GammaMutant", "GammaScientist", "GammaScientist" },
+							},
+						},
+						{
+							kind = "Elite",
+							name = "BALL AND CHAIN",
+							level = 128,
+							node = MEDIUM[3],
+							rounds = {
+								{ "GammaBrute", "GammaMutant", "GammaMutant", "GammaScientist" },
+								{ "GammaBrute", "GammaBrute", "GammaMutant", "GammaMutant", "GammaScientist" },
+								{ "AbsorbingGuy", "GammaMutant", "GammaScientist" },
+							},
+						},
+						{
+							kind = "Goons",
+							name = "GROUND ZERO",
+							level = 129,
+							node = MEDIUM[4],
+							rounds = {
+								{ "GammaBrute", "GammaMutant", "GammaScientist" },
+								{ "GammaBrute", "GammaMutant", "GammaMutant", "GammaScientist" },
+								{ "GammaBrute", "GammaBrute", "GammaMutant", "GammaMutant", "GammaScientist" },
+							},
+						},
+						{
+							kind = "Boss",
+							name = "THE BIGGEST MONSTER",
+							level = 131,
+							node = MEDIUM[5],
+							rounds = {
+								{ "GammaBrute", "GammaMutant", "GammaMutant", "GammaScientist" },
+								{ "GammaBrute", "GammaBrute", "GammaMutant", "GammaMutant", "GammaScientist" },
+								{ "Abom" },
+							},
+						},
+					},
+				},
+				-- Chapter 6.
+				{
+					number = 6,
+					name = "CODE RED",
+					background = "GammaBase",
+					playable = true,
+					goons = { "GammaHeavy", "GammaSoldier", "RadiationTechnician" },
+					stages = {
+						{
+							kind = "Goons",
+							name = "CHECKPOINT",
+							level = 132,
+							node = MEDIUM[1],
+							rounds = {
+								{ "GammaSoldier", "GammaSoldier", "GammaSoldier" },
+								{ "GammaHeavy", "GammaSoldier", "GammaSoldier", "RadiationTechnician" },
+								{ "GammaHeavy", "GammaSoldier", "GammaSoldier", "GammaSoldier", "RadiationTechnician" },
+							},
+						},
+						{
+							kind = "Goons",
+							name = "ARMORY",
+							level = 133,
+							node = MEDIUM[2],
+							rounds = {
+								{ "GammaHeavy", "GammaSoldier", "RadiationTechnician" },
+								{ "GammaHeavy", "GammaHeavy", "GammaSoldier", "RadiationTechnician" },
+								{
+									"GammaHeavy",
+									"GammaHeavy",
+									"GammaSoldier",
+									"RadiationTechnician",
+									"RadiationTechnician",
+								},
+							},
+						},
+						{
+							kind = "Elite",
+							name = "ROLLING THUNDER",
+							level = 134,
+							node = MEDIUM[3],
+							rounds = {
+								{ "GammaHeavy", "GammaSoldier", "GammaSoldier", "RadiationTechnician" },
+								{ "GammaHeavy", "GammaHeavy", "GammaSoldier", "GammaSoldier", "RadiationTechnician" },
+								{ "BBomb", "GammaSoldier", "RadiationTechnician" },
+							},
+						},
+						{
+							kind = "Goons",
+							name = "RED ALERT",
+							level = 135,
+							node = MEDIUM[4],
+							rounds = {
+								{ "GammaHeavy", "GammaSoldier", "RadiationTechnician" },
+								{ "GammaHeavy", "GammaSoldier", "GammaSoldier", "RadiationTechnician" },
+								{ "GammaHeavy", "GammaHeavy", "GammaSoldier", "GammaSoldier", "RadiationTechnician" },
+							},
+						},
+						{
+							kind = "Boss",
+							name = "SEEING RED",
+							level = 137,
+							node = MEDIUM[5],
+							rounds = {
+								{ "GammaHeavy", "GammaSoldier", "GammaSoldier", "RadiationTechnician" },
+								{ "GammaHeavy", "GammaHeavy", "GammaSoldier", "GammaSoldier", "RadiationTechnician" },
+								{ "RedAngryHero" },
+							},
+						},
+					},
+				},
+				-- Chapter 7.
+				{
+					number = 7,
+					name = "SKROLL EMPIRE",
+					background = "SkrollShip",
+					playable = true,
+					goons = { "EnhancedSkroll", "SkrollInfiltrator", "SkrollScientist" },
+					stages = {
+						{
+							kind = "Goons",
+							name = "AIRLOCK",
+							level = 138,
+							node = LONG[1],
+							rounds = {
+								{ "SkrollInfiltrator", "SkrollInfiltrator", "SkrollInfiltrator" },
+								{ "EnhancedSkroll", "SkrollInfiltrator", "SkrollInfiltrator", "SkrollScientist" },
+								{
+									"EnhancedSkroll",
+									"SkrollInfiltrator",
+									"SkrollInfiltrator",
+									"SkrollInfiltrator",
+									"SkrollScientist",
+								},
+							},
+						},
+						{
+							kind = "Elite",
+							name = "STONE AND FLAME",
+							level = 139,
+							node = LONG[2],
+							rounds = {
+								{ "EnhancedSkroll", "SkrollInfiltrator", "SkrollInfiltrator", "SkrollScientist" },
+								{
+									"EnhancedSkroll",
+									"EnhancedSkroll",
+									"SkrollInfiltrator",
+									"SkrollInfiltrator",
+									"SkrollScientist",
+								},
+								{ "WonderSkrollLieutenant", "SkrollInfiltrator", "SkrollScientist" },
+							},
+						},
+						{
+							kind = "Goons",
+							name = "GENE BANK",
+							level = 140,
+							node = LONG[3],
+							rounds = {
+								{ "EnhancedSkroll", "SkrollInfiltrator", "SkrollScientist" },
+								{ "EnhancedSkroll", "EnhancedSkroll", "SkrollInfiltrator", "SkrollScientist" },
+								{
+									"EnhancedSkroll",
+									"EnhancedSkroll",
+									"SkrollInfiltrator",
+									"SkrollScientist",
+									"SkrollScientist",
+								},
+							},
+						},
+						{
+							kind = "Elite",
+							name = "COLD RECEPTION",
+							level = 141,
+							node = LONG[4],
+							rounds = {
+								{ "EnhancedSkroll", "SkrollInfiltrator", "SkrollInfiltrator", "SkrollScientist" },
+								{
+									"EnhancedSkroll",
+									"EnhancedSkroll",
+									"SkrollInfiltrator",
+									"SkrollInfiltrator",
+									"SkrollScientist",
+								},
+								{ "EnhancedSkroll", "SkrollScientist", "Bokpai" },
+							},
+						},
+						{
+							kind = "Goons",
+							name = "THRONE DECK",
+							level = 142,
+							node = LONG[5],
+							rounds = {
+								{ "EnhancedSkroll", "SkrollInfiltrator", "SkrollScientist" },
+								{ "EnhancedSkroll", "SkrollInfiltrator", "SkrollInfiltrator", "SkrollScientist" },
+								{
+									"EnhancedSkroll",
+									"EnhancedSkroll",
+									"SkrollInfiltrator",
+									"SkrollInfiltrator",
+									"SkrollScientist",
+								},
+							},
+						},
+						{
+							kind = "Boss",
+							name = "FOUR POWERS",
+							level = 144,
+							node = LONG[6],
+							rounds = {
+								{ "EnhancedSkroll", "SkrollInfiltrator", "SkrollInfiltrator", "SkrollScientist" },
+								{
+									"EnhancedSkroll",
+									"EnhancedSkroll",
+									"SkrollInfiltrator",
+									"SkrollInfiltrator",
+									"SkrollScientist",
+								},
+								{ "WonderSkroll" },
+							},
+						},
+					},
+				},
+				-- Chapter 8.
+				{
+					number = 8,
+					name = "TOMB OF CRISIS",
+					background = "EvolutionTemple",
+					playable = true,
+					goons = { "CelestialEnhancedGuardian", "AncientMutantWarrior", "GeneticPriest" },
+					stages = {
+						{
+							kind = "Goons",
+							name = "TEMPLE GATE",
+							level = 145,
+							node = LONG[1],
+							rounds = {
+								{ "AncientMutantWarrior", "AncientMutantWarrior", "AncientMutantWarrior" },
+								{
+									"CelestialEnhancedGuardian",
+									"AncientMutantWarrior",
+									"AncientMutantWarrior",
+									"GeneticPriest",
+								},
+								{
+									"CelestialEnhancedGuardian",
+									"AncientMutantWarrior",
+									"AncientMutantWarrior",
+									"AncientMutantWarrior",
+									"GeneticPriest",
+								},
+							},
+						},
+						{
+							kind = "Elite",
+							name = "STEEL WINGS",
+							level = 146,
+							node = LONG[2],
+							rounds = {
+								{
+									"CelestialEnhancedGuardian",
+									"AncientMutantWarrior",
+									"AncientMutantWarrior",
+									"GeneticPriest",
+								},
+								{
+									"CelestialEnhancedGuardian",
+									"CelestialEnhancedGuardian",
+									"AncientMutantWarrior",
+									"AncientMutantWarrior",
+									"GeneticPriest",
+								},
+								{ "CelestialEnhancedGuardian", "GeneticPriest", "Arkangel" },
+							},
+						},
+						{
+							kind = "Goons",
+							name = "HALL OF GENES",
+							level = 147,
+							node = LONG[3],
+							rounds = {
+								{ "CelestialEnhancedGuardian", "AncientMutantWarrior", "GeneticPriest" },
+								{
+									"CelestialEnhancedGuardian",
+									"CelestialEnhancedGuardian",
+									"AncientMutantWarrior",
+									"GeneticPriest",
+								},
+								{
+									"CelestialEnhancedGuardian",
+									"CelestialEnhancedGuardian",
+									"AncientMutantWarrior",
+									"GeneticPriest",
+									"GeneticPriest",
+								},
+							},
+						},
+						{
+							kind = "Elite",
+							name = "ELDER MIND",
+							level = 148,
+							node = LONG[4],
+							rounds = {
+								{
+									"CelestialEnhancedGuardian",
+									"AncientMutantWarrior",
+									"AncientMutantWarrior",
+									"GeneticPriest",
+								},
+								{
+									"CelestialEnhancedGuardian",
+									"CelestialEnhancedGuardian",
+									"AncientMutantWarrior",
+									"AncientMutantWarrior",
+									"GeneticPriest",
+								},
+								{ "CelestialEnhancedGuardian", "GeneticPriest", "Exudos" },
+							},
+						},
+						{
+							kind = "Goons",
+							name = "INNER TOMB",
+							level = 149,
+							node = LONG[5],
+							rounds = {
+								{ "CelestialEnhancedGuardian", "AncientMutantWarrior", "GeneticPriest" },
+								{
+									"CelestialEnhancedGuardian",
+									"AncientMutantWarrior",
+									"AncientMutantWarrior",
+									"GeneticPriest",
+								},
+								{
+									"CelestialEnhancedGuardian",
+									"CelestialEnhancedGuardian",
+									"AncientMutantWarrior",
+									"AncientMutantWarrior",
+									"GeneticPriest",
+								},
+							},
+						},
+						{
+							kind = "Boss",
+							name = "THE FIRST MUTANT",
+							level = 151,
+							node = LONG[6],
+							rounds = {
+								{
+									"CelestialEnhancedGuardian",
+									"AncientMutantWarrior",
+									"AncientMutantWarrior",
+									"GeneticPriest",
+								},
+								{
+									"CelestialEnhancedGuardian",
+									"CelestialEnhancedGuardian",
+									"AncientMutantWarrior",
+									"AncientMutantWarrior",
+									"GeneticPriest",
+								},
+								{ "CrisisBoss" },
+							},
+						},
+					},
+				},
+				-- Chapter 9.
+				{
+					number = 9,
+					name = "KINGDOM BELOW",
+					background = "MoloidKingdom",
+					playable = true,
+					goons = { "MoloidBrute", "MoloidWarrior", "MoloidShaman" },
+					stages = {
+						{
+							kind = "Goons",
+							name = "DEEP TUNNELS",
+							level = 152,
+							node = LONG[1],
+							rounds = {
+								{ "MoloidWarrior", "MoloidWarrior", "MoloidWarrior" },
+								{ "MoloidBrute", "MoloidWarrior", "MoloidWarrior", "MoloidShaman" },
+								{ "MoloidBrute", "MoloidWarrior", "MoloidWarrior", "MoloidWarrior", "MoloidShaman" },
+							},
+						},
+						{
+							kind = "Elite",
+							name = "THE LOST KING",
+							level = 153,
+							node = LONG[2],
+							rounds = {
+								{ "MoloidBrute", "MoloidWarrior", "MoloidWarrior", "MoloidShaman" },
+								{ "MoloidBrute", "MoloidBrute", "MoloidWarrior", "MoloidWarrior", "MoloidShaman" },
+								{ "MoloidBrute", "MoloidShaman", "Tyran" },
+							},
+						},
+						{
+							kind = "Goons",
+							name = "CRYSTAL CAVES",
+							level = 154,
+							node = LONG[3],
+							rounds = {
+								{ "MoloidBrute", "MoloidWarrior", "MoloidShaman" },
+								{ "MoloidBrute", "MoloidBrute", "MoloidWarrior", "MoloidShaman" },
+								{ "MoloidBrute", "MoloidBrute", "MoloidWarrior", "MoloidShaman", "MoloidShaman" },
+							},
+						},
+						{
+							kind = "Elite",
+							name = "SOMETHING ELSE",
+							level = 155,
+							node = LONG[4],
+							rounds = {
+								{ "MoloidBrute", "MoloidWarrior", "MoloidWarrior", "MoloidShaman" },
+								{ "MoloidBrute", "MoloidBrute", "MoloidWarrior", "MoloidWarrior", "MoloidShaman" },
+								{ "AberrantCro", "MoloidWarrior", "MoloidShaman" },
+							},
+						},
+						{
+							kind = "Goons",
+							name = "BONE BRIDGE",
+							level = 156,
+							node = LONG[5],
+							rounds = {
+								{ "MoloidBrute", "MoloidWarrior", "MoloidShaman" },
+								{ "MoloidBrute", "MoloidWarrior", "MoloidWarrior", "MoloidShaman" },
+								{ "MoloidBrute", "MoloidBrute", "MoloidWarrior", "MoloidWarrior", "MoloidShaman" },
+							},
+						},
+						{
+							kind = "Boss",
+							name = "RULER OF THE DEEP",
+							level = 158,
+							node = LONG[6],
+							rounds = {
+								{ "MoloidBrute", "MoloidWarrior", "MoloidWarrior", "MoloidShaman" },
+								{ "MoloidBrute", "MoloidBrute", "MoloidWarrior", "MoloidWarrior", "MoloidShaman" },
+								{ "MoleGuyGaginto" },
+							},
+						},
+					},
+				},
+				-- Chapter 10.
+				{
+					number = 10,
+					name = "LORD OF TIME",
+					background = "ChronalCitadel",
+					playable = true,
+					goons = { "ChronalGuardian", "ChronalSoldier", "ChronalTechnician" },
+					stages = {
+						{
+							kind = "Goons",
+							name = "SANDS OF TIME",
+							level = 159,
+							node = LONG[1],
+							rounds = {
+								{ "ChronalSoldier", "ChronalSoldier", "ChronalSoldier" },
+								{ "ChronalGuardian", "ChronalSoldier", "ChronalSoldier", "ChronalTechnician" },
+								{
+									"ChronalGuardian",
+									"ChronalSoldier",
+									"ChronalSoldier",
+									"ChronalSoldier",
+									"ChronalTechnician",
+								},
+							},
+						},
+						{
+							kind = "Elite",
+							name = "THE PHARAOH",
+							level = 160,
+							node = LONG[2],
+							rounds = {
+								{ "ChronalGuardian", "ChronalSoldier", "ChronalSoldier", "ChronalTechnician" },
+								{
+									"ChronalGuardian",
+									"ChronalGuardian",
+									"ChronalSoldier",
+									"ChronalSoldier",
+									"ChronalTechnician",
+								},
+								{ "ChronalGuardian", "ChronalTechnician", "RamaTit" },
+							},
+						},
+						{
+							kind = "Goons",
+							name = "BROKEN CLOCKS",
+							level = 161,
+							node = LONG[3],
+							rounds = {
+								{ "ChronalGuardian", "ChronalSoldier", "ChronalTechnician" },
+								{ "ChronalGuardian", "ChronalGuardian", "ChronalSoldier", "ChronalTechnician" },
+								{
+									"ChronalGuardian",
+									"ChronalGuardian",
+									"ChronalSoldier",
+									"ChronalTechnician",
+									"ChronalTechnician",
+								},
+							},
+						},
+						{
+							kind = "Elite",
+							name = "RED LEGION",
+							level = 162,
+							node = LONG[4],
+							rounds = {
+								{ "ChronalGuardian", "ChronalSoldier", "ChronalSoldier", "ChronalTechnician" },
+								{
+									"ChronalGuardian",
+									"ChronalGuardian",
+									"ChronalSoldier",
+									"ChronalSoldier",
+									"ChronalTechnician",
+								},
+								{ "ChronalGuardian", "ChronalTechnician", "RedCenturi" },
+							},
+						},
+						{
+							kind = "Goons",
+							name = "THE LAST SECOND",
+							level = 163,
+							node = LONG[5],
+							rounds = {
+								{ "ChronalGuardian", "ChronalSoldier", "ChronalTechnician" },
+								{ "ChronalGuardian", "ChronalSoldier", "ChronalSoldier", "ChronalTechnician" },
+								{
+									"ChronalGuardian",
+									"ChronalGuardian",
+									"ChronalSoldier",
+									"ChronalSoldier",
+									"ChronalTechnician",
+								},
+							},
+						},
+						{
+							kind = "Boss",
+							name = "CONQUEROR",
+							level = 165,
+							node = LONG[6],
+							rounds = {
+								{ "ChronalGuardian", "ChronalSoldier", "ChronalSoldier", "ChronalTechnician" },
+								{
+									"ChronalGuardian",
+									"ChronalGuardian",
+									"ChronalSoldier",
+									"ChronalSoldier",
+									"ChronalTechnician",
+								},
+								{ "ConquerorBoss" },
 							},
 						},
 					},

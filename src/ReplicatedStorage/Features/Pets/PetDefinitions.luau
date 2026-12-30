@@ -91,7 +91,7 @@ export type SkillStep = {
 	seconds: number?,
 	-- A status effect (StatusEffects) on each fighter the step reaches: each enemy it strikes, or
 	-- each hero. `seconds` and `strength` are the effect's usual ones if left out; the grade scales
-	-- the strength. Burn, Poison and Wither go by the team's average attack.
+	-- the strength. Burn, Poison and Bleed go by the team's average attack.
 	status: PetStatus?,
 }
 
@@ -251,15 +251,10 @@ local PetDefinitions: { [string]: PetDefinition } = {
 			word = "FUFF-THUNK!",
 			cooldown = 15,
 			steps = {
-				{
-					target = "Back",
-					damage = 2.5,
-					hits = 3,
-					status = { effect = "Wither", seconds = 4, strength = 0.1 },
-				},
+				{ target = "Back", damage = 2.5, hits = 3, status = { effect = "Bleed", seconds = 4, strength = 0.1 } },
 				{ target = "LeastHpHit", status = { effect = "Moonless", seconds = 5, strength = 0.2 } },
 			},
-			text = "{1.hits} quills of {1.damage}x the team's average attack, each on the enemy at the back: it Withers for {1.status.seconds}s, and is Moonless for {2.status.seconds}s: it takes {2.status.strength}% more damage and can't be healed",
+			text = "{1.hits} quills of {1.damage}x the team's average attack, each on the enemy at the back: it Bleeds for {1.status.seconds}s, and is Moonless for {2.status.seconds}s: it takes {2.status.strength}% more damage and can't be healed",
 		},
 	},
 	-- A ghost dog: hits pass through it, and its effects include a shield.
@@ -484,12 +479,12 @@ local PetDefinitions: { [string]: PetDefinition } = {
 			word = "GRR-RAAH!",
 			cooldown = 15,
 			steps = {
-				{ target = "Front", damage = 6, status = { effect = "Wither", seconds = 4, strength = 0.12 } },
-				{ target = "Back", damage = 6, status = { effect = "Wither", seconds = 4, strength = 0.12 } },
+				{ target = "Front", damage = 6, status = { effect = "Bleed", seconds = 4, strength = 0.12 } },
+				{ target = "Back", damage = 6, status = { effect = "Bleed", seconds = 4, strength = 0.12 } },
 				{ target = "Front", status = { effect = "Slow", seconds = 4, strength = 0.3 } },
 				{ target = "Back", status = { effect = "Slow", seconds = 4, strength = 0.3 } },
 			},
-			text = "{1.damage}x the team's average attack to the enemy at the front, and {2.damage}x to the one at the back; both Wither for {1.status.seconds}s and are Slowed {3.status.strength}% for {3.status.seconds}s",
+			text = "{1.damage}x the team's average attack to the enemy at the front, and {2.damage}x to the one at the back; both Bleed for {1.status.seconds}s and are Slowed {3.status.strength}% for {3.status.seconds}s",
 		},
 	},
 	-- A red T-rex that roars fire.

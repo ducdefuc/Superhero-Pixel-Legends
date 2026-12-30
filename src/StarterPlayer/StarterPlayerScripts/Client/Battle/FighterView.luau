@@ -155,11 +155,11 @@ local READY_GOLD = Color3.fromRGB(250, 198, 52)
 local HEAL_FLASH_COLOR = Color3.fromRGB(140, 255, 176)
 local FACE_COLOR = Color3.fromRGB(255, 236, 205)
 local BLOCK_FLASH_COLOR = Color3.new(1, 1, 1)
--- Sprites are tinted (ImageColor3 multiplies), so a hit flashes them dark (never
--- red), a fallen hero is dimmed and a webbed enemy turns pale.
+-- Sprites are tinted (ImageColor3 multiplies), so a hit flashes them red, a fallen hero is dimmed
+-- and a webbed enemy turns pale.
 local SPRITE_COLOR = Color3.new(1, 1, 1)
 local GHOST_COLOR = Color3.fromRGB(190, 225, 255)
-local SPRITE_FLASH_COLOR = Color3.fromRGB(88, 92, 112)
+local SPRITE_FLASH_COLOR = Color3.fromRGB(255, 90, 90)
 local FALLEN_COLOR = Color3.fromRGB(150, 150, 165)
 local DARK_COLOR = Color3.fromRGB(38, 32, 54)
 local STUNNED_COLOR = Color3.fromRGB(190, 200, 235)
@@ -253,6 +253,14 @@ export type FighterView = {
 	stunned: boolean,
 	-- Its lights are out (Rolling Blackout): drawn nearly black.
 	dark: boolean?,
+	-- A sleeper's eye (Grandganto): true stands it in its hit pose, false never shows that pose, and nil shows
+	-- it for a moment with every hit, as for everybody else.
+	shut: boolean?,
+	-- The size the battle draws it at (setGrow), and what a gear ability's scene makes of it for a moment:
+	-- how many times that size (setScale), and its color (setTint).
+	grown: number?,
+	posed: number?,
+	tint: Color3?,
 	-- Takes the stun art away; `again` when the fighter is stunned again straight after.
 	stunEnd: ((again: boolean) -> ())?,
 	-- Its status effects' icons (by effect), in the row over its HP bar.
@@ -296,6 +304,8 @@ export type FighterView = {
 	-- `lateEra` goes up each time all of it is called off.
 	late: { number },
 	lateEra: number,
+	-- The guild boss, once it stood up again: the HP the battle last said it has (see rise).
+	newest: number?,
 	lateBar: Frame?,
 }
 
@@ -593,6 +603,8 @@ function FighterView.create(info: FighterInfo, parent: Instance, _showOrigin: bo
 			-- A see-through, pale copy (Infinity's Star Twin).
 			sprite.ImageTransparency = 0.35
 			sprite.ImageColor3 = GHOST_COLOR
+		elseif enemy and enemy.shade then
+			sprite.ImageColor3 = enemy.shade
 		end
 	else
 		body.BackgroundColor3 = color
@@ -1358,7 +1370,7 @@ function FighterView.animate(view: FighterView, now: number)
 		showFrame(view, ultimate)
 	elseif now < view.attackUntil or now < view.ultimateUntil then
 		showFrame(view, art.attack)
-	elseif hit and now < view.hitUntil then
+	elseif hit and (if view.shut ~= nil then view.shut else now < view.hitUntil) then
 		showFrame(view, hit)
 	else
 		-- Offset by id so fighters don't all bob in step.
@@ -1991,7 +2003,7 @@ local function restoreColor(view: FighterView)
 			elseif view.stunned then STUNNED_COLOR
 			elseif view.info.defId == "WickedClone" then Color3.fromRGB(191, 133, 255)
 			elseif view.info.side == "Enemy" and EnemyDefinitions[view.info.defId].ghost then GHOST_COLOR
-			else SPRITE_COLOR
+			else view.tint or (view.info.side == "Enemy" and EnemyDefinitions[view.info.defId].shade) or SPRITE_COLOR
 	else
 		view.body.BackgroundColor3 = view.color
 	end
@@ -2003,9 +2015,17 @@ function FighterView.setDark(view: FighterView, dark: boolean)
 	restoreColor(view)
 end
 
+-- Its picture takes `color` (as rock, or red hot) until this is called with nil. A hit's flash, a stun and
+-- the like still show over it.
+function FighterView.setTint(view: FighterView, color: Color3?)
+	view.tint = color
+	restoreColor(view)
+end
+
 function FighterView.takeHit(view: FighterView, hpAfter: number)
-	-- Hits can land out of order (projectiles take time), so HP only goes down here.
-	setHp(view, math.min(hpAfter, view.info.hp))
+	-- Hits can land out of order (projectiles take time), so HP only goes down here. One from before it stood up
+	-- again (rise) leaves the new HP alone.
+	setHp(view, math.min(math.max(hpAfter, view.newest or 0), view.info.hp))
 	local sprite = view.sprite
 	if sprite then
 		view.hitUntil = os.clock() + HIT_POSE_TIME
@@ -2027,6 +2047,12 @@ function FighterView.setMaxHp(view: FighterView, hp: number, maxHp: number)
 	if view.alive then
 		setHp(view, hp)
 	end
+end
+
+-- The guild boss is back a level higher, with new HP. From now on `newest` is what the battle last said it has left.
+function FighterView.rise(view: FighterView, hp: number, maxHp: number)
+	view.newest = hp
+	FighterView.setMaxHp(view, hp, maxHp)
 end
 
 function FighterView.heal(view: FighterView, hp: number, restoreTime: number?)
@@ -3265,9 +3291,10 @@ end
 local GROW_TIME = 0.6
 
 -- A fighter grows on the screen to `scale` times its size, from its feet, over `seconds` (GROW_TIME if
--- left out): a World Boss (Galaxus's Titan Form, 1.3x), or a hero who shrinks (the Quantum Hornet
--- Stinger's Shrink and Sting). 1 brings it back.
+-- left out): a World Boss (Galaxus's Titan Form, 1.3x), or a hero whose passive makes it grow. 1 brings
+-- it back.
 function FighterView.setGrow(view: FighterView, scale: number, seconds: number?)
+	view.grown = scale
 	local sprite = view.sprite
 	if sprite == nil then
 		return
@@ -3282,8 +3309,15 @@ function FighterView.setGrow(view: FighterView, scale: number, seconds: number?)
 	end
 	if grow then
 		local info = SceneClock.tweenInfo(seconds or GROW_TIME, Enum.EasingStyle.Back)
-		TweenService:Create(grow, info, { Scale = scale }):Play()
+		TweenService:Create(grow, info, { Scale = scale * (view.posed or 1) }):Play()
 	end
+end
+
+-- A gear ability's scene draws it at `scale` times the size it has in the battle (Shrink and Sting, Stand
+-- of the Giant). 1 brings it back.
+function FighterView.setScale(view: FighterView, scale: number, seconds: number?)
+	view.posed = scale
+	FighterView.setGrow(view, view.grown or 1, seconds)
 end
 
 -- Infinity's Constellation pieces for 1 to 4 stars (SpriteSheets.enemies.Infinity).

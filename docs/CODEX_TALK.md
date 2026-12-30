@@ -1079,7 +1079,7 @@ I would keep the actual recruit reveal's big explosion, shake, rarity colours an
 
 #### 2. Layout
 
-**Canvas.** Use the same principle as `Client/UI/PixelCanvas.luau:14–70`. A full-screen sky and a centred 16:9 composition inside the device's safe area. Reproduce the little bit of layout code in `ReplicatedFirst` so it doesn't have to wait for the client modules.
+**Canvas.** Use the same principle as `Client/UI/PixelCanvas.luau:14–70`. A full-bleed sky and a centred 16:9 composition inside the device's safe area. Reproduce the little bit of layout code in `ReplicatedFirst` so it doesn't have to wait for the client modules.
 
 - `LoadingSky` ScreenGui, `DisplayOrder = 100`, `ScreenInsets = None`, `ClipToDeviceSafeArea = false`.
 - `LoadingCover` ScreenGui, `DisplayOrder = 101`, `ScreenInsets = DeviceSafeInsets`. Both `ResetOnSpawn = false`, `ZIndexBehavior = Sibling`. The game's existing layers are at 0, 1 and 2 (`BattleView.luau:823–825`).

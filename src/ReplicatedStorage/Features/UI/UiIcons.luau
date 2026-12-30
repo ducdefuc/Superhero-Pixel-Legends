@@ -68,6 +68,17 @@ local UiIcons = {
 		TargetingChip = "rbxassetid://88566849601346",
 		ExtremisEmber = "rbxassetid://112572464751991",
 		RingFragment = "rbxassetid://128732586816903",
+		-- Act 3.
+		MorphicGene = "rbxassetid://128101741871480",
+		HunterAlloy = "rbxassetid://127548501253509",
+		EnhancerVial = "rbxassetid://76020339932675",
+		MagnetiteShard = "rbxassetid://96332271649942",
+		FalloutGlass = "rbxassetid://72952842901419",
+		DetonatorCore = "rbxassetid://102340101552990",
+		SkrollScale = "rbxassetid://96542850159400",
+		CelestialTablet = "rbxassetid://133673840679702",
+		DeepEmerald = "rbxassetid://73806556241845",
+		ChronalSand = "rbxassetid://140511389500250",
 	} :: { [string]: string },
 	-- The owner's dap-up, copied pixel for pixel (tools/ui/make_icons.py): Hero Bond buttons.
 	Bond = "rbxassetid://101542324141659",
@@ -124,7 +135,7 @@ local UiIcons = {
 	Status = {
 		Burn = "rbxassetid://124529102357520",
 		Poison = "rbxassetid://140521539168954",
-		Wither = "rbxassetid://116402097415470",
+		Bleed = "rbxassetid://74347559052010",
 		Freeze = "rbxassetid://112835091445655",
 		Stun = "rbxassetid://96141212845698",
 		TimeStop = "rbxassetid://74074473010243",
@@ -155,7 +166,7 @@ local UiIcons = {
 		BossRush = "rbxassetid://89217439914912",
 		Crisis = "rbxassetid://129881275084763",
 		-- The ORIGIN BOSS card (tools/ui/make_origin_boss_art.py): the six bosses before the origin ring.
-		OriginBoss = "rbxassetid://99829616835691",
+		OriginBoss = "rbxassetid://111911722773283",
 		-- The WORLD BOSS card (tools/ui/make_world_boss_art.py): the three bosses before a ring in their colors.
 		WorldBoss = "rbxassetid://72426486445561",
 	} :: { [string]: string },
@@ -242,6 +253,43 @@ local UiIcons = {
 		Auction = "rbxassetid://105486842271824",
 		Guild = "rbxassetid://81008630280854",
 	} :: { [string]: string },
+	-- The HERO PASS page (tools/ui/make_hero_pass_art.py): Masteros's trophy hall and what stands in it, three screen
+	-- pixels to one of the art's. The glows, the stud and the beam are white, to tint; the flame has 4 frames; the roads
+	-- tile. The badge is the pass's picture everywhere else.
+	HeroPass = {
+		Hall = "rbxassetid://95949954496535",
+		Stand = "rbxassetid://113240530797480",
+		StandGlow = "rbxassetid://135008682295107",
+		Milestone = "rbxassetid://138633142686921",
+		MilestoneGlow = "rbxassetid://90885730951259",
+		Dais = "rbxassetid://92198109424422",
+		DaisGlow = "rbxassetid://95296126553204",
+		Dial = "rbxassetid://129500536695903",
+		Stud = "rbxassetid://80821554215979",
+		Flame = "rbxassetid://108003548375412",
+		Beam = "rbxassetid://111800827148611",
+		Road = "rbxassetid://116947321124712",
+		RoadLit = "rbxassetid://82643689971427",
+		Badge = "rbxassetid://98411708108827",
+	},
+	-- ROUTINES (docs/ROUTINES.md): its button, the steps without an icon of their own, and its page's street through a day
+	-- (tools/ui/make_routines_art.py).
+	Routines = {
+		Icon = "rbxassetid://137318409183423",
+		Story = "rbxassetid://88984603381150",
+		Raids = "rbxassetid://132998031948820",
+		World = "rbxassetid://70405953523293",
+		Day = "rbxassetid://77402099104174",
+		Street = "rbxassetid://98818165982939",
+		Route = "rbxassetid://77654857753131",
+		Stop = "rbxassetid://79012091026800",
+		StopLight = "rbxassetid://119748969054799",
+		StopExtra = "rbxassetid://94148820844572",
+		StopExtraLight = "rbxassetid://101575696079607",
+		Board = "rbxassetid://108578321295536",
+		Prize = "rbxassetid://127831826579381",
+		Gems = "rbxassetid://72980475792409",
+	},
 	-- The community window's chat bubble with a secret in it (tools/ui/make_community_icon.py).
 	Community = "rbxassetid://80978824724691",
 	-- The LEADERBOARD page's boards without an icon of their own (tools/ui/make_leaderboard_icons.py).
@@ -274,7 +322,7 @@ local UiIcons = {
 		} :: { [string]: string },
 		Bosses = {
 			ml = "rbxassetid://132174731615707",
-			tl = "rbxassetid://83928996493093",
+			tl = "rbxassetid://86998266080166",
 			tr = "rbxassetid://120852655636913",
 			mr = "rbxassetid://132919959438908",
 			br = "rbxassetid://74579354782806",
@@ -379,6 +427,81 @@ local UiIcons = {
 		FrameStone = "rbxassetid://87693186181238",
 		FrameGold = "rbxassetid://73079294389619",
 		FramePale = "rbxassetid://79754434997285",
+	},
+	-- The guilds' night city and headquarters (tools/ui/make_guild_art.py lists what each picture is; Client/Guild puts
+	-- them up). Emblems: one white sheet (GuildBanners).
+	Guild = {
+		Emblems = "rbxassetid://87255869350297",
+		BannerCloth = "rbxassetid://107091780739374",
+		BannerTrim = "rbxassetid://77144289729789",
+		Sky = "rbxassetid://99706418115445",
+		-- The skyline's three tower designs: each part, and what of it is tinted in the banner's color.
+		Towers = {
+			{
+				roof = "rbxassetid://95225981032117",
+				roofTrim = "rbxassetid://102293762863397",
+				body = "rbxassetid://103194887856397",
+				bodyTrim = "rbxassetid://81858730425477",
+				base = "rbxassetid://99207475048523",
+				baseTrim = "rbxassetid://124109941239644",
+			},
+			{
+				roof = "rbxassetid://93349023413453",
+				roofTrim = "rbxassetid://138419356011573",
+				body = "rbxassetid://109737675525764",
+				bodyTrim = "rbxassetid://136923023158896",
+				base = "rbxassetid://91810807412315",
+				baseTrim = "rbxassetid://74417586104427",
+			},
+			{
+				roof = "rbxassetid://72637177268130",
+				roofTrim = "rbxassetid://131772507929796",
+				body = "rbxassetid://101478351888062",
+				bodyTrim = "rbxassetid://130477202360339",
+				base = "rbxassetid://83243387636737",
+				baseTrim = "rbxassetid://84951289267733",
+			},
+		},
+		Rooms = {
+			War = "rbxassetid://124654178310899",
+			Lab = "rbxassetid://131947164371079",
+			Trophy = "rbxassetid://96045687433013",
+			Missions = "rbxassetid://75098728903029",
+			Hall = "rbxassetid://131120338906275",
+			Vault = "rbxassetid://108558701419883",
+		} :: { [string]: string },
+		Roof = "rbxassetid://96812914334647",
+		Slab = "rbxassetid://82377972530655",
+		Projector = "rbxassetid://105159311439703",
+		Beam = "rbxassetid://84894101475389",
+		Spot = "rbxassetid://125878534007272",
+		-- A card's trim (the size of Slices.Raid's), a window's border with its light strip, and a room's name plate.
+		Frame = "rbxassetid://110661665369668",
+		Panel = "rbxassetid://102488292250136",
+		PanelLight = "rbxassetid://87837708959618",
+		Sign = "rbxassetid://92486315167182",
+		Token = "rbxassetid://88210765334265",
+		-- VALOR: a medal, so it isn't taken for Power's lightning.
+		Valor = "rbxassetid://98201124513202",
+		-- One more fight against the guild boss, for Robux.
+		Ticket = "rbxassetid://135067316097801",
+		Crate = "rbxassetid://114882643424067",
+		CrateOpen = "rbxassetid://73574872658285",
+		-- CITY PATROL: the map, the street under it and a pin in white to tint.
+		CityMap = "rbxassetid://113498358297404",
+		Street = "rbxassetid://107714261225494",
+		Pin = "rbxassetid://101394565585440",
+		-- The loot bags, by id (GuildConfig.BAGS).
+		Bags = {
+			SilentKingsBag = "rbxassetid://119157088585777",
+		} :: { [string]: string },
+		-- The same for small icons on dark cards: lighter, with a rim.
+		SmallBags = {
+			SilentKingsBag = "rbxassetid://128915776457279",
+		} :: { [string]: string },
+		-- The pass's last two rewards until their own art is drawn.
+		SecretHero = "rbxassetid://88369599099482",
+		SecretSkin = "rbxassetid://70650607070890",
 	},
 	-- The 15 VIP crowns in one sheet, VIP 1 top-left and row by row (tools/ui/make_vip_crowns.py);
 	-- the client's UI/VipCrown shows one.

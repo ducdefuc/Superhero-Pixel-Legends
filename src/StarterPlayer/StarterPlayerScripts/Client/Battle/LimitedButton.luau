@@ -1,8 +1,8 @@
 --!strict
 -- The LIMITED EVENT! button on the right of the battle, there only while a limited event with a boss runs
 -- (RaidsRules.eventBoss): the event's icon over turning rainbow rays, and how long is left. A tap opens the
--- event's screen, and a red dot says a quest there can be claimed. FREE HERO, whose place it takes, moves under it meanwhile (`onShown`). Its picture and letters
--- are 20% smaller than RECRUIT's (BattleLayout.SIDE_SCALE).
+-- event's screen, and a red dot says a quest there can be claimed. ROUTINES, whose place it takes, and FREE HERO move down
+-- meanwhile (`onShown`). Its picture and letters are 20% smaller than RECRUIT's (BattleLayout.SIDE_SCALE).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -57,7 +57,7 @@ end
 -- `onOpen` gets the event boss's id. `onShown` hears whether the button is there, once at the start and then
 -- whenever that changes.
 function LimitedButton.create(hud: Frame, onOpen: (bossId: string) -> (), onShown: (shown: boolean) -> ())
-	-- Between the top right corner's rows (ADMIN is the lowest) and FREE HERO.
+	-- Between the top right corner's rows (ADMIN is the lowest) and ROUTINES.
 	local button = Instance.new("TextButton")
 	button.Name = "LimitedEvent"
 	button.BackgroundTransparency = 1

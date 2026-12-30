@@ -81,7 +81,7 @@ PET_PREFIX = "Pet"
 
 def ids_of(value: int | list[int] | dict) -> list[int]:
     if isinstance(value, dict):
-        return ids_of(value["parts"])
+        return ids_of(value["parts"]) + value.get("also", [])
     return value if isinstance(value, list) else [value]
 
 
@@ -152,9 +152,35 @@ def loose_effects(hero: dict, parts: list, same_sheet_effects: bool) -> dict[str
     return found
 
 
+# A red shot, slash or burst is drawn as an orange explosion (owner, 2026-12-28). A sheet keeps its art as
+# drawn: `orange` lists the boxes on it, [x0, y0, x1, y1], whose reds and pinks turn into these colors, dark to
+# light, before anything is cut. Oranges, blacks, greys and whites stay.
+FIRE = [
+    (0.0, (44, 16, 4)), (0.17, (98, 36, 4)), (0.32, (182, 72, 6)), (0.46, (238, 106, 10)), (0.62, (250, 160, 28)),
+    (0.78, (254, 208, 84)), (0.92, (255, 240, 196)), (1.0, (255, 255, 255)),
+]
+
+
+def turn_orange(rgba: np.ndarray, boxes: list[list[int]], least: float = 0.04) -> np.ndarray:
+    out = rgba.copy()
+    stops = [stop for stop, _ in FIRE]
+    for x0, y0, x1, y1 in boxes:
+        pixels = out[y0:y1, x0:x1]
+        rgb = pixels[..., :3].astype(np.float32) / 255
+        top, low = rgb.max(-1), rgb.min(-1)
+        hsv = np.asarray(Image.fromarray(np.ascontiguousarray(pixels[..., :3])).convert("HSV")).astype(np.float32)
+        hue, sat = hsv[..., 0] * 360 / 255, hsv[..., 1] / 255
+        red = ((hue >= 300) | (hue <= 16)) & (sat > least) & (top > 0.1)
+        light = (top + low) / 2
+        fire = np.stack([np.interp(light, stops, [color[i] for _, color in FIRE]) for i in range(3)], -1)
+        pixels[..., :3] = np.where(red[..., None], np.round(fire), pixels[..., :3]).astype(np.uint8)
+    return out
+
+
 def cut_value(rgba: np.ndarray, labels: np.ndarray, value: int | list[int] | dict) -> np.ndarray:
     """Cuts an effect or an ultimate piece: part numbers, or `{"parts": [...], "box": [x0, y0, x1, y1]}` for a piece
-    the sheet's haze joins to its neighbours (only those parts' pixels inside the box on the sheet). With `"round": true` only what's inside the box's oval."""
+    the sheet's haze joins to its neighbours (only those parts' pixels inside the box on the sheet). With `"round": true` only what's inside the box's oval.
+    `"also"`: parts that are kept whole, wherever they are (the sparks round one of two poses that touch: Rama Tit's)."""
     if not isinstance(value, dict):
         return cut(rgba, labels, ids_of(value))
     x0, y0, x1, y1 = value["box"]
@@ -164,6 +190,8 @@ def cut_value(rgba: np.ndarray, labels: np.ndarray, value: int | list[int] | dic
         ys, xs = np.ogrid[y0:y1, x0:x1]
         across, down = (2 * xs + 1 - x0 - x1) / (x1 - x0), (2 * ys + 1 - y0 - y1) / (y1 - y0)
         boxed[y0:y1, x0:x1][across**2 + down**2 > 1] = 0
+    whole = np.isin(labels, value.get("also", []))
+    boxed[whole] = labels[whole]
     return cut(rgba, boxed, ids_of(value))
 
 
@@ -399,6 +427,8 @@ def cut_fighter(hero_id: str, hero: dict, grid: dict, out: Path) -> tuple[dict, 
     picture's source, alpha and dilate, plus its own `ultimateEffects`, each sized in
     `ultimateEffectHeights` or `ultimateEffectWidths`, since the picture has no body to scale by)."""
     rgba = load_rgba(str(ROOT / hero["source"]))
+    if "orange" in hero:
+        rgba = turn_orange(rgba, hero["orange"], hero.get("orangeFrom", 0.04))
     labels, parts = label_parts(rgba, hero["alpha"], hero["dilate"])
     known = {part.id for part in parts}
     effects_sheet = hero.get("effectsSheet")
@@ -434,8 +464,8 @@ def cut_fighter(hero_id: str, hero: dict, grid: dict, out: Path) -> tuple[dict, 
     # Frames on the sheet: the idle frames, then these poses in this order (ultimate and hit only if
     # the sheet has them).
     poses = [key for key in POSES if key in hero]
-    pieces = [cut(rgba, labels, ids_of(value)) for value in hero["idle"]]
-    pieces += [cut(rgba, labels, ids_of(hero[key])) for key in poses]
+    pieces = [cut_value(rgba, labels, value) for value in hero["idle"]]
+    pieces += [cut_value(rgba, labels, hero[key]) for key in poses]
     if hero.get("flip", False):
         # Art drawn facing right, for a fighter that faces left. The effects aren't mirrored: the
         # game turns them toward the target, and it expects effects to point right.
@@ -445,12 +475,18 @@ def cut_fighter(hero_id: str, hero: dict, grid: dict, out: Path) -> tuple[dict, 
     # or slam are shown as they are. `mirror` names the ones of those that point somewhere, for a
     # fighter facing left ("effect", "hitEffect" or an ultimate piece).
     mirror = hero.get("mirror", [])
-    unknown = sorted(set(mirror) - {"effect", "hitEffect", *hero.get("ultimateEffects", {})})
-    if unknown:
-        raise ValueError(f"{hero_id}: mirror names {unknown}, which it doesn't have")
+    # The game turns an enemy's shot half round to fly left, so one with a top and a bottom (a fist, a
+    # runner) would come upside down: `upright` names those, and they're cut upside down to land right.
+    upright = hero.get("upright", [])
+    for key, names in (("mirror", mirror), ("upright", upright)):
+        unknown = sorted(set(names) - {"effect", "hitEffect", *hero.get("ultimateEffects", {})})
+        if unknown:
+            raise ValueError(f"{hero_id}: {key} names {unknown}, which it doesn't have")
 
     def turned(name: str, piece: np.ndarray) -> np.ndarray:
-        return np.ascontiguousarray(piece[:, ::-1]) if name in mirror else piece
+        if name in mirror:
+            return np.ascontiguousarray(piece[:, ::-1])
+        return np.ascontiguousarray(piece[::-1]) if name in upright else piece
 
     effect = turned("effect", effect)
 
@@ -472,7 +508,7 @@ def cut_fighter(hero_id: str, hero: dict, grid: dict, out: Path) -> tuple[dict, 
 
     # Menu pictures keep their full resolution. Without a card picture on the sheet, the first idle
     # frame (as drawn, not mirrored) is the card, and its top is the icon.
-    first_idle = cut(rgba, labels, ids_of(hero["idle"][0]))
+    first_idle = cut_value(rgba, labels, hero["idle"][0])
     card = cut(rgba, labels, ids_of(hero["card"])) if "card" in hero else first_idle
     icon = cut(rgba, labels, ids_of(hero["icon"])) if "icon" in hero else head_icon(card)
 
@@ -893,14 +929,19 @@ def cut_background(background: dict, grid: dict) -> np.ndarray:
     """The background at the grid's size (canvasHeight tall and 16:9, cropped to fit), or at a whole
     fraction of it when that would be wider than MAX_IMAGE, so each of its pixels covers a whole
     number of grid pixels. One with a "floor" (how far down its picture the floor begins) has that
-    floor raised to FLOOR_TOP, or to its own "floorTop", so the fighters stand on it."""
+    floor raised to FLOOR_TOP, or to its own "floorTop", so the fighters stand on it. With "filter": false
+    it keeps every color: BACKGROUND_COLORS loses small spots of an own color (blue ice in a green ship)."""
     height = next(grid["canvasHeight"] // n for n in range(1, 100) if round(grid["canvasHeight"] // n * 16 / 9) <= MAX_IMAGE)
     size = (round(height * 16 / 9), height)
     image = Image.open(ROOT / background["source"]).convert("RGB")
+    if "orange" in background:
+        image = Image.fromarray(turn_orange(np.asarray(image), background["orange"]))
     if "floor" in background:
         image = raise_floor(image, background["floor"], background.get("floorTop", FLOOR_TOP), size)
     else:
         image = ImageOps.fit(image, size, method=Image.BOX)
+    if not background.get("filter", True):
+        return np.asarray(image)
     pixels = np.asarray(image).reshape(-1, 3)
     snapped = snap(pixels, palette_of(pixels, BACKGROUND_COLORS))
     return snapped.reshape(size[1], size[0], 3)
@@ -1289,6 +1330,7 @@ def write_luau() -> None:
             f'size = Vector2.new({image["width"]}, {image["height"]}) }},'
         )
 
+    config = json.loads(CONFIG.read_text(encoding="utf-8"))
     for group in ("heroes", "enemies"):
         lines.append(f"\t{group} = {{")
         for hero_id, hero in manifest.get(group, {}).items():
@@ -1308,7 +1350,9 @@ def write_luau() -> None:
                 image_line("effect", hero["effect"], "\t\t\t"),
                 *([image_line("hitEffect", hero["hitEffect"], "\t\t\t")] if "hitEffect" in hero else []),
             ]
-            pieces = hero.get("ultimateEffects", {})
+            # `ultimateEffectsOf`: a hero whose ultimate plays another sheet's pieces (Panther Hero and Shukri, ascended).
+            pieces_of = config[group].get(hero_id, {}).get("ultimateEffectsOf", hero_id)
+            pieces = manifest[group][pieces_of].get("ultimateEffects", {})
             if pieces:
                 lines.append("\t\t\tultimateEffects = {")
                 lines += [image_line(name, image, "\t\t\t\t") for name, image in pieces.items()]

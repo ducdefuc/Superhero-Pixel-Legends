@@ -29,6 +29,8 @@ local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
 local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
 local GearUpgrade = require(ReplicatedStorage.Features.Gear.GearUpgrade)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
+local HeroPassRules = require(ReplicatedStorage.Features.HeroPass.HeroPassRules)
+local RoutinesRules = require(ReplicatedStorage.Features.Routines.RoutinesRules)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local PetConfig = require(ReplicatedStorage.Features.Pets.PetConfig)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
@@ -51,6 +53,9 @@ local Waves = require(ReplicatedStorage.Features.Battle.Waves)
 local ArenaClock = require(script.Parent.Parent.Arena.ArenaClock)
 local ArenaProgress = require(script.Parent.Parent.Arena.ArenaProgress)
 local DoomProgress = require(script.Parent.Parent.Events.DoomProgress)
+local GuildProgress = require(script.Parent.Parent.Guild.GuildProgress)
+local HeroPassProgress = require(script.Parent.Parent.HeroPass.HeroPassProgress)
+local RoutinesProgress = require(script.Parent.Parent.Routines.RoutinesProgress)
 local RewardsProgress = require(script.Parent.Parent.Rewards.RewardsProgress)
 
 type SaveData = PlayerDataTypes.SaveData
@@ -188,6 +193,9 @@ function Progress.template(): SaveData
 		rewards = RewardsProgress.newSave(),
 		doom = DoomProgress.newSave(),
 		arena = ArenaRules.newSave(),
+		guild = GuildProgress.newSave(),
+		heroPass = HeroPassRules.newSave(),
+		routine = RoutinesRules.newSave(),
 		infinityGems = 0,
 		passes = {},
 		passUpgrades = {},
@@ -471,6 +479,9 @@ function Progress.normalize(data: SaveData)
 	data.raids = RaidsRules.normalize((data :: any).raids, data.heroes)
 	data.doom = DoomProgress.normalize((data :: any).doom)
 	data.arena = ArenaRules.normalize((data :: any).arena, data.heroes)
+	data.guild = GuildProgress.normalize((data :: any).guild)
+	data.heroPass = HeroPassRules.normalize((data :: any).heroPass)
+	data.routine = RoutinesRules.normalize((data :: any).routine)
 	Armory.claimRaidDrops(data)
 	local savedRush = (data :: any).bossRush
 	local rush = (if typeof(savedRush) == "table" then savedRush else {}) :: { [string]: any }
@@ -1367,6 +1378,9 @@ function Progress.view(data: SaveData): PlayerView
 		rewards = RewardsProgress.view(data, os.time()),
 		doom = DoomProgress.view(data, os.time()),
 		arena = ArenaProgress.view(data, ArenaClock.now(), Progress.giveSkinItem),
+		guild = GuildProgress.view(data, ArenaClock.now(), Progress.giveSkinItem),
+		heroPass = HeroPassProgress.view(data),
+		routine = RoutinesProgress.view(data, os.time()),
 		settings = table.clone(data.settings),
 		infinityGems = data.infinityGems,
 		passes = table.clone(data.passes),

@@ -57,8 +57,9 @@ LINEUP = [
 ]
 
 
-def cut_bag(atlas: str, gear: dict) -> Image.Image:
-    """The parts in the first cell of a gear sheet (as the gear cut finds them), in a BAG_CELL square."""
+def cut_bag(atlas: str, gear: dict, column: int = 0, row: int = 0) -> Image.Image:
+    """The parts in one cell of a gear sheet (as the gear cut finds them), in a BAG_CELL square. The World Bosses' bags
+    are in the first; the guilds' own (make_guild_art.py) isn't."""
     sheet = next(s for s in gear["sheets"] if s["atlas"] == atlas)
     rgba = load_rgba(str(ROOT / sheet["source"]))
     labels, parts = label_parts(rgba, gear["alpha"], gear["dilate"])
@@ -67,7 +68,9 @@ def cut_bag(atlas: str, gear: dict) -> Image.Image:
     ids = [
         p.id
         for p in parts
-        if p.pixels >= gear["minPixels"] and (p.x0 + p.x1) / 2 < cell_w and (p.y0 + p.y1) / 2 < cell_h
+        if p.pixels >= gear["minPixels"]
+        and (p.x0 + p.x1) / 2 // cell_w == column
+        and (p.y0 + p.y1) / 2 // cell_h == row
     ]
     art = cut(rgba, labels, ids)
     art[art[:, :, 3] < gear["alpha"]] = 0

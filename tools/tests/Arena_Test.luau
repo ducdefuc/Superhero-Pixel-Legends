@@ -726,7 +726,7 @@ return function(t)
 	end)
 
 	-- A session with one made-up player, whose messages land in `sent`.
-	local function room(auto, level, theirLevel)
+	local function room(auto, level, theirLevel, speed)
 		local h = { time = 100, sent = {}, results = {}, broke = 0 }
 		h.player = { UserId = 1, Name = "Me" }
 		h.session = Session.new({
@@ -746,6 +746,11 @@ return function(t)
 			broken = function()
 				h.broke += 1
 			end,
+			-- (No 3X SPEED pass.)
+			pickSpeed = function(_, wanted)
+				h.picked = wanted
+				return if wanted == 3 then 1 else wanted
+			end,
 		})
 		local mine, theirs = save(level or 100), save(theirLevel or 1)
 		local make = Sim.duel
@@ -759,6 +764,7 @@ return function(t)
 			theirs = Teams.build(theirs, theirs.team),
 			week = Weeks.rule(1, 1),
 			auto = auto ~= false,
+			speed = speed or 1,
 			about = { name = "Rival" },
 		})
 		Sim.duel = make
@@ -825,6 +831,35 @@ return function(t)
 		end
 		return started
 	end
+
+	t.test("a fight goes at 1x, 2x or 3x", function()
+		for _, speed in BattleConfig.SPEEDS do
+			local h = room(true, 100, 100, speed)
+			same("the screen is told", h.sent.Start.speed, speed)
+			h.time += Config.INTRO_SECONDS
+			for _, fighter in h.battle.fighters do
+				fighter.maxHp *= 1000
+				fighter.hp = fighter.maxHp
+			end
+			-- (Before the first ultimate: the fight's clock stands still while one plays.)
+			h.run(1)
+			assert(math.abs(h.battle.elapsed - speed) < 0.11, `{speed}x: {h.battle.elapsed} s in 1`)
+		end
+		local h = room(true, 100, 100)
+		h.session.handle(h.player, "Speed", 2)
+		same("the player's is asked for", h.picked, 2)
+		same("told", h.sent.Speed.speed, 2)
+		same("theirs", h.sent.Speed.locked, false)
+		h.session.handle(h.player, "Speed", 3)
+		same("without the pass", h.sent.Speed.speed, 1)
+		same("it says so", h.sent.Speed.locked, true)
+		h.sent.Speed = nil
+		for _, wrong in { 0, 4, 1.5, 100, "2", 0 / 0 } do
+			h.session.handle(h.player, "Speed", wrong)
+		end
+		h.session.handle(h.player, "Speed")
+		same("nothing else counts", h.sent.Speed, nil)
+	end)
 
 	t.test("without AUTO an ultimate waits for a tap on your own hero", function()
 		local h = room(false, 100, 100)

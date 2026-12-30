@@ -34,9 +34,16 @@ decisions and the build order are in `docs/PLAN.md`. The sprite pipeline is in
 - **Raids:** for the Raids mode (the four raid bosses on their heroes' sheets, parties in the same
   server, AUTO RAID, their gear and their boss scenes), read `docs/RAIDS.md` first; its batches
   are RD1 to RD11 in `docs/BUILD_PLAN.md`.
+- **Boss fights:** for the five staged bosses (Dunphy the Duck, Infinite's secret boss, and the guilds' Grandganto,
+  Apilfisk, Dwelleran and Hydra), read `docs/BOSS_FIGHTS.md` first; its Status table is there.
+- **New Secrets:** for Dark Bolt and Masteros (kits, scenes, skins), read `docs/NEW_SECRETS.md` first.
 - **Monetization:** for the Robux shop, Infinity Gems, gamepasses, gem packs, SKIP / BEAT, the
   INFINITY recruit tier and revives, read `docs/MONETIZATION.md` first; its batches are M1 to M6
   and its Status table is there.
+- **Routines:** for ROUTINES (the day's path through every mode, its window, button and reminder), read
+  `docs/ROUTINES.md` first; its Status table is there.
+- **Hero Pass:** for the HERO PASS in ROUTINES and the SHOP (the paid pass with Masteros and his skin, its tiers and points, a next pass), read
+  `docs/HERO_PASS.md` first; its Status table is there.
 - **Skins:** for hero skins, the SHOP's SKINS tab or the weekly skin bundle, read `docs/SKINS.md` first; it says how to
   add one, and its Status table is there.
 - **Auction House:** for the Auction House (listing, bidding, MAIL, the shared store, what's
@@ -46,6 +53,8 @@ decisions and the build order are in `docs/PLAN.md`. The sprite pipeline is in
   `docs/LEADERBOARD.md` first; its batches are LB1 to LB3 and its Status table is there.
 - **Arena:** for the PvP arena (rivals, tickets, ranks, seasons, weekly rules, the token shop),
   read `docs/ARENA.md` first; its batches are PVP1 to PVP5 and its Status table is there.
+- **Guilds:** for the guilds (founding, banners, roles, missions, City Patrol, the lab, the weekly guild bosses, the guild race, the loot bag,
+  the guild pass), read `docs/GUILDS.md` first; season 1 opens by itself when the owner publishes, and its Status table is there.
 - **Team-ups:** for the 45 hero pairs (their stat bonus and status effect), read `docs/TEAM_UPS.md`
   first.
 - **Building in batches:** use the `build-batch` skill. The build order and the Status table are in

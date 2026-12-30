@@ -22,7 +22,7 @@ local REVIVE_PALETTE: Theme.ButtonPalette = { top = C.PurpleLight, mid = C.Purpl
 -- The least time (seconds) an offer that waited for a menu to close needs left to be worth showing.
 local LEAST_LEFT = 1.5
 -- What can show on the menu layer without covering the battle: small notices at the top.
-local NOTICES = { AuctionToast = true, DuelNotice = true, TradeNotice = true }
+local NOTICES = { AuctionToast = true, DuelNotice = true, TradeNotice = true, SecretBossNotice = true }
 
 export type Offer = { cost: number, used: number, most: number, seconds: number }
 

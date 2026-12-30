@@ -284,11 +284,12 @@ function AdminPanel.create(menuLayer: Frame, callbacks: Callbacks): AdminPanel
 	local waveBox = buildWaveBox(tools, UDim2.fromScale(0, 0.065), UDim2.fromScale(0.11, 0.13))
 	local battleRow = {
 		{ name = "Go", text = "GO", width = 0.08, palette = PALETTES.SpeedNormal },
-		{ name = "Boss", text = "BOSS", width = 0.1, palette = CRIMSON },
-		{ name = "Energy", text = "FULL ENERGY", width = 0.16, palette = PALETTES.AutoOn },
-		{ name = "ClearWave", text = "CLEAR WAVE", width = 0.16, palette = PALETTES.PauseIdle },
-		{ name = "Unkillable", text = "UNKILLABLE: OFF", width = 0.19 },
-		{ name = "TestLab", text = "TEST LAB", width = 0.15, palette = PALETTES.Summon },
+		{ name = "Boss", text = "BOSS", width = 0.08, palette = CRIMSON },
+		{ name = "Energy", text = "FULL ENERGY", width = 0.13, palette = PALETTES.AutoOn },
+		{ name = "ClearWave", text = "CLEAR WAVE", width = 0.13, palette = PALETTES.PauseIdle },
+		{ name = "Unkillable", text = "UNKILLABLE: OFF", width = 0.16 },
+		{ name = "TestLab", text = "TEST LAB", width = 0.11, palette = PALETTES.Summon },
+		{ name = "SecretBoss", text = "SECRET BOSS", width = 0.13, palette = CRIMSON },
 	}
 	local battleHolder = Instance.new("Frame")
 	battleHolder.Name = "BattleRow"
@@ -550,6 +551,10 @@ function AdminPanel.create(menuLayer: Frame, callbacks: Callbacks): AdminPanel
 	bossButton.root.Activated:Connect(function()
 		SoundPlayer.play("ui_click")
 		callbacks.onCommand("Boss")
+	end)
+	battleButtons[7].root.Activated:Connect(function()
+		SoundPlayer.play("ui_click")
+		callbacks.onCommand("SecretBoss")
 	end)
 	energyButton.root.Activated:Connect(function()
 		SoundPlayer.play("battle_ult_ready")

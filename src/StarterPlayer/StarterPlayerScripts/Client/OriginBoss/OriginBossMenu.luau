@@ -630,7 +630,7 @@ local function openItemPopup(menu: OriginBossMenu, boss: Boss, gearId: string)
 
 	showOnRarityCard(menu.itemCard, gearId)
 	SuperheroTheme.setRarityBadge(menu.itemBadge, rarity)
-	menu.itemCardStroke.Color = rarityColor
+	SuperheroTheme.rarityStroke(menu.itemCardStroke, rarity)
 	menu.itemSlotLabel.Text = string.upper(definition.slot)
 	menu.itemName.Text = string.upper(definition.name)
 	menu.itemName.TextColor3 = rarityColor

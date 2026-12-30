@@ -47,7 +47,7 @@ end
 -- The value the battle keeps for the status (BattleSim's applyStatus).
 local function expected(status, source, target)
 	local effect, strength = status.effect, status.strength
-	if effect == "Burn" or effect == "Wither" then
+	if effect == "Burn" or effect == "Bleed" then
 		return math.max(1, math.round(source.attack * strength))
 	elseif effect == "Poison" then
 		return math.max(1, math.round(math.min(target.maxHp * strength, source.attack * StatusEffects.POISON_CAP)))
@@ -103,7 +103,7 @@ local function fight(ids, teamUp, seed)
 end
 
 -- The data --------------------------------------------------------------------------------------
-check(#TeamUpDefinitions == 45, `45 team-ups, got {#TeamUpDefinitions}`)
+check(#TeamUpDefinitions == 52, `52 team-ups, got {#TeamUpDefinitions}`)
 local used, ids, names = {}, {}, {}
 local byRank = {}
 for _, teamUp in TeamUpDefinitions do

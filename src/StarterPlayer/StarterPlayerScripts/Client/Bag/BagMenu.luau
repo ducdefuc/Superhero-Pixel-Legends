@@ -101,6 +101,8 @@ local SLOT_WORDS: { [string]: string } = { Weapon = "WEAPON", Armor = "ARMOR", A
 local TAB_ACTIVE = SuperheroTheme.BUTTONS.Gold
 local TAB_IDLE = SuperheroTheme.BUTTONS.Cobalt
 local ACTION = SuperheroTheme.BUTTONS.Gold
+-- The items whose button says OPEN.
+local OPENS = { "Hatch", "Gear", "LootBag", "GuildBag" }
 -- USE on mythic tokens while there are too few to craft.
 local ACTION_LOCKED = SuperheroTheme.BUTTONS.Disabled
 -- The GEAR tab's AUTO SELL, SELL and MULTI SELL.
@@ -147,6 +149,8 @@ export type Callbacks = {
 	onRecruit: () -> (),
 	-- USE on an Arena Ticket: close the BAG and open the ARENA.
 	onArena: () -> (),
+	-- A boss ticket: the guild's WAR ROOM.
+	onGuildBoss: () -> (),
 	-- CRAFT MYTHIC's CRAFT on a hero. craftAnswered passes the server's answer back.
 	onCraft: (heroId: string) -> (),
 	onUseHeroItem: (heroId: string, expectedGrade: number) -> (),
@@ -1369,7 +1373,7 @@ local function refreshDetails(menu: BagMenu, entry: Entry?)
 			StatusTip.attach(details.abilityDesc)
 			details.abilityDesc.Text = StatusEffects.richText(abilityDesc)
 			details.abilityAccent.BackgroundColor3 = rarityColor
-			details.abilityStroke.Color = rarityColor
+			SuperheroTheme.rarityStroke(details.abilityStroke, entry.rarity)
 		end
 		-- The three cards share the height: PASSIVE and the ability split what STATS leaves.
 		local left = 1 - statsHeight - CARD_GAP
@@ -1443,7 +1447,7 @@ local function refreshDetails(menu: BagMenu, entry: Entry?)
 				elseif item.heroId then (if hero then "USE  +1 GRADE" else "USE  /  UNLOCK")
 				elseif tooFew then `NEED {SummonConfig.CRAFT_TOKENS}`
 				elseif shut then shut
-				elseif item.use == "Hatch" or item.use == "Gear" or item.use == "LootBag" then "OPEN"
+				elseif table.find(OPENS, item.use) then "OPEN"
 				else "USE"
 		)
 		details.action.setPalette(if tooFew or maxed or unusable or shut then ACTION_LOCKED else ACTION)
@@ -2212,12 +2216,22 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks, revealLayer: Fra
 			callbacks.onArena()
 			return
 		end
+		if item and item.use == "GuildBoss" then
+			SoundPlayer.play("ui_click")
+			callbacks.onGuildBoss()
+			return
+		end
 		if item and item.use == "Gear" then
 			callbacks.onGear(item.gearTab or "Reforge", item.act, item.chapter)
 			return
 		end
 		if item and item.use == "LootBag" then
 			requestOpen(item.id, false)
+			return
+		end
+		if item and item.use == "GuildBag" then
+			SoundPlayer.play("ui_click")
+			callbacks.onOpenBag(item.id, false)
 			return
 		end
 		if item and item.use == "Craft" then

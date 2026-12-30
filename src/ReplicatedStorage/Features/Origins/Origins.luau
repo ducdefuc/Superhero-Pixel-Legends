@@ -1,6 +1,6 @@
 --!strict
--- The six origins every hero and villain has (the owner sorted them on 2026-12-09), and how they
--- counter each other. They make one ring (owner, 2026-12-10):
+-- The six origins every hero and villain has (the owner sorted them on 2026-12-09; the boss-fight
+-- bosses are neutral and have none), and how they counter each other. They make one ring (owner, 2026-12-10):
 --
 --   Tech > Mutant > Skill > Science > Mystic > Cosmic > (back to Tech)
 --
@@ -34,6 +34,8 @@ local Origins = {
 		Mystic = Color3.fromRGB(214, 78, 255),
 		Cosmic = Color3.fromRGB(54, 228, 255),
 	} :: { [Origin]: Color3 },
+	-- For who has none: a neutral boss (docs/BOSS_FIGHTS.md).
+	NEUTRAL = Color3.fromRGB(206, 214, 230),
 }
 
 -- The origin this one beats.

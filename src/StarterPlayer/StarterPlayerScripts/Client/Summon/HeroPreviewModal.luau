@@ -1,6 +1,7 @@
 --!strict
 -- Comic-Tech Arcade Hero Details Inspector opened by clicking any hero in the Recruit Vault
--- (LIMITED's heroes, STANDARD's featured hero or its NEXT UP, or any row of SHOW ODDS).
+-- (LIMITED's heroes, STANDARD's featured hero or its NEXT UP, or any row of SHOW ODDS), from an event boss's
+-- screen, and from the HERO PASS, where a hero can be looked at in a skin too: its art, name, color and strength.
 -- Lets players inspect full stats (Lv.1 or Lv.100 Max), Base vs Ascended form & ultimate/passive
 -- abilities, rarity/role/origin, and live pull chance without leaving the Recruit Vault.
 
@@ -10,6 +11,8 @@ local TweenService = game:GetService("TweenService")
 
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
+local SkinDefinitions = require(ReplicatedStorage.Features.Skins.SkinDefinitions)
+local Skins = require(ReplicatedStorage.Features.Skins.Skins)
 local HeroArt = require(ReplicatedStorage.Features.Sprites.HeroArt)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
@@ -73,6 +76,8 @@ export type HeroPreviewModal = {
 	critValue: TextLabel,
 	ability: AbilitySwitch.Switch,
 	heroId: string?,
+	-- One of the hero's skins, to show him in it.
+	skin: string?,
 	ascended: boolean,
 	previewMax: boolean,
 	oddsLabel: string?,
@@ -176,21 +181,23 @@ local function refresh(modal: HeroPreviewModal)
 	local bgArt = SpriteSheets.backgrounds[bgName]
 	modal.arenaBg.Image = if bgArt then bgArt.image else UiIcons.SummonBannerBg
 
-	local accent = def.color or COLORS.Gold
+	local skin = Skins.valid(heroId, modal.skin)
+	local accent = Skins.color(heroId, skin) or COLORS.Gold
 	modal.slab.BackgroundColor3 = accent
 	modal.rimImage.ImageColor3 = if modal.ascended then COLORS.PurpleLight else accent:Lerp(COLORS.White, 0.35)
 
-	modal.artId = HeroArt.id(heroId, modal.ascended)
+	modal.artId = HeroArt.id(heroId, modal.ascended, skin)
 	modal.lastFrame = 0
 	applyFrame(modal, 1)
 
-	modal.heroName.Text = string.upper(HeroStats.displayName(heroId, modal.ascended))
+	modal.heroName.Text =
+		string.upper(if skin then SkinDefinitions[skin].name else HeroStats.displayName(heroId, modal.ascended))
 	MenuKit.showStars(modal.stars, def.rarity, STAR_WIDTH)
 
 	local rarityColor = COLORS.Rarity[def.rarity] or COLORS.Gold
 	modal.rarityText.Text = string.upper(def.rarity)
 	modal.rarityText.TextColor3 = rarityColor:Lerp(COLORS.White, 0.25)
-	modal.rarityStroke.Color = rarityColor
+	SuperheroTheme.rarityStroke(modal.rarityStroke, def.rarity)
 	SuperheroTheme.rarityTrim(modal.stageTrim, def.rarity)
 
 	modal.roleIcon.Image = UiIcons.Roles[def.role] or UiIcons.Roles.Fighter
@@ -206,8 +213,9 @@ local function refresh(modal: HeroPreviewModal)
 	end
 
 	local level = if modal.previewMax then HeroStats.MAX_LEVEL else 1
-	local sheet = HeroStats.sheet(heroId, level, 0, nil, modal.ascended)
-	local power = HeroStats.power(heroId, level, 0, nil, modal.ascended)
+	local bonus = HeroStats.addBonuses({ skin = Skins.bonus(heroId, skin) })
+	local sheet = HeroStats.sheet(heroId, level, 0, bonus, modal.ascended)
+	local power = HeroStats.power(heroId, level, 0, bonus, modal.ascended)
 	modal.powerValue.Text = SuperheroTheme.withCommas(power)
 	modal.hpValue.Text = SuperheroTheme.withCommas(sheet.maxHp)
 	modal.atkValue.Text = SuperheroTheme.withCommas(math.round(sheet.attack))
@@ -775,6 +783,7 @@ function HeroPreviewModal.create(parent: Frame): HeroPreviewModal
 		critValue = critValue,
 		ability = ability,
 		heroId = nil,
+		skin = nil,
 		ascended = false,
 		previewMax = false,
 		oddsLabel = nil,
@@ -829,11 +838,12 @@ function HeroPreviewModal.create(parent: Frame): HeroPreviewModal
 	return modal
 end
 
-function HeroPreviewModal.open(modal: HeroPreviewModal, heroId: string, oddsLabel: string?)
+function HeroPreviewModal.open(modal: HeroPreviewModal, heroId: string, oddsLabel: string?, skin: string?)
 	if HeroDefinitions[heroId] == nil then
 		return
 	end
 	modal.heroId = heroId
+	modal.skin = skin
 	modal.ascended = false
 	modal.previewMax = false
 	modal.oddsLabel = oddsLabel

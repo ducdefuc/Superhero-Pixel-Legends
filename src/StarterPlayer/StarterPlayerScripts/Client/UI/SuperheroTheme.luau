@@ -471,20 +471,22 @@ local DIVINE_BORDER = ColorSequence.new({
 	ColorSequenceKeypoint.new(0.54, Color3.fromRGB(70, 214, 255)),
 	ColorSequenceKeypoint.new(1, Color3.fromRGB(28, 112, 255)),
 })
+-- Secret's: neon purple and pitch black.
+local SECRET_BORDER = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(224, 68, 255)),
+	ColorSequenceKeypoint.new(0.22, Color3.fromRGB(146, 26, 255)),
+	ColorSequenceKeypoint.new(0.45, Color3.fromRGB(8, 4, 14)),
+	ColorSequenceKeypoint.new(0.66, Color3.fromRGB(16, 6, 30)),
+	ColorSequenceKeypoint.new(0.84, Color3.fromRGB(204, 48, 255)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(8, 4, 14)),
+})
 
 -- Applies a rarity's card rim gradient: high-contrast animated Pitch Black <-> Neon Purple for
 -- Secret, Challenger Gold <-> Electric Blue for Divine, smooth bevel for others.
 function SuperheroTheme.styleRarityRim(gradient: UIGradient, rarity: string)
 	if rarity == "Secret" then
 		gradient.Rotation = 45
-		gradient.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(224, 68, 255)),
-			ColorSequenceKeypoint.new(0.22, Color3.fromRGB(146, 26, 255)),
-			ColorSequenceKeypoint.new(0.45, Color3.fromRGB(8, 4, 14)),
-			ColorSequenceKeypoint.new(0.66, Color3.fromRGB(16, 6, 30)),
-			ColorSequenceKeypoint.new(0.84, Color3.fromRGB(204, 48, 255)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(8, 4, 14)),
-		})
+		gradient.Color = SECRET_BORDER
 		shimmerGradients[gradient] = { base = 45, speed = 42 }
 		ensureShimmerLoop()
 	elseif rarity == "Divine" then
@@ -504,19 +506,36 @@ function SuperheroTheme.styleRarityRim(gradient: UIGradient, rarity: string)
 	end
 end
 
--- Lays Divine's border over a white stroke or a colorless frame, or takes it off again for another
--- rarity. It turns with the rims, so a card's rim and trim stay one border.
-function SuperheroTheme.divineBorder(target: UIStroke | ImageLabel, on: boolean)
-	local shine = target:FindFirstChild("DivineBorder")
-	if not on then
-		if shine then
-			shine:Destroy()
+-- Lays the moving border of Secret (purple and black) or Divine (blue and gold) over a white stroke or a
+-- colorless frame, or takes it off again for any other rarity. It turns with the rims, so a card's rim and
+-- trim stay one border. Returns whether there is one.
+function SuperheroTheme.movingBorder(target: UIStroke | ImageLabel, rarity: string?): boolean
+	local wanted = if rarity == "Secret" or rarity == "Divine" then `{rarity}Border` else nil
+	for _, child in target:GetChildren() do
+		if child.Name == wanted then
+			return true
+		elseif child.Name == "SecretBorder" or child.Name == "DivineBorder" then
+			child:Destroy()
 		end
-	elseif not shine then
-		local made = Instance.new("UIGradient")
-		made.Name = "DivineBorder"
-		made.Parent = target
-		SuperheroTheme.styleRarityRim(made, "Divine")
+	end
+	if wanted == nil or rarity == nil then
+		return false
+	end
+	local made = Instance.new("UIGradient")
+	made.Name = wanted
+	made.Parent = target
+	SuperheroTheme.styleRarityRim(made, rarity)
+	return true
+end
+
+-- Every outline in a rarity's color goes through here: Secret's and Divine's move (owner, 2026-12-30: "change
+-- secret to animated purple black and divine to animated blue gold"). `plain` is the outline's color for any
+-- other rarity, or for none (a picked tile): the rarity's own if it's left out.
+function SuperheroTheme.rarityStroke(stroke: UIStroke, rarity: string?, plain: Color3?)
+	if SuperheroTheme.movingBorder(stroke, rarity) then
+		stroke.Color = COLORS.White
+	else
+		stroke.Color = plain or (rarity and COLORS.Rarity[rarity]) or COLORS.Steel
 	end
 end
 
@@ -673,7 +692,7 @@ end
 -- Updates a layered RarityBadge for `rarity` (true bold two-tone gradient for Secret & Divine).
 function SuperheroTheme.setRarityBadge(badge: RarityBadge, rarity: string)
 	badge.label.Text = string.upper(rarity)
-	SuperheroTheme.divineBorder(badge.stroke, rarity == "Divine")
+	SuperheroTheme.rarityStroke(badge.stroke, rarity, COLORS.Ink)
 	if rarity == "Secret" then
 		badge.gradient.Rotation = 25
 		badge.gradient.Color = ColorSequence.new({
@@ -683,7 +702,6 @@ function SuperheroTheme.setRarityBadge(badge: RarityBadge, rarity: string)
 			ColorSequenceKeypoint.new(0.84, Color3.fromRGB(218, 78, 255)),
 			ColorSequenceKeypoint.new(1, Color3.fromRGB(16, 6, 28)),
 		})
-		badge.stroke.Color = Color3.fromRGB(212, 88, 255)
 		badge.label.TextColor3 = COLORS.White
 	elseif rarity == "Divine" then
 		badge.gradient.Rotation = 25
@@ -694,13 +712,11 @@ function SuperheroTheme.setRarityBadge(badge: RarityBadge, rarity: string)
 			ColorSequenceKeypoint.new(0.64, Color3.fromRGB(48, 214, 255)),
 			ColorSequenceKeypoint.new(1, Color3.fromRGB(24, 108, 246)),
 		})
-		badge.stroke.Color = COLORS.White
 		badge.label.TextColor3 = COLORS.White
 	else
 		local color = COLORS.Rarity[rarity] or COLORS.Steel
 		badge.gradient.Rotation = 90
 		badge.gradient.Color = ColorSequence.new(color:Lerp(COLORS.White, 0.16), color:Lerp(COLORS.Ink, 0.22))
-		badge.stroke.Color = COLORS.Ink
 		badge.label.TextColor3 = COLORS.White
 	end
 end
@@ -1648,18 +1664,17 @@ end
 -- A plain box's trim: steel, or gold where the box is picked or ready to claim, with an optional
 -- tint (green once done, as on the loyalty steps).
 function SuperheroTheme.setTrim(trim: ImageLabel, gold: boolean, tint: Color3?)
-	SuperheroTheme.divineBorder(trim, false)
+	SuperheroTheme.movingBorder(trim, nil)
 	trim.Image = if gold then SLICES.Raid.Gold else SLICES.Raid.Steel
 	trim.ImageColor3 = tint or COLORS.White
 end
 
--- A rarity card's trim, as styleCard colors it: gold metal for Legendary, gold and blue for Divine,
--- steel tinted the rarity's color otherwise (nil: locked).
+-- A rarity card's trim, as styleCard colors it: gold metal for Legendary, the moving borders for Secret and
+-- Divine, steel tinted the rarity's color otherwise (nil: locked).
 function SuperheroTheme.rarityTrim(trim: ImageLabel, rarity: string?)
-	if rarity == "Divine" then
+	if SuperheroTheme.movingBorder(trim, rarity) then
 		trim.Image = SLICES.Raid.Silver
 		trim.ImageColor3 = COLORS.White
-		SuperheroTheme.divineBorder(trim, true)
 		return
 	end
 	local key = rarity or "Locked"

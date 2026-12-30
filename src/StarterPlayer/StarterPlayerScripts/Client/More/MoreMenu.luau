@@ -1,8 +1,8 @@
 --!strict
 -- The MORE menu, opened from the left rail's MORE tile. It opens on a grid of five tiles: REWARDS
 -- (RewardsPage: the login calendar, daily quests and achievements), CODES, LEADERBOARD
--- (LeaderboardPage), AUCTION HOUSE, and GUILD, which shows a coming-soon panel. Each tile opens its
--- page in the same window, with "<" back to the grid. SETTINGS (SettingsPage) opens in this window
+-- (LeaderboardPage), AUCTION HOUSE and GUILD (GuildMenu, a screen of its own). Each other tile
+-- opens its page in the same window, with "<" back to the grid. SETTINGS (SettingsPage) opens in this window
 -- too, but only from the HUD's gear (owner, 2026-12-23), so it has no "<".
 -- Built on SuperheroTheme's Comic-Tech Arcade modal.
 --
@@ -30,6 +30,7 @@ local LeaderboardPage = require(script.Parent.LeaderboardPage)
 local MoreKit = require(script.Parent.MoreKit)
 local RewardsPage = require(script.Parent.RewardsPage)
 local SettingsPage = require(script.Parent.SettingsPage)
+local GuildMenu = require(script.Parent.Parent.Guild.GuildMenu)
 
 type PlayerView = PlayerDataTypes.PlayerView
 
@@ -92,19 +93,11 @@ local TILES: { TileSpec } = {
 	{
 		page = "Guild",
 		title = "GUILD",
-		subtitle = "COMING SOON",
+		subtitle = "BOSS, MISSIONS AND REWARDS TOGETHER",
 		icon = UiIcons.MoreMenu.Guild,
-		top = COLORS.Slate,
-		deep = COLORS.SlateDeep,
-		live = false,
-	},
-}
-
--- The coming-soon pages: their title and what they'll be (Claude's proposal for the blurbs).
-local SOON: { [string]: { title: string, text: string } } = {
-	Guild = {
-		title = "GUILD",
-		text = "TEAM UP WITH OTHER HEROES, FIGHT GUILD BOSSES AND EARN GUILD REWARDS.",
+		top = Color3.fromRGB(70, 58, 150),
+		deep = Color3.fromRGB(28, 24, 72),
+		live = true,
 	},
 }
 
@@ -115,7 +108,6 @@ local TITLES: { [string]: string } = {
 	Settings = "SETTINGS",
 	Leaderboard = "LEADERBOARD",
 	Auction = "AUCTION HOUSE",
-	Guild = "GUILD",
 }
 
 export type MoreMenu = {
@@ -126,14 +118,13 @@ export type MoreMenu = {
 	pages: { [string]: Frame },
 	auction: any,
 	updateAuction: () -> (),
+	-- The GUILD tile's red dot.
+	guildDot: Frame,
 	leaderboard: LeaderboardPage.LeaderboardPage,
 	rewards: RewardsPage.RewardsPage,
 	settings: SettingsPage.SettingsPage,
 	rewardsBadge: Frame,
 	rewardsBadgeLabel: TextLabel,
-	soonTitle: TextLabel,
-	soonText: TextLabel,
-	soonIcon: ImageLabel,
 	codeBox: TextBox,
 	codeStatus: TextLabel,
 	-- The working codes' buttons under REDEEM (a tap fills the box), and the list they were made for.
@@ -171,21 +162,11 @@ local function showPage(menu: MoreMenu, page: Page)
 	menu.auction.setOpen(page == "Auction")
 	menu.leaderboard.setOpen(page == "Leaderboard")
 	for name, frame in menu.pages do
-		frame.Visible = name == page or (SOON[page] ~= nil and name == "Soon")
+		frame.Visible = name == page
 	end
 	menu.modal.titleLabel.Text = TITLES[page] or "MORE"
 	if menu.modal.backButton then
 		menu.modal.backButton.root.Visible = page ~= "Hub" and page ~= "Settings"
-	end
-	local soon = SOON[page]
-	if soon then
-		menu.soonTitle.Text = soon.title
-		menu.soonText.Text = soon.text
-		for _, spec in TILES do
-			if spec.page == page then
-				menu.soonIcon.Image = spec.icon
-			end
-		end
 	end
 	if page == "Rewards" then
 		RewardsPage.showTab(menu.rewards, RewardsPage.bestTab(menu.rewards))
@@ -202,13 +183,16 @@ local function buildTile(menu: MoreMenu, spec: TileSpec, index: number, parent: 
 	local gap = 0.025
 	local width = (1 - gap * (columns - 1)) / columns
 	local height = 0.47
+	-- A last row that isn't full stands in the middle.
+	local inRow = math.min(#TILES - rowIndex * columns, columns)
+	local left = (1 - (width + gap) * inRow + gap) / 2
 	local tile = Instance.new("TextButton")
 	tile.Name = `{spec.page}Tile`
 	tile.Text = ""
 	tile.AutoButtonColor = false
 	tile.BackgroundColor3 = COLORS.White
 	tile.BorderSizePixel = 0
-	tile.Position = UDim2.fromScale(column * (width + gap), rowIndex * (height + 0.04))
+	tile.Position = UDim2.fromScale(left + column * (width + gap), rowIndex * (height + 0.04))
 	tile.Size = UDim2.fromScale(width, height)
 	tile.ZIndex = 7
 	tile.Parent = parent
@@ -287,9 +271,21 @@ local function buildTile(menu: MoreMenu, spec: TileSpec, index: number, parent: 
 			showToast(menu, lockReason, false)
 			return
 		end
+		if spec.page == "Guild" then
+			-- A screen of its own.
+			menu.modal.shade.Visible = false
+			GuildMenu.open()
+			return
+		end
 		showPage(menu, spec.page)
 	end)
 
+	if spec.page == "Guild" then
+		local dot = AuctionKit.dot(tile)
+		dot.Position = UDim2.fromScale(0.88, 0.04)
+		dot.Size = UDim2.fromScale(0.096, 0.14)
+		menu.guildDot = dot
+	end
 	if spec.page == "Rewards" then
 		local badge = Instance.new("Frame")
 		badge.Name = "Badge"
@@ -455,46 +451,6 @@ local function setCodes(menu: MoreMenu, codes: { { code: string, used: boolean }
 	end
 end
 
-local function buildSoon(menu: MoreMenu, parent: Frame)
-	local card = MoreKit.card("Card", UDim2.fromScale(0.15, 0.08), UDim2.fromScale(0.7, 0.8), parent, 6)
-	menu.soonIcon =
-		SuperheroTheme.icon("Icon", UiIcons.Lock, UDim2.fromScale(0.5, 0.24), UDim2.fromScale(0.3, 0.26), card)
-	menu.soonIcon.AnchorPoint = Vector2.new(0.5, 0.5)
-	menu.soonIcon.ZIndex = 8
-	local lock =
-		SuperheroTheme.icon("Lock", UiIcons.Lock, UDim2.fromScale(0.6, 0.32), UDim2.fromScale(0.12, 0.13), card)
-	lock.AnchorPoint = Vector2.new(0.5, 0.5)
-	lock.ZIndex = 9
-	menu.soonTitle = SuperheroTheme.text(
-		"Title",
-		"",
-		COLORS.White,
-		UDim2.fromScale(0.05, 0.42),
-		UDim2.fromScale(0.9, 0.13),
-		card,
-		{ strokeThickness = 2, zIndex = 8 }
-	)
-	local stamp = SuperheroTheme.text(
-		"Stamp",
-		"COMING SOON!",
-		COLORS.GoldLight,
-		UDim2.fromScale(0.2, 0.58),
-		UDim2.fromScale(0.6, 0.12),
-		card,
-		{ strokeThickness = 2.2, zIndex = 8 }
-	)
-	stamp.Rotation = -4
-	menu.soonText = SuperheroTheme.text(
-		"Text",
-		"",
-		COLORS.Muted,
-		UDim2.fromScale(0.08, 0.76),
-		UDim2.fromScale(0.84, 0.14),
-		card,
-		{ strokeThickness = 1.3, zIndex = 8 }
-	)
-end
-
 function MoreMenu.create(menuLayer: Frame, callbacks: Callbacks): MoreMenu
 	local modal = SuperheroTheme.modal({
 		name = "MoreMenu",
@@ -508,13 +464,13 @@ function MoreMenu.create(menuLayer: Frame, callbacks: Callbacks): MoreMenu
 
 	local menu: MoreMenu
 	local pages: { [string]: Frame } = {}
-	for _, name in { "Hub", "Rewards", "Codes", "Settings", "Leaderboard", "Auction", "Soon" } do
+	for _, name in { "Hub", "Rewards", "Codes", "Settings", "Leaderboard", "Auction" } do
 		local frame = MoreKit.frame(name, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), modal.content, 6)
 		frame.Visible = name == "Hub"
 		pages[name] = frame
 	end
 
-	local function claim(action: string, id: string?)
+	local function claim(action: string, id: (string | number)?)
 		if menu.remote then
 			menu.remote:FireServer(action, id)
 		end
@@ -535,9 +491,7 @@ function MoreMenu.create(menuLayer: Frame, callbacks: Callbacks): MoreMenu
 		settings = SettingsPage.create(pages.Settings, modal.panelScale),
 		rewardsBadge = nil :: any,
 		rewardsBadgeLabel = nil :: any,
-		soonTitle = nil :: any,
-		soonText = nil :: any,
-		soonIcon = nil :: any,
+		guildDot = nil :: any,
 		codeBox = nil :: any,
 		codeStatus = nil :: any,
 		codeRow = nil :: any,
@@ -554,7 +508,6 @@ function MoreMenu.create(menuLayer: Frame, callbacks: Callbacks): MoreMenu
 		buildTile(menu, spec, index, grid)
 	end
 	buildCodes(menu, pages.Codes)
-	buildSoon(menu, pages.Soon)
 
 	menu.toast = SuperheroTheme.text(
 		"Toast",
@@ -637,6 +590,12 @@ function MoreMenu.open(menu: MoreMenu, page: Page?)
 	SoundPlayer.play("ui_modal_open")
 end
 
+-- REWARDS on its quests, while the menu is open.
+function MoreMenu.showQuests(menu: MoreMenu)
+	showPage(menu, "Rewards")
+	RewardsPage.showTab(menu.rewards, 2)
+end
+
 function MoreMenu.close(menu: MoreMenu)
 	if not menu.modal.shade.Visible then
 		return
@@ -655,6 +614,7 @@ end
 function MoreMenu.setData(menu: MoreMenu, view: PlayerView)
 	menu.view = view
 	menu.updateAuction()
+	menu.guildDot.Visible = GuildMenu.waiting(view)
 	ClientSettings.load(view.settings)
 	local rewards = view.rewards
 	if rewards == nil then

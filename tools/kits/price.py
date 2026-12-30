@@ -29,13 +29,13 @@ ENEMY = {
     "Blind": 2.16,
     "Seal": 0.3,
     "Burn": 1.0,
-    "Wither": 1.0,
+    "Bleed": 1.0,
     "Poison": 15.0,
 }
 STRENGTH = {"ArmorBreak": 0.2, "Moonless": 0.2, "Weaken": 0.25, "Despair": 0.25, "Slow": 0.4, "Blind": 0.5,
-            "Burn": 0.05, "Wither": 0.08, "Poison": 0.01, "Flattened": 0.2, "TimeStop": 0.2,
+            "Burn": 0.05, "Bleed": 0.08, "Poison": 0.01, "Flattened": 0.2, "TimeStop": 0.2,
             "Might": 0.25, "Guard": 0.3, "Haste": 0.3, "Reflect": 0.3, "Shield": 0.2, "Regen": 0.03}
-SECONDS = {"Burn": 5, "Poison": 6, "Wither": 4, "Freeze": 1.5, "Stun": 1, "Slow": 4, "Weaken": 5,
+SECONDS = {"Burn": 5, "Poison": 6, "Bleed": 4, "Freeze": 1.5, "Stun": 1, "Slow": 4, "Weaken": 5,
            "ArmorBreak": 5, "Blind": 4, "Seal": 4, "Despair": 6, "Moonless": 6, "Flattened": 6,
            "TimeStop": 5, "Shield": 10, "Regen": 4, "Haste": 5, "Might": 5, "Guard": 5, "Taunt": 5,
            "Undying": 3, "Reflect": 5}

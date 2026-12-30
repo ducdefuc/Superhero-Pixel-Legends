@@ -283,7 +283,7 @@ function Art.proc(
 			FX.pop(h, "Feathers", p.feathers, pos, 0, { to = 1.6, time = 0.5 })
 			FX.pop(h, "Cover", p.star, pos, 0, { from = 0.2, to = 0.9, time = 0.4 })
 		end)
-	elseif cue == "BlackMist" then
+	elseif cue == "RedMist" then
 		FX.pop(h, "Mist", p.ring, hero.center, 0, { from = 1.3, to = 0.6, time = 0.5, rotation = 40 })
 		FX.pop(h, "Gone", p.petal, hero.center, 0.04, { to = 0.8, time = 0.36, rotation = 200 })
 	elseif cue == "Ring" then
@@ -511,6 +511,107 @@ function Art.proc(
 		FX.throw(h, "Ray", p.comet or p.shard, from, pos, 0.14, 0, function()
 			FX.pop(h, "Hit", p.star or p.burst, pos, 0, { from = 0.3, to = 0.85, time = 0.32, zIndex = 6 })
 		end)
+	elseif cue == "Toy" then
+		-- One claw. He has time.
+		local side = if math.floor(os.clock() * 4) % 2 == 0 then 1 else -1
+		FX.pop(h, "Toy", p.hook or p.claws, FX.on(target, Vector2.new(0.15 * side, 0.6)), 0.04, {
+			from = 0.2,
+			to = 0.45,
+			time = 0.35,
+			zIndex = 6,
+			rotation = 40 * side,
+		})
+		FX.pop(
+			h,
+			"Mm",
+			p.glint or p.bits,
+			FX.on(hero, Vector2.new(0.2, 0.85)),
+			0.1,
+			{ from = 0.2, to = 0.4, time = 0.3 }
+		)
+	elseif cue == "Promoted" then
+		-- On the spot.
+		local ranks = { "CORPORAL!", "SERGEANT!", "CAPTAIN!" }
+		FX.pop(h, "Medal", p.shield, FX.on(target, Vector2.new(0, 0.6)), 0, {
+			from = 1.8,
+			to = 0.6,
+			time = 0.5,
+			zIndex = 6,
+		})
+		FX.pop(h, "Ring", p.ring, target.feet, 0.06, { from = 0.2, to = 0.45, time = 0.4, zIndex = 1 })
+		FX.say(
+			h,
+			ranks[math.clamp(count or 1, 1, #ranks)],
+			FX.on(target, Vector2.new(0, 1.34)),
+			0.065,
+			Color3.fromRGB(126, 246, 255),
+			0.04,
+			0.9
+		)
+	elseif cue == "Exfoliate" then
+		-- Good as new.
+		FX.throw(h, "Down", p.drops, FX.on(target, Vector2.new(0, 1.7)), pos, 0.2, 0, function()
+			FX.pop(h, "Clean", p.burst, pos, 0, { from = 0.3, to = 0.75, time = 0.35, zIndex = 5 })
+			FX.pop(h, "Twinkle", p.twinkle, FX.on(target, Vector2.new(0.25, 0.85)), 0.08, {
+				from = 0.3,
+				to = 1.1,
+				time = 0.45,
+				zIndex = 7,
+			})
+		end, 30)
+	elseif cue == "FaithGiven" then
+		-- A bit of everybody goes to the one who fell.
+		local to = if origin then origin.center else hero.center
+		FX.pop(h, "Give", p.star, pos, 0, { from = 0.2, to = 0.55, time = 0.3, zIndex = 5 })
+		FX.throw(h, "Faith", p.eye or p.star, pos, to, 0.24, 0.06, function() end)
+	elseif cue == "Faith" then
+		FX.pop(h, "Pillar", p.pillar or p.swirl, pos, 0.24, { from = 0.4, to = 1.15, time = 0.6, zIndex = 2 })
+		FX.pop(h, "Halo", p.halo or p.shield, pos, 0.26, { from = 1.7, to = 0.8, time = 0.5, zIndex = 6 })
+		FX.pop(h, "Star", p.star, pos, 0.3, { from = 0.3, to = 1.3, time = 0.45, zIndex = 7 })
+		FX.say(
+			h,
+			"KEEP THE FAITH!",
+			FX.on(target, Vector2.new(0, 1.34)),
+			0.07,
+			Color3.fromRGB(230, 160, 255),
+			0.28,
+			0.7
+		)
+	elseif cue == "Ducked" then
+		-- Right over Mole Guy's head.
+		local over = FX.on(target, Vector2.new(0, 0.98))
+		FX.pop(h, "Over", p.wave or p.crack, over, 0, { from = 0.2, to = 0.4, time = 0.3, zIndex = 6 })
+		FX.pop(h, "Dust", p.dust or p.rocks, target.feet, 0, {
+			from = 0.3,
+			to = 0.65,
+			time = 0.4,
+			zIndex = 5,
+			anchor = Vector2.new(0.5, 1),
+		})
+	elseif cue == "Bite" then
+		-- Two rows of teeth.
+		for side = -1, 1, 2 do
+			local from = pos + UDim2.fromScale(0, 0.09 * side)
+			FX.pop(h, "Teeth", p.shard or p.gem, pos + UDim2.fromScale(0, 0.035 * side), 0, {
+				from = 0.9,
+				to = 0.45,
+				time = 0.26,
+				zIndex = 6,
+				rotation = if side < 0 then 180 else 0,
+			})
+			FX.throw(h, "Snap", p.jewel or p.amber, from, pos, 0.08, 0, function() end)
+		end
+		FX.pop(h, "Star", p.star or p.burst, pos, 0.07, { from = 0.3, to = 0.95, time = 0.3, zIndex = 7 })
+	elseif cue == "Stomp" then
+		local foot = Vector2.new(0.5, 1)
+		FX.pop(h, "Ring", p.ring or p.crack, target.feet, 0, { from = 0.2, to = 0.55, time = 0.35, zIndex = 1 })
+		FX.pop(h, "Dust", p.dust or p.ridge, target.feet, 0.03, {
+			from = 0.3,
+			to = if p.dust then 0.6 else 0.35,
+			time = 0.35,
+			zIndex = 5,
+			anchor = foot,
+		})
 	end
 end
 function Art.release(layer: Frame, p: Pieces, hero: FX.Spot, spots: { FX.Spot }, kind: string, last: boolean?)

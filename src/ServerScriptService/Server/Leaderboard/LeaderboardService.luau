@@ -6,7 +6,7 @@
 -- Leaderboard remote, client to server:
 --   "Board" (boardId, from): a board's rows from place `from` on (LeaderboardConfig.PAGE of them).
 --   "Card" (userId, heroId): the card of a player on a board, for when their row is tapped, with the
---     hero of that row on the HERO board (nil on the others).
+--     hero of that row on the HERO board (nil on the others). Also a member of the player's guild (letSee).
 -- Server to client:
 --   "Board" (view): LeaderboardRules.BoardView. If some rows' cards still have to be read it comes
 --     twice: at once with `waiting` on, and again when they're in.
@@ -43,6 +43,14 @@ local resentAt: { [Player]: number } = {}
 local resending: { [Player]: boolean } = {}
 -- Requests in the current second.
 local asked: { [Player]: { since: number, count: number } } = {}
+
+-- Who may see a player's card besides those who have them on a board.
+local seers: { (viewer: Player, userId: number) -> boolean } = {}
+
+-- Lets `check` say who else may see whose card.
+function LeaderboardService.letSee(check: (viewer: Player, userId: number) -> boolean)
+	table.insert(seers, check)
+end
 
 function LeaderboardService.store(): LeaderboardStore.Store
 	return store
@@ -179,12 +187,21 @@ local function answerBoard(remote: RemoteEvent, player: Player, value: unknown, 
 	end
 end
 
+local function maySee(player: Player, userId: number): boolean
+	if userId == player.UserId or LeaderboardStore.listed(store, userId, VipPrivacy.sees(player)) then
+		return true
+	end
+	for _, check in seers do
+		if check(player, userId) then
+			return true
+		end
+	end
+	return false
+end
+
 local function answerCard(remote: RemoteEvent, player: Player, userId: unknown, heroId: unknown)
-	-- Only players on the boards, and their own: nobody can have the server read any card they like.
-	if
-		typeof(userId) ~= "number"
-		or (userId ~= player.UserId and not LeaderboardStore.listed(store, userId, VipPrivacy.sees(player)))
-	then
+	-- Only players on the boards, their guild's and their own: nobody can have the server read any card they like.
+	if typeof(userId) ~= "number" or not maySee(player, userId) then
 		remote:FireClient(player, "Failed", "Card", userId)
 		return
 	end

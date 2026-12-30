@@ -63,7 +63,11 @@ local function refresh(chip: Chip)
 	local color = if hero then COLORS.Rarity[hero.rarity] or COLORS.White else COLORS.White
 	chip.orb.Visible = best == nil
 	MenuKit.showArt(chip.portrait, if best then best.heroId else nil, true, false)
-	chip.wellStroke.Color = if best then color else COLORS.Emerald
+	SuperheroTheme.rarityStroke(
+		chip.wellStroke,
+		if hero then hero.rarity else nil,
+		if best then color else COLORS.Emerald
+	)
 	chip.best.Text = if hero == nil
 		then "RECRUITING..."
 		elseif narrow then string.upper(hero.name)

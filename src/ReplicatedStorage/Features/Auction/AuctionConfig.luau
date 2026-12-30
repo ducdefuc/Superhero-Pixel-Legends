@@ -1,7 +1,8 @@
 --!strict
 return {
 	LEVEL = 30,
-	DURATION = 1800,
+	-- Seconds an auction lasts: whole hours (AuctionRules.lasts says them on the screens).
+	DURATION = 43200,
 	EXTEND = 30,
 	MIN_RAISE = 5,
 	QUICK_RAISE = 10,
@@ -22,7 +23,8 @@ return {
 	POLL = 2,
 	FEED_LIFE = 120,
 	POPULATION = 60,
-	INDEX_TTL = 86400 + 1800,
+	-- A day more than an auction lasts.
+	INDEX_TTL = 86400 + 43200,
 	WRITE_WAIT = 25,
 	PUBLISH_WAIT = 60,
 	STORE = "AuctionHouse_v1",

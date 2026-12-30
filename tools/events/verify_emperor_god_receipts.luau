@@ -3,13 +3,17 @@
 -- Roblox marketplace and pretend product ids, so nothing is bought and no save is touched. Checks what is
 -- prompted, that a receipt gives exactly once and is only confirmed once a save holds it, and the skin's GIFT
 -- from the prompt to the other player's save. Then the same for the SHOP's own skins and weekly bundle
--- (docs/SKINS.md), with the week turning between the prompt and the receipt, and the arena's tickets.
+-- (docs/SKINS.md), with the week turning between the prompt and the receipt, the arena's and the guild boss's
+-- tickets, ELITE of the guild pass, and the HERO PASS.
 local replicated = game:GetService("ReplicatedStorage")
 local server = game:GetService("ServerScriptService").Server
 local ArenaConfig = require(replicated.Features.Arena.ArenaConfig)
 local ArenaRules = require(replicated.Features.Arena.ArenaRules)
 local DoomTokens = require(replicated.Features.Events.DoomTokens)
+local HeroPassRules = require(replicated.Features.HeroPass.HeroPassRules)
 local EventOffers = require(replicated.Features.Shop.EventOffers)
+local GuildConfig = require(replicated.Features.Guild.GuildConfig)
+local GuildRules = require(replicated.Features.Guild.GuildRules)
 local LimitedEvents = require(replicated.Features.Events.LimitedEvents)
 local ShopConfig = require(replicated.Features.Shop.ShopConfig)
 local VipRules = require(replicated.Features.Shop.VipRules)
@@ -38,7 +42,7 @@ local function newPlayer(id, name, withHero)
 	local player = { UserId = id, Name = name, DisplayName = name, Parent = true }
 	function player.SetAttribute() end
 	function player:GetAttribute(name)
-		return if name == "ArenaTester" then self.tester else nil
+		return if name == "ArenaTester" or name == "GuildTester" then self.tester else nil
 	end
 	local data = Progress.template()
 	if withHero then
@@ -109,7 +113,7 @@ swap("local remote: RemoteEvent? = nil", "local remote = TEST.remote")
 swap("require(script.Parent.Parent.PlayerData.PlayerDataService)", "TEST.saves")
 swap(
 	"\nreturn ShopService",
-	"\nreturn { processReceipt = processReceipt, onMessage = onMessage, buyOffer = buyOffer, buyTokens = buyTokens, buyTickets = buyTickets, gift = gift, closed = onProductClosed }"
+	"\nreturn { processReceipt = processReceipt, onMessage = onMessage, buyOffer = buyOffer, buyTokens = buyTokens, buyTickets = buyTickets, buyBossTickets = buyBossTickets, buyElite = buyElite, buyHeroPass = buyHeroPass, gift = gift, closed = onProductClosed }"
 )
 local copy = Instance.new("ModuleScript")
 copy.Name = "ZzReceiptsCheck"
@@ -133,6 +137,13 @@ local realTickets = {}
 for index, pack in ArenaConfig.TICKET_PACKS do
 	realTickets[index] = pack.productId
 end
+local realBossTickets = {}
+for index, pack in GuildConfig.TICKET_PACKS do
+	realBossTickets[index] = pack.productId
+end
+local realElite, realSeason = GuildConfig.ELITE_PRODUCT, GuildConfig.SEASON_ONE
+local heroPass = HeroPassRules.current()
+local realHeroPass = heroPass.product
 local window = LimitedEvents[skin.event]
 local startsAt, endsAt = window.startsAt, window.endsAt
 local function during()
@@ -461,7 +472,133 @@ local ran, failure = pcall(function()
 		local small, big = ArenaConfig.TICKET_PACKS[index - 1], ArenaConfig.TICKET_PACKS[index]
 		check(big.price / big.tickets < small.price / small.tickets, `{big.id} is a better deal than {small.id}`)
 	end
+
+	-- 13. Boss tickets: sold to who has a guild once its season is open (or to its testers), given once each and as often
+	-- as they're bought, on top of the day's fights.
+	local hal, halData = newPlayer(-8, "Hal", false)
+	local first, last = GuildConfig.TICKET_PACKS[1], GuildConfig.TICKET_PACKS[3]
+	first.productId, last.productId = 0, 932
+	hal.tester = true
+	count = #prompts
+	shop.buyBossTickets(hal, first.id)
+	equal(lastTold(-8).args[1], "JOIN A GUILD FIRST", "boss tickets without a guild")
+	halData.guild.id = "G"
+	shop.buyBossTickets(hal, first.id)
+	equal(lastTold(-8).args[1], "THIS PACK ISN'T ON SALE YET", "a boss ticket pack without a product")
+	first.productId = 931
+	if not GuildRules.clock(workspace:GetServerTimeNow()).open then
+		hal.tester = nil
+		shop.buyBossTickets(hal, first.id)
+		equal(lastTold(-8).args[1], "THE SEASON OPENS SOON", "boss tickets before the season")
+		hal.tester = true
+	end
+	for _, bad in { "Nope", 5, {}, true, few.id } do
+		shop.buyBossTickets(hal, bad)
+	end
+	equal(#prompts, count, "prompts for boss tickets that can't be bought")
+	shop.buyBossTickets(hal, first.id)
+	equal(prompts[#prompts], "-8:931", "the boss ticket pack's prompt")
+	before, xp = amounts(halData), VipRules.xp and VipRules.xp(halData)
+	equal(receipt(hal, 931, "h1"), GRANTED, "the boss ticket pack's receipt")
+	equal(receipt(hal, 931, "h1"), GRANTED, "the boss ticket pack's receipt again")
+	equal(halData.guild.tickets, first.tickets, "its boss tickets, once")
+	equal(halData.guild.fights, 0, "the day's fights after it")
+	equal(halData.arenaTickets, 0, "Arena Tickets from it")
+	equal(lastTold(-8).kind, "BossTicketsGot", "what Hal is told")
+	equal(lastTold(-8).args[1], first.tickets, "how many Hal is told")
+	-- Paid for and out of the guild meanwhile: they still get them.
+	halData.guild.id = ""
+	equal(receipt(hal, 932, "h2"), GRANTED, "a second boss pack's receipt, without a guild")
+	equal(halData.guild.tickets, first.tickets + last.tickets, "both packs' boss tickets")
+	gained(halData, before, { 0, 0, 0, 0 }, "boss tickets")
+	if xp then
+		equal(VipRules.xp(halData) - xp, first.price + last.price, "the boss tickets' VIP XP")
+	end
+	-- The real products: no other sale has their ids.
+	for index, pack in GuildConfig.TICKET_PACKS do
+		pack.productId = realBossTickets[index]
+	end
+	for index, pack in GuildConfig.TICKET_PACKS do
+		if pack.productId ~= 0 then
+			local had = halData.guild.tickets
+			equal(receipt(hal, pack.productId, `h-real{index}`), GRANTED, `{pack.id}'s real receipt`)
+			equal(halData.guild.tickets - had, pack.tickets, `{pack.id}'s real tickets`)
+		end
+	end
+
+	-- 14. ELITE of the guild pass, with its real product: sold once a season to who has a guild, and paid back in Infinity
+	-- Gems if it comes twice.
+	local ida, idaData = newPlayer(-9, "Ida", false)
+	count = #prompts
+	GuildConfig.SEASON_ONE = nil
+	shop.buyElite(ida)
+	equal(lastTold(-9).args[1], "THE SEASON OPENS SOON", "ELITE before the season")
+	GuildConfig.SEASON_ONE = GuildRules.monday(workspace:GetServerTimeNow())
+	shop.buyElite(ida)
+	equal(lastTold(-9).args[1], "JOIN A GUILD FIRST", "ELITE without a guild")
+	idaData.guild.id = "G"
+	GuildConfig.ELITE_PRODUCT = 0
+	shop.buyElite(ida)
+	equal(lastTold(-9).args[1], "ELITE ISN'T ON SALE YET", "ELITE without a product")
+	equal(#prompts, count, "prompts for ELITE that can't be bought")
+	GuildConfig.ELITE_PRODUCT = realElite
+	check(realElite ~= 0, "ELITE has no product")
+	shop.buyElite(ida)
+	equal(prompts[#prompts], `-9:{realElite}`, "ELITE's prompt")
+	before, xp = amounts(idaData), VipRules.xp and VipRules.xp(idaData)
+	equal(receipt(ida, realElite, "i1"), GRANTED, "ELITE's receipt")
+	equal(receipt(ida, realElite, "i1"), GRANTED, "ELITE's receipt again")
+	equal(idaData.guild.elite, true, "ELITE")
+	equal(idaData.guild.season, 1, "the season it's for")
+	gained(idaData, before, { 0, 0, 0, 0 }, "ELITE")
+	equal(lastTold(-9).kind, "EliteGot", "what Ida is told")
+	count = #prompts
+	shop.buyElite(ida)
+	equal(lastTold(-9).args[1], "ELITE IS YOURS ALREADY", "ELITE twice")
+	equal(#prompts, count, "prompts for a second ELITE")
+	equal(receipt(ida, realElite, "i2"), GRANTED, "a second ELITE's receipt")
+	gained(idaData, before, { GuildConfig.ELITE_REFUND, 0, 0, 0 }, "a second ELITE")
+	equal(GuildConfig.ELITE_REFUND, GuildConfig.ELITE_PRICE * ShopConfig.GIFT_REFUND_PER_ROBUX, "what comes back")
+	if xp then
+		equal(VipRules.xp(idaData) - xp, 2 * GuildConfig.ELITE_PRICE, "ELITE's VIP XP")
+	end
+
+	-- 15. The HERO PASS: its hero comes with the receipt, once, and a second one is paid back in Infinity Gems.
+	local joe, joeData = newPlayer(-10, "Joe", false)
+	count = #prompts
+	heroPass.product = 0
+	shop.buyHeroPass(joe)
+	equal(lastTold(-10).args[1], "THE HERO PASS ISN'T ON SALE YET", "the HERO PASS without a product")
+	equal(#prompts, count, "prompts for a HERO PASS that can't be bought")
+	heroPass.product = realHeroPass
+	check(realHeroPass ~= 0, "the HERO PASS has no product")
+	shop.buyHeroPass(joe)
+	equal(prompts[#prompts], `-10:{realHeroPass}`, "the HERO PASS's prompt")
+	before, xp = amounts(joeData), VipRules.xp and VipRules.xp(joeData)
+	joeData.heroItems[heroPass.hero] = nil
+	equal(receipt(joe, realHeroPass, "j1"), GRANTED, "the HERO PASS's receipt")
+	equal(receipt(joe, realHeroPass, "j1"), GRANTED, "the HERO PASS's receipt again")
+	equal(joeData.heroPass.owned, true, "the HERO PASS")
+	equal(joeData.heroItems[heroPass.hero].earned, 1, "its hero")
+	gained(joeData, before, { 0, 0, 0, 0 }, "the HERO PASS")
+	equal(lastTold(-10).kind, "HeroPassGot", "what Joe is told")
+	equal(lastTold(-10).args[1], heroPass.hero, "who came")
+	count = #prompts
+	shop.buyHeroPass(joe)
+	equal(lastTold(-10).args[1], "THE HERO PASS IS YOURS ALREADY", "the HERO PASS twice")
+	equal(#prompts, count, "prompts for a second HERO PASS")
+	equal(receipt(joe, realHeroPass, "j2"), GRANTED, "a second HERO PASS's receipt")
+	equal(joeData.heroItems[heroPass.hero].earned, 1, "its hero after the second")
+	gained(joeData, before, { heroPass.price * ShopConfig.GIFT_REFUND_PER_ROBUX, 0, 0, 0 }, "a second HERO PASS")
+	if xp then
+		equal(VipRules.xp(joeData) - xp, 2 * heroPass.price, "the HERO PASS's VIP XP")
+	end
 end)
+heroPass.product = realHeroPass
+GuildConfig.ELITE_PRODUCT, GuildConfig.SEASON_ONE = realElite, realSeason
+for index, pack in GuildConfig.TICKET_PACKS do
+	pack.productId = realBossTickets[index]
+end
 for index, pack in ArenaConfig.TICKET_PACKS do
 	pack.productId = realTickets[index]
 end

@@ -73,7 +73,7 @@ local PLACES: { [string]: string } = {
 	FatherAndDaughter = "PymReactor",
 	DevilsRomance = "HellsKitchen",
 	GammaFamily = "CelestialEzzonMap",
-	SymbioticBond = "OriginDormamaMap",
+	SymbioticBloodline = "OriginDormamaMap",
 	AerialLegacy = "RaidDeceptiveGodMap",
 	MarvelLegacy = "OriginElevatedEvolusionaryMap",
 	CrimsonTitanium = "ArmsFactory",
@@ -90,6 +90,13 @@ local PLACES: { [string]: string } = {
 	LethalLegion = "TurbinePlant",
 	DominionOfDeath = "TenRingsTemple",
 	MidnightSons = "OriginXuWenxuMap",
+	SubterraneanDominion = "MoloidKingdom",
+	SkrollEmpire = "SkrollShip",
+	CouncilOfConquerors = "ChronalCitadel",
+	BrotherhoodAssassins = "MutantHideout",
+	HorsemanOfDeath = "EvolutionTemple",
+	GammaBrotherhood = "GammaBase",
+	GammaAbominations = "GammaRuins",
 }
 local ANYWHERE = "NewYork"
 

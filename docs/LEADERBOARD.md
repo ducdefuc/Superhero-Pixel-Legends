@@ -78,7 +78,9 @@ Every number is already in the save, so players start with what they've earned.
   between and the board is read again from the top. Rows still without a name are asked for again every
   10 seconds, three times.
 - The tile turns live, its lock goes, and its subtitle becomes THE TOP PLAYERS OF EVERY SERVER.
-- **The card** opens without CHALLENGE and TRADE, and says when the player was last here.
+- **The card** opens without CHALLENGE and TRADE, and says when the player was last here. A guild's MEMBERS opens the same card
+  (`GUILDS.md`): the server also answers "Card" for members of the player's guild, on a board or not
+  (`LeaderboardService.letSee`).
 
 ## How it works
 

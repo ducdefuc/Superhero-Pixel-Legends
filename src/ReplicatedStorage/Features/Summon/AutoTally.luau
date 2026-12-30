@@ -29,6 +29,8 @@ export type Tally = {
 	heroes: { [string]: Entry },
 	-- How many of each of KINDS came.
 	counts: { [string]: number },
+	-- The gems its duplicates at the top grade gave back.
+	gems: number,
 }
 
 -- What a summary names, best first: one of them, and more.
@@ -44,7 +46,7 @@ local KINDS = {
 local AutoTally = {}
 
 function AutoTally.new(): Tally
-	return { total = 0, heroes = {}, counts = {} }
+	return { total = 0, heroes = {}, counts = {}, gems = 0 }
 end
 
 -- Adds one recruit's results.
@@ -55,6 +57,7 @@ function AutoTally.add(tally: Tally, results: { SummonResult })
 		local rarity = HeroDefinitions[result.heroId].rarity
 		counts[rarity] = (counts[rarity] or 0) + 1
 		counts[result.outcome] = (counts[result.outcome] or 0) + 1
+		tally.gems += result.gems or 0
 		local entry = tally.heroes[result.heroId]
 		if entry == nil then
 			entry = { heroId = result.heroId, count = 0, new = false, grade = 0, tokens = 0, items = 0 }
@@ -128,7 +131,7 @@ function AutoTally.outcome(entry: Entry): (SummonTypes.Outcome, string)
 	return "Maxed", "MAXED"
 end
 
--- The run in one line: "1,250 RECRUITED • 2 MYTHIC • 1 NEW".
+-- The run in one line: "1,250 RECRUITED • 2 MYTHIC • 1 NEW • +640 GEMS".
 function AutoTally.summary(tally: Tally, withCommas: (number) -> string): string
 	local parts = { `{withCommas(tally.total)} RECRUITED` }
 	for _, kind in KINDS do
@@ -136,6 +139,9 @@ function AutoTally.summary(tally: Tally, withCommas: (number) -> string): string
 		if count > 0 then
 			table.insert(parts, `{withCommas(count)} {if count == 1 then kind.one else kind.more}`)
 		end
+	end
+	if tally.gems > 0 then
+		table.insert(parts, `+{withCommas(tally.gems)} GEMS`)
 	end
 	return table.concat(parts, " • ")
 end

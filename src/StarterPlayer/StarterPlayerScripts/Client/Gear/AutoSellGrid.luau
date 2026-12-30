@@ -174,7 +174,7 @@ function AutoSellGrid.create(parent: Frame, onChange: (keys: { string }) -> ()):
 		nameButton.ZIndex = 8
 		nameButton.Parent = root
 		SuperheroTheme.corner(nameButton, 3)
-		SuperheroTheme.stroke(nameButton, color, 2)
+		SuperheroTheme.rarityStroke(SuperheroTheme.stroke(nameButton, color, 2), rarity)
 		label("Name", string.upper(rarity), color, UDim2.fromScale(0.06, 0.18), UDim2.fromScale(0.88, 0.64), nameButton).ZIndex =
 			9
 

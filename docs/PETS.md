@@ -202,7 +202,7 @@ damage, shields, damage taken, dodge, haste, heals, revives and energy.
 | Lila | Rare | Support | +5% energy gain | Heart Sync, BEEP-BEAT! | Every hero heals 4% max HP and gets 22.5 energy | 15 s |
 | Toofs | Rare | Defense | +5% max HP | Spare Wheels, HUB-LOCK! | A shield of 10% max HP on every hero for 6 s | 15 s |
 | Ground | Rare | Attack | +5% attack | Feedback Bark, KRRR-EEP! | 0.5A and a 1.5 s stun on every enemy in reach | 15 s |
-| Morris | Epic | Attack | +4.8% attack speed, +1 crit chance | Quill Drop, FUFF-THUNK! | Three 1.8A quills on the back enemy in reach, each with Wither for 4 s | 15 s |
+| Morris | Epic | Attack | +4.8% attack speed, +1 crit chance | Quill Drop, FUFF-THUNK! | Three 1.8A quills on the back enemy in reach, each with Bleed for 4 s | 15 s |
 | Batty | Epic | Defense | -4.8% damage taken | Ghost Step, FOOOF! | Blind 26% on every visible enemy for 6 s | 15 s |
 | Invincible Dog | Epic | Defense | +6% max HP, -1.2% damage taken | Hold the Line, STAY BACK! | The team takes 0.74x damage for 4 s | 10 s |
 | Toothlasher | Epic | Attack | +6% attack, +1 crit chance | Ram Check, KLOK! | 4.2A on the front enemy in reach, and Armor break 20% for 5 s | 12 s |
@@ -215,7 +215,7 @@ damage, shields, damage taken, dodge, haste, heals, revives and energy.
 | Cosmoze | Legendary | Defense | +8% max HP, -2.4% damage taken | Orbit Reserve, PSI-CLICK! | A shield of 10% max HP on every hero for 6 s, and 7% of the team's max HP more, shared out to the most hurt first (at most 25% on one hero) | 15 s |
 | Geese | Mythic | Attack | +12% attack, +2 crit chance | Grab Bag, YOINK-SNAP! | 8.3A and Weaken 25% for 5 s on the enemy in reach with the most HP | 15 s |
 | Throggy | Mythic | Support | +13% energy gain, +2.4% attack speed | Hammer Battery, KA-CHARGE! | Every hero gets 12 energy, then 21 more, and the team attacks 1.33x as fast for 5 s | 15 s |
-| Fenris | Mythic | Attack | +14% attack, +1.6% attack speed | Two-Wolf Hunt, GRR-RAAH! | 4.6A on the front enemy in reach and 4.6A on the back one (one enemy alone takes both), each with Wither for 4 s | 15 s |
+| Fenris | Mythic | Attack | +14% attack, +1.6% attack speed | Two-Wolf Hunt, GRR-RAAH! | 4.6A on the front enemy in reach and 4.6A on the back one (one enemy alone takes both), each with Bleed for 4 s | 15 s |
 | Hell Dino | Mythic | Attack | +16% attack | Furnace Roar, BRAAARR! | 2.4A on every visible enemy, and Burn for 5 s | 15 s |
 | Behemoth | Mythic | Defense | +10% max HP, -3.6% damage taken | Spare Plating, KLIK-KLANK! | A plate of 11% max HP on every hero for 6 s, and a second one 3 s later, each lasting 6 s | 15 s |
 | Grand Protector | Secret | Defense | +12% max HP, -4.8% damage taken | Breakwater, HUSH-WHOOM! | The team takes 0.52x damage for 3 s, then 0.7x for 6 s | 15 s |

@@ -6,7 +6,7 @@ function m.play(scene: FX.Scene)
 	local h = FX.holder(scene.effectLayer, "Firestorm", 2.5)
 	local p = scene.pieces
 	scene.holdPose(1.45)
-	Art.wash(h, Color3.fromRGB(93, 46, 6), 0.4, 1.85)
+	Art.wash(h, Color3.fromRGB(93, 20, 3), 0.4, 1.85)
 	local mid = FX.middle(scene.targets)
 	for i, hit in scene.hits do
 		local pos = hit.spot.feet

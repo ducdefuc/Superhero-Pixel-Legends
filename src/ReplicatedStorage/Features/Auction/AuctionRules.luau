@@ -5,6 +5,10 @@ local Rules = {}
 function Rules.new(): T.Save
 	return { listings = {}, holds = {}, bidOn = {}, slots = 0, mail = {}, log = {}, slotReceipts = {} }
 end
+-- How long an auction lasts, for the screens.
+function Rules.lasts(): string
+	return `{C.DURATION // 3600} HOURS`
+end
 function Rules.amount(n: unknown): boolean
 	return type(n) == "number" and n % 1 == 0 and n >= 1 and n <= C.MAX_PRICE
 end

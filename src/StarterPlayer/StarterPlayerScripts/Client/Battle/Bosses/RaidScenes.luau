@@ -12,7 +12,7 @@ type Point = Frames.Point
 local Raid = {}
 local xy = UDim2.fromScale
 local green = Color3.fromRGB(4, 39, 26)
-local red = Color3.fromRGB(12, 13, 20)
+local red = Color3.fromRGB(43, 3, 17)
 
 local function point(at: UDim2, h: number): Point
 	return { x = at.X.Scale * 1920, y = at.Y.Scale * 1080, h = h * 1080 }

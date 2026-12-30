@@ -1,6 +1,7 @@
 --!strict
--- A player's card, opened from the PLAYERS list's INSPECT (PlayersList) and from a leaderboard row
--- (LeaderboardPage, as it was when they were last here): their name, level and
+-- A player's card, opened from the PLAYERS list's INSPECT (PlayersList), from a leaderboard row
+-- (LeaderboardPage, as it was when they were last here) and from a guild's MEMBERS (MemberCard, the same
+-- with the leader's buttons): their name, level and
 -- @username; their team power, best wave and time played; their team (each hero's picture, grade,
 -- stars, level, gear and emblem) and their pet with its passive. Another player's card has
 -- CHALLENGE and TRADE. Your own card says it's yours, and tapping its portrait changes your picture:
@@ -67,6 +68,9 @@ export type PlayerCard = {
 	inspect: PlayerInspect.Inspector,
 	picker: HeroIconPicker.HeroIconPicker,
 }
+
+-- A button of whoever opened the card, in CHALLENGE and TRADE's place (three at most).
+export type Act = { text: string, palette: SuperheroTheme.ButtonPalette, run: () -> () }
 
 local PlayerCardModule = {}
 
@@ -365,8 +369,18 @@ end
 
 -- Shows `data`'s card. `mine` says it's the local player's own. `seen` is for a card from a
 -- leaderboard, whoever's it is: that line about their last visit takes the buttons' place, since the
--- player may not be here.
-function PlayerCardModule.open(card: PlayerCard, data: PlayerCardData, mine: boolean, locked: boolean?, seen: string?)
+-- player may not be here. `extra.acts` go there instead of the line. `extra.bare`: only their name, level, picture
+-- and power are known.
+function PlayerCardModule.open(
+	card: PlayerCard,
+	data: PlayerCardData,
+	mine: boolean,
+	locked: boolean?,
+	seen: string?,
+	extra: { acts: { Act }?, bare: boolean? }?
+)
+	local acts = if extra then extra.acts or {} else {}
+	local bare = extra ~= nil and extra.bare == true
 	card.inspect.update(data)
 	local body = card.body
 	body:ClearAllChildren()
@@ -429,7 +443,7 @@ function PlayerCardModule.open(card: PlayerCard, data: PlayerCardData, mine: boo
 	)
 	text(
 		"Who",
-		`LEVEL {data.level}   @{string.upper(data.name)}`,
+		if bare then `LEVEL {data.level}` else `LEVEL {data.level}   @{string.upper(data.name)}`,
 		MenuKit.MUTED,
 		UDim2.fromScale(0, 0.484 - lift),
 		UDim2.fromScale(1, 0.045),
@@ -440,9 +454,9 @@ function PlayerCardModule.open(card: PlayerCard, data: PlayerCardData, mine: boo
 		text("Season", season, color, UDim2.fromScale(0, 0.49), UDim2.fromScale(1, 0.04), left)
 	end
 	statRow(UiIcons.Power, "TEAM POWER", PlayerCardModule.short(data.power), 1, left)
-	statRow(UiIcons.Boss, "BEST WAVE", MenuKit.withCommas(data.bestWave), 2, left)
-	statRow(UiIcons.Speed, "PLAYTIME", playtimeText(data.playtime), 3, left)
-	statRow(UiIcons.Emblem, "RAIDS WON", MenuKit.withCommas(data.raidsWon), 4, left)
+	statRow(UiIcons.Boss, "BEST WAVE", if bare then "?" else MenuKit.withCommas(data.bestWave), 2, left)
+	statRow(UiIcons.Speed, "PLAYTIME", if bare then "?" else playtimeText(data.playtime), 3, left)
+	statRow(UiIcons.Emblem, "RAIDS WON", if bare then "?" else MenuKit.withCommas(data.raidsWon), 4, left)
 	-- The arena rank they ended last season on: its crest beside the picture, and its name.
 	if data.arena then
 		local rank = ArenaRules.rankAt(data.arena.rank)
@@ -487,7 +501,7 @@ function PlayerCardModule.open(card: PlayerCard, data: PlayerCardData, mine: boo
 	)
 	text(
 		"Hint",
-		"TAP A HERO, ITEM, EMBLEM OR PET TO INSPECT",
+		if bare then "" else "TAP A HERO, ITEM, EMBLEM OR PET TO INSPECT",
 		COLORS.Muted,
 		UDim2.fromScale(0.20, 0.006),
 		UDim2.fromScale(0.80, 0.042),
@@ -505,17 +519,45 @@ function PlayerCardModule.open(card: PlayerCard, data: PlayerCardData, mine: boo
 			heroCard(hero, position, size, right, card.inspect)
 		else
 			local empty = box("Empty", MenuKit.LOCKED_COLOR, position, size, right, COLORS.Ink)
-			text("Text", "EMPTY", MenuKit.MUTED, UDim2.fromScale(0.1, 0.45), UDim2.fromScale(0.8, 0.1), empty)
+			text(
+				"Text",
+				if bare then "?" else "EMPTY",
+				MenuKit.MUTED,
+				UDim2.fromScale(0.1, 0.45),
+				UDim2.fromScale(0.8, 0.1),
+				empty
+			)
 		end
 	end
 
-	petRow(data, UDim2.fromScale(0, 0.66), UDim2.fromScale(1, 0.15), right, card.inspect)
+	if bare then
+		local sorry = "COULDN'T LOAD THEIR TEAM. TRY AGAIN LATER"
+		text("Sorry", sorry, COLORS.CrimsonLight, UDim2.fromScale(0, 0.7), UDim2.fromScale(1, 0.055), right)
+	else
+		petRow(data, UDim2.fromScale(0, 0.66), UDim2.fromScale(1, 0.15), right, card.inspect)
+	end
 
-	if seen then
+	if #acts > 0 then
+		for index, act in acts do
+			local button = SuperheroTheme.arcadeButton({
+				name = `Act{index}`,
+				text = act.text,
+				position = UDim2.fromScale((index - 1) * 0.34, FOOTER_BOTTOM - 0.11),
+				size = UDim2.fromScale(0.32, 0.11),
+				parent = right,
+				palette = act.palette,
+				zIndex = 8,
+			})
+			button.root.Activated:Connect(function()
+				SoundPlayer.play("ui_click")
+				act.run()
+			end)
+		end
+	elseif seen then
 		text("Seen", seen, COLORS.CyanLight, UDim2.fromScale(0, 0.85), UDim2.fromScale(1, 0.055), right)
 		text(
 			"SeenHint",
-			"TEAM, GEAR AND PET AS OF THEIR LAST VISIT",
+			if bare then "" else "TEAM, GEAR AND PET AS OF THEIR LAST VISIT",
 			MenuKit.MUTED,
 			UDim2.fromScale(0, 0.915),
 			UDim2.fromScale(1, 0.038),

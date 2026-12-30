@@ -32,7 +32,7 @@ SKINS = {
     "RedWitchSecret": ("scarlet_hex", ((26, 5, 14), (128, 20, 44), (255, 92, 122)), "Sigil", 0, 34),
     "ProfessorMagnetSecret": ("magnet_x", ((13, 9, 24), (72, 48, 112), (198, 150, 255)), "FieldRing", 0, 34),
     "CrisisSecret": ("mega_crisis", ((4, 10, 28), (16, 60, 130), (84, 196, 255)), "Core", 0, 34),
-    "SaberSecret": ("crimson_beast", ((18, 12, 8), (96, 62, 26), (255, 206, 110)), "Burst", 0, 20),
+    "SaberSecret": ("crimson_beast", ((26, 4, 7), (122, 18, 24), (255, 104, 84)), "Burst", 0, 20),
     "InvisibleHeroSecret": ("ace_field", ((4, 13, 30), (20, 76, 138), (120, 220, 255)), "Lens", 0, 44),
     "OracleSecret": ("spectral_oracle", ((4, 17, 22), (18, 92, 106), (150, 246, 252)), "Halo", 0, 30),
     "GodKillerSecret": ("slayer_of_gods", ((13, 5, 24), (72, 26, 122), (206, 134, 255)), "Rift", 0, 34),

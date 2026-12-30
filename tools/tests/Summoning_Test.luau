@@ -86,7 +86,19 @@ return function(t)
 		end
 	end
 	for id, hero in Heroes do
-		if hero.rarity == "Secret" or hero.rarity == "Divine" then
+		if hero.elsewhere then
+			-- He comes sealed from somewhere else (Dark Bolt: guilds), never from a pull.
+			t.test(id .. " is in no banner and still comes sealed", function()
+				for tier in Config.BANNERS do
+					expect.equal(Odds.heroOdds(tier, "Standard", now)[id], nil)
+				end
+				local data = save()
+				Summoning.giveSealed(data, id)
+				expect.equal(data.heroes[id], nil)
+				expect.equal(items[id].tradeable, true)
+				expect.equal(items[id].count(Progress.view(data)), 1)
+			end)
+		elseif hero.rarity == "Secret" or hero.rarity == "Divine" then
 			t.test(id .. " goes to the bag without joining the team", function()
 				local data = save()
 				local result = Summoning.summon(data, 1, target(id), "Standard", "Standard", now)[1]
@@ -150,6 +162,52 @@ return function(t)
 		expect.equal(results[2].outcome, "Grade")
 		expect.equal(data.heroes[id].grade, Config.MAX_GRADE)
 		expect.equal(next(data.heroItems), nil)
+	end)
+
+	-- A duplicate at the top grade gives a few gems back, more for a rarer hero (owner, 2026-12-29).
+	t.test("a maxed duplicate gives its rarity's gems back, never more than 20", function()
+		local last = 0
+		for _, rarity in { "Rare", "Epic", "Legendary", "Mythic" } do
+			local gems = Config.MAXED_GEMS[rarity]
+			expect.truthy(gems > last and gems <= 20)
+			last = gems
+			for banner, tier in Config.BANNERS do
+				local data = save()
+				data.infinityGems = 1000
+				local id = Odds.heroesByRarity("Standard", now)[rarity][1]
+				data.heroes[id] = { level = 30, xp = 0, grade = Config.MAX_GRADE, bondLevel = 1, bondXp = 0 }
+				local result = Summoning.summon(data, 1, target(id, banner), banner, "Standard", now)[1]
+				expect.equal(result.heroId, id)
+				expect.equal(result.outcome, if rarity == "Mythic" then "Token" else "Maxed")
+				expect.equal(result.gems, gems)
+				expect.equal(data.gems, 100000 - tier.cost + gems)
+				expect.equal(data.mythicTokens, if rarity == "Mythic" then 1 else 0)
+				expect.equal(data.heroes[id].grade, Config.MAX_GRADE)
+			end
+		end
+	end)
+
+	t.test("the duplicate that reaches the top grade gives no gems yet", function()
+		local data = save()
+		local id = Odds.heroesByRarity("Standard", now).Rare[1]
+		data.heroes[id] = { level = 1, xp = 0, grade = Config.MAX_GRADE - 1, bondLevel = 1, bondXp = 0 }
+		local results = Summoning.summon(data, 10, target(id), "Standard", "Standard", now)
+		expect.equal(results[1].outcome, "Grade")
+		expect.equal(results[1].gems, nil)
+		expect.equal(results[2].outcome, "Maxed")
+		expect.equal(data.gems, 100000 - 1000 + 9 * Config.MAXED_GEMS.Rare)
+	end)
+
+	t.test("Secret and Divine duplicates stay items and give no gems", function()
+		expect.equal(Config.MAXED_GEMS.Secret, nil)
+		expect.equal(Config.MAXED_GEMS.Divine, nil)
+		local data = copies(2)
+		Summoning.useHeroItem(data, "GodKiller", -1)
+		data.heroes.GodKiller.grade = Config.MAX_GRADE
+		local result = Summoning.summon(data, 1, target("GodKiller"), "Standard", "Standard", now)[1]
+		expect.equal(result.outcome, "Item")
+		expect.equal(result.gems, nil)
+		expect.equal(data.gems, 100000 - 100)
 	end)
 
 	-- New players can still field their starter team despite repeated Secret rolls.

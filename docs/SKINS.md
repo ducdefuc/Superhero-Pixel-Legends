@@ -37,7 +37,7 @@ CHALLENGER's reward in season 1 (`ArenaConfig.SKINS`, `docs/ARENA.md`). It comes
 Each is a full look: idle, attack, ultimate, hit and death poses, its own hit effect, and every piece of its
 hero's ultimate in its colors.
 
-Crimson Beast's slashes, aura and swords are black, gold and steel since 2026-12-28
+Crimson Beast's slashes, aura and swords are black, gold and steel since 2026-12-28, for a rating with no blood
 (`Superhero-Pixel-Legends-old-art/README.md`, the folder next to this one). His clothes stay red. Scarlet Hex's hits
 are orange explosions since the same day; her magic and symbols stay scarlet.
 

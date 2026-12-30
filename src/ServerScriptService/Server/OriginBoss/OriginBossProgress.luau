@@ -61,6 +61,7 @@ function OriginBossProgress.finish(
 	local tier = Config.TIERS[run.tier]
 	local save = data.originBoss
 	local time = now or os.time()
+	RewardsProgress.track(data, "originPlays", 1, time)
 	local hour = Rules.hourOf(time)
 	if save.hour ~= hour then
 		save.hour = hour

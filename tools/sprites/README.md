@@ -36,6 +36,10 @@ On screens under 1080 pixels tall the game has to shrink the battle images, so t
 them instead of keeping them blocky (`BattleLayout.resampleMode`); blocky shrinking would drop whole
 rows of pixels.
 
+**Red shots and slashes** are drawn as orange explosions (owner, 2026-12-28): `"orange"` on a fighter or background lists the
+boxes on its sheet, `[x0, y0, x1, y1]`, whose reds turn orange in the cut. The sheet itself stays as drawn. `"orangeFrom"` (0 to 1) is how strong a red has to be, so gray rocks with a hint of red stay gray (Red Angry Hero's). `"upright"` names
+the pieces that would land upside down (a runner's shadow, a crack in the floor) and are cut the other way up.
+
 **The pixel filter is off** (owner, 2026-12-12: "no filter at all"; `"filter": false` in
 `pixelGrid`). Fighters', pets' and effects' battle images are only resized to their size on the grid,
 smoothly (Lanczos, with premultiplied alpha), keeping their soft edges and every color. Backgrounds and
@@ -99,6 +103,9 @@ pictures are for menus and keep their full resolution.
      those parts' pixels inside that box on the sheet (The Above All's pillars and targets, 2026-12-14).
      `effect` and `hitEffect` take a box too (Whip Hero's spark, cut free of the whip's handle).
      `"round": true` beside the box keeps only its oval (Canto's rings, cut out of their trails).
+   - `ultimateEffectsOf`: the hero whose pieces this one's ultimate plays, instead of its own sheet's. Only the
+     ascended Panther Hero and Shukri: `shukri_A.png` is drawn as Panther Hero and `panther_hero_A.png` as Shukri, so
+     their bodies are swapped but their ultimates' pieces aren't (2026-12-29).
    - `icon` and `card`: only if the sheet has its own; otherwise they're made from the first idle
      pose.
    - `effectsSheet` (a redrawn hero whose ultimate still uses its old pieces, 2026-12-12):
@@ -252,7 +259,9 @@ inside `padding`, or grown by whole pixels if it's small), so nine uploads cover
 pieces. A piece drawn later on a picture of its own goes in its act's `extras`
 (`{"source", "item"}`): the cut takes the whole picture as the piece and puts it in its own
 `cell`-pixel square, `Gear_<id>.png` (Reptile's Scaly Plate, chapter 9, 2026-12-13).
-The `sheets` block cuts boss item sheets (Boss Rush, Origin Boss, World Boss, Raids) and act 2's nine item sheets
+The `sheets` block cuts boss item sheets (Boss Rush, Origin Boss, World Boss, Raids), act 3's ten item sheets (atlases
+`Act3Chapter1` to `Act3Chapter10`, seven pieces each) and its two sheets of Mythic armors (`Act3MythicArmor1` with six,
+`Act3MythicArmor2` with four), act 2's nine item sheets
 (atlases `Act2Chapter1` to `Act2Chapter9`, seven pieces each) and the four sheets of new pieces from the chapter split
 (`Act1Chapter9New`, `Act1Chapter10New`, `Act2Chapter9New`, `Act2Chapter10New`) and the two of act 2's third Rares
 (`Act2RareAccessories`, `Act2RareArmor`) the same way, a

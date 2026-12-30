@@ -2,8 +2,8 @@
 -- Tendril Eruption: the hero stays in his place and drives his claws into the ground. A row of black
 -- spikes ripples along the ground from his feet to the front enemy, then tendrils burst up under
 -- every enemy he hits (a tall one in the middle of them), a ground burst goes off in the middle and
--- dark shards fly off each enemy. The tendrils hold a moment and sink back. Every piece is the
--- hero's own art (its sheet's ultimateEffects: spikes, tendrils, tall, burst, shards) at its normal
+-- black splatter flies off each enemy. The tendrils hold a moment and sink back. Every piece is the
+-- hero's own art (its sheet's ultimateEffects: spikes, tendrils, tall, burst, splatter) at its normal
 -- grid size; a missing piece is skipped. Times are real seconds: it looks the same at every battle
 -- speed.
 
@@ -29,9 +29,9 @@ local TENDRIL_RISE_TIME = 0.1
 local TENDRIL_HOLD_TIME = 0.75
 local TENDRIL_SINK_TIME = 0.3
 local BURST_TIME = 0.55
-local SHARDS_TIME = 0.6
--- How high the shards fly, in canvas heights.
-local SHARDS_RISE = 0.12
+local SPLATTER_TIME = 0.6
+-- How high the splatter flies, in canvas heights.
+local SPLATTER_RISE = 0.12
 -- The tendrils come up this far in front of an enemy's feet (canvas heights), so they rise from the
 -- ground he stands on rather than behind him.
 local FEET_SINK = 0.01
@@ -139,7 +139,7 @@ function TendrilEruption.play(
 	holder.ZIndex = 1
 	holder.Parent = effectLayer
 	local erupted = TENDRIL_RISE_TIME + TENDRIL_HOLD_TIME + TENDRIL_SINK_TIME
-	SceneClock.delay(TRAVEL_TIME + math.max(erupted, BURST_TIME, SHARDS_TIME), holder.Destroy, holder)
+	SceneClock.delay(TRAVEL_TIME + math.max(erupted, BURST_TIME, SPLATTER_TIME), holder.Destroy, holder)
 
 	-- The ripple: spikes pop up one after another along the ground, from his feet to the front enemy.
 	local spikes = pieces.spikes
@@ -213,18 +213,18 @@ function TendrilEruption.play(
 					TENDRIL_SINK_TIME
 				)
 			end
-			local shards = pieces.shards
-			if shards then
-				local flying = image("Shards", shards, 5, holder)
-				flying.AnchorPoint = Vector2.new(0.5, 1)
-				flying.Position = ground
-				grow(flying, 0.6, 1.2, SHARDS_TIME)
+			local splatter = pieces.splatter
+			if splatter then
+				local drops = image("Splatter", splatter, 5, holder)
+				drops.AnchorPoint = Vector2.new(0.5, 1)
+				drops.Position = ground
+				grow(drops, 0.6, 1.2, SPLATTER_TIME)
 				-- Up fast, slowing at the top, then down faster and faster.
-				local rise = SHARDS_TIME * 0.45
-				local fall = SHARDS_TIME - rise
-				tween(flying, rise, { Position = ground - UDim2.fromScale(0, SHARDS_RISE) })
-				tweenLater(rise, flying, fall, { Position = ground })
-				fade(flying, fall * 0.6, SHARDS_TIME - fall * 0.6)
+				local rise = SPLATTER_TIME * 0.45
+				local fall = SPLATTER_TIME - rise
+				tween(drops, rise, { Position = ground - UDim2.fromScale(0, SPLATTER_RISE) })
+				tweenLater(rise, drops, fall, { Position = ground })
+				fade(drops, fall * 0.6, SPLATTER_TIME - fall * 0.6)
 			end
 		end
 	end)

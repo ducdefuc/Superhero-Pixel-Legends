@@ -6,7 +6,7 @@ type Save = Data.SaveData
 type Item = Types.Item
 local Heroes = require(F.Heroes.HeroDefinitions)
 local Summon = require(F.Summon.SummonConfig)
-local Bosses = require(F.WorldBoss.WorldBossDefinitions)
+local LootBags = require(F.Bag.LootBags)
 local Gear = require(F.Gear.GearDefinitions)
 local Pets = require(F.Pets.PetDefinitions)
 local SkinDefinitions = require(F.Skins.SkinDefinitions)
@@ -35,7 +35,7 @@ function Tradeable.describe(item: Item): (string, string, string)
 	elseif item.kind == "Pets" then
 		return Pets[id].name, Pets[id].rarity, "PET"
 	elseif item.kind == "Bags" then
-		return Bosses.byBag[id].bagName, "Legendary", "LOOT BAG"
+		return LootBags.byId[id].name, "Legendary", "LOOT BAG"
 	else
 		return "Pet Egg", "Rare", "EGG"
 	end
@@ -90,8 +90,9 @@ function Tradeable.list(data: Save, auction: boolean): { Item }
 	if data.eggs > 0 then
 		table.insert(items, { key = "Egg", kind = "Eggs", id = "Egg", count = data.eggs })
 	end
-	for id, n in data.worldBoss.bags do
-		if n > 0 and Bosses.byBag[id] then
+	for id in LootBags.byId do
+		local n = LootBags.held(data, id)
+		if n > 0 then
 			table.insert(items, { key = "L" .. id, kind = "Bags", id = id, count = n })
 		end
 	end

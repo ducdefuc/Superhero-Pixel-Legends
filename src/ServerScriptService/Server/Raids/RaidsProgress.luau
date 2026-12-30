@@ -133,6 +133,9 @@ function RaidsProgress.finish(
 	run.settled = true
 	run.won = won
 	local boss = run.boss
+	if boss.event == nil then
+		RewardsProgress.track(data, "raidPlays", 1)
+	end
 	local index = run.difficulty
 	local save = data.raids
 	local pay = Rules.pay(boss, index)

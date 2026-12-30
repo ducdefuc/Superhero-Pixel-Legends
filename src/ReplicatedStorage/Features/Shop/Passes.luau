@@ -14,6 +14,8 @@ local ShopConfig = require(script.Parent.ShopConfig)
 local VipConfig = require(script.Parent.VipConfig)
 local VipRules = require(script.Parent.VipRules)
 local VipSeason = require(script.Parent.VipSeason)
+local GuildConfig = require(ReplicatedStorage.Features.Guild.GuildConfig)
+local GuildRules = require(ReplicatedStorage.Features.Guild.GuildRules)
 
 export type Owner = { passes: { [string]: string }, pendingTrade: TradeConfig.Pending? }
 
@@ -118,11 +120,27 @@ function Passes.friendGems(owner: Owner?): number
 	return Passes.friendsHere(owner) * ShopConfig.FRIEND_GEMS
 end
 
+-- What the player's guild adds (docs/GUILDS.md): a perk's share (GuildConfig.PERKS), and the boost of the same id while
+-- it runs. 0 without a guild.
+function Passes.guildShare(owner: Owner?, id: string): number
+	local guild = if owner then (owner :: any).guild else nil
+	if typeof(guild) ~= "table" or typeof(guild.perks) ~= "table" or guild.id == "" then
+		return 0
+	end
+	local share = GuildRules.perkAdds(guild.perks, id)
+	for _, boost in GuildConfig.BOOSTS do
+		if boost.id == id and (guild.boosts[id] or 0) > VipSeason.now() then
+			share += boost.share
+		end
+	end
+	return share
+end
+
 -- What the gems a fight pays are multiplied by: VIP's +25% to +50% (by VIP level), 2x Gems with its
 -- upgrades (up to 6x) and the friends bonus (+5% a friend in the server, up to +25%), one after the other
--- (11.25x with all of it at most).
+-- (11.25x with all of it at most, and the guild's GEM RUSH on top).
 function Passes.gemTimes(owner: Owner?): number
-	local times = 1 + Passes.friendGems(owner)
+	local times = (1 + Passes.friendGems(owner)) * (1 + Passes.guildShare(owner, "Gems"))
 	local perks = VipRules.perks(owner)
 	if perks then
 		times *= 1 + perks.gemsBoost
@@ -141,10 +159,12 @@ function Passes.playtimeGems(owner: Owner?, gems: number): number
 	return if Passes.has(owner, "DoublePlaytime") then gems * ShopConfig.PLAYTIME_TIMES else gems
 end
 
--- What the hero XP heroes earn by fighting is multiplied by: 2x Hero XP (its upgrades too) and the VIP level.
+-- What the hero XP heroes earn by fighting is multiplied by: 2x Hero XP (its upgrades too), the VIP level and the guild.
 function Passes.heroXpTimes(owner: Owner?): number
 	local perks = VipRules.perks(owner)
-	return Passes.totalOf(owner, "DoubleHeroXp") * (1 + (if perks then perks.heroXp else 0))
+	return Passes.totalOf(owner, "DoubleHeroXp")
+		* (1 + (if perks then perks.heroXp else 0))
+		* (1 + Passes.guildShare(owner, "HeroXp"))
 end
 
 -- The hero XP `xp` from a fight, with those counted (rounded down, as Passes.gems).
@@ -158,10 +178,10 @@ local function boosted(amount: number, share: number): number
 	return if share > 0 and amount > 0 then math.ceil(amount * (1 + share) - 1e-6) else amount
 end
 
--- `ore` a fight pays, with the VIP level counted.
+-- `ore` a fight pays, with the VIP level and the guild counted.
 function Passes.ore(owner: Owner?, ore: number): number
 	local perks = VipRules.perks(owner)
-	return boosted(ore, if perks then perks.ore else 0)
+	return boosted(ore, (if perks then perks.ore else 0) + Passes.guildShare(owner, "Ore"))
 end
 
 -- The player XP `xp` from a fight, with the VIP level counted.
@@ -182,9 +202,9 @@ function Passes.vipWaiting(view: Owner?): boolean
 end
 
 -- What every gear drop chance (and World Boss loot bags) is multiplied by: 2x Gear & Boss Drops, its
--- upgrades too.
+-- upgrades too, and the guild's share.
 function Passes.dropTimes(owner: Owner?): number
-	return Passes.totalOf(owner, "DoubleDrops")
+	return Passes.totalOf(owner, "DoubleDrops") * (1 + Passes.guildShare(owner, "Drops"))
 end
 
 -- `chance` (0 to 1) of a gear drop with that counted. The rolls go rarest first, one piece at most: `rarer`

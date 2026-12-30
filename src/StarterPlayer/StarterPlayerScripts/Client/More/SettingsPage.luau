@@ -6,7 +6,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MusicCatalog = require(ReplicatedStorage.Features.Audio.MusicCatalog)
+local SecretBoss = require(ReplicatedStorage.Features.SecretBoss.SecretBoss)
 local SettingsConfig = require(ReplicatedStorage.Features.Settings.SettingsConfig)
+local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
@@ -22,6 +24,8 @@ local TOGGLE_ICONS: { [string]: string } = {
 	comicWords = UiIcons.Settings.Comic,
 	banners = UiIcons.Heroes,
 	hideVip = UiIcons.ShopArt.Passes.VIP,
+	secretFight = SpriteSheets.enemies[SecretBoss.ID].icon.image,
+	secretIgnore = SpriteSheets.enemies[SecretBoss.ID].icon.image,
 }
 
 local VOLUME_ICONS: { [string]: string } = {

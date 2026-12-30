@@ -119,8 +119,17 @@ local COVERS: { Cover } = {
 		},
 		face = 0.505,
 	},
+	{
+		background = "ChronalCitadel",
+		accent = Color3.fromRGB(255, 186, 56),
+		cast = {
+			{ id = "RedAngryHero", x = 0.2, y = 0.7, size = 0.95, right = true },
+			{ id = "CrisisBoss", x = 0.82, y = 0.69, size = 0.95 },
+			{ id = "ConquerorBoss", x = 0.5, y = 0.72, size = 1.1 },
+		},
+		face = 0.5,
+	},
 	-- Coming soon: only a dark place, nobody in it.
-	{ background = "Infinite", accent = Color3.fromRGB(168, 96, 255), cast = {}, face = 0.5 },
 	{ background = "CelestialNezzranMap", accent = Color3.fromRGB(64, 156, 255), cast = {}, face = 0.5 },
 	{ background = "CelestialArishMap", accent = Color3.fromRGB(255, 116, 44), cast = {}, face = 0.5 },
 }
@@ -257,7 +266,7 @@ end
 
 -- The cover's masthead: the act's name in two lines, all the letters one size.
 local function masthead(name: string, color: Color3, parent: Frame)
-	local first, second = string.match(name, "^(%S+)%s+(.+)$")
+	local first, second = string.match(name, "^(.+)%s+(%S+)$")
 	local text = if first and second then `{first}\n{second}` else name
 	local made = SuperheroTheme.text(
 		"Masthead",
@@ -382,7 +391,7 @@ local function buildPanel(number: number, row: Frame, onChoose: () -> (), onEnte
 		strip,
 		{ strokeThickness = 3, zIndex = 2 }
 	)
-	local first, second = string.match(if act then act.name else "COMING SOON", "^(%S+)%s+(.+)$")
+	local first, second = string.match(if act then act.name else "COMING SOON", "^(.+)%s+(%S+)$")
 	local name = SuperheroTheme.text(
 		"Name",
 		if first and second then `{first}\n{second}` elseif act then act.name else "",

@@ -24,12 +24,20 @@
 --   "RaidsOpen": every raid boss open on every difficulty. "RaidsReset": no raid won yet (wins,
 --     unlocks and RAIDS WON back to nothing, SUPER LUCK's fights back to 3). "RaidWin": the raid being fought is won now (its boss
 --     falls). "RaidForce" (a raid piece's id): the next raid win drops that piece instead of the roll
---     (docs/RAIDS.md, RD4). "RaidFill" fills an empty admin party with three stand-ins.
+--     (docs/RAIDS.md, RD4); one of the secret boss's drops from the next win over him. "SecretBoss": he shows up after
+--     this Infinite wave. "RaidFill" fills an empty admin party with three stand-ins.
 --   "StoryOpen" (an act's number, or nothing): every story stage before that act won with 3 stars on
 --     every difficulty and none from it on, so the act starts fresh; without one, every stage won.
 --   "ArenaTickets": the arena's tickets full. "ArenaPoints" (count): that many more points. "ArenaTokens": 5,000
 --     more tokens. "ArenaAttack" (held): this player attacks their own defense, which holds or falls.
 --     "ArenaSkip" (days; Studio only): moves the arena's clock on (ArenaService.admin).
+--   "GuildValor" (count): that much VALOR for the guild and the pass. "GuildTokens": 5,000 more tokens. "GuildElite":
+--     ELITE on or off. "GuildFights": the day's boss fights back. "GuildTickets" (count): more boss tickets. "GuildPatrols": every patrol is home, the
+--     week's places can be patrolled again and the refresh is back. "GuildBoss": the boss loses a level. "GuildBags"
+--     (count): that many of the season's loot bag. "GuildRace" (place; 101 to 104: TOP 10%, 25%, 50%, ALL): that
+--     place's prize in a race (GuildService.admin; only on the player's own save, or in Studio).
+--   "HeroPass" (count): that many points on the HERO PASS. "HeroPassBuy": it's bought, or not any more.
+--   "Routine": finishes the step of ROUTINES in front of them.
 --   "Lab" (command, value): the TEST LAB (BattleService.lab): "Start" with { kind = "Hero" or "Pet",
 --     id, dummies = 1 to 5, allies, repeats, ascended, teamActive, teamAscended }, "Fire", "Repeat"
 --     (on) and "Exit".
@@ -43,6 +51,7 @@ local RunService = game:GetService("RunService")
 
 local GearMaterials = require(ReplicatedStorage.Features.Gear.GearMaterials)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
+local HeroPassRules = require(ReplicatedStorage.Features.HeroPass.HeroPassRules)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
@@ -51,8 +60,11 @@ local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitio
 local ArenaService = require(script.Parent.Parent.Arena.ArenaService)
 local BattleService = require(script.Parent.Parent.Battle.BattleService)
 local DoomProgress = require(script.Parent.Parent.Events.DoomProgress)
+local GuildService = require(script.Parent.Parent.Guild.GuildService)
+local HeroPassProgress = require(script.Parent.Parent.HeroPass.HeroPassProgress)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
 local Progress = require(script.Parent.Parent.PlayerData.Progress)
+local RoutinesProgress = require(script.Parent.Parent.Routines.RoutinesProgress)
 local ShopService = require(script.Parent.Parent.Shop.ShopService)
 local AdminConfig = require(script.Parent.AdminConfig)
 local OriginBossDefinitions = require(ReplicatedStorage.Features.OriginBoss.OriginBossDefinitions)
@@ -61,6 +73,7 @@ local WorldBossService = require(script.Parent.Parent.WorldBoss.WorldBossService
 local RaidsConfig = require(ReplicatedStorage.Features.Raids.RaidsConfig)
 local RaidsDefinitions = require(ReplicatedStorage.Features.Raids.RaidsDefinitions)
 local RaidsRules = require(ReplicatedStorage.Features.Raids.RaidsRules)
+local SecretBoss = require(ReplicatedStorage.Features.SecretBoss.SecretBoss)
 local VipRules = require(ReplicatedStorage.Features.Shop.VipRules)
 
 type SaveData = PlayerDataTypes.SaveData
@@ -274,12 +287,13 @@ function AdminService.start()
 			PlayerDataService.changed(player)
 			answer(player, true, if act then `STORY OPEN UP TO ACT {act}` else "EVERY STORY STAGE OPEN")
 		elseif action == "RaidForce" then
-			if typeof(value) ~= "string" or RaidsDefinitions.byPiece[value] == nil then
+			if typeof(value) ~= "string" or not (RaidsDefinitions.byPiece[value] or SecretBoss.byPiece[value]) then
 				answer(player, false, "NOT A RAID PIECE")
 				return
 			end
 			BattleService.forceRaidPiece(player, value)
-			answer(player, true, `NEXT RAID WIN DROPS {string.upper(value)}`)
+			local whose = if SecretBoss.byPiece[value] then "WIN OVER THE SECRET BOSS" else "RAID WIN"
+			answer(player, true, `NEXT {whose} DROPS {string.upper(value)}`)
 		elseif action == "WorldBossEnd" then
 			answer(player, WorldBossService.adminEnd(value ~= "Escaped"))
 		elseif action == "WorldBossNext" then
@@ -300,6 +314,23 @@ function AdminService.start()
 			answer(player, WorldBossService.adminBags(player, count))
 		elseif typeof(action) == "string" and string.sub(action, 1, 5) == "Arena" then
 			answer(player, ArenaService.admin(player, string.sub(action, 6), value))
+		elseif typeof(action) == "string" and string.sub(action, 1, 5) == "Guild" then
+			answer(player, GuildService.admin(player, string.sub(action, 6), value))
+		elseif action == "HeroPass" then
+			HeroPassRules.earn(save.heroPass, value)
+			PlayerDataService.changed(player)
+			answer(player, true, `HERO PASS: TIER {(HeroPassRules.tier(save.heroPass))}`)
+		elseif action == "HeroPassBuy" then
+			if not HeroPassProgress.unlock(save, HeroPassRules.current()) then
+				save.heroPass.owned = false
+				save.heroPass.bought[save.heroPass.id] = nil
+			end
+			PlayerDataService.changed(player)
+			answer(player, true, `HERO PASS {if save.heroPass.owned then "BOUGHT" else "NOT BOUGHT"}`)
+		elseif action == "Routine" then
+			RoutinesProgress.finishStep(save, os.time())
+			PlayerDataService.changed(player)
+			answer(player, true, `ROUTINE: {save.routine.done} STEPS DONE`)
 		elseif action == "MaxAll" then
 			Progress.maxEverything(save)
 			refill(save)
@@ -324,6 +355,7 @@ function AdminService.start()
 			or action == "ClearStatuses"
 			or action == "RaidWin"
 			or action == "RaidFill"
+			or action == "SecretBoss"
 		then
 			answer(player, BattleService.admin(player, action :: string))
 		elseif action == "Unkillable" then

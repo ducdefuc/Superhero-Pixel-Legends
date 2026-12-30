@@ -264,10 +264,12 @@ local function actKeys(act: number): { string }
 	end
 	return keys
 end
+-- Acts 1 and 2 have 46 stages; act 3's chapters add up to 48 (docs/STORY_ACT3.md).
+local STAGES = { 46, 46, 48 }
 check("Story: each act's menus show its own powers, never lower than the stage before", function()
 	for act in stages.ACTS do
 		local keys = actKeys(act)
-		same(#keys, 46, `act {act}'s stages`)
+		same(#keys, STAGES[act], `act {act}'s stages`)
 		for index, difficulty in storyConfig.DIFFICULTIES do
 			local last = 0
 			for number, key in keys do

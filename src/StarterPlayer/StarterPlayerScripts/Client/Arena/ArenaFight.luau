@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local ArenaConfig = require(ReplicatedStorage.Features.Arena.ArenaConfig)
 local ArenaRules = require(ReplicatedStorage.Features.Arena.ArenaRules)
 local ArenaWeeks = require(ReplicatedStorage.Features.Arena.ArenaWeeks)
+local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local DuelMenu = require(script.Parent.Parent.Players.DuelMenu)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
@@ -49,13 +50,14 @@ local function modal(parent: Frame, name: string, title: string, size: UDim2): S
 end
 
 -- `send` asks the server; `onStart` runs as a fight comes up, `onEnd` once it's gone, with a message if the server
--- broke it off. `setAuto` keeps AUTO for the next fight.
+-- broke it off. `setAuto` keeps AUTO for the next fight. `needsPass`: 3X was tapped without its pass.
 function ArenaFight.create(
 	parent: Frame,
 	send: (action: string, value: any?) -> (),
 	onStart: () -> (),
 	onEnd: (message: string?) -> (),
-	setAuto: (on: boolean) -> ()
+	setAuto: (on: boolean) -> (),
+	needsPass: () -> ()
 ): ArenaFight
 	local prompt = modal(parent, "ArenaForfeit", "FORFEIT?", at(0.52, 0.46))
 	local result = modal(parent, "ArenaResult", "ARENA", at(0.62, 0.74))
@@ -70,6 +72,7 @@ function ArenaFight.create(
 	local viewportScale = Vector2.new(1, 1)
 	local data: any = nil
 	local scene: any = nil
+	local speed = 1
 	-- Ends the rank up scene, while there's one.
 	local endRankUp: (() -> ())? = nil
 	PixelCanvas.onViewportScaleChanged(parent.Parent :: Frame, function(x: number, y: number)
@@ -228,6 +231,7 @@ function ArenaFight.create(
 		local rule = ArenaWeeks.byId[about.week]
 		-- The stage names the other side from the challenge's data.
 		data.name = about.name
+		speed = value.speed
 		scene = DuelMenu.stage(
 			stage,
 			data,
@@ -249,6 +253,11 @@ function ArenaFight.create(
 				onAuto = function(on: boolean)
 					setAuto(on)
 					send("Auto", on)
+				end,
+				speed = speed,
+				onSpeed = function()
+					local index = table.find(BattleConfig.SPEEDS, speed) or 0
+					send("Speed", BattleConfig.SPEEDS[index % #BattleConfig.SPEEDS + 1])
 				end,
 				onUltimate = function(fighterId: number)
 					send("Ultimate", fighterId)
@@ -274,12 +283,18 @@ function ArenaFight.create(
 		event = function(kind: string, value: any): boolean
 			if kind == "Start" then
 				start(value)
-			elseif kind ~= "Step" and kind ~= "Result" and kind ~= "Close" then
+			elseif kind ~= "Step" and kind ~= "Speed" and kind ~= "Result" and kind ~= "Close" then
 				return false
 			elseif data == nil or value.id ~= data.id then
 				return true
 			elseif kind == "Step" and scene then
 				scene.update(value)
+			elseif kind == "Speed" and scene then
+				speed = value.speed
+				scene.setSpeed(speed)
+				if value.locked then
+					needsPass()
+				end
 			elseif kind == "Result" and scene then
 				scene.finished()
 				prompt.shade.Visible = false

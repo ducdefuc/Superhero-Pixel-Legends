@@ -890,7 +890,7 @@ the follow-up's.
 - **Budget:** `0.6 × (20 + 20 × ⅚)` = **22 of 22**, with a qualifying crossing on 60% of front waves and five-sixths shield absorption.
 - **Blocks:** B4, B6, N1.
 - **Fits:** Gravelman’s amber center pulls loose ribbons of sandstone back into the wearer’s shape.
-- **Cue:** Sand streams into the target and leaves an amber crust.
+- **Cue:** Sand streams into the wound and leaves an amber crust.
 
 #### 9. Electric's Lightning Core · Accessory · Mythic
 **Replaces:** Live Circuit

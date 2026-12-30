@@ -110,6 +110,8 @@ export type State = {
 	now: number,
 	-- How many times the luck the player has (2x RECRUIT LUCK and its upgrades, Passes.luckTimes; 1 for none).
 	luck: number,
+	-- The heroes found elsewhere that are in this player's recruits (HeroPassRules.opened).
+	opened: SummonOdds.Opened?,
 	-- INFINITY recruits aren't offered to the player.
 	restricted: boolean,
 	pity: number,
@@ -164,7 +166,7 @@ local function line(parent: Frame, position: UDim2, size: UDim2)
 end
 
 local function tierRates(tier: string, state: State): { [string]: number }
-	return SummonOdds.rarityOdds(tier, state.pool, state.now, state.luck)
+	return SummonOdds.rarityOdds(tier, state.pool, state.now, state.luck, state.opened)
 end
 
 -- "2.3X LUCK ON • " before the pity, for a player who has it.
@@ -320,7 +322,7 @@ local function refreshLuck(panels: Panels, state: State)
 		for rarity, label in row.rates do
 			label.Text = MenuKit.percent(odds[rarity] or 0)
 		end
-		local chances = SummonOdds.heroOdds(name, state.pool, state.now, state.luck)
+		local chances = SummonOdds.heroOdds(name, state.pool, state.now, state.luck, state.opened)
 		for rarity, label in row.notes do
 			local text = ""
 			local heroes = only[rarity]
@@ -407,7 +409,7 @@ local function buildOdds(page: Frame, panelScale: UIScale): OddsPanel
 	local split = footer("Split", "", COLORS.OffWhite, 0.871)
 	footer(
 		"Duplicates",
-		`DUPES: +1 GRADE, UP TO +{SummonConfig.MAX_GRADE} • MAXED MYTHIC: +1 MYTHIC TOKEN • SECRET & DIVINE GO TO THE BAG`,
+		`DUPES: +1 GRADE, UP TO +{SummonConfig.MAX_GRADE} • MAXED: +{SummonConfig.MAXED_GEMS.Rare} TO +{SummonConfig.MAXED_GEMS.Mythic} GEMS, MYTHIC ALSO +1 TOKEN • SECRET & DIVINE GO TO THE BAG`,
 		COLORS.Muted,
 		0.931
 	)
@@ -472,7 +474,11 @@ local function buildRow(odds: OddsPanel, heroId: string, special: string?, onTap
 	frame.Size = UDim2.fromScale(0.86, 0.86)
 	frame.ZIndex = 8
 	frame.Parent = root
-	SuperheroTheme.stroke(frame, if special then COLORS.Gold else color, 1.6)
+	SuperheroTheme.rarityStroke(
+		SuperheroTheme.stroke(frame, color, 1.6),
+		definition.rarity,
+		if special then COLORS.Gold else nil
+	)
 	local icon = MenuKit.portrait("Icon", UDim2.fromScale(0.04, 0.04), UDim2.fromScale(0.92, 0.92), frame, true)
 	icon.ZIndex = 9
 	MenuKit.showArt(icon, heroId, true, false)
@@ -544,7 +550,8 @@ local function refreshOdds(panels: Panels, state: State)
 	local featured = if limited then nil else SummonOdds.featuredState(state.now).current
 
 	-- The rows stay while only the tier changes.
-	local rowsKey = `{state.pool}:{event.banner.id}:{event.active}:{featured}`
+	local openedKey = SummonOdds.openedKey(state.opened)
+	local rowsKey = `{state.pool}:{event.banner.id}:{event.active}:{featured}:{openedKey}`
 	if odds.rowsKey ~= rowsKey then
 		odds.rowsKey = rowsKey
 		odds.chancesKey = ""
@@ -554,7 +561,7 @@ local function refreshOdds(panels: Panels, state: State)
 		table.clear(odds.rows)
 		-- An event hero that Standard has too isn't LIMITED.
 		local eventTag = if event.banner.exclusive then "LIMITED" else "FEATURED"
-		local byRarity = SummonOdds.heroesByRarity(state.pool, state.now)
+		local byRarity = SummonOdds.heroesByRarity(state.pool, state.now, state.opened)
 		for index = #SummonConfig.RARITY_ORDER, 1, -1 do
 			local rarity = SummonConfig.RARITY_ORDER[index]
 			local heroes = table.clone(byRarity[rarity])
@@ -585,7 +592,7 @@ local function refreshOdds(panels: Panels, state: State)
 	local chancesKey = `{tier}:{state.luck}`
 	if odds.chancesKey ~= chancesKey then
 		odds.chancesKey = chancesKey
-		local chances = SummonOdds.heroOdds(tier, state.pool, state.now, state.luck)
+		local chances = SummonOdds.heroOdds(tier, state.pool, state.now, state.luck, state.opened)
 		for _, row in odds.rows do
 			row.chance.Text = MenuKit.percent(chances[row.heroId] or 0)
 		end

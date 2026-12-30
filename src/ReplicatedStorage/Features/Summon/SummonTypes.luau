@@ -5,7 +5,7 @@
 -- "Item" went into the BAG without changing ownership or grade,
 -- "Grade" was a duplicate that added a grade, "Token" was a duplicate of a Mythic already at the
 -- top grade, which gave a mythic token, and "Maxed" was a duplicate of any other hero at the top
--- grade, which gives nothing. Summon logs from before 2026-12-16 also have "Sold" (for 20 gems).
+-- grade. Those two give a few gems too (SummonResult.gems). Summon logs from before 2026-12-16 also have "Sold" (for 20 gems).
 export type Outcome = "Item" | "New" | "Grade" | "Token" | "Maxed"
 
 export type SummonResult = {
@@ -15,6 +15,8 @@ export type SummonResult = {
 	grade: number,
 	-- Whether the pity counter gave it.
 	pity: boolean,
+	-- The gems a duplicate at the top grade gave back (SummonConfig.MAXED_GEMS), nil for any other.
+	gems: number?,
 }
 
 -- One summon (x1, x10 or the free recruits) in the save's summon log, so a support question ("I

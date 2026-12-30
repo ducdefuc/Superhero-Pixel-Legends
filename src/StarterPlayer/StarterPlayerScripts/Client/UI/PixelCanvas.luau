@@ -1,5 +1,5 @@
 --!strict
--- The game's screen: a centered 16:9 safe canvas inside a full-screen viewport backdrop.
+-- The game's screen: a centered 16:9 safe canvas inside a full-bleed viewport backdrop.
 -- Gameplay, fighters, and HUD stay in crisp 16:9 Scale coordinates so nothing stretches, while
 -- backgrounds and full-screen overlays extend edge-to-edge with zero black bars on phones or PC.
 
@@ -70,7 +70,7 @@ function PixelCanvas.createSafeHud(name: string, displayOrder: number): (ScreenG
 	return gui, root
 end
 
--- Makes a transparent full-screen overlay ScreenGui with a centered 16:9 canvas (for CutIn, Menu,
+-- Makes a transparent full-bleed overlay ScreenGui with a centered 16:9 canvas (for CutIn, Menu,
 -- and Reveal drawn above the adaptive HUD).
 function PixelCanvas.createOverlay(name: string, displayOrder: number): (ScreenGui, Frame)
 	local gui = Instance.new("ScreenGui")

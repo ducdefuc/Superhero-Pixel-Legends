@@ -1218,7 +1218,7 @@
       "volume": 0.28,
       "cooldown": 0.09,
       "jitter": 0.06,
-      "description": "Burn / Poison / Wither / Reflect DoT tick"
+      "description": "Burn / Poison / Bleed / Reflect DoT tick"
     },
     {
       "id": "status_freeze_stun",

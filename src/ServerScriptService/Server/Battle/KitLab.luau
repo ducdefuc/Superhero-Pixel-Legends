@@ -19,7 +19,7 @@
 --
 -- What a hero is worth in a round (12 fighting seconds, one ultimate), in multiples of its class's Rare
 -- attack:
--- - its damage: its attacks, its ultimates, its passive's hits, and the Burn, Wither and Poison it gave;
+-- - its damage: its attacks, its ultimates, its passive's hits, and the Burn, Bleed and Poison it gave;
 -- - what it adds to the others' damage (Might, Haste, Armor break, energy, auras): the stand-ins' damage
 --   with it, less their damage in the stand-ins' team, times its rarity's step (the price list prices a
 --   team like the hero, not a team of Rares);
@@ -245,7 +245,7 @@ local function teamFor(subject: string?, standIns: { [string]: string }, options
 end
 
 -- One second of the effect (at `value`) on an enemy, in BP; nil when its worth shows as damage (Burn,
--- Wither, Poison, Armor break, Moonless, and the Armor break in Flattened and Time stop).
+-- Bleed, Poison, Armor break, Moonless, and the Armor break in Flattened and Time stop).
 local function enemyPrice(effect: string, value: number): number?
 	local enemy = KitLabData.ENEMY
 	if effect == "Stun" or effect == "Freeze" or effect == "TimeStop" then
@@ -688,7 +688,7 @@ function KitLab.report(result: Result): string
 	)
 	table.insert(
 		lines,
-		"Every number a round, x the class's Rare attack. own: attacks, ultimate, passive's hits, Burn/Wither/Poison;"
+		"Every number a round, x the class's Rare attack. own: attacks, ultimate, passive's hits, Burn/Bleed/Poison;"
 	)
 	table.insert(lines, "lift: the others' extra damage; effects: priced holds, debuffs and buffs.")
 	table.insert(lines, "")

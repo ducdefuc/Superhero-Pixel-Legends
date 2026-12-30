@@ -77,6 +77,7 @@ local REVEAL_ICONS = {
 	UiIcons.Summon,
 	UiIcons.Star,
 	UiIcons.MythicToken,
+	UiIcons.Gem,
 	SLICES.Buttons.Gold,
 	SLICES.Buttons.Emerald,
 	SLICES.Buttons.Cyan,
@@ -329,6 +330,36 @@ local function buildImpactBanner(parent: Instance, heroColor: Color3, rarityColo
 	return band
 end
 
+-- What a maxed Mythic gives, on its strip or stamp: the mythic token with its words, then the gems. `tokenAt`
+-- and `gemsAt`: where each one's picture starts, its words right behind it.
+local function tokenAndGems(
+	parent: Frame,
+	tokens: string,
+	gems: number,
+	tokenAt: number,
+	gemsAt: number,
+	strokeThickness: number,
+	zIndex: number
+)
+	local function part(name: string, picture: string, words: string, at: number, to: number)
+		local image =
+			SuperheroTheme.icon(name, picture, UDim2.fromScale(at, 0.5), UDim2.fromScale(0.12, 0.74), parent, true)
+		image.AnchorPoint = Vector2.new(0, 0.5)
+		image.ZIndex = zIndex
+		SuperheroTheme.text(
+			`{name}Text`,
+			words,
+			COLORS.White,
+			UDim2.fromScale(at + 0.13, 0.1),
+			UDim2.fromScale(to - at - 0.13, 0.8),
+			parent,
+			{ align = Enum.TextXAlignment.Left, strokeThickness = strokeThickness, zIndex = zIndex }
+		)
+	end
+	part("Token", UiIcons.MythicToken, tokens, tokenAt, gemsAt - 0.02)
+	part("Gems", UiIcons.Gem, `+{gems}`, gemsAt, gemsAt + 0.32)
+end
+
 -- Builds a standalone character slot (NO rectangular card!) for the x10 summary lineup. `outcome`: other
 -- words for its strip than the result's own.
 local function buildLineupSlot(
@@ -451,7 +482,7 @@ local function buildLineupSlot(
 	local outText: string
 	local topC: Color3
 	local botC: Color3
-	local showToken = false
+	local icon: string? = nil
 	if result.outcome == "Item" then
 		outText = "IN BAG"
 		topC, botC = COLORS.CyanLight, COLORS.Cobalt
@@ -464,7 +495,11 @@ local function buildLineupSlot(
 	elseif result.outcome == "Token" then
 		outText = "+1 TOKEN"
 		topC, botC = MYTHIC_LIGHT, MYTHIC
-		showToken = true
+		icon = UiIcons.MythicToken
+	elseif result.gems then
+		outText = `+{result.gems} GEMS`
+		topC, botC = COLORS.SlateLight, COLORS.Slate
+		icon = UiIcons.Gem
 	else
 		outText = "MAXED"
 		topC, botC = COLORS.SlateLight, COLORS.Slate
@@ -489,17 +524,15 @@ local function buildLineupSlot(
 	end
 	SuperheroTheme.stroke(strip, COLORS.Ink, 1.6)
 
-	if showToken then
-		local token = SuperheroTheme.icon(
-			"Token",
-			UiIcons.MythicToken,
-			UDim2.fromScale(0.06, 0.5),
-			UDim2.fromScale(0.22, 0.78),
-			strip,
-			true
-		)
-		token.AnchorPoint = Vector2.new(0, 0.5)
-		token.ZIndex = 7
+	if result.outcome == "Token" and result.gems and outcome == nil then
+		tokenAndGems(strip, "+1", result.gems, 0.13, 0.53, 1.4, 7)
+	elseif icon then
+		-- Closer to its short words than to the token's longer ones.
+		local at = if result.gems then 0.12 else 0.06
+		local sign =
+			SuperheroTheme.icon("Icon", icon, UDim2.fromScale(at, 0.5), UDim2.fromScale(0.22, 0.78), strip, true)
+		sign.AnchorPoint = Vector2.new(0, 0.5)
+		sign.ZIndex = 7
 		SuperheroTheme.text(
 			"Outcome",
 			outText,
@@ -1426,12 +1459,12 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 			subText.TextColor3 = rarityColor:Lerp(COLORS.White, 0.55)
 			popScale(subRow, 0.20, 0.14, 0.6, 1)
 
-			-- Explosive Comic Outcome Stamp (NEW HERO! / GRADE +N / +1 MYTHIC TOKEN / MAXED)
+			-- Explosive Comic Outcome Stamp (NEW HERO! / GRADE +N / +1 TOKEN +N gems / MAXED! +N GEMS)
 			local badgeText: string
 			local topCol: Color3
 			local midCol: Color3
 			local botCol: Color3
-			local showTokenIcon = false
+			local badgeIcon: string? = nil
 			if result.outcome == "Item" then
 				badgeText = "BAG > HEROES"
 				topCol, midCol, botCol = COLORS.CyanLight, COLORS.Cobalt, COLORS.CobaltDeep
@@ -1444,7 +1477,11 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 			elseif result.outcome == "Token" then
 				badgeText = "+1 MYTHIC TOKEN"
 				topCol, midCol, botCol = MYTHIC_LIGHT, MYTHIC, MYTHIC_DEEP
-				showTokenIcon = true
+				badgeIcon = UiIcons.MythicToken
+			elseif result.gems then
+				badgeText = `MAXED! +{result.gems} GEMS`
+				topCol, midCol, botCol = COLORS.SlateLight, COLORS.Slate, COLORS.SlateDeep
+				badgeIcon = UiIcons.Gem
 			else
 				badgeText = "MAXED"
 				topCol, midCol, botCol = COLORS.SlateLight, COLORS.Slate, COLORS.SlateDeep
@@ -1468,17 +1505,19 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 			end
 			SuperheroTheme.stroke(outcomeBadge, COLORS.Ink, 2.6)
 
-			if showTokenIcon then
-				local tokenIcon = SuperheroTheme.icon(
-					"Token",
-					UiIcons.MythicToken,
+			if result.outcome == "Token" and result.gems then
+				tokenAndGems(outcomeBadge, "+1 TOKEN", result.gems, 0.03, 0.66, 2.0, 12)
+			elseif badgeIcon then
+				local stamp = SuperheroTheme.icon(
+					"Icon",
+					badgeIcon,
 					UDim2.fromScale(0.08, 0.5),
 					UDim2.fromScale(0.20, 0.72),
 					outcomeBadge,
 					true
 				)
-				tokenIcon.AnchorPoint = Vector2.new(0, 0.5)
-				tokenIcon.ZIndex = 12
+				stamp.AnchorPoint = Vector2.new(0, 0.5)
+				stamp.ZIndex = 12
 				SuperheroTheme.text(
 					"Text",
 					badgeText,
@@ -1506,6 +1545,8 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 						SoundPlayer.play("reveal_outcome_new")
 					elseif result.outcome == "Grade" or result.outcome == "Token" then
 						SoundPlayer.play("reveal_outcome_grade")
+					elseif result.gems then
+						SoundPlayer.play("prog_gems_clink")
 					end
 				end
 			end)

@@ -1,4 +1,4 @@
-"""Claude's plan for the gear pieces (story Act 1's 80, story Act 2's 80, the 40 Boss Rush pieces,
+"""Claude's plan for the gear pieces (story Act 1's 80, story Act 2's 80, story Act 3's 80, the 40 Boss Rush pieces,
 the 30 Origin Boss pieces, the 18 World Boss pieces and the 20 Raid pieces, planned in RD2): their stats, their passives and the
 Mythic pieces' abilities (docs/GEAR_PLAN.md). The owner took the gear design off Codex and gave it to Claude on 2026-12-12.
 
@@ -192,8 +192,8 @@ G(1, "CowseyesAdamantiumSai", W("critDamage"),
   Passive("Pin Down", "Its crits pin their target: Slowed 30% and Armor broken 10% for 2 s.",
           bp=CRITS * (debuff("Slow", 2, 0.3) + debuff("ArmorBreak", 2, 0.1, focus=True))),
   Ability("Snap Decision", "Three sai throws: 1.8x attack at the front enemy, 2.2x at the one with the least HP "
-          "and 2.6x at the back one; each one hit Withers (8% of attack a second, 4 s).", 20,
-          hit(6.6) + debuff("Wither", 4, 0.08, enemies=3),
+          "and 2.6x at the back one; each one hit Bleeds (8% of attack a second, 4 s).", 20,
+          hit(6.6) + debuff("Bleed", 4, 0.08, enemies=3),
           "Three spinning sai streak out one after another, each leaving a red slash on its enemy."))
 
 # ---------------------------------------------------------------- Act 2 · Bosspin
@@ -223,7 +223,7 @@ G(2, "BosspinsEnergyCane", W("special"),
 
 # ---------------------------------------------------------------- Act 3 · Cross Skeleton
 G(3, "CombatKnife", W(),
-  Passive("Find the Seam", "Its crits make the target Wither (18% of attack a second, 4 s).", bp=CRITS * debuff("Wither", 4, 0.18)))
+  Passive("Find the Seam", "Its crits make the target Bleed (18% of attack a second, 4 s).", bp=CRITS * debuff("Bleed", 4, 0.18)))
 G(3, "TacticalHelmet", A(),
   Passive("Radio Check", "Every 8 s it calls a target: the enemy with the most HP is Armor broken 12% for 3 s.",
           bp=12 / 8 * debuff("ArmorBreak", 3, 0.12)))
@@ -980,6 +980,10 @@ G(0, "RingOfAbsoluteInfinity", S("attack", "critChance"),
 RAIDS = ["Deceptive God", "Mad Robot", "Gauntlet Titan", "Dr Demise"]
 # The limited events' bosses (docs/EMPEROR_GOD.md). Emperor God's five are Dr Demise's under other names.
 EVENTS = ["Emperor God"]
+# The guilds' bag (docs/GUILDS.md, owner 2026-12-30: one Secret, and a Mythic and a Legendary for each slot).
+GUILD_BAGS = ["Silent King's Bag"]
+# Infinite's secret boss (docs/BOSS_FIGHTS.md, owner 2026-12-30: three Legendary, two Mythic, two Secret, one Divine).
+SECRET_BOSSES = ["Dunphy the Duck"]
 # Guesses for the new parts, for RD11 to measure:
 TRICKED = 0.5  # share of its damage dealt to Blinded or Confused enemies, with its own Kneel and a team that Blinds
 SPECIAL_SHARE = 0.25  # share of the damage a hero takes that comes from enemy specials (more against a boss)
@@ -1017,8 +1021,8 @@ G(0, "DeceptiveScepter", W("special"),
           "Confused."),
   boss="Deceptive God")
 G(0, "DeceptiveDagger", W("critDamage"),
-  Passive("Hidden Blade", "Every 4 s, its next attack is a hidden stab: a sure crit, and the target Withers (8% of "
-          "attack a second, 4 s).", bp=12 / 4 * (hit(0.5 * (1 - CRITS / ATTACKS)) + debuff("Wither", 4, 0.08))),
+  Passive("Hidden Blade", "Every 4 s, its next attack is a hidden stab: a sure crit, and the target Bleeds (8% of "
+          "attack a second, 4 s).", bp=12 / 4 * (hit(0.5 * (1 - CRITS / ATTACKS)) + debuff("Bleed", 4, 0.08))),
   boss="Deceptive God")
 G(0, "DeceptiveHelmet", A("dodge"),
   Passive("Silver Tongue", "Each hit it takes has a 20% chance to Confuse the attacker for 3 s: 25% of its attacks "
@@ -1529,6 +1533,510 @@ G2(10, "CantosRoyalRobe", A("energyGain"),
            "HP. While it has a Shield, it takes 8% less damage.", bp=shield(0.05) * 2,
            points=stat("damageReduction", 0.08, SHIELDED), note="a guess: how long the Shields last"))
 
+# ---------------------------------------------------------------- Story Act 3 (Age of Evolution, Claude 2026-12-29)
+# Each chapter drops 3 Epics, 2 Legendaries, 2 Mythics and 1 Secret (owner, 2026-12-29). An item sheet has seven of them, in
+# this order: an Epic weapon, armor and accessory, a Legendary weapon and armor, a Mythic and the Secret. The eighth, a
+# Mythic armor, is on two sheets of its own (Act_3/Mythic_armor, 2026-12-29). Names, stats, passives and abilities are
+# Claude's. A piece's act doesn't make it stronger (owner, 2026-12-10).
+ACT3 = {1: "Morphique", 2: "Senti Robot", 3: "Jugg Titan", 4: "Bladetooth, Professor Magnet",
+        5: "Absorbing Guy, Abom", 6: "B-Bomb, Red Angry Hero", 7: "Wonder Skroll Lieutenant, Bokpai, Wonder Skroll",
+        8: "Arkangel, Exudos, Crisis", 9: "Tyran, Aberrant Cro, Mole Guy & Gaginto",
+        10: "Rama Tit, Red Centuri, Conqueror"}
+# Guesses for the new parts, for the balance pass:
+BUSY = 0.7  # share of a damage dealer's hits on enemies that are attacking another hero
+WARMED = 0.75  # how much of its best a stack that fills over a wave holds on average
+LEARNED = 0.133  # what +5% a special, up to 20%, averages over a battle (STORY_SPECIALS)
+GROWN = 0.1  # what +2% for each enemy that falls, up to 16%, averages over a battle
+TEAM_CRITS = 6  # crits the whole team lands a round
+STRONGEST = 0.35  # the strongest hero's share of the team's damage
+BURNING = 0.8  # share of its damage dealt to Burning enemies, with its own burns
+
+
+def G3(chapter, gear_id, stats, passive, ability=None, planned=None):
+    """A piece of story Act 3. Its `act` is its chapter, as in GearDefinitions, where `storyAct` is 3."""
+    G(chapter, gear_id, stats, passive, ability, planned=planned, story=3)
+
+
+# --- Chapter 1 · Morphique: disguises, doubles and the next step
+G3(1, "BrotherhoodKnife", W("critDamage"),
+   Passive("Knife in the Dark", "It deals 11% more damage to enemies that are attacking another hero.",
+           points=stat("attack", 0.11, BUSY), note="a guess: how often its target is busy with someone else"))
+G3(1, "BrotherhoodVest", A("lifesteal"),
+   Passive("Rally the Cause", "Every 4th hit it takes, every hero gets 1.5 energy.", bp=HITS / 4 * energy(1.5, 4)))
+G3(1, "PsionicCirclet", S("energyGain", "special"),
+   Passive("Mind Static", "When an enemy uses its special, it's Weakened 20% for 2 s.",
+           bp=STORY_SPECIALS * debuff("Weaken", 2, 0.2)))
+G3(1, "CrescentReaper", W("attackSpeed"),
+   Passive("Follow Through", "Each enemy it finishes: the swing carries on through every other enemy in place for 1.5x "
+           "attack.", bp=KILLS * hit(1.5, 2)))
+G3(1, "HornguardCarapace", A("attack"),
+   Passive("Horns Out", "Every 3rd hit it takes, its horns answer: 0.9x attack to the attacker.",
+           bp=HITS / 3 * hit(0.9)))
+G3(1, "MetamorphBlades", W("critChance"),
+   Passive("Two Faces", "Its attacks change shape in turn: one deals 45% more damage, the next heals it 0.9% of its max "
+           "HP.", bp=ATTACKS / 2 * (hit(0.45) + heal(0.009))),
+   Ability("Anyone Could Be Her", "Blue doubles of the wearer step out of the line: every enemy in place takes 1.5x "
+           "attack and is Confused 15% for 3 s.", 22, hit(1.5, 3) + confuse(3, 0.15, enemies=3),
+           "The wearer ripples blue and three running shapes break away from it (Morphique's sheet), one through each "
+           "enemy, and a question of blue sparks turns over each head."))
+G3(1, "CrownOfEvolution", S("special", "energyGain"),
+   Passive("Rapid Mutation", "Every 5 s it mutates, in turn: it deals 25% more damage for 5 s, takes 12% less damage for "
+           "5 s, or gets 7 energy.", points=stat("attack", 0.25, 1 / 3) + stat("damageReduction", 0.12, 1 / 3),
+           bp=12 / 15 * energy(7)),
+   Ability("The Next Step", "The whole team evolves: every hero gets Might 15% and Haste 10% for 5 s, and 2 energy.", 24,
+           team("Might", 5, 0.15) + team("Haste", 5, 0.1) + energy(2, 4),
+           "The crown's helix unwinds into the air over the team, turns once, and a strand of violet and blue light runs "
+           "up through each hero."))
+G3(1, "ShapeshiftersHide", A("dodge"),
+   Passive("Borrowed Face", "Every 6th hit it takes lands on a double: it deals no damage, and the attacker is Confused "
+           "15% for 3 s.", bp=HITS / 6 * (heal(HIT_SIZE) + confuse(3, 0.15))),
+   Ability("Perfect Disguise", "It takes the strongest enemy's shape: 1.5x attack to the enemy with the most HP, then it "
+           "Taunts and takes 35% less damage (Guard) for 4 s and sends 30% of it back (Reflect).", 22,
+           hit(1.5) + price.buff("Taunt", 4) + buff("Guard", 4, 0.35) + buff("Reflect", 4, 0.3),
+           "The wearer melts into blue and stands up as a dark copy of the enemy with the most HP."))
+
+# --- Chapter 2 · Senti Robot: targets, orders and machines that learn
+G3(2, "HunterRifle", W("critChance"),
+   Passive("Target Lock", "Each attack on the same enemy: 2% faster attacks, up to 10% (it starts over on a new enemy).",
+           points=stat("attackSpeed", 0.06), note="a guess: about +6% on average"))
+G3(2, "HunterPlating", A("damageReduction"),
+   Passive("Learning Curve", "Each hit it takes: 1% less damage taken until the wave ends, up to 6%.",
+           points=stat("damageReduction", 0.06, WARMED)))
+G3(2, "HunterVisor", S("critChance", "critDamage"),
+   Passive("Weak Point Scan", "Every 6 s, the enemy with the most HP is Armor broken 13% for 2 s.",
+           bp=12 / 6 * debuff("ArmorBreak", 2, 0.13, focus=True)))
+G3(2, "HunterBeamCannon", W("special"),
+   Passive("Clean Sweep", "Every 3rd attack is a beam that runs on through every enemy behind the target: 0.37x attack.",
+           bp=ATTACKS / 3 * hit(0.37, 2)))
+G3(2, "PrimeHunterArmor", A("energyGain"),
+   Passive("Countermeasures", "When an enemy uses its special, it takes 14% less damage (Guard) for 3 s.",
+           bp=STORY_SPECIALS * buff("Guard", 3, 0.14)))
+G3(2, "AdaptiveCore", S("attack", "special"),
+   Passive("Learned Behavior", "When an enemy uses its special, it learns: +5% damage until the battle ends, up to 20%.",
+           points=stat("attack", LEARNED), note="a guess: about +13% on average over a battle"),
+   Ability("Search and Destroy", "Every enemy on the screen is locked: 2x attack each, and their armor is broken 10% for "
+           "3 s.", 24, hit(2, price.SCREEN) + debuff("ArmorBreak", 3, 0.1, enemies=price.SCREEN),
+           "The core opens and gold reticles close on every enemy one after another; then a bolt drops on each (Senti "
+           "Robot's sheet)."))
+G3(2, "FinalDirective", W("critChance"),
+   Passive("Termination Order", "It deals 40% more damage to enemies below 40% HP, and each enemy it finishes gives it "
+           "Haste 20% for 4 s.", points=stat("attack", 0.4, LOW_TARGETS), bp=KILLS * buff("Haste", 4, 0.2)),
+   Ability("Prime Directive", "One target, one order: the enemy with the most HP takes 5x attack, is Stunned for 0.75 s "
+           "and its armor is broken 20% for 4 s.", 20,
+           hit(5) + debuff("Stun", 0.75) + debuff("ArmorBreak", 4, 0.2, focus=True),
+           "The screen dims to one lit enemy. The great sword hangs over it point down, glowing, and falls."))
+G3(2, "OverseerWarplate", A("damageReduction"),
+   Passive("Return Fire", "Every 3rd hit it takes deals half damage, and the armor fires back: 0.6x attack to the "
+           "attacker.", bp=HITS / 3 * (heal(HIT_SIZE / 2) + hit(0.6))),
+   Ability("Hunter Protocol", "It draws the fight to itself: it Taunts and takes 30% less damage (Guard) for 5 s, and gets "
+           "10 energy.", 20, price.buff("Taunt", 5) + buff("Guard", 5, 0.3) + energy(10),
+           "Three plates of purple light fold out round the wearer and lock, and its core flares."))
+
+# --- Chapter 3 · Jugg Titan: weight, momentum and a serum that works too well
+G3(3, "PistonHammer", W("attackSpeed"),
+   Passive("Full Stroke", "Every 6th attack deals 40% more damage and Stuns its target for 0.3 s.",
+           bp=ATTACKS / 6 * (hit(0.4) + debuff("Stun", 0.3))))
+G3(3, "EnhancedCombatVest", A("attackSpeed"),
+   Passive("Emergency Dose", "The first time each wave it drops below 50% HP, it regenerates 1.7% of its max HP a second "
+           "for 4 s.", bp=heal(0.017 * 4)))
+G3(3, "EnhancerSerum", S("attack", "attackSpeed"),
+   Passive("Peak Hours", "In the first 5 s of each wave, it deals 18% more damage.",
+           points=stat("attack", 0.18, 5 / 12)))
+G3(3, "MagmaMace", W("special"),
+   Passive("Cracked Ground", "Every 4th attack cracks the ground: 0.35x attack to every other enemy in place, and its "
+           "target Burns (10% of attack a second, 3 s).",
+           bp=ATTACKS / 4 * (hit(0.35, 2) + debuff("Burn", 3, 0.1))))
+G3(3, "UnstoppableArmor", A("damageReduction"),
+   Passive("Gather Momentum", "Each attack: +1.5% damage until the wave ends, up to 15%.",
+           points=stat("attack", 0.15, WARMED)))
+G3(3, "TitansRubyHeart", S("maxHp", "damageReduction"),
+   Passive("Heavy Heartbeat", "Every 8 s its heart beats: it gets a Shield of 8% of its max HP, and its next attack deals "
+           "80% more damage.", bp=12 / 8 * (shield(0.08) + hit(0.8))),
+   Ability("Nothing Stops It", "The wearer runs straight through the line: every enemy in place takes 1.75x attack and is "
+           "Stunned for 0.5 s.", 22, hit(1.75, 3) + debuff("Stun", 0.5, enemies=3),
+           "The heart thumps, the ground shakes in rings, and a fist of orange force (Jugg Titan's sheet) barrels "
+           "through the line and out the other side."))
+G3(3, "CataclysmAxe", W("critDamage"),
+   Passive("Molten Edge", "Every 3rd attack sets its target on fire (Burn, 15% of attack a second, 4 s), and it deals 12% "
+           "more damage to Burning enemies.", bp=ATTACKS / 3 * debuff("Burn", 4, 0.15),
+           points=stat("attack", 0.12, BURNING), note="a guess: its target Burns most of the time"),
+   Ability("Split the Mountain", "The axe opens the ground under them: every enemy in place takes 2x attack, Burns (30% of "
+           "attack a second, 4 s) and has its armor broken 10% for 3 s.", 24,
+           hit(2, 3) + debuff("Burn", 4, 0.3, enemies=3) + debuff("ArmorBreak", 3, 0.1, enemies=3),
+           "The axe comes down huge at the front; a glowing crack runs along the floor under every enemy and fire "
+           "stands up out of it."))
+G3(3, "LivingMagmaArmor", A("lifesteal"),
+   Passive("Lava Skin", "When it's hit (at most once every 3 s), its attacker Burns (20% of attack a second, 3 s). While "
+           "below 50% HP, it takes 10% less damage.",
+           bp=12 / 3 * debuff("Burn", 3, 0.2), points=stat("damageReduction", 0.1, LOW)),
+   Ability("Walking Volcano", "It Taunts and takes 25% less damage (Guard) for 4 s, and every enemy in place Burns (25% of "
+           "attack a second, 4 s).", 20,
+           price.buff("Taunt", 4) + buff("Guard", 4, 0.25) + debuff("Burn", 4, 0.25, enemies=3),
+           "Cracks of fire open all over the wearer and embers pour off it onto the line."))
+
+# --- Chapter 4 · Bladetooth and Professor Magnet: claws, and everything metal
+G3(4, "MagneticLance", W("special"),
+   Passive("Pulled In", "Every 5th attack is drawn on to the enemy at the back: 0.8x attack.",
+           bp=ATTACKS / 5 * hit(0.8)))
+G3(4, "ScrapIronPlate", A("damageReduction"),
+   Passive("Scrap Collector", "When any enemy falls, its metal flies onto the plate: a Shield of 3% of its max HP.",
+           bp=TEAM_KILLS * shield(0.03)))
+G3(4, "LodestonePendant", S("damageReduction", "maxHp"),
+   Passive("Return to Sender", "When a ranged enemy hits it, the shot flies back: 0.5x attack to that enemy.",
+           bp=HITS * RANGED_HITS * hit(0.5)))
+G3(4, "BladetoothsClaws", W("lifesteal"),
+   Passive("Feral", "Its crits leave claw marks: its target Bleeds (30% of attack a second, 4 s), and it heals 2% of its "
+           "max HP.", bp=CRITS * (debuff("Bleed", 4, 0.3) + heal(0.02))))
+G3(4, "MagnetsRegalia", A("energyGain"),
+   Passive("Iron Filings", "Every 5th hit it takes, filings burst out of it: every enemy in place has its armor broken 8% "
+           "for 3 s.", bp=HITS / 5 * debuff("ArmorBreak", 3, 0.08, enemies=3)))
+G3(4, "CrownOfPolarity", S("special", "energyGain"),
+   Passive("North and South", "Every 6 s its poles switch, in turn: every enemy in place has its armor broken 10% for "
+           "3 s, or every hero gets a Shield of 2.5% of its max HP.",
+           bp=debuff("ArmorBreak", 3, 0.1, enemies=3) + price.SHIELD * 0.025),
+   Ability("Iron Storm", "Every scrap of metal in the room flies: eight hits of 0.75x attack at random enemies, and every "
+           "enemy in place has its armor broken 12% for 4 s.", 24,
+           hit(0.75, 8) * 0.95 + debuff("ArmorBreak", 4, 0.12, enemies=3),
+           "The crown rises, violet field lines arch over the screen, and shards of metal (Professor Magnet's sheet) "
+           "stream along them into the enemies."))
+G3(4, "PoleshiftBlade", W("attackSpeed"),
+   Passive("Long Arm", "Each attack also throws a shard at the enemy at the back: 0.42x attack.",
+           bp=ATTACKS * hit(0.42)),
+   Ability("Crush the Field", "The enemies are dragged together and crushed: every enemy in place takes 2.4x attack and is "
+           "Stunned for 0.75 s.", 26, hit(2.4, 3) + debuff("Stun", 0.75, enemies=3),
+           "The blade stands in the middle of the line, its violet orb opens, metal plates slam in from both sides and "
+           "close on the enemies."))
+G3(4, "MagneticSovereignArmor", A("dodge"),
+   Passive("Repulsion", "Each hit it takes has a 25% chance to throw the attacker back: 0.6x attack, and it's Stunned for "
+           "0.5 s.", bp=HITS * 0.25 * (hit(0.6) + debuff("Stun", 0.5))),
+   Ability("Magnetic Shell", "A field closes round the team: every hero takes 20% less damage (Guard) for 4 s and gets a "
+           "Shield of 4% of its max HP.", 20, team("Guard", 4, 0.2) + price.SHIELD * 0.04,
+           "Field lines arch from the wearer over each hero and plates of metal hang on them."))
+
+# --- Chapter 5 · Absorbing Guy and Abom: radiation, and taking it in
+G3(5, "GammaKnuckles", W("critDamage"),
+   Passive("Bad Temper", "While below 50% HP, it deals 25% more damage.", points=stat("attack", 0.25, LOW)))
+G3(5, "GammaHazardPlate", A("lifesteal"),
+   Passive("Soak It Up", "Every 4th hit it takes heals it 3.3% of its max HP.", bp=HITS / 4 * heal(0.033)))
+G3(5, "GammaShardNecklace", S("critChance", "attack"),
+   Passive("Fallout", "When an enemy it hit falls, every enemy left in place is Poisoned (1% of its max HP a second, 4 s).",
+           bp=HIT_KILLS * debuff("Poison", 4, 0.01, enemies=2)))
+G3(5, "IrradiatedGauntlet", W("maxHp"),
+   Passive("Half-Life", "Every 5th attack hits for 0.35x attack more, and its target is Poisoned (1% of its max HP a "
+           "second, 6 s).", bp=ATTACKS / 5 * (hit(0.35) + debuff("Poison", 6, 0.01))))
+G3(5, "GammaReactorPlate", A("attack"),
+   Passive("Meltdown", "The first time each wave it drops below 50% HP, it melts down: 0.8x attack to every enemy in "
+           "place.", bp=hit(0.8, 3)))
+G3(5, "AbominableHeart", S("maxHp", "attack"),
+   Passive("Bigger Every Time", "When any enemy falls: +2% damage until the battle ends, up to 16%, and it heals 1.5% of "
+           "its max HP.", points=stat("attack", GROWN), bp=TEAM_KILLS * heal(0.015),
+           note="a guess: about +10% on average over a battle"),
+   Ability("Gamma Quake", "Something huge lands on the line: every enemy in place takes 1.85x attack and is Poisoned (1% "
+           "of its max HP a second, 6 s).", 22, hit(1.85, 3) + debuff("Poison", 6, 0.01, enemies=3),
+           "The heart beats green; two great stones with green cracks (Abom's sheet) come down on the line and green "
+           "crystals burst up under the enemies."))
+G3(5, "GammaKingsGauntlet", W("critDamage"),
+   Passive("Twice the Fist", "Every 4th attack deals 110% more damage, and its target is Poisoned (1% of its max HP a "
+           "second, 4 s).", bp=ATTACKS / 4 * (hit(1.1) + debuff("Poison", 4, 0.01))),
+   Ability("Ground Zero", "The enemy with the most HP takes 4.5x attack, and the shock runs out: every enemy in place takes "
+           "1.5x attack and is Poisoned (1% of its max HP a second, 6 s).", 26,
+           hit(4.5) + hit(1.5, 3) + debuff("Poison", 6, 0.01, enemies=3),
+           "The gauntlet drops out of the sky like a meteor onto the strongest enemy; a green dome swells out from it "
+           "over the whole line and leaves the floor glowing."))
+G3(5, "AbsorbingHide", A("damageReduction"),
+   Passive("Hard as What Hits It", "Each hit it takes: 1.2% less damage taken until the wave ends, up to 12%.",
+           points=stat("damageReduction", 0.12, WARMED)),
+   Ability("Stone, Steel, Anything", "It turns to stone, then steel: it takes 40% less damage (Guard) and sends 40% of it "
+           "back (Reflect) for 5 s.", 20, buff("Guard", 5, 0.4) + buff("Reflect", 5, 0.4),
+           "The wearer turns gray as rock from the feet up, then a bright line runs over it and it shines like steel."))
+
+# --- Chapter 6 · B-Bomb and Red Angry Hero: soldiers, heat and pressure
+G3(6, "BreachingHammer", W("special"),
+   Passive("Breach and Clear", "Its first attack each wave also hits every enemy in place for 0.55x attack.",
+           bp=hit(0.55, 3)))
+G3(6, "GammaTrooperArmor", A("dodge"),
+   Passive("Dig In", "In the first 6 s of each wave, it takes 9% less damage.",
+           points=stat("damageReduction", 0.09, 6 / 12)))
+G3(6, "CommandersAmulet", S("special", "critChance"),
+   Passive("Open Fire", "Each time it uses its ultimate, every other hero deals 8% more damage (Might) for 4 s.",
+           bp=team("Might", 4, 0.08) * 0.75))
+G3(6, "RedHotAxe", W("attackSpeed"),
+   Passive("Running Hot", "For 5 s after its ultimate, it attacks 21% faster.",
+           points=stat("attackSpeed", 0.21, 5 / 12)))
+G3(6, "PressurePlateArmor", A("attack"),
+   Passive("Under Pressure", "Each hit it takes: +1.5% damage until the wave ends, up to 15%.",
+           points=stat("attack", 0.15, WARMED)))
+G3(6, "RedlineCore", S("attack", "critDamage"),
+   Passive("Chain Detonation", "Every 5th crit the team lands goes off: 0.9x attack to every enemy in place.",
+           bp=TEAM_CRITS / 5 * hit(0.9, 3), note="a guess: six team crits a round"),
+   Ability("Red Alert", "Five charges go off at random enemies for 1x attack each, and every enemy in place Burns (35% of "
+           "attack a second, 4 s).", 24, hit(1, 5) * 0.95 + debuff("Burn", 4, 0.35, enemies=3),
+           "A warning light turns over the screen; five round charges bounce into the line, blink faster and faster, and "
+           "go off one after another in orange."))
+G3(6, "AxeOfTheRedGeneral", W("critChance"),
+   Passive("Rules of Engagement", "Its crits set their target on fire (Burn, 45% of attack a second, 4 s), and it deals "
+           "20% more damage to Elites and Bosses.", bp=CRITS * debuff("Burn", 4, 0.45),
+           points=stat("attack", 0.2, TOUGH)),
+   Ability("Last Warning", "The axe falls three times, harder each time: every enemy in place takes 0.8x, 1x and 1.4x "
+           "attack.", 22, hit(0.8 + 1 + 1.4, 3),
+           "The axe hangs in the air over the line and comes down three times. Each landing is bigger: a ring of dust, a "
+           "ring of sparks, then a wall of orange fire (Red Angry Hero's sheet)."))
+G3(6, "SupergammaArmor", A("lifesteal"),
+   Passive("Never Cools Down", "While below 50% HP, it deals 30% more damage and regenerates 1.3% of its max HP a second.",
+           points=stat("attack", 0.3, LOW), bp=heal(LOW * 12 * 0.013)),
+   Ability("Boiling Over", "For 6 s it deals 40% more damage (Might) and attacks 20% faster (Haste).", 20,
+           buff("Might", 6, 0.4) + buff("Haste", 6, 0.2),
+           "Steam bursts from the seams, the wearer glows orange at the edges, and the air shakes over it."))
+
+# --- Chapter 7 · Wonder Skroll, his Lieutenant and Bokpai: faces and powers that belong to someone else
+G3(7, "InfiltratorsKris", W("critChance"),
+   Passive("Double Agent", "Its first attack each wave Confuses its target 20% for 3 s.", bp=confuse(3, 0.2)))
+G3(7, "SkrollSkinsuit", A("dodge"),
+   Passive("Stretch With It", "Every 3rd hit it takes deals half damage.", bp=HITS / 3 * heal(HIT_SIZE / 2)))
+G3(7, "SkrollGenomeMedallion", S("energyGain", "special"),
+   Passive("Copycat", "When another hero uses its ultimate, it gets 4 energy.", bp=OTHER_ULTS * energy(4)))
+G3(7, "FrostclawGauntlet", W("critChance"),
+   Passive("Cold Grip", "Each attack chills its target. The 5th chill Freezes it for 0.6 s (a Boss takes 1.2x attack "
+           "instead).", bp=ATTACKS / 5 * debuff("Freeze", 0.6)))
+G3(7, "CrystalbackArmor", A("damageReduction"),
+   Passive("Ice Thorns", "Every 4th hit it takes, ice bites back: 0.5x attack to the attacker, and it's Slowed 17% for "
+           "2 s.", bp=HITS / 4 * (hit(0.5) + debuff("Slow", 2, 0.17))))
+G3(7, "FourfoldSigil", S("special", "attack"),
+   Passive("Stolen Powers", "Every 4 s it borrows a power, in turn: Stone (a Shield of 6% of its max HP), Flame (1.1x "
+           "attack to a random enemy), Ice (Freezes the enemy with the most HP for 0.55 s) and Force (7 energy).",
+           bp=12 / 4 * (shield(0.06) + hit(1.1) + debuff("Freeze", 0.55) + energy(7)) / 4),
+   Ability("All Four at Once", "Every enemy in place takes 1.2x attack, Burns (20% of attack a second, 4 s) and is Slowed "
+           "20% for 2 s, and every hero gets a Shield of 2% of its max HP.", 26,
+           hit(1.2, 3) + debuff("Burn", 4, 0.2, enemies=3) + debuff("Slow", 2, 0.2, enemies=3) + price.SHIELD * 0.02,
+           "The sigil's four gems leave it one by one: a rock lands on the line, fire runs over it, ice closes on it, and "
+           "a clear dome opens over the heroes."))
+G3(7, "WonderFist", W("special"),
+   Passive("Rock, Fire, Ice", "Every 2nd attack borrows the next power, in turn: Rock (90% more damage), Fire (Burn, 28% of "
+           "attack a second, 3 s) and Ice (Slow 25%, 1.5 s).",
+           bp=ATTACKS / 2 * (hit(0.9) + debuff("Burn", 3, 0.28) + debuff("Slow", 1.5, 0.25)) / 3),
+   Ability("Wonder Punch", "The fist grows as big as a house: every enemy in place takes 2.8x attack and Burns (20% of "
+           "attack a second, 4 s).", 24, hit(2.8, 3) + debuff("Burn", 4, 0.2, enemies=3),
+           "The rock fist swells until it fills half the screen, catches fire, drives through the whole line (Wonder "
+           "Skroll's sheet), and breaks up behind it in rock and ice."))
+G3(7, "UnseenMantle", A("energyGain"),
+   Passive("Force Bubble", "Every 10 s, the hero with the least HP gets a Shield of 18% of its max HP.",
+           bp=12 / 10 * price.SHIELD / 4 * 0.18),
+   Ability("Nobody There", "The wearer vanishes (enemies can't target it for 3 s) and heals 5% of its max HP, and every "
+           "hero gets a Shield of 6% of its max HP.", 20,
+           heal(3 * HITS / 12 * HIT_SIZE) + heal(0.05) + price.SHIELD * 0.06,
+           "The wearer fades from the feet up until only its outline is left, and a clear bubble closes on each hero."))
+
+# --- Chapter 8 · Arkangel, Exudos and Crisis: wings, the first one, and who gets to stay
+G3(8, "CelestialKhopesh", W("lifesteal"),
+   Passive("Cull the Weak", "Every 4th attack also cuts the enemy with the least HP: 0.65x attack.",
+           bp=ATTACKS / 4 * hit(0.65)))
+G3(8, "TempleGuardianCuirass", A("energyGain"),
+   Passive("Still Standing", "At the start of each wave, it heals 6.5% of its max HP.", bp=heal(0.065)))
+G3(8, "GeneSealPendant", S("maxHp", "lifesteal"),
+   Passive("Natural Selection", "When an enemy it hit falls, it heals 4.4% of its max HP.",
+           bp=HIT_KILLS * heal(0.044)))
+G3(8, "ArkangelsWingblade", W("attackSpeed"),
+   Passive("Loose Feathers", "Each attack has a 35% chance to shed a steel feather at a random enemy: 0.7x attack.",
+           bp=ATTACKS * 0.35 * hit(0.7)))
+G3(8, "HorsemansPlate", A("attack"),
+   Passive("Ride Out", "Each time it uses its ultimate, it takes 28% less damage (Guard) for 3 s.",
+           bp=buff("Guard", 3, 0.28)))
+G3(8, "CrownOfTheFirstOne", S("attack", "maxHp"),
+   Passive("Favor the Fittest", "Every 8 s, the hero with the most attack deals 25% more damage (Might) for 4 s.",
+           bp=12 / 8 * price.TEAM["Might"] * STRONGEST * 0.25 * 4,
+           note="a guess: the strongest hero deals about a third of the team's damage"),
+   Ability("Only the Strong Remain", "Every enemy in place takes 2x attack, and the one with the least HP 3x more.", 24,
+           hit(2, 3) + hit(3),
+           "The crown rises and a core of blue light wakes behind it; giant blue fists (Crisis's sheet) drop on the line, "
+           "the core flares, and one more, slower and bigger, drops on the weakest."))
+G3(8, "ScepterOfEvolution", W("energyGain"),
+   Passive("Rewritten", "Every 4th attack rewrites its target: 0.4x attack more, and it's Weakened 15% for 4 s.",
+           bp=ATTACKS / 4 * (hit(0.4) + debuff("Weaken", 4, 0.15))),
+   Ability("Rewrite the Code", "Every enemy in place takes 1.6x attack and falls into Despair for 4 s: 20% less damage, and "
+           "its special charges at half speed.", 26, hit(1.6, 3) + debuff("Despair", 4, 0.2, enemies=3),
+           "A tall helix of blue light rises under each enemy; its rungs flip one by one from blue to gray, and the "
+           "helix snaps shut on them."))
+G3(8, "CelestialColossusArmor", A("damageReduction"),
+   Passive("Outgrow Them", "When any enemy falls: 2% more max HP until the battle ends, up to 20%. It also takes 3% less "
+           "damage.", points=stat("maxHp", GROWN) + stat("damageReduction", 0.03),
+           note="a guess: about +10% on average over a battle"),
+   Ability("Stand of the Giant", "It Taunts and takes 30% less damage (Guard) for 5 s, and heals 5% of its max HP.", 20,
+           price.buff("Taunt", 5) + buff("Guard", 5, 0.3) + heal(0.05),
+           "The wearer swells to twice its size with blue light in the seams, and stamps."))
+
+# --- Chapter 9 · Tyran, Aberrant Cro, Mole Guy & Gaginto: what lives under the floor
+G3(9, "MoloidCleaver", W("critDamage"),
+   Passive("From Below", "Every 6 s, something digs up under a random enemy: 0.85x attack.",
+           bp=12 / 6 * hit(0.85)))
+G3(9, "StonehideArmor", A("damageReduction"),
+   Passive("Bedrock", "While below 50% HP, it takes 15% less damage.", points=stat("damageReduction", 0.15, LOW)))
+G3(9, "EmeraldClawAmulet", S("lifesteal", "critChance"),
+   Passive("Feeding Time", "Each crit heals it 4.5% of its max HP.", bp=CRITS * heal(0.045)))
+G3(9, "VolcanicMaul", W("special"),
+   Passive("Aftershock", "Every 4th attack: 1 s later the ground shakes, 0.33x attack to every enemy in place.",
+           bp=ATTACKS / 4 * hit(0.33, 3)))
+G3(9, "ThreeHeadedDragonMail", A("attack"),
+   Passive("Three Mouths to Feed", "Every 4th hit it takes, all three heads bite: 0.4x attack each at random enemies.",
+           bp=HITS / 4 * hit(0.4, 3)))
+G3(9, "ScepterOfTheUnderground", W("energyGain"),
+   Passive("Monster Call", "Every 7 s a giant hand comes up through the floor: 0.65x attack to every enemy in place.",
+           bp=12 / 7 * hit(0.65, 3)),
+   Ability("Gaginto Wakes", "The floor lifts and he comes up: every enemy in place takes 2.2x attack and is Stunned for "
+           "0.5 s.", 26, hit(2.2, 3) + debuff("Stun", 0.5, enemies=3),
+           "Dust falls and the floor bulges in green cracks, then jaws of rock and crystal (Mole Guy & Gaginto's sheet), "
+           "one row out of the floor and one from above, close on the whole line and snap."))
+G3(9, "HeartOfTheDeep", S("special", "attack"),
+   Passive("King of Monsters", "While it stands, every hero deals 4.5% more damage.",
+           points=4 * stat("attack", 0.045)),
+   Ability("Wake the Deep", "Three tremors run through the line: every enemy in place takes 0.9x attack from each and is "
+           "Slowed 25% for 3 s.", 28, 3 * hit(0.9, 3) + debuff("Slow", 3, 0.25, enemies=3),
+           "The amulet's emerald opens like an eye. Three waves of rock roll through the line from the front, each "
+           "higher than the last, with green light in the cracks."))
+G3(9, "CrystalGolemArmor", A("lifesteal"),
+   Passive("Crystal Growth", "Every 4 s a crystal grows on it: a Shield of 6% of its max HP.",
+           bp=12 / 4 * shield(0.06)),
+   Ability("Crystal Cavern", "Crystals break out all round: every enemy in place takes 1.1x attack, and every hero gets a "
+           "Shield of 7% of its max HP.", 20, hit(1.1, 3) + price.SHIELD * 0.07,
+           "Green crystals grow up from the floor in two rows, one under the enemies and one in front of the heroes."))
+
+# --- Chapter 10 · Rama Tit, Red Centuri and Conqueror: stolen seconds
+G3(10, "ChronalBlade", W("attackSpeed"),
+   Passive("Lost Time", "Every 4th attack steals a second: its target is Slowed 10% for 2 s, and it attacks 5% faster for "
+           "2 s.", bp=ATTACKS / 4 * debuff("Slow", 2, 0.1), points=stat("attackSpeed", 0.05, ATTACKS / 4 * 2 / 12)))
+G3(10, "TimekeepersSuit", A("dodge"),
+   Passive("Turn Back the Clock", "The first time each wave it drops below 50% HP, it heals 6.7% of its max HP.",
+           bp=heal(0.067)))
+G3(10, "WingsOfTimeAmulet", S("attackSpeed", "energyGain"),
+   Passive("Time Flies", "At the start of each wave, every hero attacks 6% faster (Haste) for 3 s.",
+           bp=team("Haste", 3, 0.06)))
+G3(10, "CenturisWarAxe", W("critDamage"),
+   Passive("Press the Advantage", "After each crit, its next attack deals 160% more damage.", bp=CRITS * hit(1.6)))
+G3(10, "CenturisWarPlate", A("damageReduction"),
+   Passive("Royal Guard", "When any hero uses its ultimate, it gets a Shield of 3.4% of its max HP.",
+           bp=(OTHER_ULTS + 1) * shield(0.034)))
+G3(10, "Chronosphere", S("energyGain", "attackSpeed"),
+   Passive("Borrowed Time", "Every 6 s, every hero gets 3 energy.", bp=12 / 6 * energy(3, 4)),
+   Ability("Stop the Clock", "Every enemy in place is stopped for 1.3 s (Time Stop: it can't act and takes 20% more "
+           "damage).", 26, debuff("TimeStop", 1.3, 0.2, enemies=3),
+           "The rings turn faster and faster and stop dead. The enemies' side goes gray behind a line of light and a clock "
+           "(the Conqueror's sheet) hangs over it, still; the second hand ticks, and it bursts."))
+G3(10, "EternitysEdge", W("special"),
+   Passive("It Already Happened", "Every attack lands again 2 s later: 0.45x attack.",
+           bp=ATTACKS * hit(0.45) * 0.93, note="a guess: its target is still there 93% of the time"),
+   Ability("The Final Hour", "Every hour strikes at once: every enemy on the screen takes 2.2x attack, and every hero gets "
+           "10 energy.", 30, hit(2.2, price.SCREEN) + energy(10, 4),
+           "A great clock face opens behind the enemies. Twelve blades of light stand on its numbers, strike one after "
+           "another round the dial, and close on the middle."))
+G3(10, "ConquerorsChronalArmor", A("energyGain"),
+   Passive("Future Self", "Once a wave, when it would fall, its future self steps in: it's left at 15% HP instead. Each "
+           "time it uses its ultimate, it heals 7% of its max HP.", bp=FALL_SAVE + heal(0.07)),
+   Ability("Paradox", "Time runs for one side only: every hero attacks 15% faster (Haste) for 5 s.", 20,
+           team("Haste", 5, 0.15),
+           "A ring of clock light turns backward round the team while the enemies' side turns gray for a blink."))
+
+# ---------------------------------------------------------------- The guilds' bag (Claude, 2026-12-30)
+# Silence and sound, after Dark Bolt. His own kit saves up quiet and stops one special a while (Not a Word) and echoes
+# (One Word), so none of these does (Decided 8): they answer specials, cut enemies off mid-word and finish them.
+EXECUTE = 0.36  # how often an enemy near its end is one it's hitting, and no boss (a guess)
+HINDER = price.ENEMY["Seal"]  # a special a second later is a second Sealed
+
+G(0, "KingsTuningFork", W("critChance"),
+  Passive("Perfect Pitch", "Each crit rings out: two enemies near its target take 0.8x attack each.",
+          bp=CRITS * hit(0.8, 2)), boss="Silent King's Bag")
+G(0, "SoundproofPlate", A("damageReduction"),
+  Passive("Dead Air", "Enemy specials deal 26% less damage to it.",
+          points=stat("damageReduction", 0.26, SPECIAL_SHARE), note="a guess: a quarter of the damage it takes is specials"),
+  boss="Silent King's Bag")
+G(0, "RoyalEarpiece", S("energyGain", "special"),
+  Passive("Listening In", "Whenever another hero uses its ultimate, it gets 5.5 energy.", bp=OTHER_ULTS * energy(5.5)),
+  boss="Silent King's Bag")
+G(0, "Shoutbreaker", W("attackSpeed"),
+  Passive("Cut Off", "Each attack has a 25% chance to cut its target off: 1x attack more, and its special comes 1.2 s "
+          "later.", bp=ATTACKS * 0.25 * (hit(1) + 1.2 * HINDER)),
+  Ability("Wall of Sound", "The hammer comes down and a wall of sound rolls through the line: every enemy in place takes "
+          "1.5x attack and is Stunned for 0.5 s.", 20,
+          hit(1.5, 3) + debuff("Stun", 0.5, enemies=3),
+          "The hammer drops into the ground in front of the wearer, and Dark Bolt's rings of sound roll out of it along "
+          "the floor, lifting each enemy as they pass."), boss="Silent King's Bag")
+G(0, "VowOfSilence", A("damageReduction"),
+  Passive("Hold Your Breath", "Whenever an enemy uses its special, every hero gets a Shield of 5.5% of its max HP.",
+          bp=ENEMY_SPECIALS * 60 * 0.055, note="a guess: one enemy special a round"),
+  Ability("Silence Falls", "Everything goes quiet: every enemy in place is Sealed and Weakened 20% for 4 s.", 22,
+          debuff("Seal", 4, enemies=3) + debuff("Weaken", 4, 0.2, enemies=3),
+          "The color drains out of the field and a dark ring closes on every enemy at once, without a sound."),
+  boss="Silent King's Bag")
+G(0, "TheUnspoken", S("critDamage", "special"),
+  Passive("Tip of the Tongue", "Every 6 s in a fight, its next attack deals 170% more damage.", bp=12 / 6 * hit(1.7)),
+  Ability("Break the Silence", "Everything it never said, at once: every enemy in place takes 1.8x attack, and the one "
+          "with the most HP takes 3.6x more.", 24,
+          hit(1.8, 3) + hit(3.6),
+          "The pendant's crack opens and a beam of white sound goes through the whole line, then folds together on the "
+          "strongest enemy and bursts."), boss="Silent King's Bag")
+G(0, "TheLastWord", W("critDamage"),
+  Passive("End of Discussion", "An enemy it hits below 8% HP falls (not a Boss), and each enemy it finishes gives every "
+          "hero 2 energy.", bp=0.08 * price.TEAM_RATE * 12 * EXECUTE + 1.5 * energy(2, 4),
+          note="a guess: it finishes about 1.5 enemies a round"),
+  Ability("And That's Final", "It's said once. Every enemy on the screen takes 2.6x attack and is Sealed for 3 s.", 26,
+          hit(2.6, price.SCREEN) + debuff("Seal", 3, enemies=price.SCREEN),
+          "The blade is raised and the field goes dark, but for its edge. It comes down once: one white line across the "
+          "whole screen, and a moment later every enemy on it is thrown back by the sound."),
+  boss="Silent King's Bag")
+
+# Dunphy the Duck: his six shells, how he ducks, the rockets that go up now and come down later, and a duck's own calm:
+# water off its back, paddling under the surface, a decoy, a nest egg.
+G(0, "Quackshot", W("attackSpeed"),
+  Passive("Empty the Drum", "Every 6th attack empties the drum: six more shots at random enemies, 0.25x attack each.",
+          bp=ATTACKS / 6 * hit(0.25, 6)), boss="Dunphy the Duck")
+G(0, "DownVest", A("damageReduction"),
+  Passive("Off Its Back", "Water off a duck: it can't be Slowed, Weakened, Blinded or Armor broken, and it takes 3% less "
+          "damage.", bp=IMMUNE_SLOW + 0.8, points=stat("damageReduction", 0.03), note="a guess: the debuffs it avoids"),
+  boss="Dunphy the Duck")
+G(0, "PowerTie", S("special", "energyGain"),
+  Passive("Strictly Business", "After its ultimate, its next 3 attacks deal 80% more damage.", bp=hit(0.8, 3)),
+  boss="Dunphy the Duck")
+G(0, "WebbedWarBoots", A("dodge", True),
+  Passive("Calm on Top", "+2% dodge. Under the surface it's paddling like mad: each dodge makes it attack 20% faster "
+          "for 4 s.", bp=DODGES * buff("Haste", 4, 0.2), points=stat("dodge", 0.02)),
+  Ability("Put Your Foot Down", "Both boots come down on the line: every enemy in place takes 1.7x attack and is Stunned "
+          "for 0.4 s.", 20,
+          hit(1.7, 3) + debuff("Stun", 0.4, enemies=3),
+          "The boots drop out of the sky, ten times their size, and slap down on the whole line. The floor cracks and "
+          "every enemy hops."), boss="Dunphy the Duck")
+G(0, "DecoyDuck", S("maxHp", "damageReduction"),
+  Passive("Sitting Duck", "At the start of each wave and every 8 s, it puts out a decoy that takes the next attack in its "
+          "place.", bp=(1 + 12 / 8) * heal(HIT_SIZE)),
+  Ability("It's a Trap", "The decoy waddles off and enemies can't target the wearer for 2 s. Then it goes off: 2.2x attack "
+          "to every enemy in place.", 22,
+          heal(2 * HITS / 12 * HIT_SIZE) + hit(2.2, 3),
+          "The wearer steps out of sight and the wind-up duck rolls into the middle of the line, its red light blinking "
+          "faster and faster. It goes off."), boss="Dunphy the Duck")
+G(0, "MallardPlate", A("damageReduction"),
+  Passive("Get Down!", "Whenever an enemy uses its special, it ducks: it takes 15% less damage for 4 s, and the next hit "
+          "on it does nothing.",
+          bp=ENEMY_SPECIALS * (heal(SPECIAL_SHARE * HITS * HIT_SIZE) + buff("Guard", 4, 0.15)),
+          note="a guess: a quarter of the damage it takes is specials"),
+  Ability("Shoulder Pods", "Every hero gets Guard (25% less damage, 4 s), and four rockets from the shoulders hit random "
+          "enemies for 1.4x attack each.", 26,
+          team("Guard", 4, 0.25) + hit(1.4, 4) * 0.95,
+          "The armor's two pods open over the wearer's shoulders. Four rockets climb out of the top of the screen, and "
+          "come down one after the other."), boss="Dunphy the Duck")
+G(0, "NestEgg", S("energyGain", "maxHp"),
+  Passive("Interest", "Every 10 s it pays out: every hero heals 4% of its max HP and gets 2.5 energy.",
+          bp=12 / 10 * (price.HEAL * 0.04 + energy(2.5, 4))),
+  Ability("It's Hatching", "The egg cracks open: every hero gets a Shield of 8% of its max HP and deals 20% more damage "
+          "(Might) for 6 s.", 28,
+          price.SHIELD * 0.08 + team("Might", 6, 0.2),
+          "The egg settles in front of the team and shakes, light coming out of its cracks. It bursts, and the light goes "
+          "to every hero."), boss="Dunphy the Duck")
+G(0, "Quackmageddon", W("critDamage"),
+  Passive("What Goes Up", "Every 4th attack sends a rocket up. 3 s later it comes down on the enemy with the most HP for 2x "
+          "attack.", bp=ATTACKS / 4 * hit(2)),
+  Ability("The Sky Is Falling", "Every enemy on the screen takes 4x attack and Burns (25% of attack a second, 4 s), and the "
+          "one with the most HP takes 5x more.", 40,
+          hit(4, price.SCREEN) + debuff("Burn", 4, 0.25, enemies=price.SCREEN) + hit(5),
+          "The launcher empties itself into the sky and crosshairs open under every enemy. A curtain of rockets comes down "
+          "across the whole screen, and the last one, the size of a car, lands on the strongest."), boss="Dunphy the Duck")
+
 # ---------------------------------------------------------------- checks and the doc
 def read_gear():
     path = os.path.join(ROOT, "src", "ReplicatedStorage", "Features", "Gear", "GearDefinitions.luau")
@@ -1662,7 +2170,7 @@ def check_config():
 def doc_items(gear):
     out = []
     groups = [(f"Act {story}, chapter {act} · {title}", lambda i, story=story, act=act: (i["story"], i["act"]) == (story, act))
-              for story, chapters in ((1, ACTS), (2, ACT2)) for act, title in chapters.items()]
+              for story, chapters in ((1, ACTS), (2, ACT2), (3, ACT3)) for act, title in chapters.items()]
     groups += [(f"Boss Rush {n} · {b}", lambda i, b=b: i["act"] == 0 and i["boss"] == b)
                for n, b in enumerate(BOSS_RUSH, 1)]
     groups += [(f"Origin Boss · {b} ({o}: passives 1.25x on a {o} hero)", lambda i, b=b: i["act"] == 0 and i["boss"] == b)
@@ -1673,6 +2181,8 @@ def doc_items(gear):
                for b in RAIDS]
     groups += [(f"Limited event · {b} (built in EG4)", lambda i, b=b: i["act"] == 0 and i["boss"] == b)
                for b in EVENTS]
+    groups += [(f"Guilds · {b}", lambda i, b=b: i["act"] == 0 and i["boss"] == b) for b in GUILD_BAGS]
+    groups += [(f"Secret boss · {b}", lambda i, b=b: i["act"] == 0 and i["boss"] == b) for b in SECRET_BOSSES]
     for heading, belongs in groups:
         out += [f"### {heading}", "",
                 "| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |", "|---|---|---|---|---|---|"]

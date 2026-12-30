@@ -183,7 +183,7 @@ check("DeceptiveDagger", function(b, h, _, e)
 	assert(crit and #h.passive.charges == 1, "one waiting crit")
 	runner.afterAttack(b, h, e, true, true, {})
 	local _, again = runner.beforeAttack(b, h, e)
-	assert(e.statuses.Wither and not again, "wither and discharge")
+	assert(e.statuses.Bleed and not again, "bleed and discharge")
 end)
 check("DeceptiveHelmet", function(b, h, _, e)
 	for _ = 1, 60 do

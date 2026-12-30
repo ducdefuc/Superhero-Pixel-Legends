@@ -4,7 +4,7 @@
 -- Then black tendrils lash out across the enemies in place, nearest first: a blob of symbiote flies
 -- to each and tendrils whip up around it from the ground with a burst (its hit). They pull back
 -- (SHLORP!): tendrils rise around the wearer and wrap it (the Shield), and a soft green-white
--- sparkle shows the heal. Pieces: the armor's own picture; Symbiote Vigilante's shards, tendrils,
+-- sparkle shows the heal. Pieces: the armor's own picture; Symbiote Vigilante's splatter, tendrils,
 -- tall tendril and burst; Empathy Alien's sparkle.
 
 local FighterScene = require(script.Parent.Parent.FighterScene)
@@ -28,7 +28,7 @@ local ARMOR_HEIGHT = 0.55
 
 local BlackGraft = {
 	borrow = {
-		shards = { hero = "SymbioteVigilante", piece = "shards", scale = 0.45 },
+		splatter = { hero = "SymbioteVigilante", piece = "splatter", scale = 0.45 },
 		tendrils = { hero = "SymbioteVigilante", piece = "tendrils", scale = 0.75 },
 		tall = { hero = "SymbioteVigilante", piece = "tall", scale = 0.75 },
 		burst = { hero = "SymbioteVigilante", piece = "burst", scale = 0.5 },
@@ -48,7 +48,7 @@ function BlackGraft.play(scene: Scene)
 
 	-- The armor shows and spatters as the wearer hunches.
 	GearScene.popIcon(holder, scene, chest, ARMOR_HEIGHT, 0, LASH_AT + 0.2, { from = 0.5 })
-	PetScene.popOn(holder, "Shards", pieces.shards, chest, 0.08, { from = 0.4, to = 1, time = 0.35, zIndex = 7 })
+	PetScene.popOn(holder, "Splatter", pieces.splatter, chest, 0.08, { from = 0.4, to = 1, time = 0.35, zIndex = 7 })
 
 	-- The lash: a blob to each enemy in place, nearest first, and tendrils whipping up under it.
 	local lashes = GearScene.contacts(scene, LASH)
@@ -59,7 +59,7 @@ function BlackGraft.play(scene: Scene)
 		local function body(): UDim2
 			return FighterScene.on(spot, Vector2.new(0, 0.5))
 		end
-		PetScene.arc(holder, "Blob", pieces.shards, chest(), body, 0.05, at - LASH_AT, LASH_AT, 200)
+		PetScene.arc(holder, "Blob", pieces.splatter, chest(), body, 0.05, at - LASH_AT, LASH_AT, 200)
 		-- In front of the enemy, not on the ground layer: its sprite would hide them.
 		PetScene.popOn(holder, "Lash", pieces.tendrils, function()
 			return spot.feet + UDim2.fromScale(0, 0.01)

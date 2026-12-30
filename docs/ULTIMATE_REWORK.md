@@ -126,7 +126,7 @@ Every reworked ultimate meets all of these points:
    ("he's a support, give team buffs") still wins for that hero.
 
    Effects on teammates are always friendly: light, stars, glows, halos, sparkles, domes. Never fire,
-   burns or anything that looks like damage.
+   burns, blood or anything that looks like damage.
 7. **It uses the hero's own art.**
    - Pieces come from the hero's sheet, in his colors. The owner marks the ultimate's effect "2." on
      each sheet; other parts of the sheet can be used too.

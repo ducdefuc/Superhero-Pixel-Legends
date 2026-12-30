@@ -294,14 +294,14 @@ check("Scarlet Bulwark: the comet, the splash, the Shield", function()
 	assert(w.hero.statuses.Shield and w.hero.statuses.Taunt and w.enemies[1].statuses.Burn, "Shield, Taunt, Burn")
 end)
 
-check("Elektri: stops at the first survivor, who Withers", function()
+check("Elektri: stops at the first survivor, who Bleeds", function()
 	local w = setup("Elektri", false)
 	assert(#cast(w) == 6, "five cuts and one strike")
-	local withering = 0
+	local bleeding = 0
 	for _, e in w.enemies do
-		withering += if e.statuses.Wither then 1 else 0
+		bleeding += if e.statuses.Bleed then 1 else 0
 	end
-	assert(withering == 1, withering .. " Wither")
+	assert(bleeding == 1, bleeding .. " Bleed")
 end)
 check("Elektri: strikes on while they fall", function()
 	local w = setup("Elektri", false)
@@ -341,7 +341,7 @@ check("Lotus Executioner: every sai rips out", function()
 		assert(near(hits[i].damage, expected, 3), hits[i].damage .. ", not " .. expected)
 	end
 	for _, e in w.enemies do
-		assert(e.statuses.Wither, "the burst's Wither")
+		assert(e.statuses.Bleed, "the burst's Bleed")
 	end
 end)
 check("Lotus Executioner: a kill hides her for a second", function()
@@ -357,7 +357,7 @@ check("Lotus Executioner: a kill hides her for a second", function()
 			break
 		end
 	end
-	assert(not w.enemies[1].alive and #only(events, "FighterProc", "cue", "BlackMist") == 1, "the mist")
+	assert(not w.enemies[1].alive and #only(events, "FighterProc", "cue", "RedMist") == 1, "the mist")
 	assert(pass.hidden(w.b, w.hero), "hidden")
 	advance(w, 1.1)
 	assert(not pass.hidden(w.b, w.hero), "and back")
@@ -820,7 +820,7 @@ end
 local function cues(events, name)
 	return only(events, "FighterProc", "cue", name)
 end
--- The hits (not Burn or Wither ticks) the team landed in these events.
+-- The hits (not Burn or Bleed ticks) the team landed in these events.
 local function teamHits(w, events)
 	local ours, count = {}, 0
 	for _, f in w.b.fighters do
@@ -832,7 +832,7 @@ local function teamHits(w, events)
 	return count
 end
 
--- Fighter `id`'s attacks: not its passive's hits or its Burn and Wither.
+-- Fighter `id`'s attacks: not its passive's hits or its Burn and Bleed.
 local function attackHits(events, id)
 	local list = {}
 	for _, e in only(events, "Hit", "source", id) do
@@ -2570,7 +2570,7 @@ check("Red Dynamo: every 30th hit, theirs or ours, discharges into the line", fu
 	for _ = 1, 45 * 30 do
 		local events = sim.step(w.b, FRAME)
 		for _, h in only(events, "Hit") do
-			-- (A Wither's damage is no hit.)
+			-- (A Bleed's damage is no hit.)
 			if h.source ~= w.hero.id and h.status == nil then
 				hits += 1
 				theirs += if h.target == w.allies.Trunk.id then 1 else 0

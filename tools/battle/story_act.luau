@@ -42,6 +42,21 @@ local MYTHICS = {
 	{ "AngryHero", "ThunderHero", "StormMutant", "JeanGravy" },
 	{ "GiantBuster", "RingHero", "Conqueror", "SorcererHero" },
 }
+-- Act 3 on Hard and Nightmare is over what Mythics reach: Secret and Divine heroes in Secret gear.
+local SECRETS = {
+	{ "Crisis", "GodKiller", "ProfessorMagnet", "InvisibleHero" },
+	{ "Crisis", "Saber", "RedWitch", "Oracle" },
+}
+local DIVINES = {
+	{ "Sentri", "Athena", "Onslay", "DrDemice" },
+	{ "GauntletTitan", "AzureMarvel", "InfinityMadRobot", "SymbioteFather" },
+}
+local SECRET_GEAR = {
+	{ "PlanetbreakerScepter", "SingularityAegis", "HeartOfCreation" },
+	{ "GenomeFractureLance", "WorldMetricAegis", "WorldHeartPendant" },
+	{ "MeridianRiftLance", "OmniscannerAegis", "PowerCosmicRing" },
+	{ "StaffOfCosmicTrials", "InfiniteMatrixAegis", "OrbOfEternity" },
+}
 -- From the weakest to the strongest: grade, the gear's quality and level, Bond, an emblem and a pet.
 local BUILDS = {
 	{ name = "Legendary+3", ids = LEGENDARIES, grade = 3, quality = 0.5, gear = 5, bond = 6 },
@@ -50,6 +65,28 @@ local BUILDS = {
 	{ name = "MythicGood", ids = MYTHICS, grade = 0, quality = 0.75, gear = 10, bond = 8, pet = 0.75 },
 	{ name = "LegendaryMax", ids = LEGENDARIES, grade = 5, quality = 1, gear = 10, bond = 10, pet = 1, emblem = true },
 	{ name = "MythicMax", ids = MYTHICS, grade = 5, quality = 1, gear = 10, bond = 10, pet = 1, emblem = true },
+	{
+		name = "SecretMax",
+		ids = SECRETS,
+		grade = 5,
+		quality = 1,
+		gear = 10,
+		bond = 10,
+		pet = 1,
+		emblem = true,
+		items = SECRET_GEAR,
+	},
+	{
+		name = "DivineMax",
+		ids = DIVINES,
+		grade = 5,
+		quality = 1,
+		gear = 10,
+		bond = 10,
+		pet = 1,
+		emblem = true,
+		items = SECRET_GEAR,
+	},
 }
 
 -- One build's squad: its team and power at any hero level.
@@ -63,7 +100,7 @@ local function newSquad(build, ids)
 		if build.emblem then
 			data.emblems[id] = "Avengers"
 		end
-		for _, gearId in GEAR[slot] do
+		for _, gearId in (build.items or GEAR)[slot] do
 			local piece = assert(armory.give(data, gearId, build.quality), "No gear " .. gearId)
 			piece.hero, piece.level = id, build.gear
 		end

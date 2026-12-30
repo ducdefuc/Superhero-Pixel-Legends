@@ -418,13 +418,13 @@ function GearPreview.create(parent: Frame): Preview
 		local rarityColor = C.Rarity[rarity] or C.Steel
 		GearPreview.showOnRarityCard(rarityCard, gearId)
 		Theme.setRarityBadge(badge, rarity)
-		cardStroke.Color = rarityColor
+		Theme.rarityStroke(cardStroke, rarity)
 		slotLabel.Text = string.upper(def.slot)
 		nameLabel.Text = string.upper(def.name)
 		nameLabel.TextColor3 = rarityColor
 		chanceLabel.Text = source.chance
 		chanceLabel.TextColor3 = rarityColor:Lerp(C.White, 0.25)
-		chanceStroke.Color = rarityColor
+		Theme.rarityStroke(chanceStroke, rarity)
 
 		local icon = source.icon or ""
 		sourceIcon.Image = icon

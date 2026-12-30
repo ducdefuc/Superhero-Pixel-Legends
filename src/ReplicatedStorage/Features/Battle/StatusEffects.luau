@@ -10,7 +10,7 @@
 --   shows RESIST. Time stop's extra damage taken still lands. Elites can be held.
 -- - Despair on an enemy (enemies have no energy) makes its special charge at half speed
 --   (DESPAIR_SPECIAL_RATE).
--- - Burn, Poison, Wither and Regen work once a second (TICK), the first time a second after they
+-- - Burn, Poison, Bleed and Regen work once a second (TICK), the first time a second after they
 --   start. Nothing dodges, soaks or doubles that damage, but what changes the damage a fighter
 --   takes (Guard, Armor break, defense...) counts.
 -- - A fighter that falls loses its effects, and a cleared wave ends the heroes' debuffs.
@@ -21,7 +21,7 @@
 export type Effect =
 	"Burn"
 	| "Poison"
-	| "Wither"
+	| "Bleed"
 	| "Freeze"
 	| "Stun"
 	| "Slow"
@@ -66,7 +66,7 @@ export type Definition = {
 }
 
 local StatusEffects = {
-	-- Seconds between two ticks of Burn, Poison, Wither and Regen.
+	-- Seconds between two ticks of Burn, Poison, Bleed and Regen.
 	TICK = 1,
 	-- How fast an enemy's special charges while it's in Despair.
 	DESPAIR_SPECIAL_RATE = 0.5,
@@ -76,7 +76,7 @@ local StatusEffects = {
 	ORDER = {
 		"Burn",
 		"Poison",
-		"Wither",
+		"Bleed",
 		"Freeze",
 		"Stun",
 		"TimeStop",
@@ -120,15 +120,15 @@ local StatusEffects = {
 			tip = "Loses a share of its max HP every second (at most 60% of the caster's attack each time).",
 			color = Color3.fromRGB(175, 230, 40),
 		},
-		Wither = {
-			name = "Wither",
+		Bleed = {
+			name = "Bleed",
 			buff = false,
 			seconds = 4,
 			strength = 0.08,
 			text = "Takes {strength} of the caster's attack every second",
 			brief = "{strength} of attack a second",
 			tip = "Takes damage every second: a share of the caster's attack.",
-			color = Color3.fromRGB(178, 120, 40),
+			color = Color3.fromRGB(235, 30, 65),
 		},
 		Freeze = {
 			name = "Freeze",
@@ -391,7 +391,7 @@ end
 local FORMS: { [Effect]: { string } } = {
 	Burn = { "Burn", "Burns", "Burning", "Burned" },
 	Poison = { "Poison", "Poisons", "Poisoned", "Poisoning" },
-	Wither = { "Wither", "Withers", "Withering", "Withered" },
+	Bleed = { "Bleed", "Bleeds", "Bleeding" },
 	Freeze = { "Freeze", "Freezes", "Frozen", "Freezing" },
 	Stun = { "Stun", "Stuns", "Stunned", "Stunning" },
 	Slow = { "Slow", "Slows", "Slowed", "Slowing" },

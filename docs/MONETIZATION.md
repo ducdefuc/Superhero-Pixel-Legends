@@ -78,6 +78,9 @@ The first buy of each pack is doubled, once per pack per player.
 | +3 SUPER LUCK fights | Emperor God's SUPER LUCK, 3 more wins at 50x the chance of Dr Demise and, since 2026-12-28, Nightmare's gear odds (`EventOffers.REFILL`). A paid random item: not sold where those are restricted. On sale since 2026-12-26 | R$ 49 (owner) |
 | Doom Token packs | 500, 3,000, 6,500 or 15,000 of the Emperor God event's own currency (`DoomTokens.PACKS`), while it runs. On sale since 2026-12-26. See `docs/EMPEROR_GOD.md`, "Doom Tokens" | R$ 49, 249, 499, 999 (owner) |
 | Arena Tickets | 5, 15 or 40 more arena fights (`ArenaConfig.TICKET_PACKS`), sold in the arena when they run out, once it's open. On Roblox since 2026-12-27. See `docs/ARENA.md`, "Tickets for Robux" | R$ 49, 129, 299 |
+| Boss tickets | 5, 15 or 40 more guild boss fights (`GuildConfig.TICKET_PACKS`, owner, 2026-12-30: "like arena tickets"), sold in the guild's WAR ROOM once the guilds' season is open. On Roblox since 2026-12-30. See `docs/GUILDS.md`, "Boss tickets" | R$ 49, 129, 299 |
+| Guild Pass ELITE | The second row of the guild pass for the season going on, and 20% more VALOR on it (`GuildConfig.ELITE_PRODUCT`), sold in the GUILD PASS to who is in a guild. Nothing random in it. On Roblox since 2026-12-30. See `docs/GUILDS.md` | R$ 599 (owner, 2026-12-30) |
+| The HERO PASS | Masteros at once, then 30 tiers from the day's routine and the daily and weekly quests, up to his skin (`HeroPassConfig.luau`), in ROUTINES and the SHOP's GAMEPASSES. It also puts Masteros in the buyer's recruits, at the odds shown there. No free row and no end date. Nothing random in it. On Roblox since 2026-12-30. See `docs/HERO_PASS.md` | R$ 999 (owner, 2026-12-30) |
 | Emperor God skin, its gift, the bundle, and Dr Demise | A limited event's offers, in the SHOP's LIMITED tab while it runs (`EventOffers.luau`). On sale since 2026-12-26. All of them can be bought as often as a player likes, and the skin and Dr Demise are sealed BAG items that can be traded (owner, 2026-12-27 and 2026-12-28). See `docs/EMPEROR_GOD.md` | R$ 699 (proposal), R$ 1,499 and R$ 3,999 (owner) |
 | Six Secret heroes' skins and their gifts | Always on sale, in the SHOP's SKINS tab. On Roblox since 2026-12-27. See `docs/SKINS.md` | R$ 499 (owner, 2026-12-27) |
 | The weekly skin bundle | In LIMITED: one of those skins, a new one every week, with the same extras as the Emperor God bundle. One product per skin. On Roblox since 2026-12-27. See `docs/SKINS.md` | R$ 1,199 (owner, 2026-12-27) |
@@ -250,7 +253,8 @@ Gems cut ("The one-time Infinity Gems follow the packs" below). The numbers are 
   no row on the VIP board. The perks stay. The player still sees their own level, marked HIDDEN, except in the chat,
   which shows what others see. Admins (`AdminConfig.USER_IDS`; in Studio everyone) see every hidden level the same way,
   marked HIDDEN, also in the chat and on the VIP board. The switch says that admins still see it.
-- Left out from the recording: guild perks, because the game has no guilds.
+- Left out from the recording: guild perks, because the game had no guilds then. Since 2026-12-30 the pass opens the VIP
+  patrol in the guilds' CITY PATROL (`GUILDS.md`): 600,000 gems for 8 hours, once a week and once more with the refresh.
 
 How it's built: `Features/Shop/VipRules.luau` (levels, claims, counting; plain functions on the save's
 `vip` part), `Passes.luau` (the boosts, so the menus' previews and the pay agree), `ShopService`
@@ -324,7 +328,7 @@ changed on 2026-12-23 with its 20 a day (it had promised full pay and no daily l
 | Bigger Pet Bag | 2132648285 | 3747384190 |
 | Multi Sell Pets (2026-12-22) | 2132748113 | 3749742875 |
 | Auto Sell Gear (2026-12-24; its icon is the 160x160 badge) | 2129717656 | 3750981051 |
-| 2x Playtime Streak (2026-12-28; **both off sale** until the update with it is published, so nobody pays for it before) | 2134140167 | 3754563680 |
+| 2x Playtime Streak (2026-12-28, on sale since the same day) | 2134140167 | 3754563680 |
 
 | Developer product | Id |
 |---|---|
@@ -352,6 +356,23 @@ changed on 2026-12-23 with its 20 a day (it had promised full pay and no daily l
 | 5 Arena Tickets (2026-12-27; this and the two below) | 3753849536 |
 | 15 Arena Tickets | 3753849560 |
 | 40 Arena Tickets | 3753849582 |
+| 5 Guild Boss Tickets (2026-12-30; this and the two below) | 3756041965 |
+| 15 Guild Boss Tickets | 3756042063 |
+| 40 Guild Boss Tickets | 3756042078 |
+| Guild Pass ELITE (2026-12-30) | 3756077160 |
+| Hero Pass: Masteros (2026-12-30) | 3756307205 |
+
+## VIP seasons
+
+SEASON REWARDS and TOP SPENDERS in the SHOP's VIP tab (`VipSeasonConfig.luau`, the check is `tools/tests/VipSeason_Test.luau`).
+Their seasons are the arena's: four weeks each, season 1 from 2026-12-28 to 2027-01-25.
+
+- **They open with the publish** (owner, 2026-12-30: "elite and vip"), as season 1 (`FIRST = 1`; it was 2, from 2027-01-25).
+  Robux count from the publish on, so season 1 is shorter the later it's published, and its prizes are paid when it ends.
+- **Shut the old servers down with that publish:** a server still on the old version doesn't know season 1 and drops the
+  season points of a player who joins it.
+- There are five looks. **A new one is needed before season 6 (2027-05-17).**
+- Still the owner's to do: ask Roblox support whether gem prizes for the top spenders are allowed.
 
 ## Batches
 

@@ -22,7 +22,17 @@ local SEND_EVERY = 60
 -- The most fights sent for one player in a minute; the rest of that minute's are left out.
 local FIGHTS_A_MINUTE = 10
 
-export type Mode = "Infinite" | "Story" | "Raids" | "Boss Rush" | "Origin Boss" | "World Boss" | "Duel" | "Arena"
+export type Mode =
+	"Infinite"
+	| "Story"
+	| "Raids"
+	| "Boss Rush"
+	| "Origin Boss"
+	| "World Boss"
+	| "Guild Boss"
+	| "Secret Boss"
+	| "Duel"
+	| "Arena"
 
 type Adapter = {
 	now: () -> number,
@@ -33,6 +43,8 @@ type Adapter = {
 	playing: (Player) -> Mode?,
 	-- Whether a player is on their own save: admin mode's throwaway one doesn't count.
 	own: (Player) -> boolean,
+	-- Every look: `seconds` more in `mode`, admin mode's too (ROUTINES counts the ones in Infinite).
+	played: ((Player, mode: Mode, seconds: number) -> ())?,
 }
 
 -- Where the events go: Roblox, or a test's own list.
@@ -124,6 +136,9 @@ function ModeAnalytics.new(api: Adapter, target: Sink?)
 		sinceLook = 0
 		for _, player in api.players() do
 			local mode = api.playing(player)
+			if mode and api.played then
+				api.played(player, mode, seconds)
+			end
 			if mode and api.own(player) then
 				local modes = played[player] or {}
 				modes[mode] = (modes[mode] or 0) + seconds

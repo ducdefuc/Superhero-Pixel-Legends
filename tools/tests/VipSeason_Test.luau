@@ -15,6 +15,8 @@ return function(t)
 	local VipSeasonStore = require(server.Shop.VipSeasonStore)
 
 	local DAY = 24 * 60 * 60
+	-- The first season is the arena's, from Monday 2026-12-28, 00:00 UTC.
+	local FIRST = DateTime.fromUniversalTime(2026, 12, 28).UnixTimestamp
 	-- Season 2 starts on Monday 2027-01-25, 00:00 UTC, and lasts four weeks.
 	local START = DateTime.fromUniversalTime(2027, 1, 25).UnixTimestamp
 	local END = START + 28 * DAY
@@ -38,15 +40,20 @@ return function(t)
 		return d
 	end
 
-	t.test("season 2 starts on 2027-01-25 and lasts four weeks", function()
-		local before = VipSeason.clock(START - 1)
+	t.test("season 1 is open from 2026-12-28, season 2 from 2027-01-25, four weeks each", function()
+		local before = VipSeason.clock(FIRST - 1)
 		same("closed", before.open, false)
-		same("the first season", before.season, 2)
-		same("starts", before.startsAt, START)
-		local first = VipSeason.clock(START)
+		same("the first season", before.season, 1)
+		same("starts", before.startsAt, FIRST)
+		local first = VipSeason.clock(FIRST)
 		same("open", first.open, true)
-		same("season", first.season, 2)
-		same("ends", first.endsAt, END)
+		same("season 1", first.season, 1)
+		same("ends as season 2 starts", first.endsAt, START)
+		same("its colors", VipSeason.theme(1).name, "FROST")
+		local second = VipSeason.clock(START)
+		same("still open", second.open, true)
+		same("season", second.season, 2)
+		same("ends", second.endsAt, END)
 		same("last second", VipSeason.clock(END - 1).season, 2)
 		same("season 3", VipSeason.clock(END).season, 3)
 		same("endOf", VipSeason.endOf(2), END)
@@ -72,14 +79,14 @@ return function(t)
 		local d = Progress.template()
 		Progress.normalize(d)
 		d.passes.VIP = "Bought"
-		VipSeason.roll(d, START - 10)
-		VipSeason.addRobux(d, 5000, START - 10)
-		VipSeason.syncPasses(d, START - 10)
+		VipSeason.roll(d, FIRST - 10)
+		VipSeason.addRobux(d, 5000, FIRST - 10)
+		VipSeason.syncPasses(d, FIRST - 10)
 		same("no season yet", d.vip.season.season, 0)
-		same("no points", VipSeason.points(d, START - 10), 0)
-		VipSeason.roll(d, START)
-		VipSeason.syncPasses(d, START)
-		same("none carried over", VipSeason.points(d, START), 0)
+		same("no points", VipSeason.points(d, FIRST - 10), 0)
+		VipSeason.roll(d, FIRST)
+		VipSeason.syncPasses(d, FIRST)
+		same("none carried over", VipSeason.points(d, FIRST), 0)
 	end)
 
 	t.test("products and passes count once, gifts got and refunds don't", function()
@@ -391,7 +398,7 @@ return function(t)
 					points = 0 / 0,
 					passPoints = { Nope = 5, VIP = "z" },
 					claimed = { 1, 1, 9, 1.5 },
-					awaiting = { 1, 2, 2 },
+					awaiting = { 0, 2, 2 },
 				},
 			}
 		do

@@ -254,6 +254,61 @@ function Mimic.copy(u: Ultimate): Ultimate?
 		u.shape = "Screen"
 		u.power = later.power
 	end
+	-- And Story Act 3's (tools/kits/kits_act3_s4.py), who bring no splinters of his own.
+	local accuse, crystals, crystal, even, fleet = u.accuse, u.crystals, u.monolith, u.equalize, u.fleet
+	later = u.delayedBlast
+	if accuse then
+		u = table.clone(u)
+		u.accuse = nil
+		if accuse.at == "MostHp" then
+			-- The two others' attacks and the kick, as three hits on the same enemy.
+			u.hits = LINE
+			u.power = (u.power + accuse.power * (LINE - 1)) / LINE
+		else
+			u.burstPower = accuse.power
+		end
+	elseif crystals then
+		u = table.clone(u)
+		u.crystals = nil
+	elseif crystal then
+		u = table.clone(u)
+		u.monolith = nil
+		u.shape = "InPlace"
+		u.power = crystal.burst
+	elseif even then
+		u = table.clone(u)
+		u.equalize = nil
+		u.burstPower = even.max * 0.75
+	elseif fleet then
+		u = table.clone(u)
+		u.fleet = nil
+		u.shape = "Random"
+		u.hits = fleet.ships * fleet.seconds
+		u.power = fleet.power
+	elseif later and (later.fells or u.busy) then
+		u = table.clone(u)
+		u.delayedBlast, u.busy = nil, nil
+		u.shape = "InPlace"
+		u.power += later.power
+	elseif later and (u.vanish or u.absorb) then
+		-- And batches S3-5 and S3-6 (tools/kits/kits_act3_s5.py): back from behind, or the table.
+		u = table.clone(u)
+		u.delayedBlast = nil
+		if u.vanish then
+			u.returnPower = later.power
+		else
+			u.shape = "InPlace"
+			u.power = later.power
+		end
+	elseif u.tantrum then
+		-- (He takes about 2.6 hits meanwhile.)
+		local tantrum = u.tantrum
+		u = table.clone(u)
+		u.tantrum = nil
+		u.shape = "Passes"
+		u.hits = tantrum.blows + 2
+		u.power = tantrum.power
+	end
 	local n, hits = weights(u)
 	local passes = u.hits or 1
 	local result: Ultimate = {
@@ -318,7 +373,12 @@ function Mimic.copy(u: Ultimate): Ultimate?
 		damage += 6.5 * u.resonance.seconds * u.resonance.share * 1.3
 	end
 	if u.wire then
-		damage += 6.5 * u.wire.seconds * u.wire.share
+		damage += 6.5 * u.wire.seconds * u.wire.share * (if u.wire.all then LINE - 1 else 1)
+	end
+	if u.unmake then
+		-- An attack of each that never happens is worth 0.7x attack (tools/kits/kits_act3_s4.py).
+		damage += LINE * 0.7
+		result.unmake = true
 	end
 	if u.lowHp then
 		damage += 1.6
@@ -514,7 +574,7 @@ function Mimic.copy(u: Ultimate): Ultimate?
 		result.placePower = places
 	end
 	if u.wire then
-		result.wire = { seconds = u.wire.seconds, share = u.wire.share * scale }
+		result.wire = { seconds = u.wire.seconds, share = u.wire.share * scale, all = u.wire.all }
 	end
 	if u.hands then
 		local hands = {}
@@ -542,7 +602,7 @@ function Mimic.copy(u: Ultimate): Ultimate?
 	end
 	for _, status in hostile do
 		local default = Status.DEFINITIONS[status.effect]
-		if status.effect == "Poison" or status.effect == "Wither" or status.effect == "Burn" then
+		if status.effect == "Poison" or status.effect == "Bleed" or status.effect == "Burn" then
 			status.strength = (status.strength or default.strength) * scale
 		else
 			status.seconds = (status.seconds or default.seconds) * scale

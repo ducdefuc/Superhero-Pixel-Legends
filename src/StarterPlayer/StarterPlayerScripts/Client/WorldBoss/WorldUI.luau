@@ -57,7 +57,8 @@ end
 
 function UI.gear(parent: Instance, id: string, x: number, y: number, w: number, h: number): Frame
 	local rarity = Gear[id].rarity
-	local tile = UI.box(parent, id, x, y, w, h, C.Rarity[rarity], C.White)
+	local tile = UI.box(parent, id, x, y, w, h, nil, C.White)
+	Theme.rarityStroke(Theme.stroke(tile, C.White, 1.8), rarity)
 	Theme.styleRarityPlate(Theme.gradient(tile, C.PlateTop, C.PlateBottom), rarity)
 	local icon = UI.image(tile, "Art", "", 0.05, 0.05, 0.9, 0.9)
 	Kit.showGear(icon, id)

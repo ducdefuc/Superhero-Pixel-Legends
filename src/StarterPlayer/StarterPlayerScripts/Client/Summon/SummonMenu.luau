@@ -23,6 +23,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local HeroPassRules = require(ReplicatedStorage.Features.HeroPass.HeroPassRules)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local ShopConfig = require(ReplicatedStorage.Features.Shop.ShopConfig)
@@ -730,10 +731,15 @@ local function buildWelcome(menuLayer: Frame): (TextButton, UIScale, SuperheroTh
 	return shade, scale, recruit
 end
 
+-- The heroes found elsewhere that the player's HERO PASS put in their recruits.
+local function openedFor(menu: SummonMenu): SummonOdds.Opened?
+	return if menu.view then HeroPassRules.opened(menu.view.heroPass) else nil
+end
+
 -- `tier`: the tier whose chance the details quote.
 local function inspectHero(menu: SummonMenu, heroId: string, tier: string)
 	local now = SummonOdds.now()
-	local heroOdds = SummonOdds.heroOdds(tier, menu.pool, now, Passes.luckTimes(menu.view))
+	local heroOdds = SummonOdds.heroOdds(tier, menu.pool, now, Passes.luckTimes(menu.view), openedFor(menu))
 	local chance = heroOdds[heroId]
 	local poolLabel = POOL_LABELS[menu.pool] or "STANDARD"
 	local tierLabel = if tier == "Standard" then "" else ` {SummonConfig.BANNERS[tier].label}`
@@ -787,6 +793,7 @@ local function refresh(menu: SummonMenu)
 		banner = menu.banner,
 		now = now,
 		luck = luck,
+		opened = openedFor(menu),
 		restricted = noInfinity,
 		pity = if view then view.pity else 0,
 	})

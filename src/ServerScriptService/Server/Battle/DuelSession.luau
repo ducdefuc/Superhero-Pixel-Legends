@@ -42,7 +42,8 @@ end
 -- or revive prompt is a transition even though no separate stage exists.
 function Session.infinite(run: any): boolean
 	return run ~= nil
-		and not (run.story or run.raid or run.rush or run.world or run.origin or run.battle.lab)
+		and not (run.story or run.raid or run.rush or run.world or run.guild or run.origin or run.battle.lab)
+		and not (run.secret or run.offer)
 		and (run.battle.phase == "Fighting" or run.battle.phase == "WaveBreak")
 end
 function Session.new(api: Adapter)

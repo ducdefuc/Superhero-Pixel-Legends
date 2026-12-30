@@ -8,6 +8,7 @@ local studio = game:GetService("RunService"):IsStudio()
 local A = RS.Features.Auction
 local C = require(A.AuctionConfig)
 local Rules = require(A.AuctionRules)
+local LISTED = `LISTED FOR {Rules.lasts()}`
 local Tradeable = require(A.Tradeable)
 local Products = require(RS.Features.Shop.ShopConfig)
 local VipRules = require(RS.Features.Shop.VipRules)
@@ -264,7 +265,7 @@ local function act(p: Player, op: string, arg: any, profile: any): string
 				Battle.refresh(p)
 			end
 		end
-		return if accepted then "LISTED FOR 30 MINUTES" elseif not ready then busy else "AUCTION HOUSE FULL. TRY AGAIN"
+		return if accepted then LISTED elseif not ready then busy else "AUCTION HOUSE FULL. TRY AGAIN"
 	elseif op == "Cancel" then
 		if not d.auction.listings[id] or d.auction.pending == id then
 			return "LISTING UNAVAILABLE"
@@ -386,12 +387,7 @@ local function request(p: Player, op: any, arg: any)
 		return
 	end
 	Data.changed(p)
-	remote:FireClient(
-		p,
-		"Done",
-		result,
-		ok and (result == "BID PLACED" or result == "LISTED FOR 30 MINUTES" or result == "")
-	)
+	remote:FireClient(p, "Done", result, ok and (result == "BID PLACED" or result == LISTED or result == ""))
 	if op == "Bid" or op == "List" or op == "Relist" or op == "Cancel" then
 		sync(p)
 	else

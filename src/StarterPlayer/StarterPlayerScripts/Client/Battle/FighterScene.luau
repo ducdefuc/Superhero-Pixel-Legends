@@ -13,9 +13,11 @@
 -- has a delay. So a piece that changes the same property twice (fades in, then out; rises, then
 -- falls) starts the second tween with tweenLater, not with a delayed tween.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local BattleLayout = require(script.Parent.BattleLayout)
 local HeroLeap = require(script.Parent.HeroLeap)
 local SceneClock = require(script.Parent.SceneClock)
@@ -45,8 +47,10 @@ export type Spot = {
 -- stun) and does nothing the second time. `suit`: the suit it drew, for an ultimate whose hits draw
 -- one (Gamble's cards: "Hearts", "Diamonds", "Clubs" or "Spades").
 export type ReturnHeal = { spot: Spot, show: () -> () }
--- `damage`: what it did, for an ultimate that draws a hit by its size (Liquidation).
+-- `damage`: what it did, for an ultimate that draws a hit by its size (Liquidation). `by`: the enemy
+-- that dealt it, if that wasn't the hero (He's the Fake!).
 export type Hit = {
+	by: Dealer?,
 	restore: ReturnHeal?,
 	spot: Spot,
 	target: number,
@@ -72,6 +76,9 @@ export type Look = {
 	-- Whether the fighter itself is still up.
 	standing: () -> boolean,
 }
+
+-- An enemy that deals a hit of the hero's ultimate: where it is, what it looks like, and its attack pose.
+export type Dealer = { spot: Spot, look: Look?, strike: () -> () }
 
 export type Scene = {
 	hand: string?,
@@ -121,6 +128,8 @@ export type Scene = {
 	-- heal too), the team shield or boost going up. Once; calling it again does nothing.
 	heal: () -> (),
 	impact: (focus: UDim2) -> (),
+	-- What it takes to draw target number `index` again. Nil for one without art.
+	look: (index: number) -> Look?,
 	-- Glitches target number `index` for `duration` seconds, as if it's being erased, and brings it
 	-- back whole at the end (FighterView.glitch).
 	glitch: (index: number, duration: number) -> (),
@@ -145,6 +154,8 @@ export type Later = {
 	final: boolean?,
 	-- Every enemy in place now.
 	line: () -> { Spot },
+	-- Every living hero now.
+	team: () -> { Spot },
 	pieces: { [string]: Piece },
 	hero: Spot,
 	pose: Pose?,
@@ -183,6 +194,21 @@ function FighterScene.hitsOn(scene: Scene, index: number): { Hit }
 		end
 	end
 	return list
+end
+
+-- The hits in rounds: a new one starts with the first enemy that's hit again.
+function FighterScene.rounds(scene: Scene): { { Hit } }
+	local rounds: { { Hit } } = { {} }
+	local seen: { [number]: boolean } = {}
+	for _, hit in scene.hits do
+		if seen[hit.target] then
+			table.insert(rounds, {})
+			table.clear(seen)
+		end
+		seen[hit.target] = true
+		table.insert(rounds[#rounds], hit)
+	end
+	return rounds
 end
 
 -- The middle of the targets' feet: where an ultimate aimed at all of them lands.
@@ -336,6 +362,12 @@ function FighterScene.tweenLater(
 	end)
 end
 
+-- Moves something to `goal` and back, over and over, for as long as it's there.
+function FighterScene.sway(object: Instance, seconds: number, goal: { [string]: any })
+	local info = SceneClock.tweenInfo(seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+	TweenService:Create(object, info, goal):Play()
+end
+
 -- Runs fn after `delay` if `holder` is still up (the battle can reload meanwhile).
 function FighterScene.after(holder: Instance, delay: number, fn: () -> ())
 	SceneClock.delay(delay, function()
@@ -409,6 +441,123 @@ function FighterScene.pop(
 		)
 		FighterScene.fade(label, time / 2, time / 2)
 	end)
+end
+
+-- The same piece, left and right swapped.
+function FighterScene.swap(label: ImageLabel, piece: Piece)
+	local tall = SpriteSheets.canvasPixels
+	local width = math.round(piece.size.X.Scale * tall * BattleLayout.ASPECT)
+	label.ImageRectOffset = Vector2.new(width, 0)
+	label.ImageRectSize = Vector2.new(-width, math.round(piece.size.Y.Scale * tall))
+end
+
+-- A word in the comic letters (a count, an order), `tall` canvas heights tall. It pops up at `position`
+-- after `delay`, and the last third of its `time` it fades.
+function FighterScene.say(
+	holder: Instance,
+	text: string,
+	position: UDim2,
+	tall: number,
+	color: Color3,
+	delay: number,
+	time: number
+)
+	FighterScene.after(holder, delay, function()
+		local label = Instance.new("TextLabel")
+		label.Name = "Say"
+		label.BackgroundTransparency = 1
+		label.AnchorPoint = Vector2.new(0.5, 0.5)
+		label.Position = position
+		label.Size = UDim2.fromScale(0.5, tall)
+		label.Font = Enum.Font.Arcade
+		label.Text = text
+		label.TextScaled = true
+		label.TextColor3 = color
+		label.TextStrokeColor3 = Color3.new(0, 0, 0)
+		label.TextStrokeTransparency = 0
+		label.ZIndex = 12
+		label.Parent = holder
+		FighterScene.grow(label, 0.5, 1, math.min(0.12, time / 3), Enum.EasingStyle.Back)
+		local gone = { TextTransparency = 1, TextStrokeTransparency = 1 }
+		FighterScene.tween(label, time / 3, gone, Enum.EasingStyle.Linear, nil, time * 2 / 3)
+		SceneClock.delay(time, label.Destroy, label)
+	end)
+end
+
+-- Takes a pinned piece off a fighter again (see pin).
+function FighterScene.unpin(spot: Spot, name: string, seconds: number?)
+	local root = spot.root
+	local art = if root then root:FindFirstChild(name) else nil
+	if art and art:IsA("ImageLabel") then
+		if seconds then
+			art.Name = "Gone"
+			FighterScene.tween(art, seconds, { ImageTransparency = 1 })
+			SceneClock.delay(seconds, art.Destroy, art)
+		else
+			art:Destroy()
+		end
+	end
+end
+
+-- A piece that goes wherever the fighter goes (a mark, a shield), `scale` times its size and `at` the
+-- fighter's widths across and heights up from its feet. An older one by that name makes room for it. Nil
+-- for a fighter that fell.
+function FighterScene.pin(
+	spot: Spot,
+	name: string,
+	piece: Piece?,
+	scale: number,
+	at: Vector2,
+	zIndex: number
+): ImageLabel?
+	local root = spot.root
+	if piece == nil or root == nil or root.Parent == nil or not FighterScene.standing(spot) then
+		return nil
+	end
+	FighterScene.unpin(spot, name)
+	local art = FighterScene.image(name, piece, zIndex, root)
+	art.Size = UDim2.fromScale(piece.size.X.Scale * scale / spot.width, piece.size.Y.Scale * scale / spot.height)
+	art.Position = UDim2.fromScale(0.5 + at.X, 1 - at.Y)
+	return art
+end
+
+-- Lifts a fighter's picture and its bars `up` of its heights off the ground, or makes it `wide` and `tall`
+-- times its size (its feet stay down), until the next word on it: with all of them left out it's itself
+-- again. Its lunges and dashes move other things, so it fights on meanwhile.
+function FighterScene.reshape(
+	spot: Spot,
+	seconds: number,
+	shape: { up: number?, wide: number?, tall: number? },
+	style: Enum.EasingStyle?
+)
+	local root = spot.root
+	local body = if root then root:FindFirstChild("Body") else nil
+	local plate = if root then root:FindFirstChild("Overhead") else nil
+	if not (body and body:IsA("Frame") and plate and plate:IsA("Frame")) then
+		return
+	end
+	local wide, tall = shape.wide or 1, shape.tall or 1
+	local rise = (shape.up or 0) + tall - 1
+	local sprite = body:FindFirstChild("Sprite")
+	if sprite and sprite:IsA("ImageLabel") then
+		-- The picture hangs from its feet, so it gets narrow and flat on the spot. (An AnchorPoint stops at 0 and
+		-- 1, so the body can't do that: a flat one went up to where its head was.)
+		local kept = sprite:GetAttribute("Whole")
+		local whole = if typeof(kept) == "UDim2" then kept else sprite.Size
+		sprite:SetAttribute("Whole", whole)
+		FighterScene.tween(sprite, seconds, {
+			Size = UDim2.fromScale(whole.X.Scale * wide, whole.Y.Scale * tall),
+		}, style)
+		FighterScene.tween(body, seconds, { AnchorPoint = Vector2.new(0, math.clamp(shape.up or 0, 0, 1)) }, style)
+	else
+		FighterScene.tween(body, seconds, {
+			Size = UDim2.fromScale(wide, tall),
+			AnchorPoint = Vector2.new((wide - 1) / 2 / wide, rise / tall),
+		}, style)
+	end
+	FighterScene.tween(plate, seconds, {
+		AnchorPoint = Vector2.new(0.5, 1 + rise / math.max(plate.Size.Y.Scale, 0.01)),
+	}, style)
 end
 
 -- A piece that rises out of the ground at `feet` (its bottom middle) after `delay`, holds and sinks
@@ -639,6 +788,44 @@ function FighterScene.travel(layer: GuiObject, duration: number, update: (number
 	end)
 end
 
+-- Sends a piece, `scale` times its size, from `from` to `to` after `delay` in a curve `height` canvas heights
+-- high, its front always ahead. onArrive runs as it gets there and it's gone.
+function FighterScene.lob(
+	holder: Frame,
+	name: string,
+	piece: Piece?,
+	from: UDim2,
+	to: UDim2,
+	height: number,
+	duration: number,
+	delay: number,
+	scale: number,
+	onArrive: () -> ()
+)
+	FighterScene.after(holder, delay, function()
+		if piece == nil then
+			FighterScene.after(holder, duration, onArrive)
+			return
+		end
+		local label = FighterScene.image(name, piece, 7, holder)
+		label.Size = UDim2.fromScale(piece.size.X.Scale * scale, piece.size.Y.Scale * scale)
+		local function place(t: number): UDim2
+			return FighterScene.lerp(from, to, t) - UDim2.fromScale(0, height * 4 * t * (1 - t))
+		end
+		FighterScene.travel(holder, duration, function(t)
+			if not label.Parent then
+				return
+			end
+			label.Position = place(t)
+			label.Rotation = FighterScene.angle(holder, place(t - 0.02), place(t + 0.02))
+			if t >= 1 then
+				label:Destroy()
+				onArrive()
+			end
+		end)
+	end)
+end
+
 -- Moves a fighter's picture and its bars about for `seconds`: `place` says how far from where it
 -- stands (canvas scale) and how far turned at each moment. It ends up back in its place. Bosses stay
 -- planted.
@@ -696,6 +883,57 @@ function FighterScene.showPose(flyer: Flyer, pose: Pose)
 	flyer.picture.Image = pose.image
 	flyer.picture.ImageRectOffset = pose.rectOffset
 	flyer.picture.ImageRectSize = pose.rectSize
+end
+
+-- A whole piece as a pose, for a flyer that's one of the sheet's shapes for a while.
+function FighterScene.whole(piece: Piece, scale: number?): Pose
+	local size = scale or 1
+	return {
+		image = piece.image,
+		rectOffset = Vector2.zero,
+		rectSize = Vector2.zero,
+		size = UDim2.fromScale(piece.size.X.Scale * size, piece.size.Y.Scale * size),
+	}
+end
+
+-- A pose that faces `faces` (1 right, -1 left), turned to face `want`. (Not for a whole piece: it has no
+-- rectangle to turn.)
+function FighterScene.facing(pose: Pose, faces: number, want: number): Pose
+	if faces == want then
+		return pose
+	end
+	local copy = table.clone(pose)
+	copy.rectOffset = pose.rectOffset + Vector2.new(pose.rectSize.X, 0)
+	copy.rectSize = Vector2.new(-pose.rectSize.X, pose.rectSize.Y)
+	return copy
+end
+
+-- An enemy deals a hit of the ultimate to another one, `delay` from now: its own shot, or a jump at it.
+function FighterScene.turnOn(holder: Frame, hit: Hit, delay: number)
+	local by = hit.by
+	if by == nil then
+		FighterScene.after(holder, delay, hit.land)
+		return
+	end
+	local from, to = by.spot.center, hit.spot.center
+	local look = by.look
+	local effect = if look then look.effect else nil
+	FighterScene.after(holder, delay, by.strike)
+	if look and effect and look.style == "Shot" then
+		FighterScene.throw(holder, "Turned", effect, from, to, 0.13, delay + 0.05, hit.land)
+		return
+	end
+	FighterScene.after(holder, delay, function()
+		local reach = UDim2.fromScale((to.X.Scale - from.X.Scale) * 0.55, (to.Y.Scale - from.Y.Scale) * 0.55)
+		FighterScene.carry(holder, by.spot, 0.34, function(t)
+			local out = math.sin(math.min(t * 1.25, 1) * math.pi)
+			return UDim2.fromScale(reach.X.Scale * out, reach.Y.Scale * out), 0
+		end)
+	end)
+	FighterScene.after(holder, delay + 0.13, hit.land)
+	if effect then
+		FighterScene.pop(holder, "Struck", effect, to, delay + 0.12, { from = 0.5, to = 1, time = 0.24, zIndex = 6 })
+	end
 end
 
 -- Keeps the flyer where the hero really is for `seconds`: the cast can catch him on his way back from

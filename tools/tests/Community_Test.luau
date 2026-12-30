@@ -45,7 +45,7 @@ return function(t)
 		local data = save(true)
 		local view = Rewards.view(data, now)
 		expect.equal(view.communityGems, 150000)
-		expect.equal(#view.codes, 4)
+		expect.equal(#view.codes, 5)
 		expect.falsy(listed(data))
 		local gems = data.gems
 		local reward = Rewards.redeem(data, " newdiscord ", now)

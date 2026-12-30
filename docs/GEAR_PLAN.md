@@ -5,7 +5,8 @@ batch O5; "Origin Boss" below), 170 with the World Boss's 18 (2026-12-14, design
 "World Boss" below), 190 with the Raids' 20 (2026-12-15, designed in batch RD2, built in RD5; "Raids"
 below), 253 with story Act 2's 63 (2026-12-24; "Story Act 2" below), and 268 with the 15 from when chapter 9 was split
 in both acts (the same day; "Chapters 9 and 10" below). Ten Rares were then taken out of Act 1 and ten added to
-Act 2, so it's 268 again (the same day; "Three Rares a chapter" below). It covers each piece's stats, its passive, and the Mythic (and rarer) pieces' abilities. The owner took the gear design off Codex and gave it to Claude. This plan
+Act 2, so it's 268 again (the same day; "Three Rares a chapter" below). Story Act 3 adds 80, of which 70 are in the game
+(2026-12-29; "Story Act 3" below). It covers each piece's stats, its passive, and the Mythic (and rarer) pieces' abilities. The owner took the gear design off Codex and gave it to Claude. This plan
 replaces Codex's design in `docs/GEAR_CONCEPTS.md`, which is kept for the record.
 
 **Built so far** (2026-12-13): the stats, the passives and the abilities in battle, build steps 1 to
@@ -110,7 +111,7 @@ The numbers are in `tools/gear/gear_plan.py`:
   and "three ticks of burn". They're redone at half strength, with the game's effects:
   - buffs: Might, Guard and Haste;
   - debuffs: Weaken, Armor break, Blind, Slow, Seal and Despair;
-  - damage over time: Burn, Wither and Poison;
+  - damage over time: Burn, Bleed and Poison;
   - holds: Stun;
   - also shields, heals, energy, lifesteal and dodge.
 
@@ -355,7 +356,7 @@ Claude:
    itself (its gear icon) and borrows the rest from heroes' sheets, so nothing new was uploaded. The
    comic words are Codex's, from `GEAR_CONCEPTS.md`:
    - **Snap Decision** (SHIK-SHIK-SHANK!): the sai shows at the hand, then three spinning throws,
-     each landing with Deathpool's slash, slash2 or x on its enemy (the hit and its Wither).
+     each landing with Deathpool's slash, slash2 or x on its enemy (the hit and its Bleed).
    - **Protection Racket** (TAP-THOOM!): the cane drops and stands planted, with Bosspin Hero's star
      at its tip; Oracle's dome closes over each hero (the Shield); at THOOM, Bosspin Hero's ground
      blast and Oracle's glyph as a ring, then Sorcerer Hero's sigil on each enemy in place (the Seal).
@@ -403,7 +404,7 @@ Claude:
      across the enemies with Toofs' wheel spinning on its nose as the saw and Green Imp's jet behind;
      Corve Glavius's crescent cuts each enemy as it passes (the hit). Past the last one it climbs and
      swings back, and Empathy Alien's sparkle shows on the wearer (the Haste).
-   - **Black Graft** (SHLORP!): the armor shows at the chest with Symbiote Vigilante's shards, a
+   - **Black Graft** (SHLORP!): the armor shows at the chest with Symbiote Vigilante's splatter, a
      blob of it flies to each enemy in place, nearest first, and his tendrils whip up in front of it
      with his burst (the hit); then two of his tall tendrils rise on either side of the wearer (the
      Shield) with Empathy Alien's sparkle (the heal).
@@ -730,6 +731,58 @@ Oscorp Hazard Suit) were taken out later that day ("Three Rares a chapter" above
   a file of its own, `Client/Battle/Gear/TwinDragonDance.luau`, which draws each dragon as 30 strips so its body waves.
 - **Pieces are cut** from their own item sheets (`tools/sprites/README.md`, "Gear").
 
+## Story Act 3
+
+Act 3's ten chapters have eight pieces each (2026-12-29; `STORY_ACT3.md`), all eighty in the game. Seven of a chapter's
+pieces are on the owner's item sheet; the eighth, a Mythic armor, is on two sheets of its own (`Mythic_armor` in the act's
+folder), whose pictures Claude made with the owner's yes (2026-12-29). The owner set the rarities; names, slots, stats,
+passives, abilities and materials are Claude's proposals.
+
+- **Rarities** (owner, 2026-12-29: "so items scale up now"): 3 Epics, one for each slot, 2 Legendaries, 2 Mythics and
+  1 Secret. In sheet order: an Epic weapon, armor and accessory, a Legendary weapon and armor, a Mythic, the Secret. The other
+  Mythic is the armor.
+- **No stronger than the same rarity elsewhere:** the budgets are the usual ones. Act 3 is worth more because nothing in it
+  is Rare and its bosses can drop a Secret.
+- **Drops** are act 3's own (`StoryConfig.ACT_DROPS`, read through `StoryRules.drops`); acts 1 and 2 keep the owner's table.
+  The numbers are Claude's proposal. A Nightmare boss: 15% Epic, 30% Legendary, 1.5% Mythic, 0.1% Secret (a Celestial Rush
+  boss's Secret is 0.5%). On Normal it's 10%, 8%, 0.5% and 0.03%. Only bosses drop the Secret.
+- **Crafting:** each chapter's material makes its Epics (60) and Legendaries (150), at the usual prices. Mythics and
+  Secrets only drop.
+- **In the code** a piece keeps its chapter as `act` and has `storyAct = 3`.
+- **Two engine changes:** a passive's options (Crown of Evolution, Crown of Polarity, Fourfold Sigil: "every 4 s, in turn")
+  scale with the piece's grade, and a stack built on one enemy counts for attack speed (Hunter Rifle).
+- **Guesses** for the balance pass are at the top of the Act 3 part of `gear_plan.py`, such as how often an enemy is busy
+  with another hero and how many crits a team lands a round.
+- **The Mythic armors** brought three small things into the engine: a passive's `Grow` scales with the grade like any other
+  strength (Celestial Colossus Armor); a scene that changes the wearer's size goes back to the size the hero has grown to
+  (`FighterView.setScale` next to `setGrow`); and a scene can turn the wearer see-through or color it for a moment
+  (`scene.fade`, which lasts battle seconds, and `scene.tint`).
+- **The scenes** of the 30 abilities are built (batch S3-3, 2026-12-29), one module each in `Client/Battle/Gear/`, registered
+  in `AbilityScenes.luau`. Each was played against four enemies and against one on a stage in Studio's Edit mode: every hit
+  lands, no errors, and all were looked at frame by frame. Not seen yet in a real fight.
+- **Tested in Studio:** `tools/gear/verify_act3.luau` sets off every passive, casts every ability and checks the catalog and
+  the drops (110 checks). `tools/gear/act3_fights.luau` plays all 48 stages with every piece worn.
+- Their tables are under "Every piece" (Act 3).
+
+## Guilds
+
+The guilds' loot bag, Silent King's Bag, holds seven pieces of its own (owner, 2026-12-30; `docs/GUILDS.md`, "The bag"): a
+weapon, an armor and an accessory as Legendary and as Mythic, and a Secret weapon. The owner set the rarities, the slots and the
+odds, and the theme: Dark Bolt, who said one word since the war. Names, stats, passives and abilities are Claude's, and
+ElevenLabs drew them.
+
+- **The set is about silence and sound.** The Legendaries ring out, muffle and listen in; the Mythics cut an enemy off,
+  hold their breath and save up a word; the Secret has the last word.
+- **It's strong against specials:** Soundproof Plate takes less from them, Vow of Silence shields the team when one is
+  used, Shoutbreaker makes them come later, and two of the abilities Seal.
+- **One fix in the engine:** "damage taken" passives now know whether the hit is a special (`PassiveRunner.damageScale`).
+- `act = 0`, no origin bonus, and nothing drops them: only the bag.
+- **The scenes** of the four abilities are in `Client/Battle/Gear/`: `WallOfSound`, `SilenceFalls`, `BreakTheSilence` and
+  `AndThatsFinal`, with the effects of Dark Bolt's own sheet.
+- **Tested in Studio:** `tools/gear/verify_silent_king.luau` sets off every passive and casts every ability (11 checks).
+  `tools/gear/ability_stage.luau` plays the scenes of any Mythic or Secret pieces on the real battle screen, to film them.
+- Their table is under "Every piece" (Guilds).
+
 ## Stat counts
 
 How many pieces have each stat as their main stat or their favored extra, and which slots can roll it
@@ -739,16 +792,16 @@ as an extra.
 
 | Stat | Main on weapons | Main on armor | Main on accessories | Favored extra on | Can roll on |
 |---|---|---|---|---|---|
-| HP | 0 | 87 | 13 | 4 | weapon, accessory |
-| ATK | 104 | 0 | 15 | 13 | armor, accessory |
-| SPEED | 0 | 0 | 7 | 18 | weapon, armor, accessory |
-| CRIT | 0 | 0 | 15 | 29 | weapon, armor, accessory |
-| CRIT DMG | 0 | 0 | 3 | 24 | weapon, accessory |
-| ENERGY | 0 | 0 | 10 | 30 | weapon, armor, accessory |
-| SPECIAL | 0 | 0 | 9 | 40 | weapon, accessory |
-| LIFESTEAL | 0 | 0 | 1 | 13 | weapon, armor, accessory |
-| DEFENSE | 0 | 0 | 4 | 30 | armor, accessory |
-| DODGE | 0 | 1 | 4 | 12 | armor, accessory |
+| HP | 0 | 122 | 17 | 8 | weapon, accessory |
+| ATK | 139 | 0 | 19 | 22 | armor, accessory |
+| SPEED | 0 | 0 | 8 | 29 | weapon, armor, accessory |
+| CRIT | 0 | 0 | 17 | 38 | weapon, armor, accessory |
+| CRIT DMG | 0 | 0 | 4 | 34 | weapon, accessory |
+| ENERGY | 0 | 0 | 15 | 41 | weapon, armor, accessory |
+| SPECIAL | 0 | 0 | 15 | 52 | weapon, accessory |
+| LIFESTEAL | 0 | 0 | 2 | 21 | weapon, armor, accessory |
+| DEFENSE | 0 | 0 | 5 | 45 | armor, accessory |
+| DODGE | 0 | 1 | 4 | 18 | armor, accessory |
 
 <!-- COVERAGE END -->
 
@@ -789,7 +842,7 @@ against the passive's budget.
 
 | Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
 |---|---|---|---|---|---|
-| Combat Knife | Weapon | Rare | +13% ATK | **Find the Seam.** Its crits make the target Wither (18% of attack a second, 4 s). | 4.9 of 5 |
+| Combat Knife | Weapon | Rare | +13% ATK | **Find the Seam.** Its crits make the target Bleed (18% of attack a second, 4 s). | 4.9 of 5 |
 | Tactical Helmet | Armor | Rare | +13% HP | **Radio Check.** Every 8 s it calls a target: the enemy with the most HP is Armor broken 12% for 3 s. | 5.2 of 5 |
 | Combat Medic Pouch | Accessory | Rare | +13% HP | **Field Dressing.** While below 50% HP, it regenerates 1.2% of its max HP a second. | 4.9 of 5 |
 | Mercenary Assault Rifle | Weapon | Epic | +14.6% ATK, 1 random (often SPEED) | **Three-Round Burst.** Each attack has an 18% chance to fire three 0.35x attack shots at random enemies. | 7.7 of 7.5 |
@@ -1019,6 +1072,136 @@ against the passive's budget.
 | Jade Dragon Staff | Weapon | Legendary | +17.8% ATK, 2 random (often ENERGY) | **Jade Spirit.** Every 7 s, the jade dragon strikes the enemy with the most HP for 0.9x attack and heals the hero with the least HP 2% of its max HP. | 10.8 of 11 |
 | Canto's Royal Robe | Armor | Legendary | +17.8% HP, 2 random (often ENERGY) | **Ring Ward.** At the start of each wave and each time it uses its ultimate, it gets a Shield of 5% of its max HP. While it has a Shield, it takes 8% less damage. | 11.4 of 11 (a guess: how long the Shields last) |
 
+### Act 3, chapter 1 · Morphique
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| Brotherhood Knife | Weapon | Epic | +14.6% ATK, 1 random (often CRIT DMG) | **Knife in the Dark.** It deals 11% more damage to enemies that are attacking another hero. | 7.7 of 7.5 (a guess: how often its target is busy with someone else) |
+| Brotherhood Vest | Armor | Epic | +14.6% HP, 1 random (often LIFESTEAL) | **Rally the Cause.** Every 4th hit it takes, every hero gets 1.5 energy. | 8.1 of 7.5 |
+| Psionic Circlet | Accessory | Epic | +14.6% ENERGY, 1 random (often SPECIAL) | **Mind Static.** When an enemy uses its special, it's Weakened 20% for 2 s. | 7.8 of 7.5 |
+| Crescent Reaper | Weapon | Legendary | +17.8% ATK, 2 random (often SPEED) | **Follow Through.** Each enemy it finishes: the swing carries on through every other enemy in place for 1.5x attack. | 10.8 of 11 |
+| Hornguard Carapace | Armor | Legendary | +17.8% HP, 2 random (often ATK) | **Horns Out.** Every 3rd hit it takes, its horns answer: 0.9x attack to the attacker. | 10.8 of 11 |
+| Metamorph Blades ★ | Weapon | Mythic | +20.6% ATK, 3 random (often CRIT) | **Two Faces.** Its attacks change shape in turn: one deals 45% more damage, the next heals it 0.9% of its max HP. | 15.2 of 15 |
+| Crown of Evolution ★ | Accessory | Secret | +24.6% SPECIAL, 4 random (often ENERGY) | **Rapid Mutation.** Every 5 s it mutates, in turn: it deals 25% more damage for 5 s, takes 12% less damage for 5 s, or gets 7 energy. | 18.8 of 19 |
+| Shapeshifter's Hide ★ | Armor | Mythic | +20.6% HP, 3 random (often DODGE) | **Borrowed Face.** Every 6th hit it takes lands on a double: it deals no damage, and the attacker is Confused 15% for 3 s. | 15.1 of 15 |
+
+### Act 3, chapter 2 · Senti Robot
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| Hunter Rifle | Weapon | Epic | +14.6% ATK, 1 random (often CRIT) | **Target Lock.** Each attack on the same enemy: 2% faster attacks, up to 10% (it starts over on a new enemy). | 7.5 of 7.5 (a guess: about +6% on average) |
+| Hunter Plating | Armor | Epic | +14.6% HP, 1 random (often DEFENSE) | **Learning Curve.** Each hit it takes: 1% less damage taken until the wave ends, up to 6%. | 7.5 of 7.5 |
+| Hunter Visor | Accessory | Epic | +7.3% CRIT, 1 random (often CRIT DMG) | **Weak Point Scan.** Every 6 s, the enemy with the most HP is Armor broken 13% for 2 s. | 7.5 of 7.5 |
+| Hunter Beam Cannon | Weapon | Legendary | +17.8% ATK, 2 random (often SPECIAL) | **Clean Sweep.** Every 3rd attack is a beam that runs on through every enemy behind the target: 0.37x attack. | 11.1 of 11 |
+| Prime Hunter Armor | Armor | Legendary | +17.8% HP, 2 random (often ENERGY) | **Countermeasures.** When an enemy uses its special, it takes 14% less damage (Guard) for 3 s. | 11.1 of 11 |
+| Adaptive Core ★ | Accessory | Mythic | +20.6% ATK, 3 random (often SPECIAL) | **Learned Behavior.** When an enemy uses its special, it learns: +5% damage until the battle ends, up to 20%. | 13.3 of 15 (a guess: about +13% on average over a battle) |
+| Final Directive ★ | Weapon | Secret | +24.6% ATK, 4 random (often CRIT) | **Termination Order.** It deals 40% more damage to enemies below 40% HP, and each enemy it finishes gives it Haste 20% for 4 s. | 18.4 of 19 |
+| Overseer Warplate ★ | Armor | Mythic | +20.6% HP, 3 random (often DEFENSE) | **Return Fire.** Every 3rd hit it takes deals half damage, and the armor fires back: 0.6x attack to the attacker. | 14.7 of 15 |
+
+### Act 3, chapter 3 · Jugg Titan
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| Piston Hammer | Weapon | Epic | +14.6% ATK, 1 random (often SPEED) | **Full Stroke.** Every 6th attack deals 40% more damage and Stuns its target for 0.3 s. | 7.5 of 7.5 |
+| Enhanced Combat Vest | Armor | Epic | +14.6% HP, 1 random (often SPEED) | **Emergency Dose.** The first time each wave it drops below 50% HP, it regenerates 1.7% of its max HP a second for 4 s. | 7.7 of 7.5 |
+| Enhancer Serum | Accessory | Epic | +14.6% ATK, 1 random (often SPEED) | **Peak Hours.** In the first 5 s of each wave, it deals 18% more damage. | 7.5 of 7.5 |
+| Magma Mace | Weapon | Legendary | +17.8% ATK, 2 random (often SPECIAL) | **Cracked Ground.** Every 4th attack cracks the ground: 0.35x attack to every other enemy in place, and its target Burns (10% of attack a second, 3 s). | 11.2 of 11 |
+| Unstoppable Armor | Armor | Legendary | +17.8% HP, 2 random (often DEFENSE) | **Gather Momentum.** Each attack: +1.5% damage until the wave ends, up to 15%. | 11.2 of 11 |
+| Titan's Ruby Heart ★ | Accessory | Mythic | +20.6% HP, 3 random (often DEFENSE) | **Heavy Heartbeat.** Every 8 s its heart beats: it gets a Shield of 8% of its max HP, and its next attack deals 80% more damage. | 15.1 of 15 |
+| Cataclysm Axe ★ | Weapon | Secret | +24.6% ATK, 4 random (often CRIT DMG) | **Molten Edge.** Every 3rd attack sets its target on fire (Burn, 15% of attack a second, 4 s), and it deals 12% more damage to Burning enemies. | 18.6 of 19 (a guess: its target Burns most of the time) |
+| Living Magma Armor ★ | Armor | Mythic | +20.6% HP, 3 random (often LIFESTEAL) | **Lava Skin.** When it's hit (at most once every 3 s), its attacker Burns (20% of attack a second, 3 s). While below 50% HP, it takes 10% less damage. | 15.8 of 15 |
+
+### Act 3, chapter 4 · Bladetooth, Professor Magnet
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| Magnetic Lance | Weapon | Epic | +14.6% ATK, 1 random (often SPECIAL) | **Pulled In.** Every 5th attack is drawn on to the enemy at the back: 0.8x attack. | 7.2 of 7.5 |
+| Scrap Iron Plate | Armor | Epic | +14.6% HP, 1 random (often DEFENSE) | **Scrap Collector.** When any enemy falls, its metal flies onto the plate: a Shield of 3% of its max HP. | 7.3 of 7.5 |
+| Lodestone Pendant | Accessory | Epic | +8.8% DEFENSE, 1 random (often HP) | **Return to Sender.** When a ranged enemy hits it, the shot flies back: 0.5x attack to that enemy. | 7.2 of 7.5 |
+| Bladetooth's Claws | Weapon | Legendary | +17.8% ATK, 2 random (often LIFESTEAL) | **Feral.** Its crits leave claw marks: its target Bleeds (30% of attack a second, 4 s), and it heals 2% of its max HP. | 11.5 of 11 |
+| Magnet's Regalia | Armor | Legendary | +17.8% HP, 2 random (often ENERGY) | **Iron Filings.** Every 5th hit it takes, filings burst out of it: every enemy in place has its armor broken 8% for 3 s. | 11.1 of 11 |
+| Crown of Polarity ★ | Accessory | Mythic | +20.6% SPECIAL, 3 random (often ENERGY) | **North and South.** Every 6 s its poles switch, in turn: every enemy in place has its armor broken 10% for 3 s, or every hero gets a Shield of 2.5% of its max HP. | 15.5 of 15 |
+| Poleshift Blade ★ | Weapon | Secret | +24.6% ATK, 4 random (often SPEED) | **Long Arm.** Each attack also throws a shard at the enemy at the back: 0.42x attack. | 18.9 of 19 |
+| Magnetic Sovereign Armor ★ | Armor | Mythic | +20.6% HP, 3 random (often DODGE) | **Repulsion.** Each hit it takes has a 25% chance to throw the attacker back: 0.6x attack, and it's Stunned for 0.5 s. | 14.4 of 15 |
+
+### Act 3, chapter 5 · Absorbing Guy, Abom
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| Gamma Knuckles | Weapon | Epic | +14.6% ATK, 1 random (often CRIT DMG) | **Bad Temper.** While below 50% HP, it deals 25% more damage. | 7.5 of 7.5 |
+| Gamma Hazard Plate | Armor | Epic | +14.6% HP, 1 random (often LIFESTEAL) | **Soak It Up.** Every 4th hit it takes heals it 3.3% of its max HP. | 7.4 of 7.5 |
+| Gamma Shard Necklace | Accessory | Epic | +7.3% CRIT, 1 random (often ATK) | **Fallout.** When an enemy it hit falls, every enemy left in place is Poisoned (1% of its max HP a second, 4 s). | 8.1 of 7.5 |
+| Irradiated Gauntlet | Weapon | Legendary | +17.8% ATK, 2 random (often HP) | **Half-Life.** Every 5th attack hits for 0.35x attack more, and its target is Poisoned (1% of its max HP a second, 6 s). | 11.2 of 11 |
+| Gamma Reactor Plate | Armor | Legendary | +17.8% HP, 2 random (often ATK) | **Meltdown.** The first time each wave it drops below 50% HP, it melts down: 0.8x attack to every enemy in place. | 10.8 of 11 |
+| Abominable Heart ★ | Accessory | Mythic | +20.6% HP, 3 random (often ATK) | **Bigger Every Time.** When any enemy falls: +2% damage until the battle ends, up to 16%, and it heals 1.5% of its max HP. | 15.1 of 15 (a guess: about +10% on average over a battle) |
+| Gamma King's Gauntlet ★ | Weapon | Secret | +24.6% ATK, 4 random (often CRIT DMG) | **Twice the Fist.** Every 4th attack deals 110% more damage, and its target is Poisoned (1% of its max HP a second, 4 s). | 19.1 of 19 |
+| Absorbing Hide ★ | Armor | Mythic | +20.6% HP, 3 random (often DEFENSE) | **Hard as What Hits It.** Each hit it takes: 1.2% less damage taken until the wave ends, up to 12%. | 15.0 of 15 |
+
+### Act 3, chapter 6 · B-Bomb, Red Angry Hero
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| Breaching Hammer | Weapon | Epic | +14.6% ATK, 1 random (often SPECIAL) | **Breach and Clear.** Its first attack each wave also hits every enemy in place for 0.55x attack. | 7.4 of 7.5 |
+| Gamma Trooper Armor | Armor | Epic | +14.6% HP, 1 random (often DODGE) | **Dig In.** In the first 6 s of each wave, it takes 9% less damage. | 7.5 of 7.5 |
+| Commander's Amulet | Accessory | Epic | +14.6% SPECIAL, 1 random (often CRIT) | **Open Fire.** Each time it uses its ultimate, every other hero deals 8% more damage (Might) for 4 s. | 7.0 of 7.5 |
+| Red-Hot Axe | Weapon | Legendary | +17.8% ATK, 2 random (often SPEED) | **Running Hot.** For 5 s after its ultimate, it attacks 21% faster. | 10.9 of 11 |
+| Pressure Plate Armor | Armor | Legendary | +17.8% HP, 2 random (often ATK) | **Under Pressure.** Each hit it takes: +1.5% damage until the wave ends, up to 15%. | 11.2 of 11 |
+| Redline Core ★ | Accessory | Mythic | +20.6% ATK, 3 random (often CRIT DMG) | **Chain Detonation.** Every 5th crit the team lands goes off: 0.9x attack to every enemy in place. | 14.6 of 15 (a guess: six team crits a round) |
+| Axe of the Red General ★ | Weapon | Secret | +24.6% ATK, 4 random (often CRIT) | **Rules of Engagement.** Its crits set their target on fire (Burn, 45% of attack a second, 4 s), and it deals 20% more damage to Elites and Bosses. | 17.1 of 19 |
+| Supergamma Armor ★ | Armor | Mythic | +20.6% HP, 3 random (often LIFESTEAL) | **Never Cools Down.** While below 50% HP, it deals 30% more damage and regenerates 1.3% of its max HP a second. | 14.3 of 15 |
+
+### Act 3, chapter 7 · Wonder Skroll Lieutenant, Bokpai, Wonder Skroll
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| Infiltrator's Kris | Weapon | Epic | +14.6% ATK, 1 random (often CRIT) | **Double Agent.** Its first attack each wave Confuses its target 20% for 3 s. | 7.6 of 7.5 |
+| Skroll Skinsuit | Armor | Epic | +14.6% HP, 1 random (often DODGE) | **Stretch With It.** Every 3rd hit it takes deals half damage. | 7.5 of 7.5 |
+| Skroll Genome Medallion | Accessory | Epic | +14.6% ENERGY, 1 random (often SPECIAL) | **Copycat.** When another hero uses its ultimate, it gets 4 energy. | 8.1 of 7.5 |
+| Frostclaw Gauntlet | Weapon | Legendary | +17.8% ATK, 2 random (often CRIT) | **Cold Grip.** Each attack chills its target. The 5th chill Freezes it for 0.6 s (a Boss takes 1.2x attack instead). | 10.8 of 11 |
+| Crystalback Armor | Armor | Legendary | +17.8% HP, 2 random (often DEFENSE) | **Ice Thorns.** Every 4th hit it takes, ice bites back: 0.5x attack to the attacker, and it's Slowed 17% for 2 s. | 11.2 of 11 |
+| Fourfold Sigil ★ | Accessory | Mythic | +20.6% SPECIAL, 3 random (often ATK) | **Stolen Powers.** Every 4 s it borrows a power, in turn: Stone (a Shield of 6% of its max HP), Flame (1.1x attack to a random enemy), Ice (Freezes the enemy with the most HP for 0.55 s) and Force (7 energy). | 14.6 of 15 |
+| Wonder Fist ★ | Weapon | Secret | +24.6% ATK, 4 random (often SPECIAL) | **Rock, Fire, Ice.** Every 2nd attack borrows the next power, in turn: Rock (90% more damage), Fire (Burn, 28% of attack a second, 3 s) and Ice (Slow 25%, 1.5 s). | 19.2 of 19 |
+| Unseen Mantle ★ | Armor | Mythic | +20.6% HP, 3 random (often ENERGY) | **Force Bubble.** Every 10 s, the hero with the least HP gets a Shield of 18% of its max HP. | 14.6 of 15 |
+
+### Act 3, chapter 8 · Arkangel, Exudos, Crisis
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| Celestial Khopesh | Weapon | Epic | +14.6% ATK, 1 random (often LIFESTEAL) | **Cull the Weak.** Every 4th attack also cuts the enemy with the least HP: 0.65x attack. | 7.3 of 7.5 |
+| Temple Guardian Cuirass | Armor | Epic | +14.6% HP, 1 random (often ENERGY) | **Still Standing.** At the start of each wave, it heals 6.5% of its max HP. | 7.3 of 7.5 |
+| Gene-Seal Pendant | Accessory | Epic | +14.6% HP, 1 random (often LIFESTEAL) | **Natural Selection.** When an enemy it hit falls, it heals 4.4% of its max HP. | 7.4 of 7.5 |
+| Arkangel's Wingblade | Weapon | Legendary | +17.8% ATK, 2 random (often SPEED) | **Loose Feathers.** Each attack has a 35% chance to shed a steel feather at a random enemy: 0.7x attack. | 11.0 of 11 |
+| Horseman's Plate | Armor | Legendary | +17.8% HP, 2 random (often ATK) | **Ride Out.** Each time it uses its ultimate, it takes 28% less damage (Guard) for 3 s. | 11.1 of 11 |
+| Crown of the First One ★ | Accessory | Mythic | +20.6% ATK, 3 random (often HP) | **Favor the Fittest.** Every 8 s, the hero with the most attack deals 25% more damage (Might) for 4 s. | 15.4 of 15 (a guess: the strongest hero deals about a third of the team's damage) |
+| Scepter of Evolution ★ | Weapon | Secret | +24.6% ATK, 4 random (often ENERGY) | **Rewritten.** Every 4th attack rewrites its target: 0.4x attack more, and it's Weakened 15% for 4 s. | 19.1 of 19 |
+| Celestial Colossus Armor ★ | Armor | Mythic | +20.6% HP, 3 random (often DEFENSE) | **Outgrow Them.** When any enemy falls: 2% more max HP until the battle ends, up to 20%. It also takes 3% less damage. | 15.0 of 15 (a guess: about +10% on average over a battle) |
+
+### Act 3, chapter 9 · Tyran, Aberrant Cro, Mole Guy & Gaginto
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| Moloid Cleaver | Weapon | Epic | +14.6% ATK, 1 random (often CRIT DMG) | **From Below.** Every 6 s, something digs up under a random enemy: 0.85x attack. | 7.6 of 7.5 |
+| Stonehide Armor | Armor | Epic | +14.6% HP, 1 random (often DEFENSE) | **Bedrock.** While below 50% HP, it takes 15% less damage. | 7.5 of 7.5 |
+| Emerald Claw Amulet | Accessory | Epic | +4.4% LIFESTEAL, 1 random (often CRIT) | **Feeding Time.** Each crit heals it 4.5% of its max HP. | 7.6 of 7.5 |
+| Volcanic Maul | Weapon | Legendary | +17.8% ATK, 2 random (often SPECIAL) | **Aftershock.** Every 4th attack: 1 s later the ground shakes, 0.33x attack to every enemy in place. | 11.1 of 11 |
+| Three-Headed Dragon Mail | Armor | Legendary | +17.8% HP, 2 random (often ATK) | **Three Mouths to Feed.** Every 4th hit it takes, all three heads bite: 0.4x attack each at random enemies. | 10.8 of 11 |
+| Scepter of the Underground ★ | Weapon | Mythic | +20.6% ATK, 3 random (often ENERGY) | **Monster Call.** Every 7 s a giant hand comes up through the floor: 0.65x attack to every enemy in place. | 15.0 of 15 |
+| Heart of the Deep ★ | Accessory | Secret | +24.6% SPECIAL, 4 random (often ATK) | **King of Monsters.** While it stands, every hero deals 4.5% more damage. | 18.0 of 19 |
+| Crystal Golem Armor ★ | Armor | Mythic | +20.6% HP, 3 random (often LIFESTEAL) | **Crystal Growth.** Every 4 s a crystal grows on it: a Shield of 6% of its max HP. | 14.6 of 15 |
+
+### Act 3, chapter 10 · Rama Tit, Red Centuri, Conqueror
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| Chronal Blade | Weapon | Epic | +14.6% ATK, 1 random (often SPEED) | **Lost Time.** Every 4th attack steals a second: its target is Slowed 10% for 2 s, and it attacks 5% faster for 2 s. | 7.5 of 7.5 |
+| Timekeeper's Suit | Armor | Epic | +14.6% HP, 1 random (often DODGE) | **Turn Back the Clock.** The first time each wave it drops below 50% HP, it heals 6.7% of its max HP. | 7.5 of 7.5 |
+| Wings of Time Amulet | Accessory | Epic | +11.7% SPEED, 1 random (often ENERGY) | **Time Flies.** At the start of each wave, every hero attacks 6% faster (Haste) for 3 s. | 7.5 of 7.5 |
+| Centuri's War Axe | Weapon | Legendary | +17.8% ATK, 2 random (often CRIT DMG) | **Press the Advantage.** After each crit, its next attack deals 160% more damage. | 10.8 of 11 |
+| Centuri's War Plate | Armor | Legendary | +17.8% HP, 2 random (often DEFENSE) | **Royal Guard.** When any hero uses its ultimate, it gets a Shield of 3.4% of its max HP. | 11.0 of 11 |
+| Chronosphere ★ | Accessory | Mythic | +20.6% ENERGY, 3 random (often SPEED) | **Borrowed Time.** Every 6 s, every hero gets 3 energy. | 16.2 of 15 |
+| Eternity's Edge ★ | Weapon | Secret | +24.6% ATK, 4 random (often SPECIAL) | **It Already Happened.** Every attack lands again 2 s later: 0.45x attack. | 18.8 of 19 (a guess: its target is still there 93% of the time) |
+| Conqueror's Chronal Armor ★ | Armor | Mythic | +20.6% HP, 3 random (often ENERGY) | **Future Self.** Once a wave, when it would fall, its future self steps in: it's left at 15% HP instead. Each time it uses its ultimate, it heals 7% of its max HP. | 15.1 of 15 |
+
 ### Boss Rush 1 · Teflan
 
 | Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
@@ -1207,7 +1390,7 @@ against the passive's budget.
 | Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
 |---|---|---|---|---|---|
 | Deceptive Scepter ★ | Weapon | Mythic | +20.6% ATK, 3 random (often SPECIAL) | **Glorious Purpose.** It deals 30% more damage to Blinded or Confused enemies. | 15.0 of 15 (a guess: half its damage lands on them) |
-| Deceptive Dagger | Weapon | Legendary | +17.8% ATK, 2 random (often CRIT DMG) | **Hidden Blade.** Every 4 s, its next attack is a hidden stab: a sure crit, and the target Withers (8% of attack a second, 4 s). | 10.1 of 11 |
+| Deceptive Dagger | Weapon | Legendary | +17.8% ATK, 2 random (often CRIT DMG) | **Hidden Blade.** Every 4 s, its next attack is a hidden stab: a sure crit, and the target Bleeds (8% of attack a second, 4 s). | 10.1 of 11 |
 | Deceptive Helmet ★ | Armor | Mythic | +20.6% HP, 3 random (often DODGE) | **Silver Tongue.** Each hit it takes has a 20% chance to Confuse the attacker for 3 s: 25% of its attacks strike its own side (or miss when it's alone). | 15.2 of 15 |
 | Deceptive Cape | Armor | Legendary | +17.8% HP, 2 random (often ENERGY) | **Trickster's Exit.** The first time each wave it drops below 40% HP, it slips away in an illusion: enemies can't attack it for 2 s, and it heals 4% of its max HP. | 12.0 of 11 (once a wave, priced as once a round) |
 | Deceptive Cube ★ | Accessory | Secret | +24.6% ENERGY, 4 random (often SPECIAL) | **Grand Deception.** Once a wave, when any hero would fall, it was only an illusion: that hero is left at 30% of its max HP, and the enemy that struck it is Confused 30% for 3 s. | 20.4 of 19 (a guess: how often it saves a hero) |
@@ -1252,6 +1435,31 @@ against the passive's budget.
 | Emperor's Regalia ★ | Armor | Secret | +24.6% HP, 4 random (often DEFENSE) | **Immortal Emperor.** Once a battle, when it falls, it was only a decoy: the real one steps in 2 s later with 50% of its max HP. It also gives +4% max HP. | 19.0 of 19 (a guess: what a revive is worth) |
 | Golden Crescent ★ | Accessory | Secret | +24.6% SPECIAL, 4 random (often CRIT) | **Imperial Malice.** It deals 9% more damage for each debuff on its target, up to 4. | 18.0 of 19 (a guess: 2 debuffs on its target on average) |
 
+### Guilds · Silent King's Bag
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| King's Tuning Fork | Weapon | Legendary | +17.8% ATK, 2 random (often CRIT) | **Perfect Pitch.** Each crit rings out: two enemies near its target take 0.8x attack each. | 10.8 of 11 |
+| Soundproof Plate | Armor | Legendary | +17.8% HP, 2 random (often DEFENSE) | **Dead Air.** Enemy specials deal 26% less damage to it. | 10.8 of 11 (a guess: a quarter of the damage it takes is specials) |
+| Royal Earpiece | Accessory | Legendary | +17.8% ENERGY, 2 random (often SPECIAL) | **Listening In.** Whenever another hero uses its ultimate, it gets 5.5 energy. | 11.1 of 11 |
+| Shoutbreaker ★ | Weapon | Mythic | +20.6% ATK, 3 random (often SPEED) | **Cut Off.** Each attack has a 25% chance to cut its target off: 1x attack more, and its special comes 1.2 s later. | 15.3 of 15 |
+| Vow of Silence ★ | Armor | Mythic | +20.6% HP, 3 random (often DEFENSE) | **Hold Your Breath.** Whenever an enemy uses its special, every hero gets a Shield of 5.5% of its max HP. | 14.8 of 15 (a guess: one enemy special a round) |
+| The Unspoken ★ | Accessory | Mythic | +41.1% CRIT DMG, 3 random (often SPECIAL) | **Tip of the Tongue.** Every 6 s in a fight, its next attack deals 170% more damage. | 15.3 of 15 |
+| The Last Word ★ | Weapon | Secret | +24.6% ATK, 4 random (often CRIT DMG) | **End of Discussion.** An enemy it hits below 8% HP falls (not a Boss), and each enemy it finishes gives every hero 2 energy. | 18.2 of 19 (a guess: it finishes about 1.5 enemies a round) |
+
+### Secret boss · Dunphy the Duck
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| Quackshot | Weapon | Legendary | +17.8% ATK, 2 random (often SPEED) | **Empty the Drum.** Every 6th attack empties the drum: six more shots at random enemies, 0.25x attack each. | 11.2 of 11 |
+| Down Vest | Armor | Legendary | +17.8% HP, 2 random (often DEFENSE) | **Off Its Back.** Water off a duck: it can't be Slowed, Weakened, Blinded or Armor broken, and it takes 3% less damage. | 11.3 of 11 (a guess: the debuffs it avoids) |
+| Power Tie | Accessory | Legendary | +17.8% SPECIAL, 2 random (often ENERGY) | **Strictly Business.** After its ultimate, its next 3 attacks deal 80% more damage. | 10.8 of 11 |
+| Webbed War Boots ★ | Armor | Mythic | +20.6% HP, 3 random (always DODGE) | **Calm on Top.** +2% dodge. Under the surface it's paddling like mad: each dodge makes it attack 20% faster for 4 s. | 14.0 of 15 |
+| Decoy Duck ★ | Accessory | Mythic | +20.6% HP, 3 random (often DEFENSE) | **Sitting Duck.** At the start of each wave and every 8 s, it puts out a decoy that takes the next attack in its place. | 14.1 of 15 |
+| Mallard Plate ★ | Armor | Secret | +24.6% HP, 4 random (often DEFENSE) | **Get Down!.** Whenever an enemy uses its special, it ducks: it takes 15% less damage for 4 s, and the next hit on it does nothing. | 19.1 of 19 (a guess: a quarter of the damage it takes is specials) |
+| Nest Egg ★ | Accessory | Secret | +24.6% ENERGY, 4 random (often HP) | **Interest.** Every 10 s it pays out: every hero heals 4% of its max HP and gets 2.5 energy. | 18.9 of 19 |
+| Quackmageddon ★ | Weapon | Divine | +25.6% ATK, 5 random (often CRIT DMG) | **What Goes Up.** Every 4th attack sends a rocket up. 3 s later it comes down on the enemy with the most HP for 2x attack. | 22.5 of 23 |
+
 <!-- ITEMS END -->
 
 ## The Mythic abilities
@@ -1260,7 +1468,7 @@ against the passive's budget.
 
 #### Cowseye's Adamantium Sai: Snap Decision
 
-- **What it does at best S:** Three sai throws: 1.8x attack at the front enemy, 2.2x at the one with the least HP and 2.6x at the back one; each one hit Withers (8% of attack a second, 4 s). Cooldown 20 s.
+- **What it does at best S:** Three sai throws: 1.8x attack at the front enemy, 2.2x at the one with the least HP and 2.6x at the back one; each one hit Bleeds (8% of attack a second, 4 s). Cooldown 20 s.
 - **Price:** 7.6 BP of 7.5 (4.5 BP a round over its cooldown).
 - **Look:** Three spinning sai streak out one after another, each leaving a red slash on its enemy.
 
@@ -1893,5 +2101,239 @@ against the passive's budget.
 - **What it does at best S:** The ten rings sweep the line as one, 2.4x attack to every enemy in place, then close around the team: every hero gets a Shield of 6% of its max HP. Cooldown 30 s.
 - **Price:** 10.8 BP of 11.2 (4.5 BP a round over its cooldown).
 - **Look:** Ten rings fly out spinning in a line and sweep over the enemies in one whirl of gold and blue light, then each hero is closed in a bright ring.
+
+#### Metamorph Blades: Anyone Could Be Her
+
+- **What it does at best S:** Blue doubles of the wearer step out of the line: every enemy in place takes 1.5x attack and is Confused 15% for 3 s. Cooldown 22 s.
+- **Price:** 8.3 BP of 8.2 (4.5 BP a round over its cooldown).
+- **Look:** The wearer ripples blue and three running shapes break away from it (Morphique's sheet), one through each enemy, and a question of blue sparks turns over each head.
+
+#### Crown of Evolution: The Next Step
+
+- **What it does at best S:** The whole team evolves: every hero gets Might 15% and Haste 10% for 5 s, and 2 energy. Cooldown 24 s.
+- **Price:** 10.7 BP of 11.0 (5.5 BP a round over its cooldown).
+- **Look:** The crown's helix unwinds into the air over the team, turns once, and a strand of violet and blue light runs up through each hero.
+
+#### Shapeshifter's Hide: Perfect Disguise
+
+- **What it does at best S:** It takes the strongest enemy's shape: 1.5x attack to the enemy with the most HP, then it Taunts and takes 35% less damage (Guard) for 4 s and sends 30% of it back (Reflect). Cooldown 22 s.
+- **Price:** 8.3 BP of 8.2 (4.5 BP a round over its cooldown).
+- **Look:** The wearer melts into blue and stands up as a dark copy of the enemy with the most HP.
+
+#### Adaptive Core: Search and Destroy
+
+- **What it does at best S:** Every enemy on the screen is locked: 2x attack each, and their armor is broken 10% for 3 s. Cooldown 24 s.
+- **Price:** 8.7 BP of 9.0 (4.5 BP a round over its cooldown).
+- **Look:** The core opens and gold reticles close on every enemy one after another; then a bolt drops on each (Senti Robot's sheet).
+
+#### Final Directive: Prime Directive
+
+- **What it does at best S:** One target, one order: the enemy with the most HP takes 5x attack, is Stunned for 0.75 s and its armor is broken 20% for 4 s. Cooldown 20 s.
+- **Price:** 9.1 BP of 9.2 (5.5 BP a round over its cooldown).
+- **Look:** The screen dims to one lit enemy. The great sword hangs over it point down, glowing, and falls.
+
+#### Overseer Warplate: Hunter Protocol
+
+- **What it does at best S:** It draws the fight to itself: it Taunts and takes 30% less damage (Guard) for 5 s, and gets 10 energy. Cooldown 20 s.
+- **Price:** 7.9 BP of 7.5 (4.5 BP a round over its cooldown).
+- **Look:** Three plates of purple light fold out round the wearer and lock, and its core flares.
+
+#### Titan's Ruby Heart: Nothing Stops It
+
+- **What it does at best S:** The wearer runs straight through the line: every enemy in place takes 1.75x attack and is Stunned for 0.5 s. Cooldown 22 s.
+- **Price:** 8.2 BP of 8.2 (4.5 BP a round over its cooldown).
+- **Look:** The heart thumps, the ground shakes in rings, and a fist of orange force (Jugg Titan's sheet) barrels through the line and out the other side.
+
+#### Cataclysm Axe: Split the Mountain
+
+- **What it does at best S:** The axe opens the ground under them: every enemy in place takes 2x attack, Burns (30% of attack a second, 4 s) and has its armor broken 10% for 3 s. Cooldown 24 s.
+- **Price:** 11.5 BP of 11.0 (5.5 BP a round over its cooldown).
+- **Look:** The axe comes down huge at the front; a glowing crack runs along the floor under every enemy and fire stands up out of it.
+
+#### Living Magma Armor: Walking Volcano
+
+- **What it does at best S:** It Taunts and takes 25% less damage (Guard) for 4 s, and every enemy in place Burns (25% of attack a second, 4 s). Cooldown 20 s.
+- **Price:** 7.5 BP of 7.5 (4.5 BP a round over its cooldown).
+- **Look:** Cracks of fire open all over the wearer and embers pour off it onto the line.
+
+#### Crown of Polarity: Iron Storm
+
+- **What it does at best S:** Every scrap of metal in the room flies: eight hits of 0.75x attack at random enemies, and every enemy in place has its armor broken 12% for 4 s. Cooldown 24 s.
+- **Price:** 8.8 BP of 9.0 (4.5 BP a round over its cooldown).
+- **Look:** The crown rises, violet field lines arch over the screen, and shards of metal (Professor Magnet's sheet) stream along them into the enemies.
+
+#### Poleshift Blade: Crush the Field
+
+- **What it does at best S:** The enemies are dragged together and crushed: every enemy in place takes 2.4x attack and is Stunned for 0.75 s. Cooldown 26 s.
+- **Price:** 11.7 BP of 11.9 (5.5 BP a round over its cooldown).
+- **Look:** The blade stands in the middle of the line, its violet orb opens, metal plates slam in from both sides and close on the enemies.
+
+#### Magnetic Sovereign Armor: Magnetic Shell
+
+- **What it does at best S:** A field closes round the team: every hero takes 20% less damage (Guard) for 4 s and gets a Shield of 4% of its max HP. Cooldown 20 s.
+- **Price:** 7.6 BP of 7.5 (4.5 BP a round over its cooldown).
+- **Look:** Field lines arch from the wearer over each hero and plates of metal hang on them.
+
+#### Abominable Heart: Gamma Quake
+
+- **What it does at best S:** Something huge lands on the line: every enemy in place takes 1.85x attack and is Poisoned (1% of its max HP a second, 6 s). Cooldown 22 s.
+- **Price:** 8.2 BP of 8.2 (4.5 BP a round over its cooldown).
+- **Look:** The heart beats green; two great stones with green cracks (Abom's sheet) come down on the line and green crystals burst up under the enemies.
+
+#### Gamma King's Gauntlet: Ground Zero
+
+- **What it does at best S:** The enemy with the most HP takes 4.5x attack, and the shock runs out: every enemy in place takes 1.5x attack and is Poisoned (1% of its max HP a second, 6 s). Cooldown 26 s.
+- **Price:** 11.7 BP of 11.9 (5.5 BP a round over its cooldown).
+- **Look:** The gauntlet drops out of the sky like a meteor onto the strongest enemy; a green dome swells out from it over the whole line and leaves the floor glowing.
+
+#### Absorbing Hide: Stone, Steel, Anything
+
+- **What it does at best S:** It turns to stone, then steel: it takes 40% less damage (Guard) and sends 40% of it back (Reflect) for 5 s. Cooldown 20 s.
+- **Price:** 7.7 BP of 7.5 (4.5 BP a round over its cooldown).
+- **Look:** The wearer turns gray as rock from the feet up, then a bright line runs over it and it shines like steel.
+
+#### Redline Core: Red Alert
+
+- **What it does at best S:** Five charges go off at random enemies for 1x attack each, and every enemy in place Burns (35% of attack a second, 4 s). Cooldown 24 s.
+- **Price:** 8.9 BP of 9.0 (4.5 BP a round over its cooldown).
+- **Look:** A warning light turns over the screen; five round charges bounce into the line, blink faster and faster, and go off one after another in orange.
+
+#### Axe of the Red General: Last Warning
+
+- **What it does at best S:** The axe falls three times, harder each time: every enemy in place takes 0.8x, 1x and 1.4x attack. Cooldown 22 s.
+- **Price:** 9.6 BP of 10.1 (5.5 BP a round over its cooldown).
+- **Look:** The axe hangs in the air over the line and comes down three times. Each landing is bigger: a ring of dust, a ring of sparks, then a wall of orange fire (Red Angry Hero's sheet).
+
+#### Supergamma Armor: Boiling Over
+
+- **What it does at best S:** For 6 s it deals 40% more damage (Might) and attacks 20% faster (Haste). Cooldown 20 s.
+- **Price:** 7.2 BP of 7.5 (4.5 BP a round over its cooldown).
+- **Look:** Steam bursts from the seams, the wearer glows orange at the edges, and the air shakes over it.
+
+#### Fourfold Sigil: All Four at Once
+
+- **What it does at best S:** Every enemy in place takes 1.2x attack, Burns (20% of attack a second, 4 s) and is Slowed 20% for 2 s, and every hero gets a Shield of 2% of its max HP. Cooldown 26 s.
+- **Price:** 9.8 BP of 9.8 (4.5 BP a round over its cooldown).
+- **Look:** The sigil's four gems leave it one by one: a rock lands on the line, fire runs over it, ice closes on it, and a clear dome opens over the heroes.
+
+#### Wonder Fist: Wonder Punch
+
+- **What it does at best S:** The fist grows as big as a house: every enemy in place takes 2.8x attack and Burns (20% of attack a second, 4 s). Cooldown 24 s.
+- **Price:** 10.8 BP of 11.0 (5.5 BP a round over its cooldown).
+- **Look:** The rock fist swells until it fills half the screen, catches fire, drives through the whole line (Wonder Skroll's sheet), and breaks up behind it in rock and ice.
+
+#### Unseen Mantle: Nobody There
+
+- **What it does at best S:** The wearer vanishes (enemies can't target it for 3 s) and heals 5% of its max HP, and every hero gets a Shield of 6% of its max HP. Cooldown 20 s.
+- **Price:** 7.3 BP of 7.5 (4.5 BP a round over its cooldown).
+- **Look:** The wearer fades from the feet up until only its outline is left, and a clear bubble closes on each hero.
+
+#### Crown of the First One: Only the Strong Remain
+
+- **What it does at best S:** Every enemy in place takes 2x attack, and the one with the least HP 3x more. Cooldown 24 s.
+- **Price:** 9.0 BP of 9.0 (4.5 BP a round over its cooldown).
+- **Look:** The crown rises and a core of blue light wakes behind it; giant blue fists (Crisis's sheet) drop on the line, the core flares, and one more, slower and bigger, drops on the weakest.
+
+#### Scepter of Evolution: Rewrite the Code
+
+- **What it does at best S:** Every enemy in place takes 1.6x attack and falls into Despair for 4 s: 20% less damage, and its special charges at half speed. Cooldown 26 s.
+- **Price:** 11.8 BP of 11.9 (5.5 BP a round over its cooldown).
+- **Look:** A tall helix of blue light rises under each enemy; its rungs flip one by one from blue to gray, and the helix snaps shut on them.
+
+#### Celestial Colossus Armor: Stand of the Giant
+
+- **What it does at best S:** It Taunts and takes 30% less damage (Guard) for 5 s, and heals 5% of its max HP. Cooldown 20 s.
+- **Price:** 7.6 BP of 7.5 (4.5 BP a round over its cooldown).
+- **Look:** The wearer swells to twice its size with blue light in the seams, and stamps.
+
+#### Scepter of the Underground: Gaginto Wakes
+
+- **What it does at best S:** The floor lifts and he comes up: every enemy in place takes 2.2x attack and is Stunned for 0.5 s. Cooldown 26 s.
+- **Price:** 9.6 BP of 9.8 (4.5 BP a round over its cooldown).
+- **Look:** Dust falls and the floor bulges in green cracks, then jaws of rock and crystal (Mole Guy & Gaginto's sheet), one row out of the floor and one from above, close on the whole line and snap.
+
+#### Heart of the Deep: Wake the Deep
+
+- **What it does at best S:** Three tremors run through the line: every enemy in place takes 0.9x attack from each and is Slowed 25% for 3 s. Cooldown 28 s.
+- **Price:** 13.0 BP of 12.8 (5.5 BP a round over its cooldown).
+- **Look:** The amulet's emerald opens like an eye. Three waves of rock roll through the line from the front, each higher than the last, with green light in the cracks.
+
+#### Crystal Golem Armor: Crystal Cavern
+
+- **What it does at best S:** Crystals break out all round: every enemy in place takes 1.1x attack, and every hero gets a Shield of 7% of its max HP. Cooldown 20 s.
+- **Price:** 7.5 BP of 7.5 (4.5 BP a round over its cooldown).
+- **Look:** Green crystals grow up from the floor in two rows, one under the enemies and one in front of the heroes.
+
+#### Chronosphere: Stop the Clock
+
+- **What it does at best S:** Every enemy in place is stopped for 1.3 s (Time Stop: it can't act and takes 20% more damage). Cooldown 26 s.
+- **Price:** 9.5 BP of 9.8 (4.5 BP a round over its cooldown).
+- **Look:** The rings turn faster and faster and stop dead. The enemies' side goes gray behind a line of light and a clock (the Conqueror's sheet) hangs over it, still; the second hand ticks, and it bursts.
+
+#### Eternity's Edge: The Final Hour
+
+- **What it does at best S:** Every hour strikes at once: every enemy on the screen takes 2.2x attack, and every hero gets 10 energy. Cooldown 30 s.
+- **Price:** 13.3 BP of 13.8 (5.5 BP a round over its cooldown).
+- **Look:** A great clock face opens behind the enemies. Twelve blades of light stand on its numbers, strike one after another round the dial, and close on the middle.
+
+#### Conqueror's Chronal Armor: Paradox
+
+- **What it does at best S:** Time runs for one side only: every hero attacks 15% faster (Haste) for 5 s. Cooldown 20 s.
+- **Price:** 7.0 BP of 7.5 (4.5 BP a round over its cooldown).
+- **Look:** A ring of clock light turns backward round the team while the enemies' side turns gray for a blink.
+
+#### Shoutbreaker: Wall of Sound
+
+- **What it does at best S:** The hammer comes down and a wall of sound rolls through the line: every enemy in place takes 1.5x attack and is Stunned for 0.5 s. Cooldown 20 s.
+- **Price:** 7.5 BP of 7.5 (4.5 BP a round over its cooldown).
+- **Look:** The hammer drops into the ground in front of the wearer, and Dark Bolt's rings of sound roll out of it along the floor, lifting each enemy as they pass.
+
+#### Vow of Silence: Silence Falls
+
+- **What it does at best S:** Everything goes quiet: every enemy in place is Sealed and Weakened 20% for 4 s. Cooldown 22 s.
+- **Price:** 8.8 BP of 8.2 (4.5 BP a round over its cooldown).
+- **Look:** The color drains out of the field and a dark ring closes on every enemy at once, without a sound.
+
+#### The Unspoken: Break the Silence
+
+- **What it does at best S:** Everything it never said, at once: every enemy in place takes 1.8x attack, and the one with the most HP takes 3.6x more. Cooldown 24 s.
+- **Price:** 9.0 BP of 9.0 (4.5 BP a round over its cooldown).
+- **Look:** The pendant's crack opens and a beam of white sound goes through the whole line, then folds together on the strongest enemy and bursts.
+
+#### The Last Word: And That's Final
+
+- **What it does at best S:** It's said once. Every enemy on the screen takes 2.6x attack and is Sealed for 3 s. Cooldown 26 s.
+- **Price:** 11.6 BP of 11.9 (5.5 BP a round over its cooldown).
+- **Look:** The blade is raised and the field goes dark, but for its edge. It comes down once: one white line across the whole screen, and a moment later every enemy on it is thrown back by the sound.
+
+#### Webbed War Boots: Put Your Foot Down
+
+- **What it does at best S:** Both boots come down on the line: every enemy in place takes 1.7x attack and is Stunned for 0.4 s. Cooldown 20 s.
+- **Price:** 7.5 BP of 7.5 (4.5 BP a round over its cooldown).
+- **Look:** The boots drop out of the sky, ten times their size, and slap down on the whole line. The floor cracks and every enemy hops.
+
+#### Decoy Duck: It's a Trap
+
+- **What it does at best S:** The decoy waddles off and enemies can't target the wearer for 2 s. Then it goes off: 2.2x attack to every enemy in place. Cooldown 22 s.
+- **Price:** 8.3 BP of 8.2 (4.5 BP a round over its cooldown).
+- **Look:** The wearer steps out of sight and the wind-up duck rolls into the middle of the line, its red light blinking faster and faster. It goes off.
+
+#### Mallard Plate: Shoulder Pods
+
+- **What it does at best S:** Every hero gets Guard (25% less damage, 4 s), and four rockets from the shoulders hit random enemies for 1.4x attack each. Cooldown 26 s.
+- **Price:** 11.8 BP of 11.9 (5.5 BP a round over its cooldown).
+- **Look:** The armor's two pods open over the wearer's shoulders. Four rockets climb out of the top of the screen, and come down one after the other.
+
+#### Nest Egg: It's Hatching
+
+- **What it does at best S:** The egg cracks open: every hero gets a Shield of 8% of its max HP and deals 20% more damage (Might) for 6 s. Cooldown 28 s.
+- **Price:** 12.6 BP of 12.8 (5.5 BP a round over its cooldown).
+- **Look:** The egg settles in front of the team and shakes, light coming out of its cracks. It bursts, and the light goes to every hero.
+
+#### Quackmageddon: The Sky Is Falling
+
+- **What it does at best S:** Every enemy on the screen takes 4x attack and Burns (25% of attack a second, 4 s), and the one with the most HP takes 5x more. Cooldown 40 s.
+- **Price:** 21.5 BP of 21.7 (6.5 BP a round over its cooldown).
+- **Look:** The launcher empties itself into the sky and crosshairs open under every enemy. A curtain of rockets comes down across the whole screen, and the last one, the size of a car, lands on the strongest.
 
 <!-- ABILITIES END -->

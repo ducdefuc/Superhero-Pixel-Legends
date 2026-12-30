@@ -65,6 +65,7 @@ local MODE_COLORS: { [string]: Color3 } = {
 	["ORIGIN BOSS"] = C.Crimson,
 	["RAIDS"] = C.AmberDeep,
 	["WORLD BOSS"] = C.EmeraldDeep,
+	["GUILD"] = C.Purple,
 }
 
 type Pill = { root: Frame, label: TextLabel }
@@ -554,8 +555,8 @@ function GearDetails.create(parent: Instance): GearDetails
 		if source then
 			local background = if source.background then Sheets.backgrounds[source.background] else nil
 			local enemy = if source.boss then Sheets.enemies[source.boss] else nil
-			map.Image = if background then background.image else ""
-			boss.Image = if enemy then enemy.card.image else ""
+			map.Image = if background then background.image else source.room or ""
+			boss.Image = if enemy then enemy.card.image else source.bag or ""
 			mode.label.Text = source.mode
 			tint(mode, MODE_COLORS[source.mode] or C.Cobalt)
 			place.Text = source.place

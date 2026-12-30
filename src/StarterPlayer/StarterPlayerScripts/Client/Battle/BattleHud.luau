@@ -2147,6 +2147,15 @@ function BattleHud.setWorldDamage(hud: Hud, damage: number)
 	end
 end
 
+-- The guild boss's level, on the wave panel: the boss bar says what the boss is up to.
+function BattleHud.setGuildLevel(hud: Hud, level: number)
+	local stage = hud.stage
+	if stage then
+		stage.label = `GUILD BOSS  LV {level}`
+		hud.waveLabel.Text = stage.label
+	end
+end
+
 -- The wave being fought, or in a story stage the round.
 function BattleHud.setWave(hud: Hud, wave: number)
 	local isBoss
@@ -2765,7 +2774,7 @@ function BattleHud.showBoss(hud: Hud, info: FighterInfo?)
 	local art = if definition.hero then SpriteSheets.heroes[definition.hero] else SpriteSheets.enemies[info.defId]
 	hud.bossId = info.id
 	hud.bossName.Text = string.upper(definition.name)
-	hud.bossPortrait.Image = if art then art.icon.image else ""
+	hud.bossPortrait.Image = if art and art.icon.image ~= "" then art.icon.image else UiIcons.Boss
 	hud.bossHpText.Text = `{SuperheroTheme.withCommas(math.max(info.hp, 0))} / {SuperheroTheme.withCommas(info.maxHp)}`
 	hud.bossMeter.setValue(info.hp / math.max(info.maxHp, 1), 0)
 	hud.bossPanel.root.Visible = true

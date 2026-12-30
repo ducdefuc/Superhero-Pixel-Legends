@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
+local HeroPassRules = require(ReplicatedStorage.Features.HeroPass.HeroPassRules)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local ShopConfig = require(ReplicatedStorage.Features.Shop.ShopConfig)
@@ -23,8 +24,8 @@ type SummonResult = SummonTypes.SummonResult
 
 local Summoning = {}
 
--- Gives the player the hero: new to the collection, or a grade. At the top grade a Mythic
--- (SummonConfig.TOKEN_RARITY) gives a mythic token instead, and any other hero gives nothing.
+-- Gives the player the hero: new to the collection, or a grade. At the top grade it gives a few gems back
+-- instead (SummonConfig.MAXED_GEMS), and a Mythic (SummonConfig.TOKEN_RARITY) a mythic token as well.
 local function bindHero(data: SaveData, heroId: string, pity: boolean): SummonResult
 	local hero = data.heroes[heroId]
 	if hero == nil then
@@ -35,11 +36,15 @@ local function bindHero(data: SaveData, heroId: string, pity: boolean): SummonRe
 	elseif hero.grade < SummonConfig.MAX_GRADE then
 		hero.grade += 1
 		return { heroId = heroId, outcome = "Grade", grade = hero.grade, pity = pity }
-	elseif HeroDefinitions[heroId].rarity == SummonConfig.TOKEN_RARITY then
-		data.mythicTokens += 1
-		return { heroId = heroId, outcome = "Token", grade = hero.grade, pity = pity }
 	end
-	return { heroId = heroId, outcome = "Maxed", grade = hero.grade, pity = pity }
+	local rarity = HeroDefinitions[heroId].rarity
+	local gems = SummonConfig.MAXED_GEMS[rarity]
+	data.gems += gems or 0
+	if rarity == SummonConfig.TOKEN_RARITY then
+		data.mythicTokens += 1
+		return { heroId = heroId, outcome = "Token", grade = hero.grade, pity = pity, gems = gems }
+	end
+	return { heroId = heroId, outcome = "Maxed", grade = hero.grade, pity = pity, gems = gems }
 end
 
 -- Gives a random hero of `rarity`, never one at the top grade: nil, and nothing changes, if they all are.
@@ -119,9 +124,10 @@ local function summonOne(
 	local pity = data.pity >= SummonConfig.PITY_SUMMONS
 	local rarity = if pity then SummonOdds.pityRarity(pool, now) else nil
 	local luck = Passes.luckTimes(data)
-	local heroId = SummonOdds.roll(rng, rarity, exclude, banner, pool, now, luck)
-		or SummonOdds.roll(rng, rarity, nil, banner, pool, now, luck)
-		or SummonOdds.roll(rng, nil, nil, banner, pool, now, luck)
+	local opened = HeroPassRules.opened(data.heroPass)
+	local heroId = SummonOdds.roll(rng, rarity, exclude, banner, pool, now, luck, opened)
+		or SummonOdds.roll(rng, rarity, nil, banner, pool, now, luck, opened)
+		or SummonOdds.roll(rng, nil, nil, banner, pool, now, luck, opened)
 	if heroId == nil then
 		-- No heroes in the game at all.
 		data.pity -= step

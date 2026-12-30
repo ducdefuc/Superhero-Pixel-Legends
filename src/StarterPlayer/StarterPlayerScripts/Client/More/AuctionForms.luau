@@ -150,7 +150,7 @@ function Forms.sell(root, v, inspect, submit)
 		button(panel, "1 GEM", 0.65, 0.527, 0.299, 0.105, "Blue", function()
 			price.Text = "1"
 		end)
-		text(panel, "30 MINUTES   /   5% HOUSE CUT", 0.056, 0.664, 0.888, 0.052, P.Muted)
+		text(panel, `{Rules.lasts()}   /   5% HOUSE CUT`, 0.056, 0.664, 0.888, 0.052, P.Muted)
 		local wearer = if item.equipped then Heroes[item.equipped] else nil
 		if wearer then
 			text(

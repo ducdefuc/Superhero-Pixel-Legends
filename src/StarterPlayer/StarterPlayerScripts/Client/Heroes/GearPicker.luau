@@ -1222,7 +1222,7 @@ local function refreshDetails(picker: GearPicker, view: PlayerView, heroId: stri
 		StatusTip.attach(details.abilityDesc)
 		details.abilityDesc.Text = StatusEffects.richText(abilityDesc)
 		details.abilityAccent.BackgroundColor3 = rarityColor
-		details.abilityStroke.Color = rarityColor
+		SuperheroTheme.rarityStroke(details.abilityStroke, definition.rarity)
 	end
 	-- The three cards share the height: PASSIVE and the ability split what STATS leaves.
 	local left = 1 - statsHeight - CARD_GAP

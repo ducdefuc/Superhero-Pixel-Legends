@@ -479,6 +479,10 @@ function ArenaMenu.create(
 		open()
 	end, function(on: boolean)
 		context.auto = on
+	end, function()
+		-- Only told: the shop would open over the fight.
+		SoundPlayer.play("ui_error")
+		toast("3X SPEED NEEDS THE 3X SPEED PASS", false)
 	end)
 
 	local connection = remote.OnClientEvent:Connect(function(kind: string, value: any, extra: any)

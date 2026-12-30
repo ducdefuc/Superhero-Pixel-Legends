@@ -4,8 +4,8 @@
 -- ... unique to each chapter"). They work as a pity: drops are luck, but every win adds material
 -- toward the exact piece the player wants (Heroes > UPGRADE > GEAR > CRAFT, GearConfig.CRAFT_MATERIALS).
 -- What a win pays is in StoryConfig.WIN_MATERIALS (to the owner's pace, 2026-12-14). The names and colors are Claude's
--- proposals, from each chapter's place and villains (docs/PLAN.md, "Story mode: Act 1" and "Story mode: Act 2"). Their icons are
--- in UiIcons.Materials.
+-- proposals, from each chapter's place and villains (docs/PLAN.md, "Story mode: Act 1" and "Story mode: Act 2";
+-- docs/STORY_ACT3.md). Their icons are in UiIcons.Materials.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -186,6 +186,86 @@ local LIST: { Material } = {
 		chapter = 10,
 		about = "A broken piece of a ring of power, still warm.",
 		color = Color3.fromRGB(255, 160, 48),
+	},
+	{
+		id = "MorphicGene",
+		name = "Morphic Gene",
+		act = 3,
+		chapter = 1,
+		about = "A living strand that never keeps the same shape for long.",
+		color = Color3.fromRGB(132, 150, 255),
+	},
+	{
+		id = "HunterAlloy",
+		name = "Hunter Alloy",
+		act = 3,
+		chapter = 2,
+		about = "Plating from a fallen hunting robot. Its red eye is still warm.",
+		color = Color3.fromRGB(158, 104, 214),
+	},
+	{
+		id = "EnhancerVial",
+		name = "Enhancer Vial",
+		act = 3,
+		chapter = 3,
+		about = "A sealed dose of the lab's strength serum.",
+		color = Color3.fromRGB(255, 150, 48),
+	},
+	{
+		id = "MagnetiteShard",
+		name = "Magnetite Shard",
+		act = 3,
+		chapter = 4,
+		about = "Dark ore that pulls every loose nail in the fortress to it.",
+		color = Color3.fromRGB(186, 120, 240),
+	},
+	{
+		id = "FalloutGlass",
+		name = "Fallout Glass",
+		act = 3,
+		chapter = 5,
+		about = "Sand from the ruins, melted to green glass by the gamma blast.",
+		color = Color3.fromRGB(142, 232, 64),
+	},
+	{
+		id = "DetonatorCore",
+		name = "Detonator Core",
+		act = 3,
+		chapter = 6,
+		about = "The heart of a gamma base charge, taken out before it went off.",
+		color = Color3.fromRGB(255, 132, 44),
+	},
+	{
+		id = "SkrollScale",
+		name = "Skroll Scale",
+		act = 3,
+		chapter = 7,
+		about = "It changes color when nobody is looking.",
+		color = Color3.fromRGB(96, 206, 110),
+	},
+	{
+		id = "CelestialTablet",
+		name = "Celestial Tablet",
+		act = 3,
+		chapter = 8,
+		about = "A tile from the temple wall, carved with the first strand of all.",
+		color = Color3.fromRGB(92, 196, 255),
+	},
+	{
+		id = "DeepEmerald",
+		name = "Deep Emerald",
+		act = 3,
+		chapter = 9,
+		about = "Cut from the rock miles under the street, where the Moloids dig.",
+		color = Color3.fromRGB(48, 214, 124),
+	},
+	{
+		id = "ChronalSand",
+		name = "Chronal Sand",
+		act = 3,
+		chapter = 10,
+		about = "Sand from the Citadel's hourglasses. Some grains fall upward.",
+		color = Color3.fromRGB(110, 190, 255),
 	},
 }
 

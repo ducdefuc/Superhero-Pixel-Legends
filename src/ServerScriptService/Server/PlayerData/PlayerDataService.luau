@@ -25,6 +25,7 @@ local Progress = require(script.Parent.Progress)
 local StoryProgress = require(script.Parent.Parent.Story.StoryProgress)
 local BossRushProgress = require(script.Parent.Parent.BossRush.BossRushProgress)
 local RewardsProgress = require(script.Parent.Parent.Rewards.RewardsProgress)
+local RoutinesProgress = require(script.Parent.Parent.Routines.RoutinesProgress)
 local SettingsConfig = require(ReplicatedStorage.Features.Settings.SettingsConfig)
 local Waves = require(ReplicatedStorage.Features.Battle.Waves)
 
@@ -57,6 +58,7 @@ local loadedHandlers: { (Player, SaveData) -> () } = {}
 -- Called with each player who leaves and their own save, just before it's let go (onLeaving).
 local leavingHandlers: { (Player, SaveData) -> () } = {}
 local auctionHandler: ((Player, SaveData, any, () -> ()) -> ())? = nil
+local guildHandler: ((Player, SaveData, any, () -> ()) -> ())? = nil
 local messageHandler: ((Player, SaveData, any, () -> ()) -> ())? = nil
 -- Rolls story drops (StoryProgress).
 local storyRandom = Random.new()
@@ -133,6 +135,10 @@ local function listenForMessages(player: Player, profile: Profile)
 			if type(message) == "table" and message.kind == "Auction" then
 				if auctionHandler then
 					auctionHandler(player, profile.Data, message, processed)
+				end
+			elseif type(message) == "table" and message.kind == "Guild" then
+				if guildHandler then
+					guildHandler(player, profile.Data, message, processed)
 				end
 			else
 				handler(player, profile.Data, message, processed)
@@ -249,6 +255,10 @@ end
 -- or the message comes again.
 function PlayerDataService.setAuctionHandler(handler: (Player, SaveData, any, () -> ()) -> ())
 	auctionHandler = handler
+end
+-- The guilds' own (GuildService), as the auction's.
+function PlayerDataService.setGuildHandler(handler: (Player, SaveData, any, () -> ()) -> ())
+	guildHandler = handler
 end
 function PlayerDataService.setMessageHandler(handler: (Player, SaveData, any, () -> ()) -> ())
 	messageHandler = handler
@@ -468,6 +478,13 @@ function PlayerDataService.stageOver(
 		result.gearAutoSold = autoSold
 		result.gearAutoSoldGems = autoSoldGems
 	end
+	-- ROUTINES counts the stages fought, won or lost; one that was skipped or beaten at once has its stars given.
+	if result and stars == nil then
+		RewardsProgress.track(data, "storyPlays", 1)
+		if not won then
+			push(player)
+		end
+	end
 	if result and won then
 		RewardsProgress.track(data, "storyWins", 1)
 		if difficulty ~= "Normal" then
@@ -507,6 +524,7 @@ function PlayerDataService.bossRushOver(
 	local result = BossRushProgress.finish(data, ending, beaten, drops, seconds, falls)
 	-- MORE > REWARDS counts the CELESTIAL SEEDS earned (the save's own count goes down as they're spent).
 	RewardsProgress.track(data, "seeds", data.bossRush.seeds - seedsBefore)
+	RewardsProgress.track(data, "rushPlays", 1)
 	push(player)
 	return result
 end
@@ -532,6 +550,14 @@ function PlayerDataService.track(player: Player, stat: string, amount: number)
 	local data = dataOf(player)
 	if data then
 		RewardsProgress.track(data, stat, amount)
+	end
+end
+
+-- The player fought in Infinite for `seconds` more, for ROUTINES. Their screen hears of it every minute.
+function PlayerDataService.infinitePlayed(player: Player, seconds: number)
+	local data = dataOf(player)
+	if data and RoutinesProgress.track(data, "infiniteSeconds", seconds) then
+		push(player)
 	end
 end
 

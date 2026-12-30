@@ -14,6 +14,8 @@ export type SceneModule = {
 	onScreen: boolean?,
 	-- Its impact (the flash and the comic word) comes with what lands later, not with the cast.
 	impactLater: boolean?,
+	-- The hero doesn't come back when the scene ends: the module shows him again itself (Hit the Floor).
+	stays: boolean?,
 }
 
 -- An ultimate that goes on after its cast: `update` is the battle's word on it.
@@ -68,6 +70,49 @@ local NowhereToDuck = require(script.Parent.NowhereToDuck)
 local GoodMorning = require(script.Parent.GoodMorning)
 local TotalEclipse = require(script.Parent.TotalEclipse)
 local FallenShades = require(script.Parent.FallenShades)
+-- Story Act 3's.
+local BorrowedFace = require(script.Parent.BorrowedFace)
+local CrystalGarden = require(script.Parent.CrystalGarden)
+local DoNotTouch = require(script.Parent.DoNotTouch)
+local HitTheFloor = require(script.Parent.HitTheFloor)
+local LastRites = require(script.Parent.LastRites)
+local LifeInsurance = require(script.Parent.LifeInsurance)
+local MadeOfYou = require(script.Parent.MadeOfYou)
+local NextOfKin = require(script.Parent.NextOfKin)
+local PyramidScheme = require(script.Parent.PyramidScheme)
+local RoughEdges = require(script.Parent.RoughEdges)
+local TheFloorIsLava = require(script.Parent.TheFloorIsLava)
+local TheyWereNeverTombs = require(script.Parent.TheyWereNeverTombs)
+local ManyHappyReturns = require(script.Parent.ManyHappyReturns)
+local NineLives = require(script.Parent.NineLives)
+local PickUpTheSpare = require(script.Parent.PickUpTheSpare)
+local ContentsUnderPressure = require(script.Parent.ContentsUnderPressure)
+local KnockKnock = require(script.Parent.KnockKnock)
+local FistSalute = require(script.Parent.FistSalute)
+local GroupHug = require(script.Parent.GroupHug)
+local HeartToHeart = require(script.Parent.HeartToHeart)
+local Undermined = require(script.Parent.Undermined)
+local FountainOfYouth = require(script.Parent.FountainOfYouth)
+local FiveMinutesAgo = require(script.Parent.FiveMinutesAgo)
+local TimesUp = require(script.Parent.TimesUp)
+local KnuckleSandwich = require(script.Parent.KnuckleSandwich)
+local FourAgainstOne = require(script.Parent.FourAgainstOne)
+local TemperTantrum = require(script.Parent.TemperTantrum)
+local TableFlip = require(script.Parent.TableFlip)
+local GiveMeTwenty = require(script.Parent.GiveMeTwenty)
+local ShockAndAwe = require(script.Parent.ShockAndAwe)
+local HigherGround = require(script.Parent.HigherGround)
+local RoundTable = require(script.Parent.RoundTable)
+local FindersKeepers = require(script.Parent.FindersKeepers)
+local MillionYearNap = require(script.Parent.MillionYearNap)
+local DuckAndCover = require(script.Parent.DuckAndCover)
+local PickedOut = require(script.Parent.PickedOut)
+local TheRightTool = require(script.Parent.TheRightTool)
+local MiseryLovesCompany = require(script.Parent.MiseryLovesCompany)
+local OneWord = require(script.Parent.OneWord)
+local NotAWord = require(script.Parent.NotAWord)
+local UntilSomethingBreaks = require(script.Parent.UntilSomethingBreaks)
+local TrophyRoom = require(script.Parent.TrophyRoom)
 
 local SCENES: { [string]: SceneModule } = {
 	ShockChain = require(script.Parent.ShockChain),
@@ -289,6 +334,41 @@ local SCENES: { [string]: SceneModule } = {
 	CutThrough = CutThrough,
 	NowhereToDuck = NowhereToDuck,
 	TotalEclipse = TotalEclipse,
+	-- S3-4.
+	HesTheFake = require(script.Parent.HesTheFake),
+	TrustNoOne = require(script.Parent.TrustNoOne),
+	CrystalGarden = CrystalGarden,
+	DoNotTouch = DoNotTouch,
+	LastRites = LastRites,
+	TheGreatEqualizer = require(script.Parent.TheGreatEqualizer),
+	HitTheFloor = HitTheFloor,
+	TheFloorIsLava = TheFloorIsLava,
+	LifeInsurance = LifeInsurance,
+	TheyWereNeverTombs = TheyWereNeverTombs,
+	ManyHappyReturns = ManyHappyReturns,
+	NineLives = NineLives,
+	PickUpTheSpare = PickUpTheSpare,
+	ContentsUnderPressure = ContentsUnderPressure,
+	KnockKnock = KnockKnock,
+	FistSalute = FistSalute,
+	GroupHug = GroupHug,
+	HeartToHeart = HeartToHeart,
+	Undermined = Undermined,
+	FountainOfYouth = FountainOfYouth,
+	FiveMinutesAgo = FiveMinutesAgo,
+	TimesUp = TimesUp,
+	KnuckleSandwich = KnuckleSandwich,
+	FourAgainstOne = FourAgainstOne,
+	TemperTantrum = TemperTantrum,
+	TableFlip = TableFlip,
+	GiveMeTwenty = GiveMeTwenty,
+	ShockAndAwe = ShockAndAwe,
+	HigherGround = HigherGround,
+	RoundTable = RoundTable,
+	FindersKeepers = FindersKeepers,
+	MillionYearNap = MillionYearNap,
+	OneWord = OneWord,
+	UntilSomethingBreaks = UntilSomethingBreaks,
 }
 
 -- Who draws what goes on after a cast: by a FighterProc's cue, and for a DelayedBlast by the ultimate.
@@ -350,6 +430,51 @@ local LASTING: { [string]: LaterModule } = {
 	Shade = FallenShades,
 	ShadeHit = FallenShades,
 	ShadeGone = FallenShades,
+	-- Morphique's passive.
+	Face = BorrowedFace,
+	CurtainCall = BorrowedFace,
+	-- Bokpai's: what broke off him, and what grew out of him.
+	Splinter = RoughEdges,
+	Garden = RoughEdges,
+	Conductor = RoughEdges,
+	CrystalHit = DoNotTouch,
+	CrystalBurst = DoNotTouch,
+	CrystalBack = DoNotTouch,
+	CrystalGone = DoNotTouch,
+	-- Arkangel's passive: his feathers.
+	Feather = NextOfKin,
+	NextOfKin = NextOfKin,
+	-- Absorbing Guy's passive.
+	MadeOf = MadeOfYou,
+	-- Rama Tit's.
+	Payday = PyramidScheme,
+	PolicyPaid = LifeInsurance,
+	PolicyOver = LifeInsurance,
+	PolicyGone = LifeInsurance,
+	ShipShot = TheyWereNeverTombs,
+	ShipsLeave = TheyWereNeverTombs,
+	Pressure = ContentsUnderPressure,
+	Hugged = GroupHug,
+	Tantrum = TemperTantrum,
+	TantrumMore = TemperTantrum,
+	TantrumOver = TemperTantrum,
+	LiftMiss = HigherGround,
+	LiftDown = HigherGround,
+	Shelter = DuckAndCover,
+	Sheltered = DuckAndCover,
+	ShelterOver = DuckAndCover,
+	Spoiler = PickedOut,
+	SpoilerRight = PickedOut,
+	Grudge = PickedOut,
+	MarkOver = PickedOut,
+	Tool = TheRightTool,
+	ToolFire = TheRightTool,
+	Misery = MiseryLovesCompany,
+	-- Dark Bolt's echoes and his passive, Masteros's last slam and his passive.
+	EchoUp = OneWord,
+	Hush = NotAWord,
+	Broke = UntilSomethingBreaks,
+	Trophy = TrophyRoom,
 }
 -- The ones without the ultimate's own hit sound: nothing hits, or what hits has a sound already.
 local SILENT: { [string]: boolean } = {
@@ -381,6 +506,37 @@ local SILENT: { [string]: boolean } = {
 	Shade = true,
 	ShadeHit = true,
 	ShadeGone = true,
+	Face = true,
+	CurtainCall = true,
+	Splinter = true,
+	Garden = true,
+	Conductor = true,
+	CrystalBurst = true,
+	CrystalGone = true,
+	Feather = true,
+	NextOfKin = true,
+	MadeOf = true,
+	Payday = true,
+	PolicyGone = true,
+	ShipsLeave = true,
+	Pressure = true,
+	Hugged = true,
+	TantrumMore = true,
+	TantrumOver = true,
+	LiftMiss = true,
+	LiftDown = true,
+	Shelter = true,
+	Sheltered = true,
+	ShelterOver = true,
+	Spoiler = true,
+	SpoilerRight = true,
+	Grudge = true,
+	MarkOver = true,
+	Tool = true,
+	ToolFire = true,
+	Misery = true,
+	EchoUp = true,
+	Broke = true,
 }
 -- How long the art of a FighterProc takes to get to the enemy: the hit that comes with it shows then
 -- (and without the standard burst of a passive's hit).
@@ -403,6 +559,11 @@ local LANDS: { [string]: number } = {
 	Prism = 0.14,
 	-- (With its shade on the screen, the hit waits for that one's blow instead: holdFor.)
 	ShadeHit = 0.15,
+	CurtainCall = 0.14,
+	Splinter = 0.16,
+	Conductor = 0.14,
+	NextOfKin = 0.24,
+	ShipShot = 0.13,
 }
 -- For a cue whose hit lands when its art says so: takes what shows that hit. Nil for any other cue
 -- (LANDS), and when the art isn't there. `root` is the fighter's the cue came from.
@@ -423,10 +584,20 @@ local BLASTS: { [string]: LaterModule } = {
 	GiveAndTake = GiveAndTake,
 	NowhereToDuck = NowhereToDuck,
 	TotalEclipse = TotalEclipse,
+	LastRites = LastRites,
+	HitTheFloor = HitTheFloor,
+	TheFloorIsLava = TheFloorIsLava,
+	ManyHappyReturns = ManyHappyReturns,
+	ContentsUnderPressure = ContentsUnderPressure,
+	TableFlip = TableFlip,
+	RoundTable = RoundTable,
+	MillionYearNap = MillionYearNap,
 }
 -- The same for each tick of a pool (PoolTick), by the ultimate.
 local TICKS: { [string]: LaterModule } = {
 	HalfLife = HalfLife,
+	TheFloorIsLava = TheFloorIsLava,
+	OneWord = OneWord,
 }
 
 -- How long what lands with a finale takes to land: by the ultimate for a DelayedBlast, by the cue for a
@@ -448,6 +619,16 @@ local FINALES: { [string]: number } = {
 	RowSweep = 0.1,
 	NowhereToDuck = 0.2,
 	TotalEclipse = 0.16,
+	CrystalBurst = 0.12,
+	LastRites = 0.14,
+	HitTheFloor = 0.12,
+	TheFloorIsLava = 0.2,
+	ManyHappyReturns = 0.22,
+	ContentsUnderPressure = 0.14,
+	TableFlip = 0.12,
+	RoundTable = 0.48,
+	MillionYearNap = 0.24,
+	Tantrum = 0.1,
 }
 
 -- Whether the ultimate still hits after its scene (a blast, a pool, birds): those hits show at once.
@@ -476,14 +657,21 @@ local function hitsLater(ultimate: HeroDefinitions.Ultimate): boolean
 		or ultimate.giveTake ~= nil
 		or ultimate.pierce ~= nil
 		or ultimate.rows ~= nil
+		or ultimate.monolith ~= nil
+		or ultimate.fleet ~= nil
+		or ultimate.tantrum ~= nil
 end
 
 -- The wave is over (or the battle dropped what was still to land): whatever still goes on ends. Ms.
 -- Wonder's fists, Metal Monger's duds, the second Phantom, Radioactive Guy's Half-Life, Ezzkil Sten's wires
--- and his open hole, Red Dynamo's wheel, Canto's rings, and Sentri's sun and his eclipse wait for the next
--- wave if there is one (`carry`).
-local function releaseLasting(layer: Frame, carry: boolean?)
+-- and his open hole, Red Dynamo's wheel, Canto's rings, Sentri's sun and his eclipse, Bokpai's splinters,
+-- Rama Tit's policies, B-Bomb's pressure, Exudos' discs and Wonder Skroll's force field wait for the next wave if there is one (`carry`).
+-- Masteros's trophies hang until the battle is over: also when the player is asked about a revive (`asked`).
+local function releaseLasting(layer: Frame, carry: boolean?, asked: boolean?)
 	Wingmen.release(layer)
+	if not carry and not asked then
+		TrophyRoom.release(layer)
+	end
 	if not carry then
 		GoBig.release(layer)
 		HighFive.release(layer)
@@ -496,6 +684,11 @@ local function releaseLasting(layer: Frame, carry: boolean?)
 		OnLoan.release(layer)
 		GoodMorning.release(layer)
 		TotalEclipse.release(layer)
+		RoughEdges.release(layer)
+		LifeInsurance.release(layer)
+		ContentsUnderPressure.release(layer)
+		RoundTable.release(layer)
+		TheRightTool.release(layer)
 	end
 	SwatTeam.release(layer)
 	InsideJob.release(layer)
@@ -513,6 +706,20 @@ local function releaseLasting(layer: Frame, carry: boolean?)
 	CutThrough.release(layer)
 	NowhereToDuck.release(layer)
 	FallenShades.release(layer)
+	BorrowedFace.release(layer)
+	DoNotTouch.release(layer)
+	LastRites.release(layer)
+	HitTheFloor.release(layer)
+	TheFloorIsLava.release(layer)
+	TheyWereNeverTombs.release(layer)
+	ManyHappyReturns.release(layer)
+	GroupHug.release(layer)
+	TemperTantrum.release(layer)
+	TableFlip.release(layer)
+	HigherGround.release(layer)
+	MillionYearNap.release(layer)
+	DuckAndCover.release(layer)
+	PickedOut.release(layer)
 end
 
 -- A fighter fell. (Ms. Wonder's fist still comes down, the duds still go off, The Drop plays on and Sentri's sun
@@ -525,6 +732,10 @@ local function fallen(layer: Frame, source: number, root: Frame)
 	DailyDose.fallen(root)
 	ZeroDay.fallen(root)
 	BowDown.fallen(root)
+	LastRites.fallen(root)
+	NextOfKin.fallen(root)
+	HigherGround.fallen(root)
+	PickedOut.fallen(root)
 	SwatTeam.release(layer, source)
 	InsideJob.release(layer, source)
 	EverybodySolos.release(layer, source)
@@ -538,6 +749,16 @@ local function fallen(layer: Frame, source: number, root: Frame)
 	NoFlyZone.release(layer, source)
 	OnLoan.release(layer, source)
 	GoodMorning.release(layer, source)
+	BorrowedFace.release(layer, source)
+	RoughEdges.release(layer, source)
+	DoNotTouch.release(layer, source)
+	HitTheFloor.release(layer, source)
+	TheyWereNeverTombs.release(layer, source)
+	ContentsUnderPressure.release(layer, source)
+	TemperTantrum.release(layer, source)
+	DuckAndCover.release(layer, source)
+	PickedOut.release(layer, source)
+	TheRightTool.release(layer, source)
 end
 
 -- The screen closes.
@@ -570,6 +791,26 @@ local function clearLasting(layer: Frame)
 	GoodMorning.clear(layer)
 	TotalEclipse.clear(layer)
 	FallenShades.clear(layer)
+	BorrowedFace.clear(layer)
+	RoughEdges.clear(layer)
+	DoNotTouch.clear(layer)
+	LastRites.clear(layer)
+	HitTheFloor.clear(layer)
+	TheFloorIsLava.clear(layer)
+	LifeInsurance.clear(layer)
+	TheyWereNeverTombs.clear(layer)
+	ManyHappyReturns.clear(layer)
+	ContentsUnderPressure.clear(layer)
+	GroupHug.clear(layer)
+	TemperTantrum.clear(layer)
+	TableFlip.clear(layer)
+	HigherGround.clear(layer)
+	RoundTable.clear(layer)
+	MillionYearNap.clear(layer)
+	DuckAndCover.clear(layer)
+	PickedOut.clear(layer)
+	TheRightTool.clear(layer)
+	TrophyRoom.clear(layer)
 end
 
 local WORDS: { [HeroDefinitions.UltimateKind]: string } = {
@@ -795,6 +1036,40 @@ local WORDS: { [HeroDefinitions.UltimateKind]: string } = {
 	CutThrough = "VRRRAAAK!",
 	NowhereToDuck = "ZZZ-KRASSH!",
 	TotalEclipse = "RISE AND SHINE!",
+	HesTheFake = "GOTCHA!",
+	TrustNoOne = "WHO'S WHO?!",
+	CrystalGarden = "KRA-SHINNNK!",
+	DoNotTouch = "TOLD YOU!",
+	LastRites = "SHHHINK!",
+	TheGreatEqualizer = "ALL EVEN!",
+	HitTheFloor = "FLOORED!",
+	TheFloorIsLava = "HOT! HOT! HOT!",
+	LifeInsurance = "SIGN HERE!",
+	TheyWereNeverTombs = "LIFTOFF!",
+	ManyHappyReturns = "MISSED ME?",
+	NineLives = "NINE LIVES!",
+	PickUpTheSpare = "SPARE!",
+	ContentsUnderPressure = "KA-BLOOEY!",
+	KnockKnock = "KNOCK, KNOCK!",
+	FistSalute = "SALUTE!",
+	GroupHug = "SQUEEZE!",
+	HeartToHeart = "BA-DUMP!",
+	Undermined = "MIND THE GAP!",
+	FountainOfYouth = "GUSHER!",
+	FiveMinutesAgo = "TOO LATE!",
+	TimesUp = "TIME'S UP!",
+	KnuckleSandwich = "CLAP!",
+	FourAgainstOne = "FOUR TO ONE!",
+	TemperTantrum = "WAAAH!",
+	TableFlip = "TABLE FLIP!",
+	GiveMeTwenty = "DISMISSED!",
+	ShockAndAwe = "AT EASE!",
+	HigherGround = "UPSY-DAISY!",
+	RoundTable = "DINNER'S SERVED!",
+	FindersKeepers = "FINDERS KEEPERS!",
+	MillionYearNap = "WAKEY WAKEY!",
+	OneWord = "NO.",
+	UntilSomethingBreaks = "BREAK!",
 }
 
 return {

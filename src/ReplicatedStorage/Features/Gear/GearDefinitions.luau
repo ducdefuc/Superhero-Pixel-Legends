@@ -1,13 +1,14 @@
 --!strict
 -- Every piece of gear in the game, by id: Act 1's 80 and Act 2's 80, eight for each of their ten
--- chapters (a Rare weapon, armor and accessory, two Epic, two Legendary and a Mythic), then the modes'
--- own. Most are the owner's, from item sheets (2026-12-10 and 2026-12-24) and Reptile's Scaly Plate
+-- chapters (a Rare weapon, armor and accessory, two Epic, two Legendary and a Mythic), Act 3's 80, eight a
+-- chapter too (three Epic, two Legendary, two Mythic, of which one is an armor, and a Secret), then the
+-- modes' own. Most are the owner's, from item sheets (2026-12-10 and 2026-12-24) and Reptile's Scaly Plate
 -- (2026-12-13). The rest came when both acts went from nine chapters to ten (2026-12-24). Ten of Act
 -- 2's Rares came that day too, one a chapter. The same day the owner took out ten Rare pieces of Act
 -- 1, which had four a chapter: Server/Gear/ReplacedGear says what a player's copy becomes, and their
 -- ids are never used again. A piece's `act` is the chapter that drops it (StoryRules.chapterGear;
 -- Claude's reading of the sheets), in the story act `storyAct`. Their art is on the item sheets in
--- src/assets/Story_Mode (Act_1/Chapter_N, Act_2), or for a piece added later its own picture there
+-- src/assets/Story_Mode (Act_1/Chapter_N, Act_2, Act_3/Chapter_N), or for a piece added later its own picture there
 -- (tools/sprites cuts them; SpriteSheets.gear). The last two chapters of an act share the sheet the
 -- owner drew for its old chapter 9, and each has a sheet of new pieces.
 --
@@ -213,11 +214,11 @@ local GearDefinitions: { [string]: GearDefinition } = {
 			cooldown = 20,
 			effects = {
 				{ kind = "Strike", to = "Front", power = 1.8 },
-				{ kind = "Status", effect = "Wither", to = "Struck", strength = 0.08, seconds = 4 },
+				{ kind = "Status", effect = "Bleed", to = "Struck", strength = 0.08, seconds = 4 },
 				{ kind = "Strike", to = "LeastHp", power = 2.2 },
-				{ kind = "Status", effect = "Wither", to = "Struck", strength = 0.08, seconds = 4 },
+				{ kind = "Status", effect = "Bleed", to = "Struck", strength = 0.08, seconds = 4 },
 				{ kind = "Strike", to = "Back", power = 2.6 },
-				{ kind = "Status", effect = "Wither", to = "Struck", strength = 0.08, seconds = 4 },
+				{ kind = "Status", effect = "Bleed", to = "Struck", strength = 0.08, seconds = 4 },
 			},
 		},
 	},
@@ -371,7 +372,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 			blocks = {
 				{
 					on = "Crit",
-					effects = { { kind = "Status", effect = "Wither", to = "Target", strength = 0.18, seconds = 4 } },
+					effects = { { kind = "Status", effect = "Bleed", to = "Target", strength = 0.18, seconds = 4 } },
 				},
 			},
 		},
@@ -3146,6 +3147,1764 @@ local GearDefinitions: { [string]: GearDefinition } = {
 			},
 		},
 	},
+	-- Story Act 3, Age of Evolution (owner, 2026-12-29): each chapter drops 3 Epics, 2 Legendaries, 2 Mythics and 1
+	-- Secret. The item sheets have seven a chapter; the eighth, each chapter's Mythic armor, is on two sheets of its own
+	-- (docs/GEAR_PLAN.md, "Story Act 3"). Names, stats, passives and abilities are Claude's.
+	-- Act 3, chapter 1 (Morphique).
+	BrotherhoodKnife = {
+		name = "Brotherhood Knife",
+		slot = "Weapon",
+		rarity = "Epic",
+		act = 1,
+		storyAct = 3,
+		main = "attack",
+		favored = "critDamage",
+		passive = {
+			name = "Knife in the Dark",
+			blocks = {
+				{
+					on = "Always",
+					when = { targetBusy = true },
+					effects = { { kind = "Mod", stat = "damage", value = 0.11 } },
+				},
+			},
+		},
+	},
+	BrotherhoodVest = {
+		name = "Brotherhood Vest",
+		slot = "Armor",
+		rarity = "Epic",
+		act = 1,
+		storyAct = 3,
+		main = "maxHp",
+		favored = "lifesteal",
+		passive = {
+			name = "Rally the Cause",
+			blocks = { { on = "Hit", every = 4, effects = { { kind = "Energy", to = "Team", amount = 1.5 } } } },
+		},
+	},
+	PsionicCirclet = {
+		name = "Psionic Circlet",
+		slot = "Accessory",
+		rarity = "Epic",
+		act = 1,
+		storyAct = 3,
+		main = "energyGain",
+		favored = "special",
+		passive = {
+			name = "Mind Static",
+			blocks = {
+				{
+					on = "EnemySpecial",
+					effects = { { kind = "Status", effect = "Weaken", to = "Attacker", strength = 0.2, seconds = 2 } },
+				},
+			},
+		},
+	},
+	CrescentReaper = {
+		name = "Crescent Reaper",
+		slot = "Weapon",
+		rarity = "Legendary",
+		act = 1,
+		storyAct = 3,
+		main = "attack",
+		favored = "attackSpeed",
+		passive = {
+			name = "Follow Through",
+			blocks = { { on = "Kill", effects = { { kind = "Strike", to = "OthersInPlace", power = 1.5 } } } },
+		},
+	},
+	HornguardCarapace = {
+		name = "Hornguard Carapace",
+		slot = "Armor",
+		rarity = "Legendary",
+		act = 1,
+		storyAct = 3,
+		main = "maxHp",
+		favored = "attack",
+		passive = {
+			name = "Horns Out",
+			blocks = { { on = "Hit", every = 3, effects = { { kind = "Strike", to = "Attacker", power = 0.9 } } } },
+		},
+	},
+	MetamorphBlades = {
+		name = "Metamorph Blades",
+		slot = "Weapon",
+		rarity = "Mythic",
+		act = 1,
+		storyAct = 3,
+		main = "attack",
+		favored = "critChance",
+		passive = {
+			name = "Two Faces",
+			blocks = {
+				{ on = "Attack", every = 2, offset = 1, effects = { { kind = "Mod", stat = "damage", value = 0.45 } } },
+				{ on = "Attack", every = 2, offset = 2, effects = { { kind = "Heal", to = "Self", share = 0.009 } } },
+			},
+		},
+		ability = {
+			name = "Anyone Could Be Her",
+			cooldown = 22,
+			effects = {
+				{ kind = "Strike", to = "AllInPlace", power = 1.5 },
+				{ kind = "Status", effect = "Confuse", to = "Struck", strength = 0.15, seconds = 3 },
+			},
+		},
+	},
+	ShapeshiftersHide = {
+		name = "Shapeshifter's Hide",
+		slot = "Armor",
+		rarity = "Mythic",
+		act = 1,
+		storyAct = 3,
+		main = "maxHp",
+		favored = "dodge",
+		passive = {
+			name = "Borrowed Face",
+			blocks = {
+				{
+					on = "Hit",
+					every = 6,
+					effects = {
+						{ kind = "Halve", share = 0 },
+						{ kind = "Status", effect = "Confuse", to = "Attacker", strength = 0.15, seconds = 3 },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Perfect Disguise",
+			cooldown = 22,
+			effects = {
+				{ kind = "Strike", to = "MostHp", power = 1.5 },
+				{ kind = "Status", effect = "Taunt", to = "Self", seconds = 4 },
+				{ kind = "Status", effect = "Guard", to = "Self", strength = 0.35, seconds = 4 },
+				{ kind = "Status", effect = "Reflect", to = "Self", strength = 0.3, seconds = 4 },
+			},
+		},
+	},
+	CrownOfEvolution = {
+		name = "Crown of Evolution",
+		slot = "Accessory",
+		rarity = "Secret",
+		act = 1,
+		storyAct = 3,
+		main = "special",
+		favored = "energyGain",
+		passive = {
+			name = "Rapid Mutation",
+			blocks = {
+				{
+					on = "Timer",
+					seconds = 5,
+					inTurn = true,
+					options = {
+						{ name = "Claws", effects = { { kind = "Buff", stat = "damage", value = 0.25, seconds = 5 } } },
+						{
+							name = "Hide",
+							effects = { { kind = "Buff", stat = "damageTaken", value = -0.12, seconds = 5 } },
+						},
+						{ name = "Spark", effects = { { kind = "Energy", to = "Self", amount = 7 } } },
+					},
+					effects = {},
+				},
+			},
+		},
+		ability = {
+			name = "The Next Step",
+			cooldown = 24,
+			effects = {
+				{ kind = "Status", effect = "Might", to = "Team", strength = 0.15, seconds = 5 },
+				{ kind = "Status", effect = "Haste", to = "Team", strength = 0.1, seconds = 5 },
+				{ kind = "Energy", to = "Team", amount = 2 },
+			},
+		},
+	},
+	-- Act 3, chapter 2 (Senti Robot).
+	HunterRifle = {
+		name = "Hunter Rifle",
+		slot = "Weapon",
+		rarity = "Epic",
+		act = 2,
+		storyAct = 3,
+		main = "attack",
+		favored = "critChance",
+		passive = {
+			name = "Target Lock",
+			blocks = {
+				{
+					on = "Attack",
+					effects = { { kind = "Stack", stat = "attackSpeed", value = 0.02, max = 0.1, scope = "Target" } },
+				},
+			},
+		},
+	},
+	HunterPlating = {
+		name = "Hunter Plating",
+		slot = "Armor",
+		rarity = "Epic",
+		act = 2,
+		storyAct = 3,
+		main = "maxHp",
+		favored = "damageReduction",
+		passive = {
+			name = "Learning Curve",
+			blocks = {
+				{ on = "Hit", effects = { { kind = "Stack", stat = "damageTaken", value = -0.01, max = -0.06 } } },
+			},
+		},
+	},
+	HunterVisor = {
+		name = "Hunter Visor",
+		slot = "Accessory",
+		rarity = "Epic",
+		act = 2,
+		storyAct = 3,
+		main = "critChance",
+		favored = "critDamage",
+		passive = {
+			name = "Weak Point Scan",
+			blocks = {
+				{
+					on = "Timer",
+					seconds = 6,
+					effects = {
+						{ kind = "Status", effect = "ArmorBreak", to = "MostHp", strength = 0.13, seconds = 2 },
+					},
+				},
+			},
+		},
+	},
+	HunterBeamCannon = {
+		name = "Hunter Beam Cannon",
+		slot = "Weapon",
+		rarity = "Legendary",
+		act = 2,
+		storyAct = 3,
+		main = "attack",
+		favored = "special",
+		passive = {
+			name = "Clean Sweep",
+			blocks = { { on = "Attack", every = 3, effects = { { kind = "Strike", to = "AllBehind", power = 0.37 } } } },
+		},
+	},
+	PrimeHunterArmor = {
+		name = "Prime Hunter Armor",
+		slot = "Armor",
+		rarity = "Legendary",
+		act = 2,
+		storyAct = 3,
+		main = "maxHp",
+		favored = "energyGain",
+		passive = {
+			name = "Countermeasures",
+			blocks = {
+				{
+					on = "EnemySpecial",
+					effects = { { kind = "Status", effect = "Guard", to = "Self", strength = 0.14, seconds = 3 } },
+				},
+			},
+		},
+	},
+	AdaptiveCore = {
+		name = "Adaptive Core",
+		slot = "Accessory",
+		rarity = "Mythic",
+		act = 2,
+		storyAct = 3,
+		main = "attack",
+		favored = "special",
+		passive = {
+			name = "Learned Behavior",
+			blocks = {
+				{
+					on = "EnemySpecial",
+					effects = { { kind = "Stack", stat = "damage", value = 0.05, max = 0.2, scope = "Battle" } },
+				},
+			},
+		},
+		ability = {
+			name = "Search and Destroy",
+			cooldown = 24,
+			effects = {
+				{ kind = "Strike", to = "AllEnemies", power = 2 },
+				{ kind = "Status", effect = "ArmorBreak", to = "Struck", strength = 0.1, seconds = 3 },
+			},
+		},
+	},
+	OverseerWarplate = {
+		name = "Overseer Warplate",
+		slot = "Armor",
+		rarity = "Mythic",
+		act = 2,
+		storyAct = 3,
+		main = "maxHp",
+		favored = "damageReduction",
+		passive = {
+			name = "Return Fire",
+			blocks = {
+				{
+					on = "Hit",
+					every = 3,
+					effects = { { kind = "Halve" }, { kind = "Strike", to = "Attacker", power = 0.6 } },
+				},
+			},
+		},
+		ability = {
+			name = "Hunter Protocol",
+			cooldown = 20,
+			effects = {
+				{ kind = "Status", effect = "Taunt", to = "Self", seconds = 5 },
+				{ kind = "Status", effect = "Guard", to = "Self", strength = 0.3, seconds = 5 },
+				{ kind = "Energy", to = "Self", amount = 10 },
+			},
+		},
+	},
+	FinalDirective = {
+		name = "Final Directive",
+		slot = "Weapon",
+		rarity = "Secret",
+		act = 2,
+		storyAct = 3,
+		main = "attack",
+		favored = "critChance",
+		passive = {
+			name = "Termination Order",
+			blocks = {
+				{
+					on = "Always",
+					when = { targetBelow = 0.4 },
+					effects = { { kind = "Mod", stat = "damage", value = 0.4 } },
+				},
+				{
+					on = "Kill",
+					effects = { { kind = "Status", effect = "Haste", to = "Self", strength = 0.2, seconds = 4 } },
+				},
+			},
+		},
+		ability = {
+			name = "Prime Directive",
+			cooldown = 20,
+			effects = {
+				{ kind = "Strike", to = "MostHp", power = 5 },
+				{ kind = "Status", effect = "Stun", to = "Struck", seconds = 0.75 },
+				{ kind = "Status", effect = "ArmorBreak", to = "Struck", strength = 0.2, seconds = 4 },
+			},
+		},
+	},
+	-- Act 3, chapter 3 (Jugg Titan).
+	PistonHammer = {
+		name = "Piston Hammer",
+		slot = "Weapon",
+		rarity = "Epic",
+		act = 3,
+		storyAct = 3,
+		main = "attack",
+		favored = "attackSpeed",
+		passive = {
+			name = "Full Stroke",
+			blocks = {
+				{
+					on = "Attack",
+					every = 6,
+					effects = {
+						{ kind = "Mod", stat = "damage", value = 0.4 },
+						{ kind = "Status", effect = "Stun", to = "Target", seconds = 0.3 },
+					},
+				},
+			},
+		},
+	},
+	EnhancedCombatVest = {
+		name = "Enhanced Combat Vest",
+		slot = "Armor",
+		rarity = "Epic",
+		act = 3,
+		storyAct = 3,
+		main = "maxHp",
+		favored = "attackSpeed",
+		passive = {
+			name = "Emergency Dose",
+			blocks = {
+				{
+					on = "HpBelow",
+					share = 0.5,
+					effects = { { kind = "Status", effect = "Regen", to = "Self", strength = 0.017, seconds = 4 } },
+				},
+			},
+		},
+	},
+	EnhancerSerum = {
+		name = "Enhancer Serum",
+		slot = "Accessory",
+		rarity = "Epic",
+		act = 3,
+		storyAct = 3,
+		main = "attack",
+		favored = "attackSpeed",
+		passive = {
+			name = "Peak Hours",
+			blocks = {
+				{
+					on = "Always",
+					when = { waveTime = 5 },
+					effects = { { kind = "Mod", stat = "damage", value = 0.18 } },
+				},
+			},
+		},
+	},
+	MagmaMace = {
+		name = "Magma Mace",
+		slot = "Weapon",
+		rarity = "Legendary",
+		act = 3,
+		storyAct = 3,
+		main = "attack",
+		favored = "special",
+		passive = {
+			name = "Cracked Ground",
+			blocks = {
+				{
+					on = "Attack",
+					every = 4,
+					effects = {
+						{ kind = "Strike", to = "OthersInPlace", power = 0.35 },
+						{ kind = "Status", effect = "Burn", to = "Target", strength = 0.1, seconds = 3 },
+					},
+				},
+			},
+		},
+	},
+	UnstoppableArmor = {
+		name = "Unstoppable Armor",
+		slot = "Armor",
+		rarity = "Legendary",
+		act = 3,
+		storyAct = 3,
+		main = "maxHp",
+		favored = "damageReduction",
+		passive = {
+			name = "Gather Momentum",
+			blocks = { { on = "Attack", effects = { { kind = "Stack", stat = "damage", value = 0.015, max = 0.15 } } } },
+		},
+	},
+	TitansRubyHeart = {
+		name = "Titan's Ruby Heart",
+		slot = "Accessory",
+		rarity = "Mythic",
+		act = 3,
+		storyAct = 3,
+		main = "maxHp",
+		favored = "damageReduction",
+		passive = {
+			name = "Heavy Heartbeat",
+			blocks = {
+				{
+					on = "Timer",
+					seconds = 8,
+					effects = {
+						{ kind = "Status", effect = "Shield", to = "Self", strength = 0.08 },
+						{ kind = "Empower", attacks = 1, value = 0.8 },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Nothing Stops It",
+			cooldown = 22,
+			effects = {
+				{ kind = "Strike", to = "AllInPlace", power = 1.75 },
+				{ kind = "Status", effect = "Stun", to = "Struck", seconds = 0.5 },
+			},
+		},
+	},
+	LivingMagmaArmor = {
+		name = "Living Magma Armor",
+		slot = "Armor",
+		rarity = "Mythic",
+		act = 3,
+		storyAct = 3,
+		main = "maxHp",
+		favored = "lifesteal",
+		passive = {
+			name = "Lava Skin",
+			blocks = {
+				{
+					on = "Hit",
+					cooldown = 3,
+					effects = { { kind = "Status", effect = "Burn", to = "Attacker", strength = 0.2, seconds = 3 } },
+				},
+				{
+					on = "Always",
+					when = { selfBelow = 0.5 },
+					effects = { { kind = "Mod", stat = "damageTaken", value = -0.1 } },
+				},
+			},
+		},
+		ability = {
+			name = "Walking Volcano",
+			cooldown = 20,
+			effects = {
+				{ kind = "Status", effect = "Taunt", to = "Self", seconds = 4 },
+				{ kind = "Status", effect = "Guard", to = "Self", strength = 0.25, seconds = 4 },
+				{ kind = "Status", effect = "Burn", to = "AllInPlace", strength = 0.25, seconds = 4 },
+			},
+		},
+	},
+	CataclysmAxe = {
+		name = "Cataclysm Axe",
+		slot = "Weapon",
+		rarity = "Secret",
+		act = 3,
+		storyAct = 3,
+		main = "attack",
+		favored = "critDamage",
+		passive = {
+			name = "Molten Edge",
+			blocks = {
+				{
+					on = "Attack",
+					every = 3,
+					effects = { { kind = "Status", effect = "Burn", to = "Target", strength = 0.15, seconds = 4 } },
+				},
+				{
+					on = "Always",
+					when = { targetHas = { "Burn" } },
+					effects = { { kind = "Mod", stat = "damage", value = 0.12 } },
+				},
+			},
+		},
+		ability = {
+			name = "Split the Mountain",
+			cooldown = 24,
+			effects = {
+				{ kind = "Strike", to = "AllInPlace", power = 2 },
+				{ kind = "Status", effect = "Burn", to = "Struck", strength = 0.3, seconds = 4 },
+				{ kind = "Status", effect = "ArmorBreak", to = "Struck", strength = 0.1, seconds = 3 },
+			},
+		},
+	},
+	-- Act 3, chapter 4 (Bladetooth, Professor Magnet).
+	MagneticLance = {
+		name = "Magnetic Lance",
+		slot = "Weapon",
+		rarity = "Epic",
+		act = 4,
+		storyAct = 3,
+		main = "attack",
+		favored = "special",
+		passive = {
+			name = "Pulled In",
+			blocks = { { on = "Attack", every = 5, effects = { { kind = "Strike", to = "Back", power = 0.8 } } } },
+		},
+	},
+	ScrapIronPlate = {
+		name = "Scrap Iron Plate",
+		slot = "Armor",
+		rarity = "Epic",
+		act = 4,
+		storyAct = 3,
+		main = "maxHp",
+		favored = "damageReduction",
+		passive = {
+			name = "Scrap Collector",
+			blocks = {
+				{ on = "AnyKill", effects = { { kind = "Status", effect = "Shield", to = "Self", strength = 0.03 } } },
+			},
+		},
+	},
+	LodestonePendant = {
+		name = "Lodestone Pendant",
+		slot = "Accessory",
+		rarity = "Epic",
+		act = 4,
+		storyAct = 3,
+		main = "damageReduction",
+		favored = "maxHp",
+		passive = {
+			name = "Return to Sender",
+			blocks = {
+				{
+					on = "Hit",
+					when = { attackerRanged = true },
+					effects = { { kind = "Strike", to = "Attacker", power = 0.5 } },
+				},
+			},
+		},
+	},
+	BladetoothsClaws = {
+		name = "Bladetooth's Claws",
+		slot = "Weapon",
+		rarity = "Legendary",
+		act = 4,
+		storyAct = 3,
+		main = "attack",
+		favored = "lifesteal",
+		passive = {
+			name = "Feral",
+			blocks = {
+				{
+					on = "Crit",
+					effects = {
+						{ kind = "Status", effect = "Bleed", to = "Target", strength = 0.3, seconds = 4 },
+						{ kind = "Heal", to = "Self", share = 0.02 },
+					},
+				},
+			},
+		},
+	},
+	MagnetsRegalia = {
+		name = "Magnet's Regalia",
+		slot = "Armor",
+		rarity = "Legendary",
+		act = 4,
+		storyAct = 3,
+		main = "maxHp",
+		favored = "energyGain",
+		passive = {
+			name = "Iron Filings",
+			blocks = {
+				{
+					on = "Hit",
+					every = 5,
+					effects = {
+						{ kind = "Status", effect = "ArmorBreak", to = "AllInPlace", strength = 0.08, seconds = 3 },
+					},
+				},
+			},
+		},
+	},
+	CrownOfPolarity = {
+		name = "Crown of Polarity",
+		slot = "Accessory",
+		rarity = "Mythic",
+		act = 4,
+		storyAct = 3,
+		main = "special",
+		favored = "energyGain",
+		passive = {
+			name = "North and South",
+			blocks = {
+				{
+					on = "Timer",
+					seconds = 6,
+					inTurn = true,
+					options = {
+						{
+							name = "North",
+							effects = {
+								{
+									kind = "Status",
+									effect = "ArmorBreak",
+									to = "AllInPlace",
+									strength = 0.1,
+									seconds = 3,
+								},
+							},
+						},
+						{
+							name = "South",
+							effects = { { kind = "Status", effect = "Shield", to = "Team", strength = 0.025 } },
+						},
+					},
+					effects = {},
+				},
+			},
+		},
+		ability = {
+			name = "Iron Storm",
+			cooldown = 24,
+			effects = {
+				{ kind = "Strike", to = "Random", power = 0.75 },
+				{ kind = "Strike", to = "Random", power = 0.75 },
+				{ kind = "Strike", to = "Random", power = 0.75 },
+				{ kind = "Strike", to = "Random", power = 0.75 },
+				{ kind = "Strike", to = "Random", power = 0.75 },
+				{ kind = "Strike", to = "Random", power = 0.75 },
+				{ kind = "Strike", to = "Random", power = 0.75 },
+				{ kind = "Strike", to = "Random", power = 0.75 },
+				{ kind = "Status", effect = "ArmorBreak", to = "AllInPlace", strength = 0.12, seconds = 4 },
+			},
+		},
+	},
+	MagneticSovereignArmor = {
+		name = "Magnetic Sovereign Armor",
+		slot = "Armor",
+		rarity = "Mythic",
+		act = 4,
+		storyAct = 3,
+		main = "maxHp",
+		favored = "dodge",
+		passive = {
+			name = "Repulsion",
+			blocks = {
+				{
+					on = "Hit",
+					when = { chance = 0.25 },
+					effects = {
+						{ kind = "Strike", to = "Attacker", power = 0.6 },
+						{ kind = "Status", effect = "Stun", to = "Attacker", seconds = 0.5 },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Magnetic Shell",
+			cooldown = 20,
+			effects = {
+				{ kind = "Status", effect = "Guard", to = "Team", strength = 0.2, seconds = 4 },
+				{ kind = "Status", effect = "Shield", to = "Team", strength = 0.04 },
+			},
+		},
+	},
+	PoleshiftBlade = {
+		name = "Poleshift Blade",
+		slot = "Weapon",
+		rarity = "Secret",
+		act = 4,
+		storyAct = 3,
+		main = "attack",
+		favored = "attackSpeed",
+		passive = {
+			name = "Long Arm",
+			blocks = { { on = "Attack", effects = { { kind = "Strike", to = "Back", power = 0.42 } } } },
+		},
+		ability = {
+			name = "Crush the Field",
+			cooldown = 26,
+			effects = {
+				{ kind = "Strike", to = "AllInPlace", power = 2.4 },
+				{ kind = "Status", effect = "Stun", to = "Struck", seconds = 0.75 },
+			},
+		},
+	},
+	-- Act 3, chapter 5 (Absorbing Guy, Abom).
+	GammaKnuckles = {
+		name = "Gamma Knuckles",
+		slot = "Weapon",
+		rarity = "Epic",
+		act = 5,
+		storyAct = 3,
+		main = "attack",
+		favored = "critDamage",
+		passive = {
+			name = "Bad Temper",
+			blocks = {
+				{
+					on = "Always",
+					when = { selfBelow = 0.5 },
+					effects = { { kind = "Mod", stat = "damage", value = 0.25 } },
+				},
+			},
+		},
+	},
+	GammaHazardPlate = {
+		name = "Gamma Hazard Plate",
+		slot = "Armor",
+		rarity = "Epic",
+		act = 5,
+		storyAct = 3,
+		main = "maxHp",
+		favored = "lifesteal",
+		passive = {
+			name = "Soak It Up",
+			blocks = { { on = "Hit", every = 4, effects = { { kind = "Heal", to = "Self", share = 0.033 } } } },
+		},
+	},
+	GammaShardNecklace = {
+		name = "Gamma Shard Necklace",
+		slot = "Accessory",
+		rarity = "Epic",
+		act = 5,
+		storyAct = 3,
+		main = "critChance",
+		favored = "attack",
+		passive = {
+			name = "Fallout",
+			blocks = {
+				{
+					on = "Kill",
+					by = "Hit",
+					effects = {
+						{ kind = "Status", effect = "Poison", to = "AllInPlace", strength = 0.01, seconds = 4 },
+					},
+				},
+			},
+		},
+	},
+	IrradiatedGauntlet = {
+		name = "Irradiated Gauntlet",
+		slot = "Weapon",
+		rarity = "Legendary",
+		act = 5,
+		storyAct = 3,
+		main = "attack",
+		favored = "maxHp",
+		passive = {
+			name = "Half-Life",
+			blocks = {
+				{
+					on = "Attack",
+					every = 5,
+					effects = {
+						{ kind = "Mod", stat = "damage", value = 0.35 },
+						{ kind = "Status", effect = "Poison", to = "Target", strength = 0.01, seconds = 6 },
+					},
+				},
+			},
+		},
+	},
+	GammaReactorPlate = {
+		name = "Gamma Reactor Plate",
+		slot = "Armor",
+		rarity = "Legendary",
+		act = 5,
+		storyAct = 3,
+		main = "maxHp",
+		favored = "attack",
+		passive = {
+			name = "Meltdown",
+			blocks = {
+				{ on = "HpBelow", share = 0.5, effects = { { kind = "Strike", to = "AllInPlace", power = 0.8 } } },
+			},
+		},
+	},
+	AbominableHeart = {
+		name = "Abominable Heart",
+		slot = "Accessory",
+		rarity = "Mythic",
+		act = 5,
+		storyAct = 3,
+		main = "maxHp",
+		favored = "attack",
+		passive = {
+			name = "Bigger Every Time",
+			blocks = {
+				{
+					on = "AnyKill",
+					effects = {
+						{ kind = "Stack", stat = "damage", value = 0.02, max = 0.16, scope = "Battle" },
+						{ kind = "Heal", to = "Self", share = 0.015 },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Gamma Quake",
+			cooldown = 22,
+			effects = {
+				{ kind = "Strike", to = "AllInPlace", power = 1.85 },
+				{ kind = "Status", effect = "Poison", to = "Struck", strength = 0.01, seconds = 6 },
+			},
+		},
+	},
+	AbsorbingHide = {
+		name = "Absorbing Hide",
+		slot = "Armor",
+		rarity = "Mythic",
+		act = 5,
+		storyAct = 3,
+		main = "maxHp",
+		favored = "damageReduction",
+		passive = {
+			name = "Hard as What Hits It",
+			blocks = {
+				{
+					on = "Hit",
+					effects = { { kind = "Stack", stat = "damageTaken", value = -0.012, max = -0.12, scope = "Wave" } },
+				},
+			},
+		},
+		ability = {
+			name = "Stone, Steel, Anything",
+			cooldown = 20,
+			effects = {
+				{ kind = "Status", effect = "Guard", to = "Self", strength = 0.4, seconds = 5 },
+				{ kind = "Status", effect = "Reflect", to = "Self", strength = 0.4, seconds = 5 },
+			},
+		},
+	},
+	GammaKingsGauntlet = {
+		name = "Gamma King's Gauntlet",
+		slot = "Weapon",
+		rarity = "Secret",
+		act = 5,
+		storyAct = 3,
+		main = "attack",
+		favored = "critDamage",
+		passive = {
+			name = "Twice the Fist",
+			blocks = {
+				{
+					on = "Attack",
+					every = 4,
+					effects = {
+						{ kind = "Mod", stat = "damage", value = 1.1 },
+						{ kind = "Status", effect = "Poison", to = "Target", strength = 0.01, seconds = 4 },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Ground Zero",
+			cooldown = 26,
+			effects = {
+				{ kind = "Strike", to = "MostHp", power = 4.5 },
+				{ kind = "Strike", to = "AllInPlace", power = 1.5 },
+				{ kind = "Status", effect = "Poison", to = "Struck", strength = 0.01, seconds = 6 },
+			},
+		},
+	},
+	-- Act 3, chapter 6 (B-Bomb, Red Angry Hero).
+	BreachingHammer = {
+		name = "Breaching Hammer",
+		slot = "Weapon",
+		rarity = "Epic",
+		act = 6,
+		storyAct = 3,
+		main = "attack",
+		favored = "special",
+		passive = {
+			name = "Breach and Clear",
+			blocks = {
+				{ on = "Attack", first = true, effects = { { kind = "Strike", to = "AllInPlace", power = 0.55 } } },
+			},
+		},
+	},
+	GammaTrooperArmor = {
+		name = "Gamma Trooper Armor",
+		slot = "Armor",
+		rarity = "Epic",
+		act = 6,
+		storyAct = 3,
+		main = "maxHp",
+		favored = "dodge",
+		passive = {
+			name = "Dig In",
+			blocks = {
+				{
+					on = "Always",
+					when = { waveTime = 6 },
+					effects = { { kind = "Mod", stat = "damageTaken", value = -0.09 } },
+				},
+			},
+		},
+	},
+	CommandersAmulet = {
+		name = "Commander's Amulet",
+		slot = "Accessory",
+		rarity = "Epic",
+		act = 6,
+		storyAct = 3,
+		main = "special",
+		favored = "critChance",
+		passive = {
+			name = "Open Fire",
+			blocks = {
+				{
+					on = "OwnUltimate",
+					effects = { { kind = "Status", effect = "Might", to = "Others", strength = 0.08, seconds = 4 } },
+				},
+			},
+		},
+	},
+	RedHotAxe = {
+		name = "Red-Hot Axe",
+		slot = "Weapon",
+		rarity = "Legendary",
+		act = 6,
+		storyAct = 3,
+		main = "attack",
+		favored = "attackSpeed",
+		passive = {
+			name = "Running Hot",
+			blocks = {
+				{
+					on = "Always",
+					when = { afterUltimate = 5 },
+					effects = { { kind = "Mod", stat = "attackSpeed", value = 0.21 } },
+				},
+			},
+		},
+	},
+	PressurePlateArmor = {
+		name = "Pressure Plate Armor",
+		slot = "Armor",
+		rarity = "Legendary",
+		act = 6,
+		storyAct = 3,
+		main = "maxHp",
+		favored = "attack",
+		passive = {
+			name = "Under Pressure",
+			blocks = { { on = "Hit", effects = { { kind = "Stack", stat = "damage", value = 0.015, max = 0.15 } } } },
+		},
+	},
+	RedlineCore = {
+		name = "Redline Core",
+		slot = "Accessory",
+		rarity = "Mythic",
+		act = 6,
+		storyAct = 3,
+		main = "attack",
+		favored = "critDamage",
+		passive = {
+			name = "Chain Detonation",
+			blocks = {
+				{ on = "TeamCrit", every = 5, effects = { { kind = "Strike", to = "AllInPlace", power = 0.9 } } },
+			},
+		},
+		ability = {
+			name = "Red Alert",
+			cooldown = 24,
+			effects = {
+				{ kind = "Strike", to = "Random", power = 1 },
+				{ kind = "Strike", to = "Random", power = 1 },
+				{ kind = "Strike", to = "Random", power = 1 },
+				{ kind = "Strike", to = "Random", power = 1 },
+				{ kind = "Strike", to = "Random", power = 1 },
+				{ kind = "Status", effect = "Burn", to = "AllInPlace", strength = 0.35, seconds = 4 },
+			},
+		},
+	},
+	SupergammaArmor = {
+		name = "Supergamma Armor",
+		slot = "Armor",
+		rarity = "Mythic",
+		act = 6,
+		storyAct = 3,
+		main = "maxHp",
+		favored = "lifesteal",
+		passive = {
+			name = "Never Cools Down",
+			blocks = {
+				{
+					on = "Always",
+					when = { selfBelow = 0.5 },
+					effects = { { kind = "Mod", stat = "damage", value = 0.3 }, { kind = "Regen", share = 0.013 } },
+				},
+			},
+		},
+		ability = {
+			name = "Boiling Over",
+			cooldown = 20,
+			effects = {
+				{ kind = "Status", effect = "Might", to = "Self", strength = 0.4, seconds = 6 },
+				{ kind = "Status", effect = "Haste", to = "Self", strength = 0.2, seconds = 6 },
+			},
+		},
+	},
+	AxeOfTheRedGeneral = {
+		name = "Axe of the Red General",
+		slot = "Weapon",
+		rarity = "Secret",
+		act = 6,
+		storyAct = 3,
+		main = "attack",
+		favored = "critChance",
+		passive = {
+			name = "Rules of Engagement",
+			blocks = {
+				{
+					on = "Crit",
+					effects = { { kind = "Status", effect = "Burn", to = "Target", strength = 0.45, seconds = 4 } },
+				},
+				{
+					on = "Always",
+					when = { targetTough = true },
+					effects = { { kind = "Mod", stat = "damage", value = 0.2 } },
+				},
+			},
+		},
+		ability = {
+			name = "Last Warning",
+			cooldown = 22,
+			effects = {
+				{ kind = "Strike", to = "AllInPlace", power = 0.8 },
+				{ kind = "Strike", to = "AllInPlace", power = 1 },
+				{ kind = "Strike", to = "AllInPlace", power = 1.4 },
+			},
+		},
+	},
+	-- Act 3, chapter 7 (Wonder Skroll Lieutenant, Bokpai, Wonder Skroll).
+	InfiltratorsKris = {
+		name = "Infiltrator's Kris",
+		slot = "Weapon",
+		rarity = "Epic",
+		act = 7,
+		storyAct = 3,
+		main = "attack",
+		favored = "critChance",
+		passive = {
+			name = "Double Agent",
+			blocks = {
+				{
+					on = "Attack",
+					first = true,
+					effects = { { kind = "Status", effect = "Confuse", to = "Target", strength = 0.2, seconds = 3 } },
+				},
+			},
+		},
+	},
+	SkrollSkinsuit = {
+		name = "Skroll Skinsuit",
+		slot = "Armor",
+		rarity = "Epic",
+		act = 7,
+		storyAct = 3,
+		main = "maxHp",
+		favored = "dodge",
+		passive = {
+			name = "Stretch With It",
+			blocks = { { on = "Hit", every = 3, effects = { { kind = "Halve" } } } },
+		},
+	},
+	SkrollGenomeMedallion = {
+		name = "Skroll Genome Medallion",
+		slot = "Accessory",
+		rarity = "Epic",
+		act = 7,
+		storyAct = 3,
+		main = "energyGain",
+		favored = "special",
+		passive = {
+			name = "Copycat",
+			blocks = {
+				{ on = "AnyUltimate", others = true, effects = { { kind = "Energy", to = "Self", amount = 4 } } },
+			},
+		},
+	},
+	FrostclawGauntlet = {
+		name = "Frostclaw Gauntlet",
+		slot = "Weapon",
+		rarity = "Legendary",
+		act = 7,
+		storyAct = 3,
+		main = "attack",
+		favored = "critChance",
+		passive = {
+			name = "Cold Grip",
+			blocks = { { on = "Attack", effects = { { kind = "Chill", count = 5, seconds = 0.6, power = 1.2 } } } },
+		},
+	},
+	CrystalbackArmor = {
+		name = "Crystalback Armor",
+		slot = "Armor",
+		rarity = "Legendary",
+		act = 7,
+		storyAct = 3,
+		main = "maxHp",
+		favored = "damageReduction",
+		passive = {
+			name = "Ice Thorns",
+			blocks = {
+				{
+					on = "Hit",
+					every = 4,
+					effects = {
+						{ kind = "Strike", to = "Attacker", power = 0.5 },
+						{ kind = "Status", effect = "Slow", to = "Attacker", strength = 0.17, seconds = 2 },
+					},
+				},
+			},
+		},
+	},
+	FourfoldSigil = {
+		name = "Fourfold Sigil",
+		slot = "Accessory",
+		rarity = "Mythic",
+		act = 7,
+		storyAct = 3,
+		main = "special",
+		favored = "attack",
+		passive = {
+			name = "Stolen Powers",
+			blocks = {
+				{
+					on = "Timer",
+					seconds = 4,
+					inTurn = true,
+					options = {
+						{
+							name = "Stone",
+							effects = { { kind = "Status", effect = "Shield", to = "Self", strength = 0.06 } },
+						},
+						{ name = "Flame", effects = { { kind = "Strike", to = "Random", power = 1.1 } } },
+						{
+							name = "Ice",
+							effects = { { kind = "Status", effect = "Freeze", to = "MostHp", seconds = 0.55 } },
+						},
+						{ name = "Force", effects = { { kind = "Energy", to = "Self", amount = 7 } } },
+					},
+					effects = {},
+				},
+			},
+		},
+		ability = {
+			name = "All Four at Once",
+			cooldown = 26,
+			effects = {
+				{ kind = "Strike", to = "AllInPlace", power = 1.2 },
+				{ kind = "Status", effect = "Burn", to = "Struck", strength = 0.2, seconds = 4 },
+				{ kind = "Status", effect = "Slow", to = "Struck", strength = 0.2, seconds = 2 },
+				{ kind = "Status", effect = "Shield", to = "Team", strength = 0.02 },
+			},
+		},
+	},
+	UnseenMantle = {
+		name = "Unseen Mantle",
+		slot = "Armor",
+		rarity = "Mythic",
+		act = 7,
+		storyAct = 3,
+		main = "maxHp",
+		favored = "energyGain",
+		passive = {
+			name = "Force Bubble",
+			blocks = {
+				{
+					on = "Timer",
+					seconds = 10,
+					effects = { { kind = "Status", effect = "Shield", to = "LeastHpHero", strength = 0.18 } },
+				},
+			},
+		},
+		ability = {
+			name = "Nobody There",
+			cooldown = 20,
+			effects = {
+				{ kind = "Hide", seconds = 3 },
+				{ kind = "Heal", to = "Self", share = 0.05 },
+				{ kind = "Status", effect = "Shield", to = "Team", strength = 0.06 },
+			},
+		},
+	},
+	WonderFist = {
+		name = "Wonder Fist",
+		slot = "Weapon",
+		rarity = "Secret",
+		act = 7,
+		storyAct = 3,
+		main = "attack",
+		favored = "special",
+		passive = {
+			name = "Rock, Fire, Ice",
+			blocks = {
+				{
+					on = "Attack",
+					every = 6,
+					offset = 2,
+					label = "Rock",
+					effects = { { kind = "Mod", stat = "damage", value = 0.9 } },
+				},
+				{
+					on = "Attack",
+					every = 6,
+					offset = 4,
+					label = "Fire",
+					effects = { { kind = "Status", effect = "Burn", to = "Target", strength = 0.28, seconds = 3 } },
+				},
+				{
+					on = "Attack",
+					every = 6,
+					offset = 6,
+					label = "Ice",
+					effects = { { kind = "Status", effect = "Slow", to = "Target", strength = 0.25, seconds = 1.5 } },
+				},
+			},
+		},
+		ability = {
+			name = "Wonder Punch",
+			cooldown = 24,
+			effects = {
+				{ kind = "Strike", to = "AllInPlace", power = 2.8 },
+				{ kind = "Status", effect = "Burn", to = "Struck", strength = 0.2, seconds = 4 },
+			},
+		},
+	},
+	-- Act 3, chapter 8 (Arkangel, Exudos, Crisis).
+	CelestialKhopesh = {
+		name = "Celestial Khopesh",
+		slot = "Weapon",
+		rarity = "Epic",
+		act = 8,
+		storyAct = 3,
+		main = "attack",
+		favored = "lifesteal",
+		passive = {
+			name = "Cull the Weak",
+			blocks = { { on = "Attack", every = 4, effects = { { kind = "Strike", to = "LeastHp", power = 0.65 } } } },
+		},
+	},
+	TempleGuardianCuirass = {
+		name = "Temple Guardian Cuirass",
+		slot = "Armor",
+		rarity = "Epic",
+		act = 8,
+		storyAct = 3,
+		main = "maxHp",
+		favored = "energyGain",
+		passive = {
+			name = "Still Standing",
+			blocks = { { on = "WaveStart", effects = { { kind = "Heal", to = "Self", share = 0.065 } } } },
+		},
+	},
+	GeneSealPendant = {
+		name = "Gene-Seal Pendant",
+		slot = "Accessory",
+		rarity = "Epic",
+		act = 8,
+		storyAct = 3,
+		main = "maxHp",
+		favored = "lifesteal",
+		passive = {
+			name = "Natural Selection",
+			blocks = { { on = "Kill", by = "Hit", effects = { { kind = "Heal", to = "Self", share = 0.044 } } } },
+		},
+	},
+	ArkangelsWingblade = {
+		name = "Arkangel's Wingblade",
+		slot = "Weapon",
+		rarity = "Legendary",
+		act = 8,
+		storyAct = 3,
+		main = "attack",
+		favored = "attackSpeed",
+		passive = {
+			name = "Loose Feathers",
+			blocks = {
+				{
+					on = "Attack",
+					when = { chance = 0.35 },
+					effects = { { kind = "Strike", to = "Random", power = 0.7 } },
+				},
+			},
+		},
+	},
+	HorsemansPlate = {
+		name = "Horseman's Plate",
+		slot = "Armor",
+		rarity = "Legendary",
+		act = 8,
+		storyAct = 3,
+		main = "maxHp",
+		favored = "attack",
+		passive = {
+			name = "Ride Out",
+			blocks = {
+				{
+					on = "OwnUltimate",
+					effects = { { kind = "Status", effect = "Guard", to = "Self", strength = 0.28, seconds = 3 } },
+				},
+			},
+		},
+	},
+	CrownOfTheFirstOne = {
+		name = "Crown of the First One",
+		slot = "Accessory",
+		rarity = "Mythic",
+		act = 8,
+		storyAct = 3,
+		main = "attack",
+		favored = "maxHp",
+		passive = {
+			name = "Favor the Fittest",
+			blocks = {
+				{
+					on = "Timer",
+					seconds = 8,
+					effects = { { kind = "Status", effect = "Might", to = "Strongest", strength = 0.25, seconds = 4 } },
+				},
+			},
+		},
+		ability = {
+			name = "Only the Strong Remain",
+			cooldown = 24,
+			effects = {
+				{ kind = "Strike", to = "AllInPlace", power = 2 },
+				{ kind = "Strike", to = "LeastHp", power = 3 },
+			},
+		},
+	},
+	CelestialColossusArmor = {
+		name = "Celestial Colossus Armor",
+		slot = "Armor",
+		rarity = "Mythic",
+		act = 8,
+		storyAct = 3,
+		main = "maxHp",
+		favored = "damageReduction",
+		passive = {
+			name = "Outgrow Them",
+			blocks = {
+				{ on = "AnyKill", effects = { { kind = "Grow", value = 0.02, max = 0.2 } } },
+				{ on = "Always", effects = { { kind = "Mod", stat = "damageTaken", value = -0.03 } } },
+			},
+		},
+		ability = {
+			name = "Stand of the Giant",
+			cooldown = 20,
+			effects = {
+				{ kind = "Status", effect = "Taunt", to = "Self", seconds = 5 },
+				{ kind = "Status", effect = "Guard", to = "Self", strength = 0.3, seconds = 5 },
+				{ kind = "Heal", to = "Self", share = 0.05 },
+			},
+		},
+	},
+	ScepterOfEvolution = {
+		name = "Scepter of Evolution",
+		slot = "Weapon",
+		rarity = "Secret",
+		act = 8,
+		storyAct = 3,
+		main = "attack",
+		favored = "energyGain",
+		passive = {
+			name = "Rewritten",
+			blocks = {
+				{
+					on = "Attack",
+					every = 4,
+					effects = {
+						{ kind = "Mod", stat = "damage", value = 0.4 },
+						{ kind = "Status", effect = "Weaken", to = "Target", strength = 0.15, seconds = 4 },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Rewrite the Code",
+			cooldown = 26,
+			effects = {
+				{ kind = "Strike", to = "AllInPlace", power = 1.6 },
+				{ kind = "Status", effect = "Despair", to = "Struck", strength = 0.2, seconds = 4 },
+			},
+		},
+	},
+	-- Act 3, chapter 9 (Tyran, Aberrant Cro, Mole Guy & Gaginto).
+	MoloidCleaver = {
+		name = "Moloid Cleaver",
+		slot = "Weapon",
+		rarity = "Epic",
+		act = 9,
+		storyAct = 3,
+		main = "attack",
+		favored = "critDamage",
+		passive = {
+			name = "From Below",
+			blocks = { { on = "Timer", seconds = 6, effects = { { kind = "Strike", to = "Random", power = 0.85 } } } },
+		},
+	},
+	StonehideArmor = {
+		name = "Stonehide Armor",
+		slot = "Armor",
+		rarity = "Epic",
+		act = 9,
+		storyAct = 3,
+		main = "maxHp",
+		favored = "damageReduction",
+		passive = {
+			name = "Bedrock",
+			blocks = {
+				{
+					on = "Always",
+					when = { selfBelow = 0.5 },
+					effects = { { kind = "Mod", stat = "damageTaken", value = -0.15 } },
+				},
+			},
+		},
+	},
+	EmeraldClawAmulet = {
+		name = "Emerald Claw Amulet",
+		slot = "Accessory",
+		rarity = "Epic",
+		act = 9,
+		storyAct = 3,
+		main = "lifesteal",
+		favored = "critChance",
+		passive = {
+			name = "Feeding Time",
+			blocks = { { on = "Crit", effects = { { kind = "Heal", to = "Self", share = 0.045 } } } },
+		},
+	},
+	VolcanicMaul = {
+		name = "Volcanic Maul",
+		slot = "Weapon",
+		rarity = "Legendary",
+		act = 9,
+		storyAct = 3,
+		main = "attack",
+		favored = "special",
+		passive = {
+			name = "Aftershock",
+			blocks = {
+				{
+					on = "Attack",
+					every = 4,
+					effects = {
+						{
+							kind = "Delay",
+							seconds = 1,
+							effects = { { kind = "Strike", to = "AllInPlace", power = 0.33 } },
+						},
+					},
+				},
+			},
+		},
+	},
+	ThreeHeadedDragonMail = {
+		name = "Three-Headed Dragon Mail",
+		slot = "Armor",
+		rarity = "Legendary",
+		act = 9,
+		storyAct = 3,
+		main = "maxHp",
+		favored = "attack",
+		passive = {
+			name = "Three Mouths to Feed",
+			blocks = {
+				{
+					on = "Hit",
+					every = 4,
+					effects = {
+						{ kind = "Strike", to = "Random", power = 0.4 },
+						{ kind = "Strike", to = "Random", power = 0.4 },
+						{ kind = "Strike", to = "Random", power = 0.4 },
+					},
+				},
+			},
+		},
+	},
+	ScepterOfTheUnderground = {
+		name = "Scepter of the Underground",
+		slot = "Weapon",
+		rarity = "Mythic",
+		act = 9,
+		storyAct = 3,
+		main = "attack",
+		favored = "energyGain",
+		passive = {
+			name = "Monster Call",
+			blocks = {
+				{ on = "Timer", seconds = 7, effects = { { kind = "Strike", to = "AllInPlace", power = 0.65 } } },
+			},
+		},
+		ability = {
+			name = "Gaginto Wakes",
+			cooldown = 26,
+			effects = {
+				{ kind = "Strike", to = "AllInPlace", power = 2.2 },
+				{ kind = "Status", effect = "Stun", to = "Struck", seconds = 0.5 },
+			},
+		},
+	},
+	CrystalGolemArmor = {
+		name = "Crystal Golem Armor",
+		slot = "Armor",
+		rarity = "Mythic",
+		act = 9,
+		storyAct = 3,
+		main = "maxHp",
+		favored = "lifesteal",
+		passive = {
+			name = "Crystal Growth",
+			blocks = {
+				{
+					on = "Timer",
+					seconds = 4,
+					effects = { { kind = "Status", effect = "Shield", to = "Self", strength = 0.06 } },
+				},
+			},
+		},
+		ability = {
+			name = "Crystal Cavern",
+			cooldown = 20,
+			effects = {
+				{ kind = "Strike", to = "AllInPlace", power = 1.1 },
+				{ kind = "Status", effect = "Shield", to = "Team", strength = 0.07 },
+			},
+		},
+	},
+	HeartOfTheDeep = {
+		name = "Heart of the Deep",
+		slot = "Accessory",
+		rarity = "Secret",
+		act = 9,
+		storyAct = 3,
+		main = "special",
+		favored = "attack",
+		passive = {
+			name = "King of Monsters",
+			blocks = { { on = "Always", effects = { { kind = "Aura", stat = "damage", value = 0.045, to = "Team" } } } },
+		},
+		ability = {
+			name = "Wake the Deep",
+			cooldown = 28,
+			effects = {
+				{ kind = "Strike", to = "AllInPlace", power = 0.9 },
+				{ kind = "Strike", to = "AllInPlace", power = 0.9 },
+				{ kind = "Strike", to = "AllInPlace", power = 0.9 },
+				{ kind = "Status", effect = "Slow", to = "Struck", strength = 0.25, seconds = 3 },
+			},
+		},
+	},
+	-- Act 3, chapter 10 (Rama Tit, Red Centuri, Conqueror).
+	ChronalBlade = {
+		name = "Chronal Blade",
+		slot = "Weapon",
+		rarity = "Epic",
+		act = 10,
+		storyAct = 3,
+		main = "attack",
+		favored = "attackSpeed",
+		passive = {
+			name = "Lost Time",
+			blocks = {
+				{
+					on = "Attack",
+					every = 4,
+					effects = {
+						{ kind = "Status", effect = "Slow", to = "Target", strength = 0.1, seconds = 2 },
+						{ kind = "Buff", stat = "attackSpeed", value = 0.05, seconds = 2 },
+					},
+				},
+			},
+		},
+	},
+	TimekeepersSuit = {
+		name = "Timekeeper's Suit",
+		slot = "Armor",
+		rarity = "Epic",
+		act = 10,
+		storyAct = 3,
+		main = "maxHp",
+		favored = "dodge",
+		passive = {
+			name = "Turn Back the Clock",
+			blocks = { { on = "HpBelow", share = 0.5, effects = { { kind = "Heal", to = "Self", share = 0.067 } } } },
+		},
+	},
+	WingsOfTimeAmulet = {
+		name = "Wings of Time Amulet",
+		slot = "Accessory",
+		rarity = "Epic",
+		act = 10,
+		storyAct = 3,
+		main = "attackSpeed",
+		favored = "energyGain",
+		passive = {
+			name = "Time Flies",
+			blocks = {
+				{
+					on = "WaveStart",
+					effects = { { kind = "Status", effect = "Haste", to = "Team", strength = 0.06, seconds = 3 } },
+				},
+			},
+		},
+	},
+	CenturisWarAxe = {
+		name = "Centuri's War Axe",
+		slot = "Weapon",
+		rarity = "Legendary",
+		act = 10,
+		storyAct = 3,
+		main = "attack",
+		favored = "critDamage",
+		passive = {
+			name = "Press the Advantage",
+			blocks = { { on = "Crit", effects = { { kind = "Empower", attacks = 1, value = 1.6 } } } },
+		},
+	},
+	CenturisWarPlate = {
+		name = "Centuri's War Plate",
+		slot = "Armor",
+		rarity = "Legendary",
+		act = 10,
+		storyAct = 3,
+		main = "maxHp",
+		favored = "damageReduction",
+		passive = {
+			name = "Royal Guard",
+			blocks = {
+				{
+					on = "AnyUltimate",
+					effects = { { kind = "Status", effect = "Shield", to = "Self", strength = 0.034 } },
+				},
+			},
+		},
+	},
+	Chronosphere = {
+		name = "Chronosphere",
+		slot = "Accessory",
+		rarity = "Mythic",
+		act = 10,
+		storyAct = 3,
+		main = "energyGain",
+		favored = "attackSpeed",
+		passive = {
+			name = "Borrowed Time",
+			blocks = { { on = "Timer", seconds = 6, effects = { { kind = "Energy", to = "Team", amount = 3 } } } },
+		},
+		ability = {
+			name = "Stop the Clock",
+			cooldown = 26,
+			effects = { { kind = "Status", effect = "TimeStop", to = "AllInPlace", strength = 0.2, seconds = 1.3 } },
+		},
+	},
+	ConquerorsChronalArmor = {
+		name = "Conqueror's Chronal Armor",
+		slot = "Armor",
+		rarity = "Mythic",
+		act = 10,
+		storyAct = 3,
+		main = "maxHp",
+		favored = "energyGain",
+		passive = {
+			name = "Future Self",
+			blocks = {
+				{ on = "WouldFall", once = "Wave", effects = { { kind = "Restore", share = 0.15 } } },
+				{ on = "OwnUltimate", effects = { { kind = "Heal", to = "Self", share = 0.07 } } },
+			},
+		},
+		ability = {
+			name = "Paradox",
+			cooldown = 20,
+			effects = { { kind = "Status", effect = "Haste", to = "Team", strength = 0.15, seconds = 5 } },
+		},
+	},
+	EternitysEdge = {
+		name = "Eternity's Edge",
+		slot = "Weapon",
+		rarity = "Secret",
+		act = 10,
+		storyAct = 3,
+		main = "attack",
+		favored = "special",
+		passive = {
+			name = "It Already Happened",
+			blocks = {
+				{
+					on = "Attack",
+					effects = {
+						{
+							kind = "Delay",
+							to = "Target",
+							seconds = 2,
+							effects = { { kind = "Strike", to = "Target", power = 0.45 } },
+						},
+					},
+				},
+			},
+		},
+		ability = {
+			name = "The Final Hour",
+			cooldown = 30,
+			effects = {
+				{ kind = "Strike", to = "AllEnemies", power = 2.2 },
+				{ kind = "Energy", to = "Team", amount = 10 },
+			},
+		},
+	},
 	-- Boss Rush (Celestial Rush, owner 2026-12-13): four pieces for each of its ten bosses, the last
 	-- four drawn on src/assets/Boss_Rush/<boss>_items.png: three Secret and one Divine, with at least
 	-- three Divine weapons, armors and accessories. `act` 0 is Boss Rush: a boss win only rarely
@@ -5478,7 +7237,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 							refresh = true,
 							effects = {
 								{ kind = "Crit" },
-								{ kind = "Status", effect = "Wither", to = "Target", strength = 0.08, seconds = 4 },
+								{ kind = "Status", effect = "Bleed", to = "Target", strength = 0.08, seconds = 4 },
 							},
 						},
 					},
@@ -6143,6 +7902,344 @@ local GearDefinitions: { [string]: GearDefinition } = {
 			effects = {
 				{ kind = "Status", effect = "Slow", to = "MostHp", strength = 0.4, seconds = 4 },
 				{ kind = "Status", effect = "ArmorBreak", to = "MostHp", strength = 0.2, seconds = 4 },
+			},
+		},
+	},
+	-- The guilds' bag (docs/GUILDS.md): silence and sound, after Dark Bolt.
+	KingsTuningFork = {
+		name = "King's Tuning Fork",
+		slot = "Weapon",
+		rarity = "Legendary",
+		act = 0,
+		main = "attack",
+		favored = "critChance",
+		passive = {
+			name = "Perfect Pitch",
+			blocks = { { on = "Crit", effects = { { kind = "Strike", to = "TwoNear", power = 0.8 } } } },
+		},
+	},
+	SoundproofPlate = {
+		name = "Soundproof Plate",
+		slot = "Armor",
+		rarity = "Legendary",
+		act = 0,
+		main = "maxHp",
+		favored = "damageReduction",
+		passive = {
+			name = "Dead Air",
+			blocks = {
+				{
+					on = "Always",
+					when = { specialHit = true },
+					effects = { { kind = "Mod", stat = "damageTaken", value = -0.26 } },
+				},
+			},
+		},
+	},
+	RoyalEarpiece = {
+		name = "Royal Earpiece",
+		slot = "Accessory",
+		rarity = "Legendary",
+		act = 0,
+		main = "energyGain",
+		favored = "special",
+		passive = {
+			name = "Listening In",
+			blocks = {
+				{ on = "AnyUltimate", others = true, effects = { { kind = "Energy", to = "Self", amount = 5.5 } } },
+			},
+		},
+	},
+	Shoutbreaker = {
+		name = "Shoutbreaker",
+		slot = "Weapon",
+		rarity = "Mythic",
+		act = 0,
+		main = "attack",
+		favored = "attackSpeed",
+		passive = {
+			name = "Cut Off",
+			blocks = {
+				{
+					on = "Attack",
+					when = { chance = 0.25 },
+					effects = {
+						{ kind = "Strike", to = "Target", power = 1 },
+						{ kind = "Hinder", seconds = 1.2 },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Wall of Sound",
+			cooldown = 20,
+			effects = {
+				{ kind = "Strike", to = "AllInPlace", power = 1.5 },
+				{ kind = "Status", effect = "Stun", to = "Struck", seconds = 0.5 },
+			},
+		},
+	},
+	VowOfSilence = {
+		name = "Vow of Silence",
+		slot = "Armor",
+		rarity = "Mythic",
+		act = 0,
+		main = "maxHp",
+		favored = "damageReduction",
+		passive = {
+			name = "Hold Your Breath",
+			blocks = {
+				{
+					on = "EnemySpecial",
+					effects = { { kind = "Status", effect = "Shield", to = "Team", strength = 0.055 } },
+				},
+			},
+		},
+		ability = {
+			name = "Silence Falls",
+			cooldown = 22,
+			effects = {
+				{ kind = "Status", effect = "Seal", to = "AllInPlace", seconds = 4 },
+				{ kind = "Status", effect = "Weaken", to = "AllInPlace", strength = 0.2, seconds = 4 },
+			},
+		},
+	},
+	TheUnspoken = {
+		name = "The Unspoken",
+		slot = "Accessory",
+		rarity = "Mythic",
+		act = 0,
+		main = "critDamage",
+		favored = "special",
+		passive = {
+			name = "Tip of the Tongue",
+			blocks = {
+				{ on = "Timer", seconds = 6, effects = { { kind = "Empower", attacks = 1, value = 1.7 } } },
+			},
+		},
+		ability = {
+			name = "Break the Silence",
+			cooldown = 24,
+			effects = {
+				{ kind = "Strike", to = "AllInPlace", power = 1.8 },
+				{ kind = "Strike", to = "MostHp", power = 3.6 },
+			},
+		},
+	},
+	TheLastWord = {
+		name = "The Last Word",
+		slot = "Weapon",
+		rarity = "Secret",
+		act = 0,
+		main = "attack",
+		favored = "critDamage",
+		passive = {
+			name = "End of Discussion",
+			blocks = {
+				{ on = "Always", effects = { { kind = "Execute", share = 0.08 } } },
+				{ on = "Kill", effects = { { kind = "Energy", to = "Team", amount = 2 } } },
+			},
+		},
+		ability = {
+			name = "And That's Final",
+			cooldown = 26,
+			effects = {
+				{ kind = "Strike", to = "AllEnemies", power = 2.6 },
+				{ kind = "Status", effect = "Seal", to = "Struck", seconds = 3 },
+			},
+		},
+	},
+	-- Infinite's secret boss, Dunphy the Duck (docs/BOSS_FIGHTS.md): three Legendary, two Mythic, two Secret and
+	-- one Divine (owner, 2026-12-30).
+	Quackshot = {
+		name = "Quackshot",
+		slot = "Weapon",
+		rarity = "Legendary",
+		act = 0,
+		main = "attack",
+		favored = "attackSpeed",
+		passive = {
+			name = "Empty the Drum",
+			blocks = {
+				{
+					on = "Attack",
+					every = 6,
+					effects = {
+						{ kind = "Strike", to = "Random", power = 0.25 },
+						{ kind = "Strike", to = "Random", power = 0.25 },
+						{ kind = "Strike", to = "Random", power = 0.25 },
+						{ kind = "Strike", to = "Random", power = 0.25 },
+						{ kind = "Strike", to = "Random", power = 0.25 },
+						{ kind = "Strike", to = "Random", power = 0.25 },
+					},
+				},
+			},
+		},
+	},
+	DownVest = {
+		name = "Down Vest",
+		slot = "Armor",
+		rarity = "Legendary",
+		act = 0,
+		main = "maxHp",
+		favored = "damageReduction",
+		passive = {
+			name = "Off Its Back",
+			blocks = {
+				{
+					on = "Always",
+					effects = {
+						{ kind = "Immune", list = { "Slow", "Weaken", "Blind", "ArmorBreak" } },
+						{ kind = "Mod", stat = "damageTaken", value = -0.03 },
+					},
+				},
+			},
+		},
+	},
+	PowerTie = {
+		name = "Power Tie",
+		slot = "Accessory",
+		rarity = "Legendary",
+		act = 0,
+		main = "special",
+		favored = "energyGain",
+		passive = {
+			name = "Strictly Business",
+			blocks = {
+				{ on = "OwnUltimate", effects = { { kind = "Empower", attacks = 3, value = 0.8 } } },
+			},
+		},
+	},
+	WebbedWarBoots = {
+		name = "Webbed War Boots",
+		slot = "Armor",
+		rarity = "Mythic",
+		act = 0,
+		main = "maxHp",
+		favored = "dodge",
+		always = true,
+		passive = {
+			name = "Calm on Top",
+			blocks = {
+				{ on = "Always", effects = { { kind = "Stat", stat = "dodge", value = 0.02 } } },
+				{
+					on = "Dodge",
+					effects = { { kind = "Buff", stat = "attackSpeed", value = 0.2, seconds = 4 } },
+				},
+			},
+		},
+		ability = {
+			name = "Put Your Foot Down",
+			cooldown = 20,
+			effects = {
+				{ kind = "Strike", to = "AllInPlace", power = 1.7 },
+				{ kind = "Status", effect = "Stun", to = "Struck", seconds = 0.4 },
+			},
+		},
+	},
+	DecoyDuck = {
+		name = "Decoy Duck",
+		slot = "Accessory",
+		rarity = "Mythic",
+		act = 0,
+		main = "maxHp",
+		favored = "damageReduction",
+		passive = {
+			name = "Sitting Duck",
+			blocks = {
+				{ on = "WaveStart", loud = false, effects = { { kind = "Afterimage", decoy = "DecoyDuck" } } },
+				{ on = "Timer", seconds = 8, loud = false, effects = { { kind = "Afterimage", decoy = "DecoyDuck" } } },
+			},
+		},
+		ability = {
+			name = "It's a Trap",
+			cooldown = 22,
+			effects = {
+				{ kind = "Hide", seconds = 2 },
+				{ kind = "Strike", to = "AllInPlace", power = 2.2 },
+			},
+		},
+	},
+	MallardPlate = {
+		name = "Mallard Plate",
+		slot = "Armor",
+		rarity = "Secret",
+		act = 0,
+		main = "maxHp",
+		favored = "damageReduction",
+		passive = {
+			name = "Get Down!",
+			blocks = {
+				{
+					on = "EnemySpecial",
+					effects = {
+						{ kind = "Buff", stat = "damageTaken", value = -0.15, seconds = 4 },
+						{ kind = "Duck" },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Shoulder Pods",
+			cooldown = 26,
+			effects = {
+				{ kind = "Status", effect = "Guard", to = "Team", strength = 0.25, seconds = 4 },
+				{ kind = "Strike", to = "Random", power = 1.4 },
+				{ kind = "Strike", to = "Random", power = 1.4 },
+				{ kind = "Strike", to = "Random", power = 1.4 },
+				{ kind = "Strike", to = "Random", power = 1.4 },
+			},
+		},
+	},
+	NestEgg = {
+		name = "Nest Egg",
+		slot = "Accessory",
+		rarity = "Secret",
+		act = 0,
+		main = "energyGain",
+		favored = "maxHp",
+		passive = {
+			name = "Interest",
+			blocks = {
+				{
+					on = "Timer",
+					seconds = 10,
+					effects = {
+						{ kind = "Heal", to = "Team", share = 0.04 },
+						{ kind = "Energy", to = "Team", amount = 2.5 },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "It's Hatching",
+			cooldown = 28,
+			effects = {
+				{ kind = "Status", effect = "Shield", to = "Team", strength = 0.08 },
+				{ kind = "Status", effect = "Might", to = "Team", strength = 0.2, seconds = 6 },
+			},
+		},
+	},
+	Quackmageddon = {
+		name = "Quackmageddon",
+		slot = "Weapon",
+		rarity = "Divine",
+		act = 0,
+		main = "attack",
+		favored = "critDamage",
+		passive = {
+			name = "What Goes Up",
+			blocks = {
+				{ on = "Attack", every = 4, effects = { { kind = "Missile", power = 2, seconds = 3 } } },
+			},
+		},
+		ability = {
+			name = "The Sky Is Falling",
+			cooldown = 40,
+			effects = {
+				{ kind = "Strike", to = "AllEnemies", power = 4 },
+				{ kind = "Status", effect = "Burn", to = "Struck", strength = 0.25, seconds = 4 },
+				{ kind = "Strike", to = "MostHp", power = 5 },
 			},
 		},
 	},

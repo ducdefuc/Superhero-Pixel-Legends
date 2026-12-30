@@ -111,13 +111,13 @@ Shield Hero's old rival, and a father before he's a soldier. Shield Hero charges
 
 An assassin: she strikes whoever is looking the other way, and nobody is left to tell.
 
-- **Ultimate: No Witnesses** (14.6 of 14). Throws her sai through the line: 1.5x attack to every enemy in place. Then she strikes the enemy with the least HP for 5.5x; if it falls she strikes the next one, up to 4 in all. The one that survives keeps her sai in it and Withers (15% of attack a second, 5 s).
+- **Ultimate: No Witnesses** (14.6 of 14). Throws her sai through the line: 1.5x attack to every enemy in place. Then she strikes the enemy with the least HP for 5.5x; if it falls she strikes the next one, up to 4 in all. The one that survives keeps her sai in it and Bleeds (15% of attack a second, 5 s).
   - *Look:* New: the sai fly out in red arcs; she flickers from enemy to enemy, a red crescent on each, faster every time.
 - **Passive: Unseen Blade** (15.3 of 15). She deals 18% more damage to enemies that are attacking another hero.
-- **Ascended ultimate: Blade Lotus** (16.4 of 16.5). Six sai bloom around the enemies and stab in: 1.1x attack each, at random enemies. Then she cuts a giant X and rips them out: 1.2x attack to every enemy in place, plus 1.1x for each sai in it, and they Wither (8% of attack a second, 4 s).
+- **Ascended ultimate: Blade Lotus** (16.4 of 16.5). Six sai bloom around the enemies and stab in: 1.1x attack each, at random enemies. Then she cuts a giant X and rips them out: 1.2x attack to every enemy in place, plus 1.1x for each sai in it, and they Bleed (8% of attack a second, 4 s).
   - *Why:* The ascended sheet multiplies her sai: two, three, then four in a ring, opening like a flower. The base move hunts one enemy at a time; this one closes on them all.
   - *Look:* The sheet's rings of sai open over the line like petals and close one by one; the huge red X lands and all six fly back to her.
-- **Ascended passive: + Black Mist** (18.8 of 18). When an enemy falls to her, she vanishes for 1 s: no enemy can attack her.
+- **Ascended passive: + Red Mist** (18.8 of 18). When an enemy falls to her, she vanishes for 1 s: no enemy can attack her.
 
 ### Angry Woman: Legendary Tank, Science; ascends as Gamma Justicar
 
@@ -512,7 +512,7 @@ Details settled while building:
 
 ### Aldich Kian (`AldichKianHero`): Legendary Fighter, Science; ascends as Molten Dragon
 
-He put the fire inside himself, and it burns whatever it finds. Angry Hero hits harder the less HP he has; he pays for his fire in HP, grows it back and starts again.
+He put the fire in his own blood, and it burns whatever it finds. Angry Hero hits harder the less HP he has; he pays for his fire in HP, grows it back and starts again.
 
 - **Ultimate: Flash Point** (15.1 of 16.5). Burns a fifth of the HP he has left, all at once, and breathes it out over the line: 3.8x attack to every enemy in place, and 0.2x more for every 10% of HP he had (up to 2x). They Burn (10% of attack a second, 5 s).
   - *Look:* The cracks in his skin light up from his chest to his throat; he leans back, and the sheet's flame waves pour out of his mouth, each wider than the last, over a floor of fire.
@@ -680,7 +680,7 @@ All built 2026-12-25, in the same files as N1's (in `BattleSim.luau`, the table 
 
 - `tools/kits/verify_new_heroes.luau`: 147 checks for N1 to N6, 0 failed. The older kit, rebalance, Act 2 gear, raid boss, World Boss
   and ascension checks that were run still pass. `verify_rarity` has the same 12 misses as after N5.
-- Three N6 checks were wrong and were corrected: Zero-Day's looked at a shot that Iaido Draw doubles, Red Dynamo's count took in Wither
+- Three N6 checks were wrong and were corrected: Zero-Day's looked at a shot that Iaido Draw doubles, Red Dynamo's count took in Bleed
   ticks and several hits in one step, and Titanium Guy's wave-end check turned the TEST LAB off before the cast.
 - All six ultimates watched in scripted fights: at 1x, at 3x with waves ending in the middle and bosses, with heroes falling in the
   middle, and in duels with all three on both sides (played by a script). Belly Flop also against one enemy. All three ascension scenes.

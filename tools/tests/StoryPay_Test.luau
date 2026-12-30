@@ -97,11 +97,11 @@ return function(t)
 				local step = steps * (act.number - 1) + index
 				local pay = StoryRules.winPay(last, difficulty, false)
 				same(`{last} {difficulty} gems`, pay.gems, 40 * step)
-				same(`{last} {difficulty} material`, pay.materials, 30 * step)
+				-- Material starts again at 1x, 2x and 3x in every act (owner, 2026-12-29).
+				same(`{last} {difficulty} material`, pay.materials, 30 * index)
 				same(`{last} {difficulty} hero XP`, pay.heroXp, 840 * step)
 				same(`{last} {difficulty} small scrolls`, pay.smallScrolls, step)
 				same(`{last} {difficulty} first clear`, StoryRules.firstClearGems(last, difficulty), 150 * step)
-				same(`act {act.number} {difficulty}'s times`, StoryRules.topPayScale(act.number, difficulty), step)
 			end
 		end
 		-- Ore climbs slower, in even steps up to 100 at the end of act 5 (owner, 2026-12-24).
@@ -131,6 +131,9 @@ return function(t)
 					for name, amount in pay do
 						local label = `{key} {difficulty} {name}`
 						assert(amount == math.floor(amount), `{label} isn't whole: {amount}`)
+						if name == "materials" then
+							continue
+						end
 						assert(amount >= (was[name] or 0), `{label} drops from {was[name]} to {amount}`)
 						if assert(stage).kind == "Boss" then
 							assert(amount >= (top :: any)[name], `{label} is below act 1's Nightmare: {amount}`)
@@ -139,6 +142,22 @@ return function(t)
 					same(`{key} {difficulty} player XP`, pay.xp, 858)
 					best[kind] = pay
 				end
+			end
+		end
+	end)
+
+	-- The craft prices are the same in every act, so a win's material is too (owner, 2026-12-29: 98 for an
+	-- act 3 goon stage on Nightmare was "literally 2 whole items").
+	t.test("every act pays the same material: 11 to 30 a win, twice on Hard and three times on Nightmare", function()
+		local WANT = { 11, 13, 15, 19, 30 }
+		for _, key in StoryDefinitions.playableKeys() do
+			local _, _, stage = StoryDefinitions.find(key)
+			local base = WANT[StoryRules.payStep(key)]
+			for index, difficulty in DIFFICULTIES do
+				same(`{key} {difficulty}`, StoryRules.winPay(key, difficulty, false).materials, base * index)
+				local first = base * index * (if assert(stage).kind == "Boss" then 2 else 1)
+				same(`{key} {difficulty} first win`, StoryRules.winPay(key, difficulty, true).materials, first)
+				same("on the save", finish(save(), key, difficulty, true).materials, first)
 			end
 		end
 	end)

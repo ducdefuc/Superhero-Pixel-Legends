@@ -63,6 +63,85 @@ export type WorldBossSave = {
 	part: number,
 }
 
+-- An invitation to a guild (docs/GUILDS.md): its name then, who sent it and when.
+export type GuildInvite = { id: string, name: string, by: string, at: number }
+
+-- The guilds' part of the save (Server/Guild/GuildProgress). The guild itself is shared (GuildStore); this is what's
+-- the player's own.
+-- Heroes on CITY PATROL (GuildPatrols): the place and which length it was, when they're home, and the percent of the
+-- loot they bring.
+export type GuildPatrol = { place: string, tier: number, heroes: { string }, ends: number, share: number }
+
+export type GuildRace = { week: number, fights: { [string]: number } }
+
+export type GuildSave = {
+	-- The guild they're in, "" for none, and since when. The guild has the last word on it.
+	id: string,
+	joinedAt: number,
+	-- VALOR given to this guild.
+	given: number,
+	-- When they last left one by themselves.
+	leftAt: number,
+	-- Guilds asked to join: when, by id.
+	asked: { [string]: number },
+	invites: { GuildInvite },
+	tokens: number,
+	-- Guild levels whose reward they had, ever ("5").
+	milestones: { [string]: boolean },
+	-- What the guild gives its members now, kept up to date by GuildService for Passes: its perks' ranks and when
+	-- each boost ends.
+	perks: { [string]: number },
+	boosts: { [string]: number },
+	-- The day (RewardsConfig.dayOf), what was done in it by stat, the missions claimed and the boss fights used.
+	day: number,
+	counts: { [string]: number },
+	claimed: { [string]: boolean },
+	fights: number,
+	-- CITY PATROL's patrols out or not collected yet, one a place.
+	patrols: { GuildPatrol },
+	-- The week (RewardsConfig.weekOf), the places patrolled in it, how often new ones were sent for, their part of the
+	-- guild's missions, the ones claimed and what was bought.
+	week: number,
+	sent: { [string]: boolean },
+	boards: number,
+	weekCounts: { [string]: number },
+	weekClaimed: { [string]: boolean },
+	stock: { [string]: number },
+	-- The season (GuildRules.clock) of what follows: VALOR on the pass, whether ELITE is theirs, the tiers claimed on
+	-- each row, the extra ones after the last tier, season items bought, the boss levels whose crate they had,
+	-- the damage dealt and the best fight.
+	season: number,
+	valor: number,
+	elite: boolean,
+	free: { [string]: boolean },
+	paid: { [string]: boolean },
+	extras: number,
+	bought: { [string]: number },
+	crates: number,
+	dealt: number,
+	best: number,
+	-- Rewards earned before their art was in the game.
+	owedSkins: { string },
+	owedHeroes: { string },
+	-- Loot bags not opened yet, by their id (GuildConfig.BAGS).
+	bags: { [string]: number },
+	-- Boss tickets bought (GuildConfig.TICKET_PACKS), used once the day's fights are gone; seasons and guilds leave them
+	-- alone. What the boss fight going on was paid with: "Day", "Ticket", or "" with none. It comes back if the server
+	-- goes down before the fight is over.
+	tickets: number,
+	fighting: string,
+	-- The guild races (GuildConfig.RACE) they fought in whose places aren't known yet: the week, and the fights for each
+	-- guild in it. Then the ones that are: the best of those guilds' places (0: behind the ones known one by one) and
+	-- the first 10, 25, ... percent it was in, until the prize is claimed.
+	races: { GuildRace },
+	won: { { week: number, place: number, share: number } },
+	-- What the guild hasn't been told yet.
+	unsent: { valor: number, week: number, counts: { [string]: number }, signal: number },
+}
+
+-- The save's part as the client gets it.
+export type GuildPart = GuildSave
+
 -- A rival on the arena's list (docs/ARENA.md): another player, with the power their team had when it was listed and
 -- the tier it was listed as.
 export type ArenaRival = {
@@ -206,6 +285,29 @@ export type BossRushPile = {
 	gems: number,
 	ore: number,
 	emblemTokens: number,
+}
+
+-- The HERO PASS (docs/HERO_PASS.md, HeroPassRules): which one, its points, whether it's bought and the tiers claimed ("5").
+-- `bought`: the ids of every pass ever bought, whose heroes stay in the player's recruits.
+export type HeroPassSave = {
+	id: string,
+	points: number,
+	owned: boolean,
+	claimed: { [string]: boolean },
+	bought: { [string]: boolean },
+}
+
+-- ROUTINES (docs/ROUTINES.md, RoutinesConfig): the day it's for (RewardsConfig.dayOf), the steps done, how far the one in
+-- front of the player is, the counts of the steps that count early by their stat, the extra steps done by id, the gems
+-- that wait for CLAIM (from earlier days too) and how many days' paths were finished.
+export type RoutineSave = {
+	day: number,
+	done: number,
+	count: number,
+	early: { [string]: number },
+	extras: { [string]: boolean },
+	waiting: number,
+	finished: number,
 }
 
 -- MORE > REWARDS' part of the save (Server/Rewards/RewardsProgress, RewardsConfig).
@@ -447,6 +549,9 @@ export type SaveData = {
 	worldBoss: WorldBossSave,
 	raids: RaidsSave,
 	arena: ArenaSave,
+	guild: GuildSave,
+	heroPass: HeroPassSave,
+	routine: RoutineSave,
 	-- MORE > REWARDS: the login calendar, daily quests, achievements and codes.
 	rewards: RewardsSave,
 	-- The Emperor God event's Doom Tokens.
@@ -574,6 +679,9 @@ export type PlayerView = {
 	worldBoss: WorldBossSave,
 	raids: RaidsSave,
 	arena: ArenaView,
+	guild: GuildPart,
+	heroPass: HeroPassSave,
+	routine: RoutineSave,
 	-- MORE > REWARDS and SETTINGS.
 	rewards: RewardsView,
 	-- nil while the event is off.

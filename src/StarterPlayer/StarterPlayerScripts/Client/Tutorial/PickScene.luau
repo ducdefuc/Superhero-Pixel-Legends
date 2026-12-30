@@ -164,6 +164,7 @@ function PickScene.play(gui: ScreenGui, view: View, shake: boolean, flashes: boo
 		put(button, (index - (#heroes + 1) / 2) * gap, ROSTER_Y, gap - 10, ROSTER_H)
 		Theme.gradient(button, color:Lerp(C.Ink, 0.35), color:Lerp(C.Ink, 0.75))
 		local edge = Theme.stroke(button, color, 3)
+		Theme.rarityStroke(edge, HeroDefinitions[id].rarity, color)
 		local face = Kit.portrait("Portrait", UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.96, 0.96), button, false)
 		face.AnchorPoint = center
 		face.ZIndex = 9
@@ -258,7 +259,11 @@ function PickScene.play(gui: ScreenGui, view: View, shake: boolean, flashes: boo
 		for _, pick in picks do
 			local on = table.find(chosen, pick.id) ~= nil
 			pick.check.Visible = on
-			pick.edge.Color = if on then C.EmeraldLight else pick.color
+			Theme.rarityStroke(
+				pick.edge,
+				if on then nil else HeroDefinitions[pick.id].rarity,
+				if on then C.EmeraldLight else pick.color
+			)
 			pick.edge.Thickness = if on then 5 else 3
 			pick.face.ImageColor3 = if on then Color3.fromRGB(120, 130, 150) else C.White
 		end
