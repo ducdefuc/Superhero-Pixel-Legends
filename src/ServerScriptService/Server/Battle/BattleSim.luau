@@ -132,6 +132,8 @@ local BEAM_SPENT = 0.05
 -- seconds from the cast to the first ship's first shot.
 local CRYSTAL_BREAKS = 0.15
 local SHIPS_ARRIVE = 0.9
+-- Lunch Is on Me: the first burger leaves the box once the scene is over.
+local BOX_OPENS = 2.6
 
 -- After one of a hero's abilities fires, its next waits this many seconds (the scene it plays).
 local ABILITY_SCENE = 1.5
@@ -741,6 +743,15 @@ export type Battle = {
 	},
 	-- Life Insurance (Ultimate.insure): one for each hero it covers. They go on in the next wave.
 	policies: { { hero: Fighter, holder: Fighter, remaining: number, below: number, heal: number, energy: number } },
+	-- Lunch Is on Me (Ultimate.crate): each hero's box, the burgers left in it and the seconds to the next.
+	boxes: {
+		{
+			hero: Fighter,
+			timer: number,
+			left: number,
+			crate: { burgers: number, every: number, below: number, heal: number, power: number },
+		}
+	},
 	-- What lands later in the wave: a delayed blast, a Limbo cut (`cut`) or a pool's next tick (`pool`:
 	-- the ticks left after this one, their gap, and the effect it gives).
 	blasts: {
@@ -5469,6 +5480,54 @@ function Lasting.tickFleet(battle: Battle, run: any, dt: number, events: { Battl
 	return true
 end
 
+-- The next burger leaves the box (Ultimate.crate): a hero who needs it eats it, or an enemy gets it. With nobody
+-- hungry and nobody in place it waits. Returns whether the box is gone.
+function Lasting.tickBox(battle: Battle, run: any, dt: number, events: { BattleEvent }): boolean
+	local hero: Fighter, crate = run.hero, run.crate
+	if not hero.alive or hero.dust then
+		emit(events, { kind = "FighterProc", source = hero.id, target = hero.id, cue = "BoxGone" })
+		return true
+	end
+	run.timer -= dt
+	if run.timer > TIMER_DONE then
+		return false
+	end
+	local hungry = false
+	for _, ally in livingHeroes(battle) do
+		hungry = hungry or (ally.hp < ally.maxHp * crate.below and canHeal(ally))
+	end
+	local before = #events + 1
+	local target: Fighter? = if hungry then Lasting.mend(battle, crate.heal, events) else nil
+	local fed = target ~= nil
+	if not fed then
+		local line = {}
+		for _, enemy in enemiesInReach(battle) do
+			if not enemy.sanctuary and not enemy.dust then
+				table.insert(line, enemy)
+			end
+		end
+		target = if #line > 0 then line[battle.rng:NextInteger(1, #line)] else nil
+	end
+	if target == nil then
+		run.timer = 0
+		return false
+	end
+	run.timer += crate.every
+	run.left -= 1
+	-- (Before the heal, which the screen shows with it.)
+	table.insert(events, before, {
+		kind = "FighterProc",
+		source = hero.id,
+		target = target.id,
+		cue = if fed then "BoxFeed" else "BoxThrow",
+		count = run.left,
+	})
+	if not fed then
+		dealDamage(battle, hero, target, rollDamage(battle, hero, crate.power), false, true, events)
+	end
+	return run.left <= 0
+end
+
 -- A hero's policy (Ultimate.insure): it pays when the hero needs it, or a little at the end. Returns whether
 -- it's over.
 function Lasting.tickPolicy(policy: any, dt: number, events: { BattleEvent }): boolean
@@ -5794,6 +5853,11 @@ function Lasting.tick(battle: Battle, dt: number, events: { BattleEvent })
 			table.remove(battle.policies, i)
 		end
 	end
+	for i = #battle.boxes, 1, -1 do
+		if Lasting.tickBox(battle, battle.boxes[i], dt, events) then
+			table.remove(battle.boxes, i)
+		end
+	end
 end
 
 -- The team is gone: nothing of its ultimates lasts.
@@ -5803,6 +5867,7 @@ function Lasting.drop(battle: Battle)
 	table.clear(battle.loans)
 	table.clear(battle.wheels)
 	table.clear(battle.policies)
+	table.clear(battle.boxes)
 	table.clear(battle.blasts)
 end
 
@@ -7712,6 +7777,16 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 			})
 		end
 	end
+	local crate = ultimate.crate
+	if crate and hero.alive then
+		-- A new box takes the place of the one he still has.
+		for i = #battle.boxes, 1, -1 do
+			if battle.boxes[i].hero == hero then
+				table.remove(battle.boxes, i)
+			end
+		end
+		table.insert(battle.boxes, { hero = hero, timer = BOX_OPENS, left = crate.burgers, crate = crate })
+	end
 	if ultimate.busy then
 		hero.busyUntil = battle.elapsed + ultimate.busy
 	end
@@ -9410,6 +9485,7 @@ function BattleSim.new(
 		loans = {},
 		wheels = {},
 		policies = {},
+		boxes = {},
 		shieldTimer = 0,
 		boostTimer = 0,
 		dodgeTimer = 0,

@@ -159,7 +159,7 @@ local function picture(
 		local setGrade = SuperheroTheme.heroGradeBadge(made, UDim2.fromScale(0.5, 0.66), UDim2.fromScale(0.5, 0.34), 12)
 		box = made
 		showHero = function(hero: LeaderboardRules.RowHero)
-			local rarity = HeroDefinitions[hero.heroId].rarity
+			local rarity = HeroDefinitions[hero.heroId].look
 			PlayerPortrait.showHero(art, hero)
 			SuperheroTheme.styleRarityPlate(back, rarity)
 			SuperheroTheme.rarityTrim(trim, rarity)

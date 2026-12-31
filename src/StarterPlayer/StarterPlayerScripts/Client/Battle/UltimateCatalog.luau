@@ -113,6 +113,8 @@ local OneWord = require(script.Parent.OneWord)
 local NotAWord = require(script.Parent.NotAWord)
 local UntilSomethingBreaks = require(script.Parent.UntilSomethingBreaks)
 local TrophyRoom = require(script.Parent.TrophyRoom)
+local LunchIsOnMe = require(script.Parent.LunchIsOnMe)
+local NobodySkipsLunch = require(script.Parent.NobodySkipsLunch)
 
 local SCENES: { [string]: SceneModule } = {
 	ShockChain = require(script.Parent.ShockChain),
@@ -369,6 +371,7 @@ local SCENES: { [string]: SceneModule } = {
 	MillionYearNap = MillionYearNap,
 	OneWord = OneWord,
 	UntilSomethingBreaks = UntilSomethingBreaks,
+	LunchIsOnMe = LunchIsOnMe,
 }
 
 -- Who draws what goes on after a cast: by a FighterProc's cue, and for a DelayedBlast by the ultimate.
@@ -475,6 +478,12 @@ local LASTING: { [string]: LaterModule } = {
 	Hush = NotAWord,
 	Broke = UntilSomethingBreaks,
 	Trophy = TrophyRoom,
+	-- Happy Homan's box and his passive.
+	BoxFeed = LunchIsOnMe,
+	BoxThrow = LunchIsOnMe,
+	BoxGone = LunchIsOnMe,
+	OrderUp = NobodySkipsLunch,
+	Bouncer = NobodySkipsLunch,
 }
 -- The ones without the ultimate's own hit sound: nothing hits, or what hits has a sound already.
 local SILENT: { [string]: boolean } = {
@@ -537,6 +546,10 @@ local SILENT: { [string]: boolean } = {
 	Misery = true,
 	EchoUp = true,
 	Broke = true,
+	BoxFeed = true,
+	BoxGone = true,
+	OrderUp = true,
+	Bouncer = true,
 }
 -- How long the art of a FighterProc takes to get to the enemy: the hit that comes with it shows then
 -- (and without the standard burst of a passive's hit).
@@ -564,6 +577,7 @@ local LANDS: { [string]: number } = {
 	Conductor = 0.14,
 	NextOfKin = 0.24,
 	ShipShot = 0.13,
+	BoxThrow = 0.2,
 }
 -- For a cue whose hit lands when its art says so: takes what shows that hit. Nil for any other cue
 -- (LANDS), and when the art isn't there. `root` is the fighter's the cue came from.
@@ -660,12 +674,14 @@ local function hitsLater(ultimate: HeroDefinitions.Ultimate): boolean
 		or ultimate.monolith ~= nil
 		or ultimate.fleet ~= nil
 		or ultimate.tantrum ~= nil
+		or ultimate.crate ~= nil
 end
 
 -- The wave is over (or the battle dropped what was still to land): whatever still goes on ends. Ms.
 -- Wonder's fists, Metal Monger's duds, the second Phantom, Radioactive Guy's Half-Life, Ezzkil Sten's wires
 -- and his open hole, Red Dynamo's wheel, Canto's rings, Sentri's sun and his eclipse, Bokpai's splinters,
--- Rama Tit's policies, B-Bomb's pressure, Exudos' discs and Wonder Skroll's force field wait for the next wave if there is one (`carry`).
+-- Rama Tit's policies, B-Bomb's pressure, Exudos' discs, Wonder Skroll's force field and Happy Homan's box wait for
+-- the next wave if there is one (`carry`).
 -- Masteros's trophies hang until the battle is over: also when the player is asked about a revive (`asked`).
 local function releaseLasting(layer: Frame, carry: boolean?, asked: boolean?)
 	Wingmen.release(layer)
@@ -689,6 +705,7 @@ local function releaseLasting(layer: Frame, carry: boolean?, asked: boolean?)
 		ContentsUnderPressure.release(layer)
 		RoundTable.release(layer)
 		TheRightTool.release(layer)
+		LunchIsOnMe.release(layer)
 	end
 	SwatTeam.release(layer)
 	InsideJob.release(layer)
@@ -759,6 +776,7 @@ local function fallen(layer: Frame, source: number, root: Frame)
 	DuckAndCover.release(layer, source)
 	PickedOut.release(layer, source)
 	TheRightTool.release(layer, source)
+	LunchIsOnMe.release(layer, source)
 end
 
 -- The screen closes.
@@ -811,6 +829,7 @@ local function clearLasting(layer: Frame)
 	PickedOut.clear(layer)
 	TheRightTool.clear(layer)
 	TrophyRoom.clear(layer)
+	LunchIsOnMe.clear(layer)
 end
 
 local WORDS: { [HeroDefinitions.UltimateKind]: string } = {
@@ -1070,6 +1089,7 @@ local WORDS: { [HeroDefinitions.UltimateKind]: string } = {
 	MillionYearNap = "WAKEY WAKEY!",
 	OneWord = "NO.",
 	UntilSomethingBreaks = "BREAK!",
+	LunchIsOnMe = "ORDER UP!",
 }
 
 return {

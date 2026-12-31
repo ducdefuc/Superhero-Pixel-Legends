@@ -362,7 +362,7 @@ function HeroIconPicker.create(menuLayer: Frame, onPick: (pick: Pick, value: str
 		addTile("", 0, UiIcons.Players, nil)
 		for index, hero in order do
 			local art = HeroArt.of(hero.heroId, hero.ascended, hero.skin)
-			addTile(hero.heroId, index, if art then art.icon.image else "", HeroDefinitions[hero.heroId].rarity)
+			addTile(hero.heroId, index, if art then art.icon.image else "", HeroDefinitions[hero.heroId].look)
 		end
 	end
 

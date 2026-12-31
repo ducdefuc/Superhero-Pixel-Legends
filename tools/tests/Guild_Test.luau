@@ -990,8 +990,9 @@ return function(t)
 	t.test("the race's prizes are the owner's table", function()
 		local want = {
 			{ "#1", 30, 20, 1_000_000, 400 },
-			{ "#2-10", 25, 16, 750_000, 350 },
-			{ "#11-100", 20, 12, 500_000, 300 },
+			{ "#2", 28, 18, 875_000, 375 },
+			{ "#3", 25, 16, 750_000, 350 },
+			{ "#4-10", 20, 12, 500_000, 300 },
 			{ "TOP 10%", 12, 6, 250_000, 150 },
 			{ "TOP 25%", 6, 3, 120_000, 75 },
 			{ "TOP 50%", 4, 2, 60_000, 50 },
@@ -1013,14 +1014,17 @@ return function(t)
 			{
 				{ 1, 10, 1 },
 				{ 2, 10, 2 },
-				{ 10, 10, 2 },
-				{ 11, 10, 3 },
-				{ 100, 100, 3 },
-				{ 0, 10, 4 },
-				{ 0, 25, 5 },
-				{ 0, 50, 6 },
-				{ 0, 100, 7 },
-				{ 0, 0, 7 },
+				{ 3, 10, 3 },
+				{ 4, 10, 4 },
+				{ 10, 100, 4 },
+				{ 11, 10, 5 },
+				{ 11, 25, 6 },
+				{ 100, 100, 8 },
+				{ 0, 10, 5 },
+				{ 0, 25, 6 },
+				{ 0, 50, 7 },
+				{ 0, 100, 8 },
+				{ 0, 0, 8 },
 			}
 		do
 			same(`place {case[1]}, best {case[2]}%`, Rules.raceRow(case[1], case[2]), case[3])
@@ -1040,18 +1044,27 @@ return function(t)
 			{
 				{ 1, 1 },
 				{ 2, 2 },
-				{ 100, 3 },
-				{ 101, 4 },
-				{ 200, 4 },
-				{ 201, 5 },
-				{ 500, 5 },
-				{ 501, 6 },
-				{ 1000, 6 },
-				{ 1001, 7 },
-				{ 2000, 7 },
+				{ 3, 3 },
+				{ 4, 4 },
+				{ 10, 4 },
+				{ 11, 5 },
+				{ 100, 5 },
+				{ 101, 5 },
+				{ 200, 5 },
+				{ 201, 6 },
+				{ 500, 6 },
+				{ 501, 7 },
+				{ 1000, 7 },
+				{ 1001, 8 },
+				{ 2000, 8 },
 			}
 		do
 			same(`guild {case[1]}`, row(case[1]), case[2])
+		end
+		-- 40 guilds: the first ten have their places, and behind them the share counts, known place or not.
+		standings = Rules.standings(table.move(list, 1, 40, 1, {}), 5, true)
+		for _, case in { { 4, 4 }, { 10, 4 }, { 11, 7 }, { 20, 7 }, { 21, 8 }, { 40, 8 } } do
+			same(`guild {case[1]} of 40`, row(case[1]), case[2])
 		end
 		-- Few guilds: a place is always worth at least as much as the share.
 		standings = Rules.standings({ { id = "A", dealt = 9 } }, 5, true)
@@ -1125,9 +1138,9 @@ return function(t)
 		local again = GuildProgress.normalize(data.guild)
 		same("saved", again.won[1].place, 2)
 		local prize, won = GuildProgress.claimRace(data, giveSkin)
-		same("its row", won.name, "#2-10")
-		same("25 bags", prize.bags, 25)
-		same("in the bag", data.guild.bags.SilentKingsBag, 25)
+		same("its row", won.name, "#2")
+		same("28 bags", prize.bags, 28)
+		same("in the bag", data.guild.bags.SilentKingsBag, 28)
 		same("once", (GuildProgress.claimRace(data, giveSkin)), nil)
 		-- Too few fights: nothing.
 		local lazy = member()

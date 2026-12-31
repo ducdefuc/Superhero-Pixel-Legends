@@ -1,12 +1,13 @@
 --!strict
 local FX = require(script.Parent.FighterScene)
 local Art = require(script.Parent.FighterEffects)
+local SkinLooks = require(script.Parent.SkinLooks)
 local m = {}
 function m.play(scene: FX.Scene)
 	local h = FX.holder(scene.effectLayer, "HellfireJudgment", 2.5)
 	local p = scene.pieces
 	scene.holdPose(1.45)
-	Art.wash(h, Color3.fromRGB(91, 19, 0), 0.62, 1.48)
+	Art.wash(h, SkinLooks.wash(scene, Color3.fromRGB(91, 19, 0)), 0.62, 1.48)
 	local at = scene.hero.center
 	for i, spot in scene.screenEnemies or scene.targets do
 		local t = 0.05 + 0.042 * i

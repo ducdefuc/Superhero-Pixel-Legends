@@ -1,12 +1,13 @@
 --!strict
 local FX = require(script.Parent.FighterScene)
 local Art = require(script.Parent.FighterEffects)
+local SkinLooks = require(script.Parent.SkinLooks)
 local m = {}
 function m.play(scene: FX.Scene)
 	local h = FX.holder(scene.effectLayer, "Tempest", 5.3)
 	local p = scene.pieces
 	scene.holdPose(1.45)
-	Art.wash(h, Color3.fromRGB(6, 9, 38), 0.53, 4.68)
+	Art.wash(h, SkinLooks.wash(scene, Color3.fromRGB(6, 9, 38)), 0.53, 4.68)
 	for i = 0, 4 do
 		local cloud = FX.image("Thunderhead", p.cloud, 2, h)
 		cloud.Position = UDim2.fromScale(0.21 * i, 0.12)

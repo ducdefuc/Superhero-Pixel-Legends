@@ -343,6 +343,7 @@ export type UltimateKind =
 	| "MillionYearNap"
 	| "OneWord"
 	| "UntilSomethingBreaks"
+	| "LunchIsOnMe"
 
 -- A status effect an ultimate gives (see StatusEffects), on top of what its kind does. `to` says who
 -- gets it:
@@ -645,6 +646,10 @@ export type Ultimate = {
 	-- `ships` that each fire once a second for `seconds`: `power` times attack at a random enemy in place,
 	-- and the hero with the least HP heals `heal` of its max HP (Eternal Pharaoh's They Were Never Tombs).
 	fleet: { ships: number, seconds: number, power: number, heal: number }?,
+	-- A box of `burgers` that stays with the team, in the next wave too, until it's empty: every `every` seconds the
+	-- hero with the least HP eats one if it's below `below`, and heals `heal` of its max HP. If nobody is, it's
+	-- thrown at a random enemy in place for `power` times attack (Happy Homan's Lunch Is on Me).
+	crate: { burgers: number, every: number, below: number, heal: number, power: number }?,
 	-- The attack each enemy it hits is about to make never happened: it starts over (Red Centuri's Five Minutes
 	-- Ago).
 	unmake: boolean?,
@@ -844,9 +849,13 @@ export type Ultimate = {
 	giant: number?,
 }
 
-export type HeroDefinition = {
+-- What's written below for a hero. HeroDefinition, what everything else gets, has its `look` too.
+type Written = {
 	name: string,
 	rarity: Rarity,
+	-- Only an event gives this hero, so players see it as LIMITED, never as its rarity (owner, 2026-12-31: "hes not
+	-- secret, hes limited"). The rarity still sets how strong it is, and that a copy comes sealed.
+	limited: boolean?,
 	role: Role,
 	-- Who wins against whom in battle (see Origins), as the owner sorted the heroes.
 	origin: Origins.Origin,
@@ -874,6 +883,9 @@ export type HeroDefinition = {
 	-- The ultimate cut-in's color; for a hero without art yet also the block's and its projectile's.
 	color: Color3,
 }
+-- `look`: what its tag says and the colors, borders and stars it's drawn with (SuperheroTheme, MenuKit): its rarity,
+-- or "Limited". Screens show this; rules and numbers go by `rarity`.
+export type HeroDefinition = Written & { look: string }
 
 -- The Titan cycles through these by wave. The Robot draws one per ultimate.
 local INFINITY_STONES: { Passives.Stone } = {
@@ -913,7 +925,7 @@ local CURSES: { Passives.CurseOption } = {
 	{ effect = "Seal" },
 }
 
-local HeroDefinitions: { [string]: HeroDefinition } = {
+local HeroDefinitions: { [string]: Written } = {
 	AngryHero = {
 		name = "Angry Hero",
 		ascendedName = "Primal Worldbreaker",
@@ -8712,7 +8724,8 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		color = Color3.fromRGB(40, 190, 255),
 		stats = {
 			maxHp = 1100,
-			attack = 110,
+			-- Not under 114: a new Secret has more power than a maxed Mythic (owner, 2026-12-22; tools/kits/verify_rarity).
+			attack = 115,
 			attackInterval = 1.2,
 			range = 32,
 			moveSpeed = 10,
@@ -8753,6 +8766,69 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			critChance = 0.08,
 		},
 	},
+	HappyHogan = {
+		name = "Happy Homan",
+		-- Only from the New Year event: his bundle, or a firework (owner, 2026-12-31; docs/NEW_YEAR_EVENT.md).
+		elsewhere = "Only in the New Year event: his bundle, or a very lucky firework",
+		rarity = "Secret",
+		limited = true,
+		role = "Support",
+		origin = "Skill",
+		attackEffect = "Projectile",
+		ultimate = {
+			name = "Lunch Is on Me",
+			kind = "LunchIsOnMe",
+			shape = "Passes",
+			hits = 4,
+			power = 0.55,
+			heal = 0.12,
+			statuses = {
+				{ effect = "Might", to = "Team", seconds = 5, strength = 0.2 },
+			},
+			crate = { burgers = 5, every = 1.5, below = 0.8, heal = 0.08, power = 1 },
+		},
+		passive = {
+			name = "Nobody Skips Lunch",
+			blocks = {
+				{
+					on = "Timer",
+					seconds = 5,
+					loud = false,
+					effects = { { kind = "Feed", share = 0.05, strength = 0.2, seconds = 3 } },
+				},
+				{
+					on = "AllyBelow",
+					share = 0.35,
+					once = "Wave",
+					label = "Head of Security",
+					effects = {
+						{
+							kind = "Status",
+							effect = "Shield",
+							to = "Ally",
+							strength = 0.15,
+							seconds = 10,
+							cue = "Bouncer",
+						},
+						{ kind = "Status", effect = "Stun", to = "Front", seconds = 1 },
+					},
+				},
+			},
+		},
+		color = Color3.fromRGB(240, 160, 70),
+		stats = {
+			maxHp = 1380,
+			attack = 78,
+			attackInterval = 1.1,
+			range = 30,
+			moveSpeed = 10,
+			critChance = 0.1,
+		},
+	},
 }
 
-return HeroDefinitions
+for _, definition in HeroDefinitions do
+	(definition :: any).look = if definition.limited then "Limited" else definition.rarity
+end
+
+return (HeroDefinitions :: any) :: { [string]: HeroDefinition }

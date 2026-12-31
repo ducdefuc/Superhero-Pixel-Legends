@@ -280,7 +280,7 @@ local function portrait(parent: Frame, hero: any, x: number, y: number, w: numbe
 	card.ZIndex = 8
 	Theme.gradient(card, C.PlateTop, C.Ink, 90)
 	local rim = Theme.cardBevel(card, Icons.Slices.Raid.Steel, 9, 0.32)
-	Theme.rarityTrim(rim, Heroes[hero.defId].rarity)
+	Theme.rarityTrim(rim, Heroes[hero.defId].look)
 	local image = Kit.portrait("Portrait", at(0.065, 0.055), at(0.87, 0.86), card, false)
 	local art = Art.of(hero.defId, hero.ascended, hero.skin)
 	image.Image = if art then art.icon.image else ""
@@ -1834,6 +1834,7 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 			if mirrored then mirrorGround.virtual else ground,
 			{
 				source = hero.info.id,
+				skin = hero.info.skin,
 				stage = word,
 				count = count,
 				spots = spots,

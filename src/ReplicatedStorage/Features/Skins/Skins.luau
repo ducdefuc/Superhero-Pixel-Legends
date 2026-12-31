@@ -53,7 +53,7 @@ end
 -- The skin's sealed copy: its name and its rarity, its hero's.
 function Skins.item(skinId: string): (string, string)
 	local skin = SkinDefinitions[skinId]
-	return `{skin.name} Skin`, HeroDefinitions[skin.hero].rarity
+	return `{skin.name} Skin`, HeroDefinitions[skin.hero].look
 end
 
 -- Why the player can't use a sealed copy of the skin, or nil if they can: "Owned" already, or no "Hero" to

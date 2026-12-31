@@ -6,6 +6,7 @@ local FX = require(script.Parent.FighterScene)
 local SceneClock = require(script.Parent.SceneClock)
 local SceneKeeper = require(script.Parent.SceneKeeper)
 local Art = require(script.Parent.FighterEffects)
+local SkinLooks = require(script.Parent.SkinLooks)
 
 local RoundTable = { noHits = true, onScreen = true, impactLater = true }
 
@@ -89,7 +90,7 @@ function RoundTable.update(layer: Frame, ground: Frame, context: FX.Later)
 	local left, right, floor = FX.span(context.spots, context.hero)
 	local x = (left + right) / 2
 	local over = UDim2.fromScale(x, floor - HIGH)
-	Art.wash(g, Color3.fromRGB(26, 6, 40), 0.5, GATHER + TABLE + FALL + 0.35)
+	Art.wash(g, SkinLooks.wash(context, Color3.fromRGB(26, 6, 40)), 0.5, GATHER + TABLE + FALL + 0.35)
 	for i, at in from do
 		FX.lob(h, "Disc", p.disc, at, over, 0.1 + 0.02 * i, GATHER, 0, 0.7, function() end)
 	end

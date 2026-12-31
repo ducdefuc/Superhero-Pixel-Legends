@@ -5,6 +5,10 @@
 -- for the reveal, "Equipped" with the id, or "Sold" with the gems. A request that can't be done
 -- gets "Refused", so the menu can be used again. A newly equipped pet (by Equip, or the first pet
 -- hatched) joins the battle: the wave being fought starts over with it (BattleService.refresh).
+-- "Lock" with a pet's id and true or false locks or unlocks it, answered "Locked" with the id and which,
+-- or "LockRefused": its own word, as a sale, a fuse or an EQUIP may be waiting for "Refused".
+-- "AutoSell" with every ticked box sets AUTO SELL, answered "AutoSellSet", or "AutoSellRefused" without
+-- the Auto Sell Pets pass.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -41,6 +45,27 @@ local function readIds(value: unknown): { number }?
 	return if #ids > 0 and #ids <= Passes.LARGEST_PET_STORAGE then ids else nil
 end
 
+-- The AUTO SELL boxes a client sent, if that's what they are: a short list of strings. Whether each is a
+-- box is up to Hatching.setAutoSell.
+local function readKeys(value: unknown): { string }?
+	if typeof(value) ~= "table" then
+		return nil
+	end
+	local list = value :: { [unknown]: unknown }
+	local most = #PetConfig.AUTO_SELL_RARITIES * #PetConfig.AUTO_SELL_GRADES
+	local keys: { string } = {}
+	for index = 1, most + 1 do
+		local key = list[index]
+		if key == nil then
+			break
+		elseif typeof(key) ~= "string" or #key > 32 then
+			return nil
+		end
+		table.insert(keys, key)
+	end
+	return if #keys <= most then keys else nil
+end
+
 function PetService.start()
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
 	local remote = remotes:WaitForChild("Pets") :: RemoteEvent
@@ -69,6 +94,23 @@ function PetService.start()
 				BattleService.refresh(player)
 				return
 			end
+		elseif action == "Lock" then
+			if isId(value) and typeof(extra) == "boolean" and Hatching.setLocked(data, value :: number, extra) then
+				PlayerDataService.changed(player)
+				remote:FireClient(player, "Locked", value, extra)
+			else
+				remote:FireClient(player, "LockRefused")
+			end
+			return
+		elseif action == "AutoSell" then
+			local keys = readKeys(value)
+			if keys and Hatching.setAutoSell(data, keys) then
+				PlayerDataService.changed(player)
+				remote:FireClient(player, "AutoSellSet")
+			else
+				remote:FireClient(player, "AutoSellRefused")
+			end
+			return
 		elseif action == "Fuse" and isId(value) and isId(extra) then
 			local fused = Hatching.fuse(data, value :: number, extra :: number)
 			if fused then

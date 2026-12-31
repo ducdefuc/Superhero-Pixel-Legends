@@ -6,6 +6,7 @@
 local FX = require(script.Parent.FighterScene)
 local Art = require(script.Parent.FighterEffects)
 local BattleLayout = require(script.Parent.BattleLayout)
+local SkinLooks = require(script.Parent.SkinLooks)
 
 local FourAgainstOne = {}
 
@@ -150,7 +151,7 @@ function FourAgainstOne.play(scene: FX.Scene)
 		end)
 	end
 	FX.pop(g, "Slam", p.ring, foot, DOME + SHUT, { from = 0.4, to = 1.5, time = 0.5, anchor = Vector2.new(0.5, 0.8) })
-	Art.wash(g, Color3.fromRGB(14, 8, 34), 0.5, ROCK + IN + BOUNCE + 0.35)
+	Art.wash(g, SkinLooks.wash(scene, Color3.fromRGB(14, 8, 34)), 0.5, ROCK + IN + BOUNCE + 0.35)
 
 	-- Four: rock, with the other three round it. In, against the far wall, and back.
 	local middle = UDim2.fromScale(x, floor - tall * 0.4)

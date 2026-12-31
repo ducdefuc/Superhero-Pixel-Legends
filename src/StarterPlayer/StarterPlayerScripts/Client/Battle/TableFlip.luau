@@ -154,6 +154,10 @@ function TableFlip.update(layer: Frame, ground: Frame, context: FX.Later)
 	local middle = UDim2.fromScale((left + right) / 2, floor)
 	local wide = right - left + 0.18
 	for _, slab in mine do
+		-- (Up there too long, and it's gone already.)
+		if slab.holder.Parent == nil then
+			continue
+		end
 		local art = slab.art
 		wide = slab.wide
 		-- In front of them now: it comes down on top.

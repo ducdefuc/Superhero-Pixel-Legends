@@ -138,6 +138,7 @@ local HeroAudioMap = {
 		Sentri = "atk_heavy_punch",
 		DarkBolt = "atk_sonic_pulse",
 		Masteros = "atk_heavy_punch",
+		HappyHogan = "atk_throw_heavy",
 		-- Story Act 3's heroes (docs/ACT3_HEROES.md)
 		MorphiqueHero = "atk_gun_shot",
 		BokpaiHero = "atk_heavy_punch",
@@ -688,6 +689,13 @@ local HeroAudioMap = {
 		-- The two Secrets of 2026-12-30.
 		OneWord = { cast = "summon_charge_big", hit = "ult_psychic_wave", impact = "ult_explosion_big" },
 		UntilSomethingBreaks = { cast = "ult_ape_roar", hit = "ult_seismic_slam", impact = "ult_explosion_big" },
+		-- The New Year event's Secret (2026-12-31).
+		LunchIsOnMe = {
+			cast = "ult_radio_orders",
+			hit = "atk_throw_heavy",
+			impact = "ult_seismic_slam",
+			heal = "ult_radiant_heal",
+		},
 	} :: { [string]: UltimateAudio },
 
 	-- Enemy special signature overrides (unlisted -> enemy_special_cast).

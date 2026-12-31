@@ -35,6 +35,7 @@ function Progress.reserve(
 	key: string,
 	count: number,
 	price: number,
+	lasts: number,
 	relist: boolean,
 	now: number,
 	wearer: string?
@@ -55,6 +56,7 @@ function Progress.reserve(
 				end
 				item = mail.item
 				price = mail.start
+				lasts = Rules.relistLasts(mail)
 				a.relist = table.remove(a.mail, i)
 				break
 			end
@@ -62,6 +64,9 @@ function Progress.reserve(
 	else
 		if not Rules.amount(price) or not Rules.amount(count) then
 			return nil, "ENTER A WHOLE PRICE AND QUANTITY"
+		end
+		if not Rules.canLast(lasts) then
+			return nil, "PICK HOW LONG IT RUNS"
 		end
 		for _, pick in Tradeable.list(data, true) do
 			if pick.key == key and count <= pick.count and pick.equipped == wearer then
@@ -75,7 +80,7 @@ function Progress.reserve(
 	if not item then
 		return nil, "ITEM CHANGED. REFRESH YOUR INVENTORY"
 	end
-	local lot = Rules.lot(id, user, item, price, now)
+	local lot = Rules.lot(id, user, item, price, lasts, now)
 	a.listings[id] = lot
 	a.pending = id
 	return lot, nil
@@ -165,7 +170,10 @@ function Progress.deliver(data: Save, user: number, lot: T.Lot): string?
 		return nil
 	end
 	local id, kind = lot.id, lot.state
+	local lasts: number? = nil
 	if user == lot.seller and a.listings[id] then
+		-- From the seller's own copy: the ended lot's `at` is when it ended.
+		lasts = a.listings[id].ends - a.listings[id].at
 		Progress.published(data, id, true, lot.at)
 		a.listings[id] = nil
 	elseif user == lot.buyer and kind == "SOLD" and a.holds[id] and a.holds[id].token == lot.token then
@@ -176,7 +184,15 @@ function Progress.deliver(data: Save, user: number, lot: T.Lot): string?
 		return nil
 	end
 	a.bidOn[id] = nil
-	local mail: T.Mail = { id = id, kind = kind, item = lot.item, at = lot.at, start = lot.start, bid = lot.bid }
+	local mail: T.Mail = {
+		id = id,
+		kind = kind,
+		item = lot.item,
+		at = lot.at,
+		start = lot.start,
+		bid = lot.bid,
+		lasts = lasts,
+	}
 	table.insert(a.mail, 1, mail)
 	log(a, kind, lot.item, if kind == "SOLD" then Rules.net(lot.bid) else lot.bid, lot.at)
 	local name = Tradeable.describe(lot.item)

@@ -37,7 +37,7 @@ them instead of keeping them blocky (`BattleLayout.resampleMode`); blocky shrink
 rows of pixels.
 
 **Red shots and slashes** are drawn as orange explosions (owner, 2026-12-28): `"orange"` on a fighter or background lists the
-boxes on its sheet, `[x0, y0, x1, y1]`, whose reds turn orange in the cut. The sheet itself stays as drawn. `"orangeFrom"` (0 to 1) is how strong a red has to be, so gray rocks with a hint of red stay gray (Red Angry Hero's). `"upright"` names
+boxes on its sheet, `[x0, y0, x1, y1]`, whose reds turn orange in the cut. The sheet itself stays as drawn. `"orangeFrom"` (0 to 1) is how strong a red has to be, so gray rocks with a hint of red stay gray (Red Angry Hero's). `"feet": "between"` stands every pose on the middle between its two feet, for a sheet whose hero would otherwise jump sideways between poses (the New Year skins). `"upright"` names
 the pieces that would land upside down (a runner's shadow, a crack in the floor) and are cut the other way up.
 
 **The pixel filter is off** (owner, 2026-12-12: "no filter at all"; `"filter": false` in
@@ -103,6 +103,7 @@ pictures are for menus and keep their full resolution.
      those parts' pixels inside that box on the sheet (The Above All's pillars and targets, 2026-12-14).
      `effect` and `hitEffect` take a box too (Whip Hero's spark, cut free of the whip's handle).
      `"round": true` beside the box keeps only its oval (Canto's rings, cut out of their trails).
+     `"without": [x0, y0, x1, y1]` leaves a box on the sheet out (the tip of the next pose's star, Happy Homan's).
    - `ultimateEffectsOf`: the hero whose pieces this one's ultimate plays, instead of its own sheet's. Only the
      ascended Panther Hero and Shukri: `shukri_A.png` is drawn as Panther Hero and `panther_hero_A.png` as Shukri, so
      their bodies are swapped but their ultimates' pieces aren't (2026-12-29).

@@ -426,6 +426,39 @@ export type DoomView = {
 	claimable: number,
 }
 
+-- The New Year event's fireworks (Events/NewYearConfig, Server/Events/NewYearProgress). `run` is NewYearConfig.RUN from
+-- the first visit on: `free` were waiting at `at` (epoch seconds, when the next one began to count). `bought` ones come
+-- on top. `reward`: what they pay. `shot`: how many went up.
+export type NewYearSave = {
+	run: number,
+	free: number,
+	bought: number,
+	at: number,
+	reward: "gems" | "ore" | "emblemTokens",
+	shot: number,
+}
+
+-- What the event's window is told of it. Until the first visit (`entered`), `free` are the ones waiting for it.
+export type NewYearView = {
+	entered: boolean,
+	free: number,
+	bought: number,
+	at: number,
+	reward: "gems" | "ore" | "emblemTokens",
+}
+
+-- Something the game's team gave the player (docs/ADMIN_PANEL.md): the grant's id, when it arrived, what it was
+-- (GrantCatalog's kind and id) and whether they saw the window about it. Who gave it is only in the admin log.
+export type AdminGift = {
+	id: string,
+	at: number,
+	kind: string,
+	item: string,
+	count: number,
+	grade: string?,
+	seen: boolean,
+}
+
 -- The player a gift the save's owner is buying is for (ShopService), kept until its receipt is
 -- done so a retried receipt still reaches them. userId 0 for none.
 export type GiftTarget = {
@@ -512,6 +545,8 @@ export type SaveData = {
 	-- AUTO SELL's ticked boxes ("Rare/D", GearUpgrade.autoSellKey): a story drop in one is sold
 	-- the moment it drops.
 	gearAutoSell: { string },
+	-- The pets' AUTO SELL boxes ("Rare/D", PetAutoSell.key): a pet in one is sold the moment it hatches.
+	petAutoSell: { string },
 	-- A reforge waiting for the player to keep the old roll or take the new one: the piece's id (0
 	-- for none) and the new roll's quality.
 	reforgeId: number,
@@ -556,18 +591,24 @@ export type SaveData = {
 	rewards: RewardsSave,
 	-- The Emperor God event's Doom Tokens.
 	doom: DoomSave,
+	-- The New Year event's fireworks.
+	newYear: NewYearSave,
 	-- The Robux shop (docs/MONETIZATION.md, ShopService): Infinity Gems (bought with Robux only),
-	-- the gamepasses owned by ShopConfig pass id ("Bought" or "Gift"), the packs whose doubled first
+	-- the gamepasses owned by ShopConfig pass id ("Bought" or "Gift", see Passes), the packs whose doubled first
 	-- buy was used, the latest purchase ids (receipts), the gift being bought, the purchase log, Beat
 	-- Floor's and SKIP's uses on their days (RewardsConfig.dayOf), the day VIP's daily gift was last claimed, and
 	-- the Robux spent and the VIP level rewards claimed (VipRules). `passUpgrades`: how many
 	-- upgrades of each pass were bought, by pass id (ShopConfig.UPGRADES).
 	infinityGems: number,
 	passes: { [string]: string },
+	-- Sealed gamepasses in the BAG, by pass id: how many copies. Using one puts the pass in `passes`.
+	passItems: { [string]: number },
 	passUpgrades: { [string]: number },
 	packsBought: { string },
 	receipts: { string },
 	giftTarget: GiftTarget,
+	-- What the game's team gave them, oldest first (Server/Admin/Grants): the latest ones, so none arrives twice.
+	adminGifts: { AdminGift },
 	shopLog: { ShopLogEntry },
 	beatFloorDay: number,
 	beatFloorUsed: number,
@@ -662,6 +703,8 @@ export type PlayerView = {
 	ore: number,
 	materials: { [string]: number },
 	gearAutoSell: { string },
+	-- The pets' AUTO SELL boxes, as in the save.
+	petAutoSell: { string },
 	reforge: { id: number, quality: number }?,
 	reforgePity: { [string]: number },
 	-- Each hero's emblem by hero id, the tokens, AUTO SKIP's rarities and the rolls since the last
@@ -686,11 +729,14 @@ export type PlayerView = {
 	rewards: RewardsView,
 	-- nil while the event is off.
 	doom: DoomView?,
+	newYear: NewYearView?,
 	settings: SettingsConfig.Settings,
 	-- The Robux shop, as in the save: Infinity Gems, the passes owned, the packs whose doubled first
 	-- buy was used, Beat Floor's and SKIP's uses today and whether VIP's daily gift can be claimed.
 	infinityGems: number,
 	passes: { [string]: string },
+	-- Sealed gamepasses in the BAG, as in the save.
+	passItems: { [string]: number },
 	-- The upgrades of each pass that count (Passes.upgrades).
 	passUpgrades: { [string]: number },
 	packsBought: { string },

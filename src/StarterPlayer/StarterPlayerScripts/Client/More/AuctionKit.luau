@@ -5,6 +5,7 @@ local LootBags = require(F.Bag.LootBags)
 local Gear = require(F.Gear.GearStats)
 local Heroes = require(F.Heroes.HeroDefinitions)
 local Pets = require(F.Pets.PetStats)
+local ShopConfig = require(F.Shop.ShopConfig)
 local SkinDefinitions = require(F.Skins.SkinDefinitions)
 local Sheets = require(F.Sprites.SpriteSheets)
 local Icons = require(F.UI.UiIcons)
@@ -112,7 +113,7 @@ function K.describe(item)
 	local badge = if item.kind == "Gear"
 		then `{Gear.grade(q)} +{r}`
 		elseif item.kind == "Pets" then `{Pets.grade(q)} {r}★`
-		elseif item.kind == "Heroes" or item.kind == "Skins" then nil
+		elseif item.kind == "Heroes" or item.kind == "Skins" or item.kind == "Passes" then nil
 		else "x" .. item.count
 	return string.upper(title), Kit.RARITY_COLORS[rarity] or C.GoldLight, kind, badge
 end
@@ -143,6 +144,9 @@ function K.details(item)
 		table.insert(lines, "UNUSED SKIN • CAN BE LISTED AGAIN")
 	elseif item.kind == "Bags" then
 		table.insert(lines, "UNOPENED WORLD BOSS LOOT BAG")
+	elseif item.kind == "Passes" then
+		table.insert(lines, "UNUSED GAMEPASS • CAN BE LISTED AGAIN")
+		table.insert(lines, ShopConfig.PASSES[id].blurb)
 	else
 		table.insert(lines, "HATCH THIS EGG IN THE PETS MENU")
 	end
@@ -170,6 +174,8 @@ function K.picture(parent: GuiObject, item, x: number, y: number, w: number, h: 
 		art.Image = Sheets.pets[id].portrait.image
 	elseif item.kind == "Bags" then
 		art.Image = LootBags.byId[id].icon
+	elseif item.kind == "Passes" then
+		art.Image = Icons.ShopArt.Passes[id]
 	else
 		art.Image = Icons.Pets.EggIcon
 	end

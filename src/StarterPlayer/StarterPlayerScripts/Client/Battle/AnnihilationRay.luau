@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 local BattleLayout = require(script.Parent.BattleLayout)
 local FighterScene = require(script.Parent.FighterScene)
 local SceneClock = require(script.Parent.SceneClock)
+local SkinLooks = require(script.Parent.SkinLooks)
 
 type Scene = FighterScene.Scene
 
@@ -37,7 +38,7 @@ function AnnihilationRay.play(scene: Scene)
 	local ground = FighterScene.holder(scene.groundLayer, "AnnihilationRayGround", 3)
 	local height = scene.hero.height
 	local feet = scene.hero.feet
-	local chest = FighterScene.fromFeet(feet, height, CHEST)
+	local chest = FighterScene.fromFeet(feet, height, SkinLooks.point(scene, "chest", CHEST))
 	local random = Random.new()
 	scene.holdPose(POSE_TIME)
 

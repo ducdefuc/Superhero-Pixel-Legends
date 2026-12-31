@@ -1,4 +1,4 @@
--- Dark Bolt's and Masteros's kits (docs/NEW_SECRETS.md). Run on a Studio playtest's server (execute_luau, datamodel
+-- Dark Bolt's, Masteros's and Happy Homan's kits (docs/NEW_SECRETS.md). Run on a Studio playtest's server (execute_luau, datamodel
 -- Server): fights of its own that don't touch a player's save. Returns one line for each check and a total. Each
 -- check has its own fight, so one that fails doesn't stop the rest.
 local F = game.ReplicatedStorage.Features
@@ -320,7 +320,183 @@ check("Trophy Room: a boss's trophy goes up at three quarters of its HP", functi
 	assert(pass.hasTrophy(w.b, "Science"))
 end)
 
--- Both.
+-- Happy Homan.
+local function feasts(events)
+	local fed, thrown = only(events, "FighterProc", "cue", "BoxFeed"), only(events, "FighterProc", "cue", "BoxThrow")
+	return fed, thrown
+end
+local function hogan()
+	local w = setup("HappyHogan")
+	local one = plain(w)
+	-- His own burgers come by the clock too: not in these.
+	w.hero.passive = nil
+	return w, one
+end
+check("Lunch Is on Me: four throws of 0.55x at the whole line, 12% HP and Might for the team", function()
+	local w, one = hogan()
+	for _, f in w.b.fighters do
+		if f.side == "Hero" then
+			f.maxHp, f.hp = 100000, 50000
+		end
+	end
+	local hits = cast(w)
+	assert(#hits == 4 * #w.enemies, `{#hits} hits`)
+	for i, hit in hits do
+		near(hit.damage, 0.55 * one)
+		assert(hit.pass == math.ceil(i / #w.enemies), `hit {i} is of throw {hit.pass}`)
+	end
+	for _, e in w.enemies do
+		assert(e.statuses.Flattened == nil, "nobody's flat")
+	end
+	for _, f in w.b.fighters do
+		if f.side == "Hero" then
+			near(f.hp, 62000, 200)
+			near(f.statuses.Might.value, 0.2, 0.001)
+		end
+	end
+end)
+check("his box: a burger every 1.5 s for the hero who needs it most, five in all", function()
+	local w = hogan()
+	local tank = w.allies.Trunk
+	for _, f in w.b.fighters do
+		if f.side == "Hero" then
+			f.maxHp, f.hp = 100000, 100000
+		end
+	end
+	cast(w)
+	tank.hp = 20000
+	local fed, thrown = feasts(advance(w, 2.7))
+	assert(#fed == 1 and #thrown == 0, `{#fed} eaten and {#thrown} thrown in 2.7 s`)
+	assert(fed[1].target == tank.id and fed[1].count == 4, "for the tank, four left")
+	near(tank.hp, 28000, 200)
+	fed = feasts(advance(w, 3))
+	assert(#fed == 2, `{#fed} in 3 s`)
+	fed = feasts(advance(w, 10))
+	assert(#fed == 2 and fed[2].count == 0, "the last two")
+	assert(#w.b.boxes == 0, "the box is gone")
+end)
+check("nobody below 80%: he throws them, for 1x each", function()
+	local w, one = hogan()
+	for _, f in w.b.fighters do
+		if f.side == "Hero" then
+			f.maxHp, f.hp = 100000, 85000
+		end
+	end
+	cast(w)
+	local events = advance(w, 12)
+	local fed, thrown = feasts(events)
+	assert(#fed == 0 and #thrown == 5, `{#fed} eaten, {#thrown} thrown`)
+	local hits = byUltimate(events, w.hero.id)
+	assert(#hits == 5, `{#hits} hits`)
+	-- (His own Might is on for the first two.)
+	for i, hit in hits do
+		near(hit.damage, if i <= 2 then 1.2 * one else one, one * 0.03)
+	end
+end)
+check("a new lunch fills the box again, and it goes when he falls", function()
+	local w = hogan()
+	for _, f in w.b.fighters do
+		if f.side == "Hero" then
+			f.maxHp, f.hp = 100000, 100000
+		end
+	end
+	cast(w)
+	advance(w, 4.3)
+	assert(w.b.boxes[1].left == 3, `{w.b.boxes[1].left} left`)
+	cast(w)
+	assert(#w.b.boxes == 1 and w.b.boxes[1].left == 5, "five again")
+	w.hero.alive = false
+	local events = advance(w, 0.1)
+	assert(#only(events, "FighterProc", "cue", "BoxGone") == 1 and #w.b.boxes == 0, "gone")
+end)
+check("the box goes along into the next wave", function()
+	local w = hogan()
+	cast(w)
+	local wave = w.b.wave
+	for _, f in w.b.fighters do
+		if f.side == "Hero" then
+			f.maxHp, f.hp, f.cooldown = 1e8, 1e8, 0
+		end
+	end
+	for _, e in w.enemies do
+		e.hp = 1
+	end
+	local later = {}
+	for _ = 1, 40 do
+		for _, e in advance(w, 0.5) do
+			table.insert(later, e)
+		end
+		if w.b.wave > wave and #w.b.boxes == 0 then
+			break
+		end
+	end
+	assert(w.b.wave > wave, "the next wave")
+	assert(#only(later, "FighterProc", "cue", "BoxGone") == 0, "it isn't cleared away")
+	local _, thrown = feasts(later)
+	assert(#thrown == 5, `{#thrown} thrown in all`)
+end)
+check("Nobody Skips Lunch: every 5 s 5% HP and Might for whoever needs it most", function()
+	local w = setup("HappyHogan")
+	plain(w)
+	for _, f in w.b.fighters do
+		if f.side == "Hero" then
+			f.maxHp, f.hp, f.attack = 100000, 100000, 10
+		end
+	end
+	local tank, archer = w.allies.Trunk, w.allies.ArrowHero
+	archer.attack = 50
+	tank.hp = 40000
+	w.b.lab = nil
+	local events = advance(w, 5.1)
+	local served = only(events, "FighterProc", "cue", "OrderUp")
+	assert(#served == 1 and served[1].target == tank.id, `{#served} served`)
+	near(tank.hp, 45000, 100)
+	near(tank.statuses.Might.value, 0.2, 0.001)
+	tank.hp = tank.maxHp
+	served = only(advance(w, 5), "FighterProc", "cue", "OrderUp")
+	assert(#served == 1 and served[1].target == archer.id, "nobody hurt: the strongest")
+end)
+check("Head of Security: a Shield below 35% HP and a Stun in front, once a wave", function()
+	local w = setup("HappyHogan")
+	plain(w)
+	w.b.lab = nil
+	local times = {}
+	for try = 1, 2 do
+		for _, f in w.b.fighters do
+			if f.side == "Hero" then
+				f.maxHp, f.hp = 100000, 40000
+			end
+		end
+		-- (The second blow goes through the Shield.)
+		local front = w.enemies[1]
+		front.attack = if try == 1 then 12000 else 35000
+		front.cooldown = 0
+		local events = advance(w, 2.4)
+		front.cooldown = 1000
+		local saved = only(events, "FighterProc", "cue", "Bouncer")
+		table.insert(times, #saved)
+		if try == 1 then
+			assert(#saved == 1, `{#saved} times`)
+			local shielded
+			for _, f in w.b.fighters do
+				shielded = if f.id == saved[1].target then f else shielded
+			end
+			assert(shielded.hp < 35000 and shielded.statuses.Shield, "the one who was hit")
+			local stunned = only(events, "Status", "effect", "Stun")
+			assert(#stunned >= 1 and stunned[1].id == front.id, "the enemy at the front")
+		else
+			assert(#only(events, "Hit", "source", front.id) >= 1, "a second blow")
+		end
+	end
+	assert(times[2] == 0, "not again this wave")
+end)
+check("he and his skin are only in the event", function()
+	assert(heroes.HappyHogan.elsewhere, "not on a banner")
+	assert(skins.HappyHoganNewYear.hero == "HappyHogan", "his skin")
+	near(skins.HappyHoganNewYear.bonus, 0.25, 0)
+end)
+
+-- All of them.
 check("in a duel he stops a rival's ultimate", function()
 	local function team(id)
 		return { { id = id, slot = 1, level = 1, grade = 0 }, { id = "Trunk", slot = 2, level = 1, grade = 0 } }
@@ -355,14 +531,14 @@ check("in a duel he stops a rival's ultimate", function()
 	end
 	assert(starts == casts + 1, `{starts} started, {casts} went off`)
 end)
-check("Grand Mimic can copy both", function()
-	for _, id in { "DarkBolt", "Masteros" } do
+check("Grand Mimic can copy them", function()
+	for _, id in { "DarkBolt", "Masteros", "HappyHogan" } do
 		local copy = mimic.copy(heroes[id].ultimate)
 		assert(copy and copy.power > 0, id)
 	end
 end)
-check("the menus have words for both, and none of the old ones", function()
-	for _, id in { "DarkBolt", "Masteros" } do
+check("the menus have words for them, and none of the old ones", function()
+	for _, id in { "DarkBolt", "Masteros", "HappyHogan" } do
 		local d = heroes[id]
 		local u = stats.describeUltimate(d.ultimate)
 		local p = passives.describe(d.passive)
@@ -372,7 +548,7 @@ check("the menus have words for both, and none of the old ones", function()
 	end
 end)
 check("each skin has every piece its hero's scenes ask for", function()
-	for id, hero in { DarkBoltSecret = "DarkBolt", MasterosSecret = "Masteros" } do
+	for id, hero in { DarkBoltSecret = "DarkBolt", MasterosSecret = "Masteros", HappyHoganNewYear = "HappyHogan" } do
 		assert(skins[id] and skins[id].hero == hero, id)
 		local own, worn = sheets.heroes[hero], sheets.heroes[skins[id].art]
 		assert(own and worn, `{id} has a sheet`)

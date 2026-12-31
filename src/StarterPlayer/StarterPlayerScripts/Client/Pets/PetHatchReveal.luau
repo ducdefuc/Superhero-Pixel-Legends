@@ -378,6 +378,11 @@ local function spawnPieceBurst(
 	end
 end
 
+-- What AUTO SELL sold it for, on a pet it sold the moment it hatched.
+local function soldText(gems: number): string
+	return `SOLD +{SuperheroTheme.withCommas(gems)}`
+end
+
 -- Builds one Popcorn Nursery Bay slot for HATCH x10 / FAST HATCH!
 -- Each pet hops out of a popping mini eggshell onto its own glowing isometric Bio-Nest Pad!
 local function buildNurserySlot(
@@ -449,6 +454,7 @@ local function buildNurserySlot(
 		made.Image = petArt.picture.image
 		made.ResampleMode = Enum.ResamplerMode.Pixelated
 		made.ScaleType = Enum.ScaleType.Fit
+		made.ImageTransparency = if result.soldGems then 0.45 else 0
 		made.ZIndex = 6
 		made.Parent = slot
 		petLabel = made
@@ -540,9 +546,10 @@ local function buildNurserySlot(
 		{ strokeThickness = 1.6, zIndex = 9 }
 	)
 
-	if result.equipped then
+	-- EQUIPPED, or what AUTO SELL got for it (an equipped pet is never sold).
+	if result.equipped or result.soldGems then
 		local eqBadge = Instance.new("Frame")
-		eqBadge.Name = "Equipped"
+		eqBadge.Name = if result.soldGems then "Sold" else "Equipped"
 		eqBadge.AnchorPoint = Vector2.new(1, 0)
 		eqBadge.Position = UDim2.fromScale(0.96, 0.05)
 		eqBadge.Size = UDim2.fromScale(0.52, 0.13)
@@ -551,11 +558,16 @@ local function buildNurserySlot(
 		eqBadge.ZIndex = 8
 		eqBadge.Parent = slot
 		SuperheroTheme.corner(eqBadge, 3)
-		SuperheroTheme.gradient(eqBadge, COLORS.EmeraldLight, COLORS.EmeraldDeep, 90)
+		SuperheroTheme.gradient(
+			eqBadge,
+			if result.soldGems then COLORS.CrimsonLight else COLORS.EmeraldLight,
+			if result.soldGems then COLORS.CrimsonDeep else COLORS.EmeraldDeep,
+			90
+		)
 		SuperheroTheme.stroke(eqBadge, COLORS.Ink, 1.5)
 		SuperheroTheme.text(
 			"Text",
-			"EQUIPPED",
+			if result.soldGems then soldText(result.soldGems) else "EQUIPPED",
 			COLORS.White,
 			UDim2.fromScale(0.05, 0.10),
 			UDim2.fromScale(0.90, 0.80),
@@ -1501,9 +1513,9 @@ function PetHatchReveal.play(layer: Frame, results: { HatchResult }, onDone: () 
 			popScale(sTag, 0.24, 0.2, 1, 0.22)
 		end
 
-		if result.equipped then
+		if result.equipped or result.soldGems then
 			local eqTag = Instance.new("Frame")
-			eqTag.Name = "EquippedBadge"
+			eqTag.Name = if result.soldGems then "SoldBadge" else "EquippedBadge"
 			eqTag.AnchorPoint = Vector2.new(0.5, 0.5)
 			eqTag.Position = UDim2.fromScale(0.24, 0.23)
 			eqTag.Size = UDim2.fromScale(0.20, 0.064)
@@ -1513,11 +1525,15 @@ function PetHatchReveal.play(layer: Frame, results: { HatchResult }, onDone: () 
 			eqTag.ZIndex = 13
 			eqTag.Parent = scene
 			SuperheroTheme.corner(eqTag, 4)
-			SuperheroTheme.triGradient(eqTag, COLORS.EmeraldLight, COLORS.Emerald, COLORS.EmeraldDeep)
+			if result.soldGems then
+				SuperheroTheme.triGradient(eqTag, COLORS.CrimsonLight, COLORS.Crimson, COLORS.CrimsonDeep)
+			else
+				SuperheroTheme.triGradient(eqTag, COLORS.EmeraldLight, COLORS.Emerald, COLORS.EmeraldDeep)
+			end
 			SuperheroTheme.stroke(eqTag, COLORS.Ink, 2.2)
 			SuperheroTheme.text(
 				"Text",
-				"EQUIPPED!",
+				if result.soldGems then `{soldText(result.soldGems)} GEMS` else "EQUIPPED!",
 				COLORS.White,
 				UDim2.fromScale(0.06, 0.10),
 				UDim2.fromScale(0.88, 0.80),
@@ -1527,7 +1543,7 @@ function PetHatchReveal.play(layer: Frame, results: { HatchResult }, onDone: () 
 			popScale(eqTag, 0.24, 0.2, 1, 0.20)
 			task.delay(0.20, function()
 				if scene.Parent then
-					SoundPlayer.play("prog_equip")
+					SoundPlayer.play(if result.soldGems then "prog_gems_clink" else "prog_equip")
 				end
 			end)
 		end
@@ -1619,7 +1635,13 @@ function PetHatchReveal.play(layer: Frame, results: { HatchResult }, onDone: () 
 		hoverPet = nil
 		table.clear(spinners)
 		title.Visible = true
-		title.Text = `NURSERY BAY  •  {#results} NEW PETS!`
+		local sold = 0
+		for _, result in results do
+			sold += if result.soldGems then 1 else 0
+		end
+		title.Text = if sold == 0
+			then `NURSERY BAY  •  {#results} NEW PETS!`
+			else `NURSERY BAY  •  {#results - sold} KEPT, {sold} SOLD`
 		hint.Text = ""
 		setChamberLighting(COLORS.EmeraldLight, false)
 		chamberTint.BackgroundTransparency = 0.88
@@ -1678,7 +1700,7 @@ function PetHatchReveal.play(layer: Frame, results: { HatchResult }, onDone: () 
 
 		local ok = SuperheroTheme.arcadeButton({
 			name = "Continue",
-			text = "KEEP ALL PETS!",
+			text = if sold == 0 then "KEEP ALL PETS!" else "CONTINUE",
 			position = UDim2.fromScale(0.5, 0.892),
 			size = UDim2.fromScale(0.25, 0.084),
 			anchor = Vector2.new(0.5, 0),

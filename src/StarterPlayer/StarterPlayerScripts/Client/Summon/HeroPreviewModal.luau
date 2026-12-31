@@ -192,13 +192,13 @@ local function refresh(modal: HeroPreviewModal)
 
 	modal.heroName.Text =
 		string.upper(if skin then SkinDefinitions[skin].name else HeroStats.displayName(heroId, modal.ascended))
-	MenuKit.showStars(modal.stars, def.rarity, STAR_WIDTH)
+	MenuKit.showStars(modal.stars, def.look, STAR_WIDTH)
 
-	local rarityColor = COLORS.Rarity[def.rarity] or COLORS.Gold
-	modal.rarityText.Text = string.upper(def.rarity)
+	local rarityColor = COLORS.Rarity[def.look] or COLORS.Gold
+	modal.rarityText.Text = string.upper(def.look)
 	modal.rarityText.TextColor3 = rarityColor:Lerp(COLORS.White, 0.25)
-	SuperheroTheme.rarityStroke(modal.rarityStroke, def.rarity)
-	SuperheroTheme.rarityTrim(modal.stageTrim, def.rarity)
+	SuperheroTheme.rarityStroke(modal.rarityStroke, def.look)
+	SuperheroTheme.rarityTrim(modal.stageTrim, def.look)
 
 	modal.roleIcon.Image = UiIcons.Roles[def.role] or UiIcons.Roles.Fighter
 	modal.roleText.Text = string.upper(def.role)
@@ -316,6 +316,17 @@ function HeroPreviewModal.create(parent: Frame): HeroPreviewModal
 
 	local scale = Instance.new("UIScale")
 	scale.Parent = holder
+
+	-- Catches taps on the window's empty spots, which would otherwise fall through to the shade
+	-- behind it and close the window (frames don't stop taps; only buttons do).
+	local catcher = Instance.new("TextButton")
+	catcher.Name = "TapCatcher"
+	catcher.Text = ""
+	catcher.AutoButtonColor = false
+	catcher.BackgroundTransparency = 1
+	catcher.Size = UDim2.fromScale(1, 1)
+	catcher.ZIndex = 24
+	catcher.Parent = holder
 
 	local panel = SuperheroTheme.panel({
 		name = "Panel",

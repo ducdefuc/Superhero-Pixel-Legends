@@ -249,7 +249,7 @@ function ArenaKit.heroTile(
 		art.Image = if sprite then sprite.icon.image else ""
 		origin.Image = UiIcons.Origins[definition.origin] or ""
 		level.Text = tostring(hero.level)
-		SuperheroTheme.rarityTrim(trim, definition.rarity)
+		SuperheroTheme.rarityTrim(trim, definition.look)
 	end
 	show(nil)
 	return { frame = frame, show = show }
@@ -282,7 +282,7 @@ function ArenaKit.figure(
 			end
 			local grow = math.min(height / USUAL_HERO, height * TALLEST / art.bodySize.Y)
 			sprite.holder.Size = at(art.cellSize.X * grow, art.cellSize.Y * grow)
-			local rarity = C.Rarity[definition.rarity] or C.White
+			local rarity = C.Rarity[definition.look] or C.White
 			IdleSprite.setHero(sprite, HeroArt.id(hero.heroId, hero.ascended, hero.skin), rarity)
 		end,
 		animate = function(elapsed: number)

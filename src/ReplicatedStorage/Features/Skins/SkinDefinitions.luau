@@ -34,6 +34,21 @@ local function secret(name: string, hero: string, art: string, color: Color3): S
 	}
 end
 
+-- A New Year skin (owner, 2026-12-31): the event sells them, and a firework gives one (docs/NEW_YEAR_EVENT.md). The
+-- Mythics' are the first for heroes that ascend, so each has a second sheet, `<art>_A`, with the ascended ultimate's
+-- pieces (HeroArt).
+local function newYear(name: string, hero: string, color: Color3): Skin
+	return {
+		name = name,
+		hero = hero,
+		art = `{hero}NewYear`,
+		bonus = 0.25,
+		color = color,
+		from = "NEW YEAR EVENT",
+		found = "The New Year event. Or from another player.",
+	}
+end
+
 local SkinDefinitions: { [string]: Skin } = {
 	EmperorGod = {
 		name = "Emperor God",
@@ -87,6 +102,30 @@ local SkinDefinitions: { [string]: Skin } = {
 		from = "HERO PASS",
 		found = "Tier 30 of the Hero Pass.",
 	},
+	-- The names are Claude's proposals.
+	AngryHeroNewYear = newYear("Midnight Smash", "AngryHero", Color3.fromRGB(126, 226, 104)),
+	JeanGravyNewYear = newYear("Golden Phoenix", "JeanGravy", Color3.fromRGB(255, 150, 60)),
+	MadRobotNewYear = newYear("Countdown Machine", "MadRobot", Color3.fromRGB(255, 92, 72)),
+	MetalSurferNewYear = newYear("Golden Comet", "MetalSurfer", Color3.fromRGB(240, 226, 190)),
+	ThunderHeroNewYear = newYear("Midnight Thunder", "ThunderHero", Color3.fromRGB(255, 214, 92)),
+	SorcererHeroNewYear = newYear("Twelfth Hour", "SorcererHero", Color3.fromRGB(255, 190, 70)),
+	SkullRiderNewYear = newYear("Burning Midnight", "SkullRider", Color3.fromRGB(255, 166, 48)),
+	QuantumLightNewYear = newYear("First Light", "QuantumLight", Color3.fromRGB(255, 236, 170)),
+	StormMutantNewYear = newYear("Firework Storm", "StormMutant", Color3.fromRGB(255, 240, 196)),
+	MindProfessorNewYear = newYear("Golden Mind", "MindProfessor", Color3.fromRGB(244, 196, 92)),
+	HelleneNewYear = newYear("Midnight Queen", "Hellene", Color3.fromRGB(236, 190, 72)),
+	RingHeroNewYear = newYear("Golden Gala", "RingHero", Color3.fromRGB(250, 206, 80)),
+	ConquerorNewYear = newYear("Last Second", "Conqueror", Color3.fromRGB(96, 156, 255)),
+	SentiRobotNewYear = newYear("Black Tie Unit", "SentiRobot", Color3.fromRGB(206, 206, 220)),
+	CantoHeroNewYear = newYear("Ring It In", "CantoHero", Color3.fromRGB(255, 206, 84)),
+	LivingBeamHeroNewYear = newYear("Golden Hour", "LivingBeamHero", Color3.fromRGB(255, 226, 96)),
+	WonderSkrollHeroNewYear = newYear("Party Crasher", "WonderSkrollHero", Color3.fromRGB(150, 214, 62)),
+	AbomHeroNewYear = newYear("Big Bash", "AbomHero", Color3.fromRGB(172, 206, 88)),
+	RedAngryHeroHeroNewYear = newYear("Short Fuse", "RedAngryHeroHero", Color3.fromRGB(255, 92, 62)),
+	ExudosHeroNewYear = newYear("Grand Toast", "ExudosHero", Color3.fromRGB(255, 122, 112)),
+	MoleGuyGagintoHeroNewYear = newYear("Crystal Countdown", "MoleGuyGagintoHero", Color3.fromRGB(232, 170, 60)),
+	-- The event's own limited hero's (docs/NEW_SECRETS.md).
+	HappyHoganNewYear = newYear("Happy New Homan", "HappyHogan", Color3.fromRGB(255, 200, 76)),
 }
 
 return SkinDefinitions

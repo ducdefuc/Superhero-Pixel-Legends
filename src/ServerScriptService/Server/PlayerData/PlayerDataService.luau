@@ -59,6 +59,7 @@ local loadedHandlers: { (Player, SaveData) -> () } = {}
 local leavingHandlers: { (Player, SaveData) -> () } = {}
 local auctionHandler: ((Player, SaveData, any, () -> ()) -> ())? = nil
 local guildHandler: ((Player, SaveData, any, () -> ()) -> ())? = nil
+local adminHandler: ((Player, SaveData, any, () -> ()) -> ())? = nil
 local messageHandler: ((Player, SaveData, any, () -> ()) -> ())? = nil
 -- Rolls story drops (StoryProgress).
 local storyRandom = Random.new()
@@ -139,6 +140,10 @@ local function listenForMessages(player: Player, profile: Profile)
 			elseif type(message) == "table" and message.kind == "Guild" then
 				if guildHandler then
 					guildHandler(player, profile.Data, message, processed)
+				end
+			elseif type(message) == "table" and message.kind == "AdminGift" then
+				if adminHandler then
+					adminHandler(player, profile.Data, message, processed)
 				end
 			else
 				handler(player, profile.Data, message, processed)
@@ -260,6 +265,10 @@ end
 function PlayerDataService.setGuildHandler(handler: (Player, SaveData, any, () -> ()) -> ())
 	guildHandler = handler
 end
+-- What an admin gave (GrantService), as the auction's.
+function PlayerDataService.setAdminHandler(handler: (Player, SaveData, any, () -> ()) -> ())
+	adminHandler = handler
+end
 function PlayerDataService.setMessageHandler(handler: (Player, SaveData, any, () -> ()) -> ())
 	messageHandler = handler
 	for player, profile in profiles do
@@ -286,6 +295,48 @@ function PlayerDataService.message(userId: number, message: { [string]: any }): 
 		profile:Save()
 	end
 	return stored == true
+end
+
+-- How long `peek` waits for the data service.
+local PEEK_WAIT = 10
+
+-- The save of the player with `userId`, only to look at (the admin panel): their own while they play here, else a copy of
+-- what was last saved, brought up to date as if it had loaded, that never goes back. Returns whether it could be read,
+-- the save (nil for someone who never played) and where they are. Yields.
+function PlayerDataService.peek(userId: number): (boolean, SaveData?, "Here" | "Elsewhere" | "Away")
+	local player = Players:GetPlayerByUserId(userId)
+	local own = if player then profiles[player] else nil
+	if player then
+		local loaded = own ~= nil and own:IsActive()
+		return loaded, if loaded and own then own.Data else nil, "Here"
+	end
+	local key = `Player_{userId}`
+	local read, profile = false, nil :: Profile?
+	-- It asks again for as long as the data service fails, so it's left to finish by itself.
+	task.spawn(function()
+		local ok, result = pcall(function(): Profile?
+			return if testSave then store.Mock:GetAsync(key) else store:GetAsync(key)
+		end)
+		read, profile = ok, if ok then result else nil
+	end)
+	local deadline = os.clock() + PEEK_WAIT
+	while not read and os.clock() < deadline do
+		task.wait()
+	end
+	-- A key can hold messages without a save: then no session was ever started on it.
+	if not read or profile == nil or profile.SessionLoadCount == 0 then
+		return read, nil, "Away"
+	end
+	local copy = profile
+	local ok, err = pcall(function()
+		copy:Reconcile()
+		Progress.normalize(copy.Data)
+	end)
+	if not ok then
+		warn(`[PlayerData] The save of {userId} couldn't be looked at: {err}`)
+		return false, nil, "Away"
+	end
+	return true, copy.Data, if copy.Session then "Elsewhere" else "Away"
 end
 
 -- The player's own profile, waiting for it to load (nil if they leave first or it can't load), for

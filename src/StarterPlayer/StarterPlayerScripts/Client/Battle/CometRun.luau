@@ -1,12 +1,13 @@
 --!strict
 local FX = require(script.Parent.FighterScene)
 local Art = require(script.Parent.FighterEffects)
+local SkinLooks = require(script.Parent.SkinLooks)
 local m = {}
 function m.play(scene: FX.Scene)
 	local h = FX.holder(scene.effectLayer, "CometRun", 2.5)
 	local p = scene.pieces
 	scene.holdPose(1.45)
-	Art.wash(h, Color3.fromRGB(1, 8, 37), 0.72, 1.57)
+	Art.wash(h, SkinLooks.wash(scene, Color3.fromRGB(1, 8, 37)), 0.72, 1.57)
 	for i = 1, 47 do
 		FX.pop(
 			h,

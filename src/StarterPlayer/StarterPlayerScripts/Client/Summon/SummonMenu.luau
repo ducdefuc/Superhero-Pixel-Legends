@@ -1499,20 +1499,27 @@ end
 -- A hero bought in the shop comes in like a recruited one, sealed for the BAG, over whatever is open. Not during
 -- a recruit, whose own reveal comes; the shop's message does then.
 function SummonMenu.showBought(menu: SummonMenu, heroId: string)
+	SummonMenu.showWon(
+		menu,
+		{ heroId = heroId, outcome = "Item", grade = 0, pity = false },
+		"YOUR NEW HERO",
+		function() end
+	)
+end
+
+-- A hero won elsewhere (the New Year fireworks) comes in like a recruited one too, under `title`. `onDone` after it.
+-- Returns false, and shows nothing, during a recruit.
+function SummonMenu.showWon(menu: SummonMenu, result: SummonResult, title: string, onDone: () -> ()): boolean
 	if menu.busy or menu.recruiting then
-		return
+		return false
 	end
 	menu.busy = true
-	local result: SummonResult = { heroId = heroId, outcome = "Item", grade = 0, pity = false }
-	SummonReveal.play(
-		menu.revealLayer,
-		{ result },
-		{ skip = false, canSkip = true, title = "YOUR NEW HERO" },
-		function()
-			menu.busy = false
-			refresh(menu)
-		end
-	)
+	SummonReveal.play(menu.revealLayer, { result }, { skip = false, canSkip = true, title = title }, function()
+		menu.busy = false
+		refresh(menu)
+		onDone()
+	end)
+	return true
 end
 
 -- Whether admin mode is on. Switching it swaps the save, so AUTO RECRUIT ends rather than go on with the

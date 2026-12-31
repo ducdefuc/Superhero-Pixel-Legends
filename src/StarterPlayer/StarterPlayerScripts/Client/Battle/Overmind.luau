@@ -1,12 +1,13 @@
 --!strict
 local FX = require(script.Parent.FighterScene)
 local Art = require(script.Parent.FighterEffects)
+local SkinLooks = require(script.Parent.SkinLooks)
 local m = {}
 function m.play(scene: FX.Scene)
 	local h = FX.holder(scene.effectLayer, "Overmind", 5.25)
 	local p = scene.pieces
 	scene.holdPose(1.45)
-	Art.wash(h, Color3.fromRGB(39, 7, 69), 0.65, 1.51)
+	Art.wash(h, SkinLooks.wash(scene, Color3.fromRGB(39, 7, 69)), 0.65, 1.51)
 	local head = scene.hero.center - UDim2.fromScale(0, 0.072)
 	Art.spin(h, p.orbit, head, 1.31, 385, 1.57)
 	for i, hit in scene.hits do

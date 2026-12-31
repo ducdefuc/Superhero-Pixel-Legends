@@ -1,10 +1,11 @@
 --!strict
 -- Pets, worked out on plain save data (no Roblox instances) so they can be tested on their own:
--- hatching eggs (rolling the rarity, the pet and its quality), equipping a pet, selling pets, and
--- the pet log. The eggs themselves come from cleared waves (PlayerData/Progress).
+-- hatching eggs (rolling the rarity, the pet and its quality), equipping a pet, locking it, selling and
+-- fusing pets, AUTO SELL's boxes, and the pet log. The eggs themselves come from cleared waves (PlayerData/Progress).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local PetAutoSell = require(ReplicatedStorage.Features.Pets.PetAutoSell)
 local PetConfig = require(ReplicatedStorage.Features.Pets.PetConfig)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
@@ -81,10 +82,17 @@ local function log(data: SaveData, kind: string, pets: { PetSave }, gems: number
 	end
 end
 
+-- What the pet sells for, by hand or by AUTO SELL: by its rarity, whatever its grade and stars.
+local function sellGems(pet: PetSave): number
+	local definition = PetDefinitions[pet.petId]
+	return if definition then PetConfig.SELL_GEMS[definition.rarity] or 0 else 0
+end
+
 -- Hatches `count` eggs (1 or PetConfig.HATCH_MANY), or as many as the player has, or as many as
 -- storage has room for, whichever is fewest. Each egg gives a pet with a quality rolled from 0 to 1.
--- If no pet is equipped, the first one hatched is. Nil, and nothing changes, if there are no eggs
--- or storage is full.
+-- If no pet is equipped, the first one hatched is. Any other pet whose box AUTO SELL has ticked
+-- (PetAutoSell) is sold at once and never takes up room; it still counts as unlocked. Nil, and nothing
+-- changes, if there are no eggs or storage is full.
 function Hatching.hatch(data: SaveData, count: number, rng: Random): { HatchResult }?
 	if count ~= 1 and count ~= PetConfig.HATCH_MANY then
 		return nil
@@ -96,15 +104,24 @@ function Hatching.hatch(data: SaveData, count: number, rng: Random): { HatchResu
 	end
 	local results: { HatchResult } = {}
 	local hatched: { PetSave } = {}
+	local sold: { PetSave } = {}
+	local soldGems = 0
 	for _ = 1, hatching do
 		local pet: PetSave =
 			{ id = data.nextPetId, petId = Hatching.rollPet(rng), quality = rng:NextNumber(), stars = 0 }
 		data.nextPetId += 1
 		data.eggs -= 1
-		table.insert(data.pets, pet)
 		data.unlockedPets[pet.petId] = true
 		table.insert(hatched, pet)
 		local equipped = data.equippedPet == 0
+		local gems: number? = nil
+		if not equipped and PetAutoSell.sells(data, pet.petId, pet.quality) then
+			gems = sellGems(pet)
+			soldGems += sellGems(pet)
+			table.insert(sold, pet)
+		else
+			table.insert(data.pets, pet)
+		end
 		if equipped then
 			data.equippedPet = pet.id
 		end
@@ -114,10 +131,32 @@ function Hatching.hatch(data: SaveData, count: number, rng: Random): { HatchResu
 			quality = pet.quality,
 			grade = PetStats.grade(pet.quality),
 			equipped = equipped,
+			soldGems = gems,
 		})
 	end
 	log(data, "Hatch", hatched, 0)
+	if #sold > 0 then
+		data.gems += soldGems
+		log(data, "Sell", sold, soldGems)
+	end
 	return results
+end
+
+-- Puts a pet in storage without an egg (the admin panel, Server/Admin/Grants), equipped if none is. Returns it, or nil
+-- (and nothing changes) if the pet isn't in the game or storage is full.
+function Hatching.give(data: SaveData, petId: string, quality: number): PetSave?
+	if PetDefinitions[petId] == nil or #data.pets >= Passes.petStorage(data) then
+		return nil
+	end
+	local pet: PetSave = { id = data.nextPetId, petId = petId, quality = math.clamp(quality, 0, 1), stars = 0 }
+	data.nextPetId += 1
+	table.insert(data.pets, pet)
+	data.unlockedPets[petId] = true
+	if data.equippedPet == 0 then
+		data.equippedPet = pet.id
+	end
+	log(data, "Gift", { pet }, 0)
+	return pet
 end
 
 -- Equips the pet with this id. False, and nothing changes, if the player doesn't own it.
@@ -129,14 +168,23 @@ function Hatching.equip(data: SaveData, id: number): boolean
 	return true
 end
 
+-- Locks the pet with this id, or unlocks it. While it's locked it can't be sold (`sell`), used up by a
+-- fuse (`fuse`), traded or auctioned (Tradeable.list); it can still be equipped and gain stars. False,
+-- and nothing changes, if the player doesn't own it.
+function Hatching.setLocked(data: SaveData, id: number, locked: boolean): boolean
+	local pet = find(data, id)
+	if pet == nil then
+		return false
+	end
+	pet.locked = if locked then true else nil
+	return true
+end
+
 -- Sells the pets with these ids for gems (PetConfig.SELL_GEMS, by rarity). Returns the gems. Nil,
--- and nothing is sold, if any id isn't an owned pet, is listed twice or is the equipped pet, or if
--- there's more than one without the Multi Sell pass.
+-- and nothing is sold, if any id isn't an owned pet, is listed twice, is the equipped pet or is locked.
+-- Selling many at once is free (owner, 2026-12-31).
 function Hatching.sell(data: SaveData, ids: { number }): number?
 	if #ids == 0 or #ids > Passes.petStorage(data) then
-		return nil
-	end
-	if #ids > 1 and not Passes.has(data, "MultiSell") then
 		return nil
 	end
 	local seen: { [number]: boolean } = {}
@@ -144,13 +192,12 @@ function Hatching.sell(data: SaveData, ids: { number }): number?
 	local gems = 0
 	for _, id in ids do
 		local pet = find(data, id)
-		if pet == nil or seen[id] or id == data.equippedPet then
+		if pet == nil or seen[id] or not PetStats.canPart(pet, data.equippedPet) then
 			return nil
 		end
 		seen[id] = true
 		table.insert(selling, pet)
-		local definition = PetDefinitions[pet.petId]
-		gems += if definition then PetConfig.SELL_GEMS[definition.rarity] or 0 else 0
+		gems += sellGems(pet)
 	end
 	for _, pet in selling do
 		local _, index = find(data, pet.id)
@@ -163,12 +210,31 @@ function Hatching.sell(data: SaveData, ids: { number }): number?
 	return gems
 end
 
+-- Sets AUTO SELL's ticked boxes to `keys` (PetAutoSell.key). False, and nothing changes, if the player
+-- doesn't have the Auto Sell Pets pass or any key isn't a box that can be ticked.
+function Hatching.setAutoSell(data: SaveData, keys: { string }): boolean
+	if not Passes.has(data, PetAutoSell.PASS) then
+		return false
+	end
+	local ticked: { string } = {}
+	for _, key in keys do
+		if not PetAutoSell.isKey(key) then
+			return false
+		end
+		if not table.find(ticked, key) then
+			table.insert(ticked, key)
+		end
+	end
+	data.petAutoSell = ticked
+	return true
+end
+
 -- Fuses duplicate `fodderId` into `targetId`: raises `targetId`'s stars by 1 (plus any stars on
 -- `fodderId`, capped at PetConfig.MAX_STARS), keeps the higher quality/grade of the two, and
 -- removes `fodderId`. Nil, and nothing changes, if either pet isn't owned, they aren't the same
--- pet, `fodderId` is equipped, or `targetId` is already at MAX_STARS.
+-- pet, `fodderId` is equipped or locked, or `targetId` is already at MAX_STARS.
 function Hatching.fuse(data: SaveData, targetId: number, fodderId: number): PetSave?
-	if targetId == fodderId or fodderId == data.equippedPet then
+	if targetId == fodderId then
 		return nil
 	end
 	local target = find(data, targetId)
@@ -176,7 +242,7 @@ function Hatching.fuse(data: SaveData, targetId: number, fodderId: number): PetS
 	if target == nil or fodder == nil or fodderIndex == nil then
 		return nil
 	end
-	if target.petId ~= fodder.petId then
+	if target.petId ~= fodder.petId or not PetStats.canPart(fodder, data.equippedPet) then
 		return nil
 	end
 	local currentStars = target.stars or 0

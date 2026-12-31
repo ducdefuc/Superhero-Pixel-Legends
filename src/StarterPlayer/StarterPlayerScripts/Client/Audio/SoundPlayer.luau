@@ -577,7 +577,7 @@ end
 function SoundPlayer.playSummonBurst(rarity: string, reveal: Instance?)
 	if rarity == "Divine" then
 		SoundPlayer.play("summon_burst_divine", { force = true, reveal = reveal })
-	elseif rarity == "Secret" then
+	elseif rarity == "Secret" or rarity == "Limited" then
 		SoundPlayer.play("summon_burst_secret", { force = true, reveal = reveal })
 	elseif rarity == "Mythic" then
 		SoundPlayer.play("summon_burst_mythic", { force = true })

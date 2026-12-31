@@ -5,6 +5,7 @@
 
 local FX = require(script.Parent.FighterScene)
 local SceneKeeper = require(script.Parent.SceneKeeper)
+local SkinLooks = require(script.Parent.SkinLooks)
 
 local CutThrough = { noHits = true, onScreen = true, impactLater = true }
 
@@ -23,7 +24,7 @@ function CutThrough.play(scene: FX.Scene)
 	scene.holdPose(1.5)
 	tips.take(scene.effectLayer, scene.source or 0)
 	local h = FX.holder(scene.effectLayer, "CutThrough", 1.6)
-	local hands = scene.onHero(HANDS)
+	local hands = scene.onHero(SkinLooks.point(scene, "hands", HANDS))
 	for i, at in LAMPS do
 		local lamp = scene.onHero(at)
 		FX.pop(h, "Lamp", p.spark, lamp, 0.09 * (i - 1), { from = 0.3, to = 1.15, time = 0.5, zIndex = 6 })
@@ -54,7 +55,7 @@ function CutThrough.update(layer: Frame, _ground: Frame, context: FX.Later)
 	local p = context.pieces
 	local left = math.clamp((context.count or 100) / 100, 0.02, 1)
 	local last = tips.get(layer, context.source)
-	local from = last or FX.on(context.hero, HANDS)
+	local from = last or FX.on(context.hero, SkinLooks.point(context, "hands", HANDS))
 	local at = FX.on(spot, Vector2.new(0, 0.52))
 	tips.keep(layer, context.source, at)
 	local h = FX.holder(layer, "BeamOn", 1.3)

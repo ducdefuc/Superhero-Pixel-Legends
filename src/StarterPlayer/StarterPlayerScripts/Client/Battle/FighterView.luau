@@ -414,10 +414,10 @@ function FighterView.ultimatePieces(view: FighterView): { [string]: EffectArt }
 		for name, image in art.ultimateEffects do
 			pieces[name] = FighterView.imageArt(image, 1)
 		end
-		-- Ascended poses can ship before their new ultimate. Keep any base
+		-- Ascended poses can ship before their new ultimate. Keep any base (or the worn skin's base)
 		-- pieces the current scene needs until their replacements are uploaded.
 		if view.info.side == "Hero" and view.info.ascended then
-			local base = SpriteSheets.heroes[view.info.defId]
+			local base = HeroArt.of(view.info.defId, false, view.info.skin)
 			if base and art ~= base then
 				for name, image in base.ultimateEffects do
 					if pieces[name] == nil then
@@ -2263,7 +2263,8 @@ end
 -- `dome` is Elastic Wall's crescent, drawn as a brace in front of the fighter (setBrace).
 function FighterView.setShield(view: FighterView, on: boolean, dome: EffectArt?, transparency: number?, brace: boolean?)
 	local shield = view.shield
-	if brace or (not on and shield and shield:GetAttribute("Brace")) then
+	-- (A bubble or dome that ends as a brace would is still taken down below: setBrace can only fold its own.)
+	if (on and brace) or (shield and shield:GetAttribute("Brace")) then
 		setBrace(view, on, dome)
 	elseif on and shield == nil and view.alive and dome then
 		local cover = Instance.new("ImageLabel")

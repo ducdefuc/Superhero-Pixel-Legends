@@ -143,9 +143,9 @@ local function refresh(lab: TestLab)
 		local passive = if hero.passive then hero.passive.name else "no passive"
 		local ultimate = HeroStats.ultimateOf(id, ascended).name
 		lab.infoLabel.Text = string.upper(
-			`HERO {place} | {hero.role} | {hero.rarity}{if ascended then " ASCENDED" else ""} | {ultimate} | {passive}`
+			`HERO {place} | {hero.role} | {hero.look}{if ascended then " ASCENDED" else ""} | {ultimate} | {passive}`
 		)
-		lab.nameLabel.TextColor3 = COLORS.Rarity[hero.rarity] or COLORS.White
+		lab.nameLabel.TextColor3 = COLORS.Rarity[hero.look] or COLORS.White
 	else
 		local pet = PetDefinitions[id]
 		local sprite = SpriteSheets.pets[id]

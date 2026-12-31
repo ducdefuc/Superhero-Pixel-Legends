@@ -5,6 +5,7 @@
 local FX = require(script.Parent.FighterScene)
 local SceneClock = require(script.Parent.SceneClock)
 local SceneKeeper = require(script.Parent.SceneKeeper)
+local SkinLooks = require(script.Parent.SkinLooks)
 
 local HigherGround = { noHits = true }
 
@@ -69,11 +70,13 @@ function HigherGround.play(scene: FX.Scene)
 	local g = FX.holder(scene.groundLayer, "HigherGroundRings", 2)
 	local team = FX.living(scene)
 	scene.holdPose(OPEN + EACH * #team + 0.55)
-	local tint = FX.shade(g, Color3.fromRGB(28, 6, 44))
+	local tint = FX.shade(g, SkinLooks.wash(scene, Color3.fromRGB(28, 6, 44)))
 	FX.tween(tint, 0.2, { BackgroundTransparency = 0.55 })
 	FX.tweenLater(OPEN + EACH * #team + 0.35, tint, 0.4, { BackgroundTransparency = 1 })
 	for side = -1, 1, 2 do
-		local hand = scene.onHero(Vector2.new(0.34 * side, 0.85))
+		local palm =
+			SkinLooks.point(scene, if side < 0 then "backHand" else "frontHand", Vector2.new(0.34 * side, 0.85))
+		local hand = scene.onHero(palm)
 		FX.pop(h, "Hand", p.star, hand, 0.03, { from = 0.2, to = 0.75, time = 0.35, zIndex = 7 })
 	end
 	FX.pop(h, "Gem", p.gem, scene.hero.center, 0.02, { from = 0.4, to = 1.05, time = 0.45, zIndex = 6 })

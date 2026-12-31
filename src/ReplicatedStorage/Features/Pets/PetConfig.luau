@@ -71,6 +71,10 @@ local PetConfig = {
 		Secret = 250,
 		Divine = 500,
 	} :: { [string]: number },
+	-- AUTO SELL (owner, 2026-12-31): the boxes that can be ticked, as gear's (GearConfig). Mythic and
+	-- rarer pets are always kept.
+	AUTO_SELL_RARITIES = { "Rare", "Epic", "Legendary" } :: { string },
+	AUTO_SELL_GRADES = { "D", "C", "B", "A", "S" } :: { Grade },
 	-- (A boss resists a pet's stun, as every hold: its special comes later instead. StatusEffects.)
 }
 

@@ -727,9 +727,9 @@ local function refreshSquad(menu: OriginBossMenu, boss: Boss)
 			slot.levelBg.Visible = true
 			slot.roleIcon.Image = UiIcons.Roles[def.role] or ""
 			slot.roleIcon.Visible = true
-			SuperheroTheme.styleRarityRim(slot.rimGradient, def.rarity)
-			SuperheroTheme.styleRarityPlate(slot.plateGradient, def.rarity)
-			SuperheroTheme.styleRarityGlow(slot.glow, def.rarity, true)
+			SuperheroTheme.styleRarityRim(slot.rimGradient, def.look)
+			SuperheroTheme.styleRarityPlate(slot.plateGradient, def.look)
+			SuperheroTheme.styleRarityGlow(slot.glow, def.look, true)
 		else
 			slot.level.Text = ""
 			slot.levelBg.Visible = false
@@ -951,10 +951,10 @@ local function refreshPickerDetail(menu: OriginBossMenu)
 	local shortTarget = TeamSlots.SHORT[target] or `S{target}`
 
 	menu.pickerDetailName.Text = string.upper(HeroStats.displayName(heroId, hero.ascended))
-	SuperheroTheme.setRarityBadge(menu.pickerDetailRarity, def.rarity)
-	SuperheroTheme.styleRarityRim(menu.pickerDetailRimGrad, def.rarity)
-	SuperheroTheme.styleRarityPlate(menu.pickerDetailPlateGrad, def.rarity)
-	SuperheroTheme.styleRarityGlow(menu.pickerDetailGlow, def.rarity, true)
+	SuperheroTheme.setRarityBadge(menu.pickerDetailRarity, def.look)
+	SuperheroTheme.styleRarityRim(menu.pickerDetailRimGrad, def.look)
+	SuperheroTheme.styleRarityPlate(menu.pickerDetailPlateGrad, def.look)
+	SuperheroTheme.styleRarityGlow(menu.pickerDetailGlow, def.look, true)
 	MenuKit.showArt(menu.pickerDetailArt, heroId, true, false, hero.skin)
 
 	menu.pickerDetailRole.Image = UiIcons.Roles[def.role] or ""
@@ -965,7 +965,7 @@ local function refreshPickerDetail(menu: OriginBossMenu)
 	menu.pickerDetailEmblem.Visible = hasEmblem
 	MenuKit.showEmblem(menu.pickerDetailEmblem, if hasEmblem then emblemId else nil)
 
-	MenuKit.showStars(menu.pickerDetailStars, def.rarity, PICKER_STAR_WIDTH)
+	MenuKit.showStars(menu.pickerDetailStars, def.look, PICKER_STAR_WIDTH)
 
 	local grade = hero.grade or 0
 	menu.pickerDetailGrade.Visible = grade > 0
@@ -1055,7 +1055,7 @@ local function openPicker(menu: OriginBossMenu, slot: number)
 		local definition = HeroDefinitions[heroId]
 		local hero = menu.view and menu.view.heroes[heroId]
 		local at = table.find(squad, heroId)
-		local rarity = definition.rarity
+		local rarity = definition.look
 
 		local tile = Instance.new("TextButton")
 		tile.Name = heroId

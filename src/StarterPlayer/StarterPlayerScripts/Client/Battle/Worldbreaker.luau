@@ -1,5 +1,6 @@
 --!strict
 local FX = require(script.Parent.FighterScene)
+local SkinLooks = require(script.Parent.SkinLooks)
 local m = {}
 function m.play(scene: FX.Scene)
 	local p = scene.pieces
@@ -9,7 +10,7 @@ function m.play(scene: FX.Scene)
 	FX.tween(sky, 0.28, { BackgroundTransparency = 0.46 })
 	FX.tweenLater(1.24, sky, 0.39, { BackgroundTransparency = 1 })
 	scene.holdPose(1.48)
-	local origin = scene.onHero(Vector2.new(0.23, 0.55))
+	local origin = scene.onHero(SkinLooks.point(scene, "origin", Vector2.new(0.23, 0.55)))
 	local focus = FX.middle(scene.targets)
 	local orb = FX.image("Gamma", p.core, 5, h)
 	orb.Position = origin

@@ -4,12 +4,14 @@
 -- prompted, that a receipt gives exactly once and is only confirmed once a save holds it, and the skin's GIFT
 -- from the prompt to the other player's save. Then the same for the SHOP's own skins and weekly bundle
 -- (docs/SKINS.md), with the week turning between the prompt and the receipt, the arena's and the guild boss's
--- tickets, ELITE of the guild pass, and the HERO PASS.
+-- tickets, ELITE of the guild pass, the HERO PASS, and the gamepasses as items (docs/MONETIZATION.md).
 local replicated = game:GetService("ReplicatedStorage")
 local server = game:GetService("ServerScriptService").Server
 local ArenaConfig = require(replicated.Features.Arena.ArenaConfig)
 local ArenaRules = require(replicated.Features.Arena.ArenaRules)
 local DoomTokens = require(replicated.Features.Events.DoomTokens)
+local NewYearConfig = require(replicated.Features.Events.NewYearConfig)
+local HeroPassConfig = require(replicated.Features.HeroPass.HeroPassConfig)
 local HeroPassRules = require(replicated.Features.HeroPass.HeroPassRules)
 local EventOffers = require(replicated.Features.Shop.EventOffers)
 local GuildConfig = require(replicated.Features.Guild.GuildConfig)
@@ -37,6 +39,7 @@ local GRANTED, LATER = Enum.ProductPurchaseDecision.PurchaseGranted, Enum.Produc
 -- The pretend world.
 local players, profiles, prompts, told = {}, {}, {}, {}
 local storeWorks = true
+local robloxPasses = {}
 local shop
 local function newPlayer(id, name, withHero)
 	local player = { UserId = id, Name = name, DisplayName = name, Parent = true }
@@ -70,6 +73,10 @@ local TEST = {
 		PromptProductPurchase = function(_, player, productId)
 			table.insert(prompts, `{player.UserId}:{productId}`)
 		end,
+		-- What Roblox knows of a player's own gamepasses: `robloxPasses["<user>:<gamepass>"]`, "Owned" or "Trial".
+		GetPassOwnershipAsync = function(_, player, gamePassId)
+			return { Owned = robloxPasses[`{player.UserId}:{gamePassId}`] == "Owned" }
+		end,
 	},
 	players = {
 		GetPlayerByUserId = function(_, id)
@@ -87,6 +94,10 @@ local TEST = {
 		end,
 		ownSave = function(player)
 			return profiles[player] and profiles[player].Data
+		end,
+		-- The save in use: admin mode's throwaway one while it's on.
+		get = function(player)
+			return player.adminSave or (profiles[player] and profiles[player].Data)
 		end,
 		changed = function() end,
 		message = function(userId, message)
@@ -113,7 +124,7 @@ swap("local remote: RemoteEvent? = nil", "local remote = TEST.remote")
 swap("require(script.Parent.Parent.PlayerData.PlayerDataService)", "TEST.saves")
 swap(
 	"\nreturn ShopService",
-	"\nreturn { processReceipt = processReceipt, onMessage = onMessage, buyOffer = buyOffer, buyTokens = buyTokens, buyTickets = buyTickets, buyBossTickets = buyBossTickets, buyElite = buyElite, buyHeroPass = buyHeroPass, gift = gift, closed = onProductClosed }"
+	"\nreturn { processReceipt = processReceipt, onMessage = onMessage, buyOffer = buyOffer, buyTokens = buyTokens, buyFireworks = buyFireworks, buyTickets = buyTickets, buyBossTickets = buyBossTickets, buyElite = buyElite, buyHeroPass = buyHeroPass, buyHeroPassSkip = buyHeroPassSkip, buyPass = buyPass, usePass = usePass, gamePassBought = onGamePassPurchased, restrictedFor = restrictedFor, gift = gift, closed = onProductClosed }"
 )
 local copy = Instance.new("ModuleScript")
 copy.Name = "ZzReceiptsCheck"
@@ -144,6 +155,7 @@ end
 local realElite, realSeason = GuildConfig.ELITE_PRODUCT, GuildConfig.SEASON_ONE
 local heroPass = HeroPassRules.current()
 local realHeroPass = heroPass.product
+local realSkip = HeroPassConfig.SKIP_PRODUCT
 local window = LimitedEvents[skin.event]
 local startsAt, endsAt = window.startsAt, window.endsAt
 local function during()
@@ -194,6 +206,9 @@ if not (weekly and coming and single) then
 end
 local realWeekly = { weekly.productId, coming.productId, single.productId, single.giftProductId }
 local pouch, realPouch = DoomTokens.PACKS[1], DoomTokens.PACKS[1].productId
+local rockets, realRockets = NewYearConfig.PACKS[1], NewYearConfig.PACKS[1].productId
+local newYear = LimitedEvents.NewYear
+local newYearFrom, newYearTo = newYear.startsAt, newYear.endsAt
 local ran, failure = pcall(function()
 	skin.productId, skin.giftProductId, bundle.productId, him.productId = 0, 0, 0, 0
 	during()
@@ -308,11 +323,12 @@ local ran, failure = pcall(function()
 	equal(receipt(cid, pack.productId, "c2"), GRANTED, "a pack's receipt")
 	gained(cidData, before, { pack.gems * ShopConfig.FIRST_BUY_TIMES, 0, 0, 0 }, "a pack")
 	for passId, pass in ShopConfig.PASSES do
-		if pass.giftProductId ~= 0 then
-			cidData.giftTarget = { pass = passId, userId = -2, name = "Bob", time = os.time() }
-			equal(receipt(cid, pass.giftProductId, `c:{passId}`), GRANTED, `{passId}'s gift`)
-			equal(bobData.passes[passId], "Gift", `{passId} for the other`)
-		end
+		check(pass.productId ~= 0, `{passId} has no product`)
+		cidData.giftTarget = { pass = passId, userId = -2, name = "Bob", time = os.time() }
+		equal(receipt(cid, pass.productId, `c:{passId}`), GRANTED, `{passId}'s gift`)
+		equal(bobData.passItems[passId], 1, `{passId} in the other's BAG`)
+		equal(bobData.passes[passId], nil, `{passId} is on by itself`)
+		equal(cidData.passItems[passId], nil, `{passId} in the giver's BAG`)
 	end
 	equal(receipt(cid, 987654321, "c4"), LATER, "an unknown product")
 
@@ -593,8 +609,218 @@ local ran, failure = pcall(function()
 	if xp then
 		equal(VipRules.xp(joeData) - xp, 2 * heroPass.price, "the HERO PASS's VIP XP")
 	end
+
+	-- SKIP TIER: only with the pass and a tier left; each receipt is one tier, and one too many is paid back.
+	local sam, samData = newPlayer(-11, "Sam", false)
+	local SKIP, whole = 987654322, HeroPassConfig.TIER_POINTS
+	count = #prompts
+	HeroPassConfig.SKIP_PRODUCT = 0
+	shop.buyHeroPassSkip(joe)
+	equal(lastTold(-10).args[1], "TIER SKIPS AREN'T ON SALE YET", "SKIP TIER without a product")
+	HeroPassConfig.SKIP_PRODUCT = SKIP
+	shop.buyHeroPassSkip(sam)
+	equal(lastTold(-11).args[1], "GET THE HERO PASS FIRST", "SKIP TIER without the pass")
+	equal(#prompts, count, "prompts for a SKIP TIER that can't be bought")
+	shop.buyHeroPassSkip(joe)
+	equal(prompts[#prompts], `-10:{SKIP}`, "SKIP TIER's prompt")
+	before, xp = amounts(joeData), VipRules.xp and VipRules.xp(joeData)
+	joeData.heroPass.points = 2 * whole + 100
+	equal(receipt(joe, SKIP, "j3"), GRANTED, "SKIP TIER's receipt")
+	equal(receipt(joe, SKIP, "j3"), GRANTED, "SKIP TIER's receipt again")
+	equal(joeData.heroPass.points, 3 * whole + 100, "one tier for one receipt")
+	equal(lastTold(-10).kind, "HeroPassSkipped", "what Joe is told")
+	equal(lastTold(-10).args[1], 3, "the tier he's told")
+	equal(receipt(joe, SKIP, "j4"), GRANTED, "a second SKIP TIER's receipt")
+	equal(joeData.heroPass.points, 4 * whole + 100, "and one more")
+	gained(joeData, before, { 0, 0, 0, 0 }, "SKIP TIER")
+	joeData.heroPass.points = #heroPass.tiers * whole
+	count = #prompts
+	shop.buyHeroPassSkip(joe)
+	equal(lastTold(-10).args[1], "YOU REACHED EVERY TIER ALREADY", "SKIP TIER at the end")
+	equal(#prompts, count, "prompts for a SKIP TIER at the end")
+	equal(receipt(joe, SKIP, "j5"), GRANTED, "a receipt with no tier left")
+	equal(joeData.heroPass.points, #heroPass.tiers * whole, "the points at the end")
+	gained(joeData, before, { HeroPassConfig.SKIP_PRICE, 0, 0, 0 }, "a SKIP TIER with no tier left")
+	before = amounts(samData)
+	equal(receipt(sam, SKIP, "s1"), GRANTED, "a receipt without the pass")
+	equal(samData.heroPass.points, 0, "the points without the pass")
+	gained(samData, before, { HeroPassConfig.SKIP_PRICE, 0, 0, 0 }, "a SKIP TIER without the pass")
+	if xp then
+		equal(VipRules.xp(joeData) - xp, 3 * HeroPassConfig.SKIP_PRICE, "SKIP TIER's VIP XP")
+	end
+	HeroPassConfig.SKIP_PRODUCT = realSkip
+
+	-- 14. Passes are items (owner, 2026-12-31): a purchase is one sealed copy, USE turns it on.
+	local kim, kimData = newPlayer(-20, "Kim", false)
+	local lou, louData = newPlayer(-21, "Lou", false)
+	shop.restrictedFor[kim], shop.restrictedFor[lou] = false, false
+	local gems = ShopConfig.PASSES.DoubleGems
+	xp = VipRules.xp(kimData)
+	for _, junk in { 5, "Nope", {}, false } do
+		count = #prompts
+		shop.buyPass(kim, junk)
+		equal(#prompts, count, `prompts for {tostring(junk)}`)
+		shop.usePass(kim, junk)
+		equal(lastTold(-20).kind, "PassUseRefused", `USE on {tostring(junk)}`)
+	end
+	shop.buyPass(kim, "DoubleGems")
+	equal(prompts[#prompts], `-20:{gems.productId}`, "a pass's prompt")
+	count = #prompts
+	shop.buyPass(kim, "DoubleGems")
+	shop.gift(kim, "SkipFight", -21)
+	equal(#prompts, count, "prompts while one is open")
+	equal(lastTold(-20).args[1], "WAIT FOR YOUR PREVIOUS PURCHASE TO FINISH", "a second one while one is open")
+	shop.closed(-20, gems.productId, false)
+	shop.buyPass(kim, "DoubleGems")
+	equal(#prompts, count + 1, "prompts after a cancel")
+	equal(receipt(kim, gems.productId, "k1"), GRANTED, "a pass's receipt")
+	equal(kimData.passItems.DoubleGems, 1, "copies in the BAG")
+	equal(kimData.passes.DoubleGems, nil, "the pass before USE")
+	equal(lastTold(-20).kind, "PassGot", "what Kim is told")
+	equal(VipRules.xp(kimData) - xp, gems.price, "a pass's VIP XP")
+	equal(kimData.giftTarget.userId, 0, "who it was for, after the receipt")
+	equal(receipt(kim, gems.productId, "k1"), GRANTED, "the same receipt again")
+	equal(kimData.passItems.DoubleGems, 1, "copies after the same receipt")
+	count = #prompts
+	shop.buyPass(kim, "DoubleGems")
+	equal(#prompts, count, "prompts with a copy in the BAG")
+	equal(lastTold(-20).args[1], "IT'S IN YOUR BAG: USE IT THERE", "buying with a copy in the BAG")
+	shop.gift(lou, "DoubleGems", -20)
+	equal(#prompts, count, "a gift prompt for someone with a copy")
+
+	-- An upgrade needs the pass on, and is never an item.
+	local upgrade = ShopConfig.UPGRADES.DoubleGems
+	shop.usePass(kim, "DoubleGems")
+	equal(lastTold(-20).kind, "PassUsed", "what USE says")
+	equal(kimData.passes.DoubleGems, "Gift", "the pass after USE")
+	equal(kimData.passItems.DoubleGems, nil, "copies after USE")
+	equal(VipRules.xp(kimData) - xp, gems.price, "VIP XP after USE")
+	shop.usePass(kim, "DoubleGems")
+	equal(lastTold(-20).kind, "PassUseRefused", "USE without a copy")
+	equal(receipt(kim, upgrade.productId, "k2"), GRANTED, "an upgrade's receipt")
+	equal(kimData.passUpgrades.DoubleGems, 1, "the upgrade")
+	equal(next(kimData.passItems), nil, "items after an upgrade")
+	shop.buyPass(kim, "DoubleGems")
+	equal(lastTold(-20).args[1], "YOU HAVE THIS PASS ALREADY", "buying a pass that's on")
+	kimData.passItems.DoubleGems = 1
+	shop.usePass(kim, "DoubleGems")
+	equal(kimData.passItems.DoubleGems, 1, "a copy of a pass that's on")
+
+	-- A gift is a copy too, and never the giver's.
+	shop.gift(kim, "SkipFight", -21)
+	equal(prompts[#prompts], `-20:{ShopConfig.PASSES.SkipFight.productId}`, "a pass's gift prompt")
+	equal(receipt(kim, ShopConfig.PASSES.SkipFight.productId, "k3"), GRANTED, "a gift's receipt")
+	equal(louData.passItems.SkipFight, 1, "the gift in Lou's BAG")
+	equal(kimData.passItems.SkipFight, nil, "the gift in Kim's BAG")
+	equal(lastTold(-21).kind, "GiftReceived", "what Lou is told")
+	-- The store is down: the receipt waits, with nothing given to anyone.
+	shop.gift(kim, "AutoEquip", -21)
+	storeWorks = false
+	equal(receipt(kim, ShopConfig.PASSES.AutoEquip.productId, "k4"), LATER, "a gift the store can't take")
+	storeWorks = true
+	equal(kimData.passItems.AutoEquip, nil, "that gift in Kim's BAG")
+	equal(receipt(kim, ShopConfig.PASSES.AutoEquip.productId, "k4"), GRANTED, "that gift's receipt again")
+	equal(louData.passItems.AutoEquip, 1, "that gift in Lou's BAG")
+
+	-- A paid random item stays shut where they're restricted, also from a traded copy.
+	louData.passItems.DoubleLuck = 1
+	shop.restrictedFor[lou] = true
+	shop.usePass(lou, "DoubleLuck")
+	equal(lastTold(-21).args[1], "NOT AVAILABLE IN YOUR REGION", "recruit luck where it's restricted")
+	equal(louData.passItems.DoubleLuck, 1, "its copy after that")
+	shop.restrictedFor[lou] = false
+	-- Nor is a copy of the real save used up while admin mode's is on.
+	lou.adminSave = Progress.template()
+	shop.usePass(lou, "DoubleLuck")
+	equal(louData.passes.DoubleLuck, nil, "USE in admin mode")
+	lou.adminSave = nil
+	shop.usePass(lou, "DoubleLuck")
+	equal(louData.passes.DoubleLuck, "Gift", "recruit luck elsewhere")
+
+	-- The gamepass on Roblox itself: on at once and no item; a copy used before comes back, but not for a trial.
+	local skip, luck = ShopConfig.PASSES.SkipReveal, ShopConfig.PASSES.DoubleLuck
+	shop.gamePassBought(lou, skip.gamePassId, false)
+	equal(louData.passes.SkipReveal, nil, "a gamepass that was cancelled")
+	shop.gamePassBought(lou, skip.gamePassId, true)
+	equal(louData.passes.SkipReveal, "Bought", "a gamepass from Roblox")
+	equal(louData.passItems.SkipReveal, nil, "its copies")
+	robloxPasses[`-21:{luck.gamePassId}`] = "Trial"
+	shop.gamePassBought(lou, luck.gamePassId, true)
+	equal(louData.passes.DoubleLuck, "Gift", "after a trial")
+	equal(louData.passItems.DoubleLuck, nil, "copies after a trial")
+	robloxPasses[`-21:{luck.gamePassId}`] = "Owned"
+	shop.gamePassBought(lou, luck.gamePassId, true)
+	equal(louData.passes.DoubleLuck, "Bought", "after the gamepass")
+	equal(louData.passItems.DoubleLuck, 1, "the copy that comes back")
+	shop.gamePassBought(lou, luck.gamePassId, true)
+	equal(louData.passItems.DoubleLuck, 1, "copies after the same news again")
+
+	-- The New Year event (docs/NEW_YEAR_EVENT.md): fireworks, which are a paid random item, and its skins.
+	local clock = workspace:GetServerTimeNow()
+	newYear.startsAt, newYear.endsAt = clock - 60, clock + 3600
+	local mia, miaData = newPlayer(-30, "Mia", true)
+	local _, noaData = newPlayer(-31, "Noa", false)
+	local asked = #prompts
+	rockets.productId = 0
+	shop.restrictedFor[mia] = false
+	shop.buyFireworks(mia, rockets.id)
+	equal(lastTold(-30).args[1], "THIS PACK ISN'T ON SALE YET", "fireworks without a product")
+	rockets.productId = 990
+	shop.restrictedFor[mia] = true
+	shop.buyFireworks(mia, rockets.id)
+	equal(lastTold(-30).args[1], "NOT AVAILABLE IN YOUR REGION", "fireworks where they're restricted")
+	shop.restrictedFor[mia] = nil
+	shop.buyFireworks(mia, rockets.id)
+	equal(lastTold(-30).args[1], "NOT AVAILABLE IN YOUR REGION", "fireworks before Roblox has said")
+	shop.restrictedFor[mia] = false
+	shop.buyFireworks(mia, "Nope")
+	equal(#prompts, asked, "prompts for fireworks that can't be sold")
+	shop.buyFireworks(mia, rockets.id)
+	equal(prompts[#prompts], "-30:990", "the fireworks' prompt")
+	equal(receipt(mia, 990, "m1"), GRANTED, "the fireworks' receipt")
+	equal(receipt(mia, 990, "m1"), GRANTED, "the same one again")
+	equal(miaData.newYear.bought, rockets.fireworks, "the fireworks, once")
+	equal(lastTold(-30).kind, "FireworksGot", "what Mia is told")
+	equal(lastTold(-30).args[1], rockets.fireworks, "how many she's told")
+	local party = EventOffers.inTab(EventOffers.NEW_YEAR_TAB)[1]
+	shop.buyOffer(mia, party.id)
+	equal(prompts[#prompts], `-30:{party.productId}`, "a New Year skin's prompt")
+	equal(receipt(mia, party.productId, "m2"), GRANTED, "its receipt")
+	equal(miaData.skinItems[party.skin], 1, "its copy in the BAG")
+	shop.gift(mia, party.id, -31)
+	equal(prompts[#prompts], `-30:{party.giftProductId}`, "its gift's prompt")
+	equal(receipt(mia, party.giftProductId, "m3"), GRANTED, "its gift's receipt")
+	equal(noaData.skinItems[party.skin], 1, "the gift in Noa's BAG")
+	equal(miaData.skinItems[party.skin], 1, "copies in Mia's BAG after the gift")
+	-- The LIMITED HERO's bundle: him and his skin, both sealed, and what comes on top, in one receipt.
+	local set = EventOffers.inTab(EventOffers.LIMITED_HERO_TAB)[1]
+	local before, skins = amounts(miaData), miaData.skinItems[set.skin] or 0
+	shop.buyOffer(mia, set.id)
+	equal(prompts[#prompts], `-30:{set.productId}`, "the LIMITED HERO bundle's prompt")
+	equal(receipt(mia, set.productId, "m6"), GRANTED, "its receipt")
+	equal(receipt(mia, set.productId, "m6"), GRANTED, "the same one again")
+	equal(miaData.heroItems[set.hero].earned, 1, "his copies in the BAG, once")
+	equal(miaData.skinItems[set.skin], skins + 1, "his skin's copies in the BAG, once")
+	gained(miaData, before, { 0, set.gems, set.ore, set.emblemTokens }, "what comes on top")
+	equal(lastTold(-30).kind, "OfferGot", "what Mia is told about the bundle")
+	equal(lastTold(-30).args[1], set.id, "which one")
+	asked = #prompts
+	shop.gift(mia, set.id, -31)
+	equal(#prompts, asked, "prompts for the bundle as a gift")
+	-- Paid for in time, but the receipt comes once it's over: the skin all the same, Infinity Gems for fireworks.
+	newYear.startsAt, newYear.endsAt = clock - 3600, clock - 60
+	shop.buyOffer(mia, party.id)
+	equal(lastTold(-30).args[1], "THE EVENT IS OVER", "a New Year skin after the event")
+	equal(receipt(mia, party.productId, "m4"), GRANTED, "its late receipt")
+	equal(miaData.skinItems[party.skin], 3, "copies after the late receipt, with the bundle's")
+	local late = amounts(miaData)
+	equal(receipt(mia, 990, "m5"), GRANTED, "the fireworks' late receipt")
+	gained(miaData, late, { rockets.price * NewYearConfig.LATE_INFINITY_GEMS, 0, 0, 0 }, "fireworks after the event")
 end)
+rockets.productId = realRockets
+newYear.startsAt, newYear.endsAt = newYearFrom, newYearTo
 heroPass.product = realHeroPass
+HeroPassConfig.SKIP_PRODUCT = realSkip
 GuildConfig.ELITE_PRODUCT, GuildConfig.SEASON_ONE = realElite, realSeason
 for index, pack in GuildConfig.TICKET_PACKS do
 	pack.productId = realBossTickets[index]

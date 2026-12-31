@@ -419,7 +419,8 @@ check(view.rows[1].look.icon.skin == SKIN, "a row's picture doesn't show it")
 
 -- 10. The helpers the screens use.
 check(same(Skins.of(HERO), { SKIN }), "SKINS doesn't list it on his page")
-check(#Skins.of(OTHER) == 0, "SKINS lists something for a hero without skins")
+check(same(Skins.of(OTHER), { "ThunderHeroNewYear" }), "SKINS lists another hero's skin on Thunder Hero's page")
+check(#Skins.of("StingerHero") == 0, "SKINS lists something for a hero without skins")
 check(Skins.color(HERO, SKIN) ~= HeroDefinitions[HERO].color, "he's still green in the skin")
 check(Skins.color(HERO, nil) == HeroDefinitions[HERO].color, "his own color changed")
 check(Skins.color(OTHER, SKIN) == HeroDefinitions[OTHER].color, "another hero turns gold")

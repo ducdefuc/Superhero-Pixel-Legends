@@ -5,9 +5,21 @@ local Rules = {}
 function Rules.new(): T.Save
 	return { listings = {}, holds = {}, bidOn = {}, slots = 0, mail = {}, log = {}, slotReceipts = {} }
 end
--- How long an auction lasts, for the screens.
-function Rules.lasts(): string
-	return `{C.DURATION // 3600} HOURS`
+-- How long an auction of this many seconds lasts, for the screens.
+function Rules.lasts(seconds: number): string
+	if seconds < 3600 then
+		return `{seconds // 60} MIN`
+	end
+	local hours = seconds // 3600
+	return if hours == 1 then "1 HOUR" else `{hours} HOURS`
+end
+-- Whether a seller can pick this time.
+function Rules.canLast(seconds: unknown): boolean
+	return type(seconds) == "number" and table.find(C.DURATIONS, seconds) ~= nil
+end
+-- How long RELIST puts a mail's item up for: as long as the last time.
+function Rules.relistLasts(mail: T.Mail): number
+	return if mail.lasts and Rules.canLast(mail.lasts) then mail.lasts else C.OLD_DURATION
 end
 function Rules.amount(n: unknown): boolean
 	return type(n) == "number" and n % 1 == 0 and n >= 1 and n <= C.MAX_PRICE
@@ -53,13 +65,13 @@ function Rules.canBid(row: T.Lot, user: number, amount: number, version: number,
 	end
 	return nil
 end
-function Rules.lot(id: string, user: number, item: T.Item, start: number, now: number): T.Lot
+function Rules.lot(id: string, user: number, item: T.Item, start: number, lasts: number, now: number): T.Lot
 	return {
 		id = id,
 		seller = user,
 		item = item,
 		start = start,
-		ends = now + C.DURATION,
+		ends = now + lasts,
 		bid = 0,
 		bids = 0,
 		buyer = 0,

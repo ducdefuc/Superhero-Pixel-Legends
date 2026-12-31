@@ -2,6 +2,7 @@
 -- The first hit is the stare. Chains fan out from that spot even if
 -- the marked enemy falls. The others take the lashes only.
 local FX = require(script.Parent.FighterScene)
+local SkinLooks = require(script.Parent.SkinLooks)
 local PenanceStare = {}
 
 -- Short linked segments follow a bowed path. The bow pulls straight as
@@ -38,13 +39,13 @@ function PenanceStare.play(scene: FX.Scene)
 	local sky = FX.holder(scene.groundLayer, "Penance", 2.57)
 	local layer = FX.holder(scene.effectLayer, "PenanceStare", 2.57)
 	scene.holdPose(1.95)
-	local tint = FX.shade(sky, Color3.fromRGB(57, 9, 3))
+	local tint = FX.shade(sky, SkinLooks.wash(scene, Color3.fromRGB(57, 9, 3)))
 	FX.tween(tint, 0.34, { BackgroundTransparency = 0.25 })
 	FX.tweenLater(1.63, tint, 0.64, { BackgroundTransparency = 1 })
 	local first = scene.hits[1]
 	local mark = first.spot.center
-	local gaze = scene.onHero(Vector2.new(-0.044, 0.625))
-	local hand = scene.onHero(Vector2.new(0.47, 0.59))
+	local gaze = scene.onHero(SkinLooks.point(scene, "gaze", Vector2.new(-0.044, 0.625)))
+	local hand = scene.onHero(SkinLooks.point(scene, "hand", Vector2.new(0.47, 0.59)))
 	local seal = FX.image("Sigil", p.sigil, 2, sky)
 	seal.Position = mark
 	FX.tween(seal, 1.52, { Rotation = 180 }, Enum.EasingStyle.Linear)

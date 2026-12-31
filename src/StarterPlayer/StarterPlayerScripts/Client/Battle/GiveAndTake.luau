@@ -6,6 +6,7 @@
 
 local FX = require(script.Parent.FighterScene)
 local SceneKeeper = require(script.Parent.SceneKeeper)
+local SkinLooks = require(script.Parent.SkinLooks)
 
 local GiveAndTake = { noHits = true, onScreen = true, impactLater = true }
 
@@ -46,14 +47,16 @@ function GiveAndTake.play(scene: FX.Scene)
 	scene.holdPose(2.8)
 	GiveAndTake.clear(layer, source)
 	local h = FX.holder(layer, "GiveAndTake", 2.6)
-	for i, at in HANDS do
-		FX.pop(h, "Hand", p.cross, scene.onHero(at), 0.05 * i, { from = 0.2, to = 0.85, time = 0.5, zIndex = 6 })
+	for i, name in { "backHand", "frontHand" } do
+		local hand = scene.onHero(SkinLooks.point(scene, name, HANDS[i]))
+		FX.pop(h, "Hand", p.cross, hand, 0.05 * i, { from = 0.2, to = 0.85, time = 0.5, zIndex = 6 })
 	end
 	if scene.waveOver then
 		return
 	end
 	local g = FX.holder(scene.groundLayer, "GiveAndTakeSky", LONGEST)
-	local night: Night = { ground = g, shade = FX.shade(g, SKY), circle = nil, scale = nil, took = 0, gave = 0 }
+	local shade = FX.shade(g, SkinLooks.wash(scene, SKY))
+	local night: Night = { ground = g, shade = shade, circle = nil, scale = nil, took = 0, gave = 0 }
 	nights.keep(layer, source, night)
 	FX.tween(night.shade, 0.35, { BackgroundTransparency = 0.3 })
 	local piece = p.circle
@@ -173,7 +176,7 @@ local function blast(layer: Frame, ground: Frame, context: FX.Later)
 	end
 	FX.after(h, CROSS, function()
 		context.impact(middle)
-		local glare = FX.shade(g, GLARE)
+		local glare = FX.shade(g, SkinLooks.glare(context, GLARE))
 		glare.BackgroundTransparency = 0.3
 		FX.tween(glare, 0.5, { BackgroundTransparency = 1 })
 	end)

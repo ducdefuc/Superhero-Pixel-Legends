@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local PowerConfig = require(ReplicatedStorage.Features.Heroes.PowerConfig)
 local PetConfig = require(ReplicatedStorage.Features.Pets.PetConfig)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
+local PetTypes = require(ReplicatedStorage.Features.Pets.PetTypes)
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 
 type Grade = PetConfig.Grade
@@ -23,6 +24,12 @@ type SkillStep = PetDefinitions.SkillStep
 type PetStatus = PetDefinitions.PetStatus
 
 local PetStats = {}
+
+-- Whether the player can part with the pet (sell it, use it up in a fuse, trade or auction it): it isn't
+-- the equipped one and isn't locked (PetSave.locked).
+function PetStats.canPart(pet: PetTypes.PetSave, equippedPet: number): boolean
+	return pet.id ~= equippedPet and not pet.locked
+end
 
 -- Multiplier from a pet's star level (0 to MAX_STARS): +10% per star, up to 1.5x at 5 stars.
 function PetStats.starMultiplier(stars: number?): number

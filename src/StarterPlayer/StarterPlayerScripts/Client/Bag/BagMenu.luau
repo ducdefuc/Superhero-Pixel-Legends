@@ -1,6 +1,7 @@
 --!strict
--- The BAG lists unused items and gear. HEROES holds unopened Secret+ copies only.
--- USE asks before consuming one copy to unlock a hero or add a grade.
+-- The BAG lists unused items and gear. HEROES holds unopened Secret+ copies and sealed skins; sealed gamepasses are in
+-- MISC (owner, 2026-12-31). USE asks before consuming one copy to unlock a hero or skin, add a grade or turn a pass on.
+-- Its tile on the left rail has a red dot while something new waits (NEWS), and it opens on that.
 -- - Left: a search box, rarest first, and a grid. Items that stack (BagItems: eggs, scrolls, emblem
 --   tokens) are one tile each with how many you have, shown only when you have some; gear is one
 --   tile a piece, with its grade and who wears it.
@@ -39,6 +40,7 @@ local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
 local GearUpgrade = require(ReplicatedStorage.Features.Gear.GearUpgrade)
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+local ShopConfig = require(ReplicatedStorage.Features.Shop.ShopConfig)
 local SkinDefinitions = require(ReplicatedStorage.Features.Skins.SkinDefinitions)
 local Skins = require(ReplicatedStorage.Features.Skins.Skins)
 local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
@@ -56,6 +58,7 @@ local ArenaMenu = require(script.Parent.Parent.Arena.ArenaMenu)
 local BagArt = require(script.Parent.BagArt)
 local GearCompare = require(script.Parent.GearCompare)
 local HeroChooser = require(script.Parent.HeroChooser)
+local ItemWindow = require(script.Parent.ItemWindow)
 local MythicCrafter = require(script.Parent.MythicCrafter)
 local CrystalScene = require(script.Parent.Parent.Raids.CrystalScene)
 local SummonReveal = require(script.Parent.Parent.Summon.SummonReveal)
@@ -111,6 +114,9 @@ local SELL_PALETTE = SuperheroTheme.BUTTONS.Red
 local PASS_LOCKED = SuperheroTheme.BUTTONS.Purple
 -- MULTI SELL's CANCEL.
 local CANCEL = SuperheroTheme.BUTTONS.Red
+-- What puts the red dot on the BAG's tile until it's opened, by the item's USE: what a purchase, a gift, a trade or a
+-- recruit brings, not what fights drop all day.
+local NEWS = { "Hero", "Skin", "Pass", "Recruit", "GuildBag" }
 local FORGE_ACTION: SuperheroTheme.ButtonPalette = {
 	top = Color3.fromRGB(255, 166, 76),
 	mid = Color3.fromRGB(218, 92, 32),
@@ -156,6 +162,10 @@ export type Callbacks = {
 	onUseHeroItem: (heroId: string, expectedGrade: number) -> (),
 	-- USE ONE on a sealed skin. skinItemAnswered passes the server's answer back.
 	onUseSkinItem: (skinId: string) -> (),
+	-- USE ONE on a sealed gamepass. passAnswered passes the server's answer back.
+	onUsePass: (passId: string) -> (),
+	-- Something new waits in the BAG (NEWS), or the player has opened it since.
+	onFresh: (fresh: boolean) -> (),
 }
 
 type Tile = {
@@ -247,6 +257,8 @@ export type BagMenu = {
 	crafter: MythicCrafter.MythicCrafter,
 	heroConfirm: SuperheroTheme.Modal,
 	heroPending: boolean,
+	-- The newest thing (BagItems' id) that came since the BAG was last open.
+	fresh: string?,
 	-- Where the summon reveal plays for a crafted hero (over the menus).
 	revealLayer: Frame?,
 	-- AUTO SELL: the GEAR tab's button, its screen and grid, and the changes sent and not answered
@@ -1426,6 +1438,14 @@ local function refreshDetails(menu: BagMenu, entry: Entry?)
 		end
 		local skin = if item.skinId then SkinDefinitions[item.skinId] else nil
 		local unusable = if view and item.skinId then Skins.useProblem(item.skinId, view.skins, view.heroes) else nil
+		local passOn = item.passId ~= nil and Passes.has(view, item.passId)
+		if item.passId then
+			details.kindText.Text = "GAMEPASS"
+			details.itemMetaText.Text = `TRADEABLE   x{MenuKit.withCommas(entry.count)}`
+			details.about.Text = if passOn
+				then "You have this pass already. Keep this copy for trading."
+				else item.about
+		end
 		if skin then
 			details.kindText.Text = "SKIN"
 			details.itemMetaText.Text = `TRADEABLE   x{MenuKit.withCommas(entry.count)}`
@@ -1441,16 +1461,16 @@ local function refreshDetails(menu: BagMenu, entry: Entry?)
 		details.action.setText(
 			if maxed
 				then "MAX GRADE"
-				elseif unusable == "Owned" then "OWNED"
+				elseif unusable == "Owned" or passOn then "OWNED"
 				elseif skin and unusable then `NEEDS {BagArt.heroName(skin.hero)}`
-				elseif skin then "USE  /  UNLOCK"
+				elseif skin or item.passId then "USE  /  UNLOCK"
 				elseif item.heroId then (if hero then "USE  +1 GRADE" else "USE  /  UNLOCK")
 				elseif tooFew then `NEED {SummonConfig.CRAFT_TOKENS}`
 				elseif shut then shut
 				elseif table.find(OPENS, item.use) then "OPEN"
 				else "USE"
 		)
-		details.action.setPalette(if tooFew or maxed or unusable or shut then ACTION_LOCKED else ACTION)
+		details.action.setPalette(if tooFew or maxed or unusable or passOn or shut then ACTION_LOCKED else ACTION)
 		details.lockButton.root.Visible = false
 		details.forgeButton.root.Visible = false
 	end
@@ -1986,7 +2006,7 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks, revealLayer: Fra
 		end,
 	})
 
-	-- For a sealed hero or skin. Show the exact copy and outcome before binding. Store the grade shown here so a
+	-- For a sealed hero, skin or gamepass. Show the exact copy and outcome before binding. Store the grade shown here so a
 	-- later data refresh cannot silently turn a confirmed unlock into a grade.
 	local heroConfirm = SuperheroTheme.modal({
 		name = "ConfirmHeroItem",
@@ -2041,6 +2061,8 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks, revealLayer: Fra
 			callbacks.onUseHeroItem(item.heroId, confirmedGrade)
 		elseif item.skinId then
 			callbacks.onUseSkinItem(item.skinId)
+		elseif item.passId then
+			callbacks.onUsePass(item.passId)
 		else
 			return
 		end
@@ -2056,15 +2078,10 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks, revealLayer: Fra
 		size = UDim2.fromScale(0.8, 0.74),
 		showBack = true,
 	})
-	local autoSell = AutoSellGrid.create(autoSellModal.content, function(keys: { string })
+	local autoSell = AutoSellGrid.create(autoSellModal.content, AutoSellGrid.GEAR, function(keys: { string })
 		menu.autoSellPending += 1
 		callbacks.onAutoSell(keys)
 	end)
-	-- The window's plaque already says AUTO SELL.
-	local gridTitle = autoSell.root:FindFirstChild("Title")
-	if gridTitle and gridTitle:IsA("GuiObject") then
-		gridTitle.Visible = false
-	end
 
 	menu = {
 		callbacks = callbacks,
@@ -2084,6 +2101,7 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks, revealLayer: Fra
 		crafter = crafter,
 		heroConfirm = heroConfirm,
 		heroPending = false,
+		fresh = nil,
 		revealLayer = revealLayer,
 		sortLabel = sortLabel,
 		autoSellButton = autoSellButton,
@@ -2174,7 +2192,10 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks, revealLayer: Fra
 			heroConfirm.titleLabel.Text = "USE HERO ITEM?"
 			BagArt.showEntry(portrait, entry)
 			heroName.Text = string.upper(entry.name)
-			heroName.TextColor3 = if entry.rarity == "Divine" then COLORS.CyanLight else Color3.fromRGB(228, 166, 255)
+			heroName.TextColor3 = if entry.rarity == "Divine"
+				then COLORS.CyanLight
+				elseif entry.rarity == "Limited" then COLORS.Rarity.Limited
+				else Color3.fromRGB(228, 166, 255)
 			SuperheroTheme.styleHeroGrade(effect, if hero then hero.grade + 1 else 0, COLORS.GoldLight)
 			effect.Text = if hero then `GRADE +{hero.grade}  >  +{hero.grade + 1}` else "UNLOCK IN HEROES"
 			showScreen(menu, "ConfirmHero")
@@ -2193,6 +2214,21 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks, revealLayer: Fra
 			heroName.TextColor3 = skin.color
 			SuperheroTheme.styleHeroGrade(effect, 0, COLORS.EmeraldLight)
 			effect.Text = `{BagArt.heroName(skin.hero)}: +{math.round(skin.bonus * 100)}% HP AND ATTACK`
+			showScreen(menu, "ConfirmHero")
+			return
+		end
+		if item and item.passId then
+			if menu.heroPending or Passes.has(view, item.passId) then
+				SoundPlayer.play("ui_error")
+				return
+			end
+			menu.using = entry
+			heroConfirm.titleLabel.Text = "USE GAMEPASS?"
+			BagArt.showEntry(portrait, entry)
+			heroName.Text = string.upper(entry.name)
+			heroName.TextColor3 = COLORS.GoldLight
+			SuperheroTheme.styleHeroGrade(effect, 0, COLORS.EmeraldLight)
+			effect.Text = ShopConfig.PASSES[item.passId].blurb
 			showScreen(menu, "ConfirmHero")
 			return
 		end
@@ -2336,17 +2372,46 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks, revealLayer: Fra
 	return menu
 end
 
-function BagMenu.open(menu: BagMenu, tab: ("Heroes" | "Gear" | "Misc")?)
+-- Opens the BAG on `tab`, or at one item (`itemId`, BagItems' id) on its own tab. With neither, at the newest thing that
+-- came since it was last open (the red dot), or where it was.
+function BagMenu.open(menu: BagMenu, tab: ("Heroes" | "Gear" | "Misc")?, itemId: string?)
 	setMulti(menu, false)
-	if tab then
-		menu.tab = tab
+	local wanted = itemId or (if tab then nil else menu.fresh)
+	if menu.fresh then
+		menu.fresh = nil
+		menu.callbacks.onFresh(false)
+	end
+	local item: BagItems.BagItem? = nil
+	for _, candidate in BagItems do
+		if candidate.id == wanted then
+			item = candidate
+		end
+	end
+	if tab or item then
+		menu.tab = if item then item.tab else tab :: Tab
 		menu.selectedAt = 1
 		menu.list.CanvasPosition = Vector2.zero
 		menu.search.Text = ""
 	end
+	if item then
+		menu.selected = `item:{item.id}`
+	end
 	showScreen(menu, "Bag")
 	refresh(menu)
 	sizeGrid(menu)
+	if item then
+		-- Down to it, once the tiles have their places.
+		task.defer(function()
+			local tile = menu.tiles[`item:{item.id}`]
+			if tile and tile.button.Visible then
+				local below = tile.button.AbsolutePosition.Y
+					+ tile.button.AbsoluteSize.Y
+					- menu.list.AbsolutePosition.Y
+					- menu.list.AbsoluteSize.Y
+				menu.list.CanvasPosition += Vector2.new(0, math.max(0, below))
+			end
+		end)
+	end
 end
 
 function BagMenu.close(menu: BagMenu)
@@ -2384,6 +2449,15 @@ end
 
 -- New numbers from the server: the screen showing follows them.
 function BagMenu.setData(menu: BagMenu, view: PlayerView)
+	local before = menu.view
+	if before and menu.screen == nil then
+		for _, item in BagItems do
+			if table.find(NEWS, item.use) and item.count(view) > item.count(before) then
+				menu.fresh = item.id
+				menu.callbacks.onFresh(true)
+			end
+		end
+	end
 	menu.view = view
 	local using = menu.using
 	local entry = if using then findEntry(view, using.key) else nil
@@ -2465,6 +2539,27 @@ function BagMenu.skinItemAnswered(menu: BagMenu, kind: string, skinId: unknown)
 			end
 		end, true)
 		stepping = RunService.RenderStepped:Connect(scene.step)
+	end
+end
+
+-- The server's answer to USE ONE on a sealed gamepass: the pass that's on now, or why it isn't.
+function BagMenu.passAnswered(menu: BagMenu, passId: string?, why: string?)
+	menu.heroPending = false
+	local item = if passId then ItemWindow.item("Pass", passId) else nil
+	local layer = menu.revealLayer
+	if passId == nil or item == nil then
+		if menu.screen == "Bag" then
+			SoundPlayer.play("ui_error")
+			BagArt.popUp(menu.modal.content, why or "ITEM NOT USED", COLORS.CrimsonLight, 0.8)
+		end
+	elseif layer then
+		SoundPlayer.play("battle_drop_special")
+		ItemWindow.show(layer, {
+			title = "PASS UNLOCKED!",
+			item = item,
+			lines = { ShopConfig.PASSES[passId].blurb },
+			buttons = { { text = "GREAT!", color = "Green" } },
+		})
 	end
 end
 

@@ -101,6 +101,12 @@ function HeroPassRules.isReady(save: Save, tier: number): boolean
 	return save.owned and tier >= 1 and tier <= (HeroPassRules.tier(save)) and save.claimed[tostring(tier)] ~= true
 end
 
+-- The tier SKIP TIER would take them to; nil without the pass or with every tier reached.
+function HeroPassRules.skipTo(save: Save): number?
+	local pass, tier = HeroPassRules.byId(save.id), (HeroPassRules.tier(save))
+	return if pass and save.owned and tier < #pass.tiers then tier + 1 else nil
+end
+
 -- How many rewards wait to be claimed.
 function HeroPassRules.waiting(save: Save): number
 	local count = 0

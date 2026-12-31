@@ -1,7 +1,8 @@
 --!strict
 -- The GUILD PASS, in the trophy room: its two big rewards in their glass cases, the free hero and ELITE's skin for them,
 -- and the 30 tiers under them in two rows. VALOR moves it along (the "?" explains it), and the last tier takes far more.
--- ELITE is a Robux product: its button says what it would give at once, and EliteWindow the rest.
+-- ELITE is a Robux product: its button says what it would give at once, and EliteWindow the rest. Without a guild (from
+-- the shop's card) the pass can be looked at, and that button leads to the guilds.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -41,9 +42,7 @@ end
 local TrophyRoom = {}
 
 function TrophyRoom.create(parent: Frame, context: GuildKit.Context): GuildKit.Page
-	local frame = GuildKit.room(parent, "Trophy", "GUILD PASS", function()
-		context.go("Headquarters")
-	end)
+	local frame = GuildKit.room(parent, "Trophy", "GUILD PASS", context.leavePass)
 	local ends = text(frame, "Ends", "", LOOK.Words, 0.35, 0.128, 0.3, 0.034)
 
 	-- The cases.
@@ -93,6 +92,8 @@ function TrophyRoom.create(parent: Frame, context: GuildKit.Context): GuildKit.P
 			context.toast(`YOUR ELITE ADDS {GuildConfig.ELITE_VALOR}% VALOR ON THIS PASS`, true)
 		elseif GuildRules.clock(context.now()).over then
 			context.toast("THE SEASON HAS ENDED", false)
+		elseif view and view.guild.id == "" then
+			context.go("Skyline")
 		else
 			context.showElite()
 		end
@@ -219,12 +220,18 @@ function TrophyRoom.create(parent: Frame, context: GuildKit.Context): GuildKit.P
 		all.setText(if waiting > 0 then `CLAIM ALL  •  {waiting}` else "NOTHING TO CLAIM")
 		all.setPalette(MoreKit.PALETTES[if waiting > 0 then "Green" else "Slate"])
 		local owned = mine and part.elite
+		local outside = part.id == ""
 		elite.setText(
-			if owned then "ELITE IS YOURS" elseif season.over then "SEASON HAS ENDED" else EliteWindow.label()
+			if owned
+				then "ELITE IS YOURS"
+				elseif season.over then "SEASON HAS ENDED"
+				elseif outside then "JOIN A GUILD FIRST"
+				else EliteWindow.label()
 		)
 		offer.Visible = owned or not season.over
 		atOnce.Text = if owned
 			then `+{GuildConfig.ELITE_VALOR}% VALOR`
+			elseif outside then "EVERY GUILD MEMBER HAS THIS PASS"
 			elseif tier == 0 then `{TIERS} MORE REWARDS AND +{GuildConfig.ELITE_VALOR}% VALOR`
 			else `{tier} REWARD{if tier == 1 then "" else "S"} RIGHT AWAY, +{GuildConfig.ELITE_VALOR}% VALOR`
 		elite.setPalette(MoreKit.PALETTES[if owned or season.over then "Slate" else "Purple"])

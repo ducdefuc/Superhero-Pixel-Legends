@@ -32,6 +32,7 @@ local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinition
 local HeroPassRules = require(ReplicatedStorage.Features.HeroPass.HeroPassRules)
 local RoutinesRules = require(ReplicatedStorage.Features.Routines.RoutinesRules)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
+local PetAutoSell = require(ReplicatedStorage.Features.Pets.PetAutoSell)
 local PetConfig = require(ReplicatedStorage.Features.Pets.PetConfig)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
 local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
@@ -53,6 +54,7 @@ local Waves = require(ReplicatedStorage.Features.Battle.Waves)
 local ArenaClock = require(script.Parent.Parent.Arena.ArenaClock)
 local ArenaProgress = require(script.Parent.Parent.Arena.ArenaProgress)
 local DoomProgress = require(script.Parent.Parent.Events.DoomProgress)
+local NewYearProgress = require(script.Parent.Parent.Events.NewYearProgress)
 local GuildProgress = require(script.Parent.Parent.Guild.GuildProgress)
 local HeroPassProgress = require(script.Parent.Parent.HeroPass.HeroPassProgress)
 local RoutinesProgress = require(script.Parent.Parent.Routines.RoutinesProgress)
@@ -92,6 +94,20 @@ local SPLIT_STARS = {
 }
 -- The new chapter 9 materials, by the one chapter 9 gave before: a save starts with as many of the new one.
 local SPLIT_MATERIALS = { MaskShard = "OscorpIsotope", ExtremisEmber = "RingFragment" }
+
+-- A save's sealed items of one kind, by id: whole counts of 1 or more. An id the game doesn't know is kept, for a
+-- save a newer version wrote.
+local function sealedCopies(saved: unknown): { [string]: number }
+	local clean: { [string]: number } = {}
+	if typeof(saved) == "table" then
+		for id: unknown, count: unknown in saved :: { [any]: any } do
+			if typeof(id) == "string" and typeof(count) == "number" and count >= 1 and count < math.huge then
+				clean[id] = math.floor(count)
+			end
+		end
+	end
+	return clean
+end
 
 -- Moves a save's stars and materials to the stages the game has now, one step for each time they changed.
 local function moveStory(data: SaveData, story: { [string]: any })
@@ -172,6 +188,7 @@ function Progress.template(): SaveData
 		ore = 0,
 		materials = {},
 		gearAutoSell = {},
+		petAutoSell = {},
 		reforgeId = 0,
 		reforgeQuality = 0,
 		reforgePity = {},
@@ -192,16 +209,19 @@ function Progress.template(): SaveData
 		raids = RaidsRules.newSave(),
 		rewards = RewardsProgress.newSave(),
 		doom = DoomProgress.newSave(),
+		newYear = NewYearProgress.newSave(),
 		arena = ArenaRules.newSave(),
 		guild = GuildProgress.newSave(),
 		heroPass = HeroPassRules.newSave(),
 		routine = RoutinesRules.newSave(),
 		infinityGems = 0,
 		passes = {},
+		passItems = {},
 		passUpgrades = {},
 		packsBought = {},
 		receipts = {},
 		giftTarget = { pass = "", userId = 0, name = "", time = 0 },
+		adminGifts = {},
 		shopLog = {},
 		beatFloorDay = 0,
 		beatFloorUsed = 0,
@@ -271,16 +291,9 @@ function Progress.normalize(data: SaveData)
 		end
 	end
 	data.skins = skins
-	-- Sealed ones the same (saves from before 2026-12-27 have none).
-	local savedSkins: unknown = (data :: any).skinItems
-	data.skinItems = {}
-	if typeof(savedSkins) == "table" then
-		for skinId: unknown, count: unknown in savedSkins :: { [any]: any } do
-			if typeof(skinId) == "string" and typeof(count) == "number" and count >= 1 and count < math.huge then
-				data.skinItems[skinId] = math.floor(count)
-			end
-		end
-	end
+	-- Sealed ones the same (saves from before 2026-12-27 have none), and sealed gamepasses (2026-12-31).
+	data.skinItems = sealedCopies((data :: any).skinItems)
+	data.passItems = sealedCopies((data :: any).passItems)
 	for heroId, hero in data.heroes do
 		local worn = Skins.valid(heroId, hero.skin)
 		hero.skin = if worn and skins[worn] then worn else nil
@@ -308,6 +321,8 @@ function Progress.normalize(data: SaveData)
 		loose.stars = if typeof(loose.stars) == "number"
 			then math.clamp(math.floor(loose.stars), 0, PetConfig.MAX_STARS)
 			else 0
+		-- Pets from before locks (2026-12-31) are unlocked.
+		loose.locked = if loose.locked == true then true else nil
 		equipped = equipped or pet.id == data.equippedPet
 		-- New pets never get an id that's already taken.
 		data.nextPetId = math.max(data.nextPetId, pet.id + 1)
@@ -392,6 +407,17 @@ function Progress.normalize(data: SaveData)
 		end
 	end
 	data.gearAutoSell = autoSell
+	-- The pets' boxes the same (saves from before 2026-12-31 have none).
+	local petAutoSell: { string } = {}
+	local petBoxes: unknown = (data :: any).petAutoSell
+	if typeof(petBoxes) == "table" then
+		for _, key: unknown in petBoxes :: { [unknown]: unknown } do
+			if typeof(key) == "string" and PetAutoSell.isKey(key) and not table.find(petAutoSell, key) then
+				table.insert(petAutoSell, key)
+			end
+		end
+	end
+	data.petAutoSell = petAutoSell
 	-- A reforge choice waits only on a piece the player still has, with a roll below perfect.
 	local waiting = false
 	for _, piece in data.gear do
@@ -478,6 +504,7 @@ function Progress.normalize(data: SaveData)
 	data.worldBoss = WorldBossRules.normalize((data :: any).worldBoss)
 	data.raids = RaidsRules.normalize((data :: any).raids, data.heroes)
 	data.doom = DoomProgress.normalize((data :: any).doom)
+	data.newYear = NewYearProgress.normalize((data :: any).newYear)
 	data.arena = ArenaRules.normalize((data :: any).arena, data.heroes)
 	data.guild = GuildProgress.normalize((data :: any).guild)
 	data.heroPass = HeroPassRules.normalize((data :: any).heroPass)
@@ -550,6 +577,9 @@ function Progress.normalize(data: SaveData)
 	local target = (data :: any).giftTarget
 	if typeof(target) ~= "table" or typeof(target.userId) ~= "number" then
 		data.giftTarget = { pass = "", userId = 0, name = "", time = 0 }
+	end
+	if typeof((data :: any).adminGifts) ~= "table" then
+		data.adminGifts = {}
 	end
 	if not Passes.speedAllowed(data, data.settings.speed) then
 		data.settings.speed = ShopConfig.FREE_SPEED
@@ -1005,6 +1035,28 @@ function Progress.giveSkinItem(data: SaveData, skinId: string)
 	data.skinItems[skinId] = (data.skinItems[skinId] or 0) + 1
 end
 
+-- Puts one sealed copy of the gamepass in BAG > MISC.
+function Progress.givePassItem(data: SaveData, passId: string)
+	assert(ShopConfig.PASSES[passId], "that pass isn't in the game")
+	data.passItems[passId] = (data.passItems[passId] or 0) + 1
+end
+
+-- USE on a sealed gamepass (`passId` straight from the client): one copy goes and the pass is on, for good. Returns
+-- false, using nothing, without a copy or with the pass on already: that copy can still be traded.
+function Progress.usePassItem(data: SaveData, passId: unknown): boolean
+	local pass = ShopConfig.pass(passId)
+	if pass == nil or Passes.has(data, pass.id) then
+		return false
+	end
+	local copies = data.passItems[pass.id] or 0
+	if copies < 1 then
+		return false
+	end
+	data.passItems[pass.id] = if copies > 1 then copies - 1 else nil
+	data.passes[pass.id] = "Gift"
+	return true
+end
+
 -- USE on a sealed skin (`skinId` straight from the client): one copy goes, the skin is owned and its hero
 -- puts it on. Returns false, using nothing, without a copy, for a skin they own already, or without its
 -- hero: the copy can still be traded then, and an owned skin can't.
@@ -1329,6 +1381,8 @@ function Progress.view(data: SaveData): PlayerView
 	for passId in data.passUpgrades do
 		passUpgrades[passId] = Passes.upgrades(data, passId)
 	end
+	-- First: once the event is over it may add to the Infinity Gems.
+	local newYear = NewYearProgress.view(data, os.time())
 	return {
 		auctionMail = #data.auction.mail,
 		gems = data.gems,
@@ -1359,6 +1413,7 @@ function Progress.view(data: SaveData): PlayerView
 		ore = data.ore,
 		materials = table.clone(data.materials),
 		gearAutoSell = table.clone(data.gearAutoSell),
+		petAutoSell = table.clone(data.petAutoSell),
 		reforge = if data.reforgeId ~= 0 then { id = data.reforgeId, quality = data.reforgeQuality } else nil,
 		reforgePity = table.clone(data.reforgePity),
 		emblems = table.clone(data.emblems),
@@ -1377,6 +1432,7 @@ function Progress.view(data: SaveData): PlayerView
 		raids = RaidsRules.normalize(data.raids, data.heroes),
 		rewards = RewardsProgress.view(data, os.time()),
 		doom = DoomProgress.view(data, os.time()),
+		newYear = newYear,
 		arena = ArenaProgress.view(data, ArenaClock.now(), Progress.giveSkinItem),
 		guild = GuildProgress.view(data, ArenaClock.now(), Progress.giveSkinItem),
 		heroPass = HeroPassProgress.view(data),
@@ -1384,6 +1440,7 @@ function Progress.view(data: SaveData): PlayerView
 		settings = table.clone(data.settings),
 		infinityGems = data.infinityGems,
 		passes = table.clone(data.passes),
+		passItems = table.clone(data.passItems),
 		passUpgrades = passUpgrades,
 		packsBought = table.clone(data.packsBought),
 		beatFloorUsed = if data.beatFloorDay == RewardsConfig.dayOf(os.time()) then data.beatFloorUsed else 0,

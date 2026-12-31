@@ -8,8 +8,8 @@
 -- "Craft" with a hero id is the BAG's mythic token craft (Summoning.craft): it gets "Crafted" with
 -- the result, or "CraftRefused", so the Summon menu never mistakes it for a summon.
 -- "Revealed" says the player's reveal has shown the next Secret or Divine of their recruit. Everyone
--- in the server then gets "Announced" with the player's name and the hero's id for the chat
--- (PullAnnouncer, Client/Summon/PullChat). Admin mode's throwaway save never announces.
+-- in every server then gets "Announced" with the player's name and the hero's id for the chat
+-- (PullAnnouncer, GlobalPulls, Client/Summon/PullChat). Admin mode's throwaway save never announces.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,6 +18,7 @@ local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
 local Progress = require(script.Parent.Parent.PlayerData.Progress)
 local ShopService = require(script.Parent.Parent.Shop.ShopService)
+local GlobalPulls = require(script.Parent.GlobalPulls)
 local PullAnnouncer = require(script.Parent.PullAnnouncer)
 local Summoning = require(script.Parent.Summoning)
 local RewardsProgress = require(script.Parent.Parent.Rewards.RewardsProgress)
@@ -28,9 +29,8 @@ function SummonService.start()
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
 	local remote = remotes:WaitForChild("Summon") :: RemoteEvent
 	local rng = Random.new()
-	local announcer = PullAnnouncer.new(function(player: Player, heroId: string)
-		remote:FireAllClients("Announced", player.DisplayName, heroId)
-	end)
+	local announcer = PullAnnouncer.new(GlobalPulls.announce)
+	GlobalPulls.start()
 	Players.PlayerRemoving:Connect(announcer.flush)
 
 	remote.OnServerEvent:Connect(

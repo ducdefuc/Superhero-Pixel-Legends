@@ -299,6 +299,8 @@ export type Who =
 --   "Trophy" ("Always" blocks): the first enemy of each origin to fall (a boss when it has lost `share` of its
 --     HP) goes on its wall for the battle. Every hero deals `value` more damage to that origin, whose hits are
 --     never Strong and never leave a hero's Weak (Masteros's Trophy Room).
+--   "Feed": the hero with the least HP (the one with the most attack, if nobody is hurt) heals `share` of its max HP
+--     and gets Might at `strength` for `seconds` (Happy Homan's Nobody Skips Lunch).
 export type EffectKind =
 	"Stat"
 	| "Mod"
@@ -384,6 +386,7 @@ export type EffectKind =
 	| "Quiet"
 	| "Hush"
 	| "Trophy"
+	| "Feed"
 
 export type CurseOption = {
 	effect: StatusEffect,
@@ -1137,6 +1140,11 @@ function describeEffect(effect: Effect): string
 			`the first enemy of each origin to fall goes up on its wall for the whole battle (a boss does when it has lost {percent(
 				effect.share
 			)}% of its HP). Against an origin on the wall every hero deals {percent(effect.value)}% more damage, its hits are never Strong and nobody's hits on it are Weak`
+	elseif kind == "Feed" then
+		text =
+			`the hero with the least HP gets a burger (the one with the most attack, if nobody is hurt): it heals {percent(
+				effect.share
+			)}% of max HP and gives {percent(effect.strength)}% more damage for {number(effect.seconds or 0)}s (Might)`
 	elseif kind == "Stones" then
 		local names = {}
 		for _, stone in effect.stones or {} do

@@ -1,6 +1,7 @@
 --!strict
 local F = game:GetService("ReplicatedStorage").Features
 local Tradeable = require(F.Auction.Tradeable)
+local C = require(F.Auction.AuctionConfig)
 local Rules = require(F.Auction.AuctionRules)
 local Shop = require(F.Shop.ShopConfig)
 local Heroes = require(F.Heroes.HeroDefinitions)
@@ -15,6 +16,13 @@ local at = UDim2.fromScale
 local P = Theme.COLORS
 local Forms = {}
 Forms.price = "+1 SLOT  R$ " .. Shop.AUCTION_SLOT_PRICE
+-- The time picked in SELL (its place in C.DURATIONS), kept for the next item.
+local picked = table.find(C.DURATIONS, C.DURATION) or 1
+local times = {}
+for index, seconds in C.DURATIONS do
+	-- "12 HOUR", not "12 HOURS": the shorter word leaves bigger letters on a phone.
+	times[index] = string.gsub(Rules.lasts(seconds), "HOURS", "HOUR")
+end
 
 function Forms.details(panel, item, close)
 	local name, color, kind = K.describe(item)
@@ -104,7 +112,7 @@ function Forms.sell(root, v, inspect, submit)
 		local single = Tradeable.singleLot(item)
 		local x = if single then 0.355 else 0.297
 		local width = 0.947 - x
-		K.picture(panel, item, 0.044, 0.061, if single then 0.271 else 0.215, if single then 0.35 else 0.233, function()
+		K.picture(panel, item, 0.044, 0.061, if single then 0.271 else 0.215, if single then 0.33 else 0.225, function()
 			inspect(item)
 		end)
 		text(panel, name, x, if single then 0.084 else 0.057, width, 0.083, color, true)
@@ -117,9 +125,9 @@ function Forms.sell(root, v, inspect, submit)
 			panel,
 			StatusEffects.richText(about, true),
 			x,
-			if long then 0.28 elseif single then 0.305 else 0.231,
+			if long then 0.264 elseif single then 0.3 else 0.226,
 			width,
-			if long then 0.16 elseif single then 0.084 else 0.056,
+			if long then 0.142 elseif single then 0.084 else 0.054,
 			P.White,
 			true
 		)
@@ -127,57 +135,70 @@ function Forms.sell(root, v, inspect, submit)
 		StatusTip.attach(detail)
 		local count = 1
 		if not single then
-			local qty = text(panel, "", 0.04, 0.345, 0.406, 0.076, P.White)
+			local qty = text(panel, "", 0.04, 0.32, 0.406, 0.072, P.White)
 			local function change(n)
 				count = math.clamp(n, 1, item.count)
 				qty.Text = "QTY  " .. count .. " / " .. item.count
 			end
 			change(1)
 			if item.count > 1 then
-				button(panel, "-", 0.47, 0.332, 0.12, 0.096, "Blue", function()
+				button(panel, "-", 0.47, 0.308, 0.12, 0.09, "Blue", function()
 					change(count - 1)
 				end)
-				button(panel, "+", 0.611, 0.332, 0.12, 0.096, "Blue", function()
+				button(panel, "+", 0.611, 0.308, 0.12, 0.09, "Blue", function()
 					change(count + 1)
 				end)
-				button(panel, "MAX", 0.75, 0.332, 0.203, 0.096, "Gold", function()
+				button(panel, "MAX", 0.75, 0.308, 0.203, 0.09, "Gold", function()
 					change(item.count)
 				end)
 			end
 		end
-		text(panel, "STARTING PRICE", 0.054, 0.459, 0.6, 0.052, P.GoldLight, true)
-		local price = K.field(panel, "GEMS", "", 0.055, 0.531, 0.567, 0.104, true)
-		button(panel, "1 GEM", 0.65, 0.527, 0.299, 0.105, "Blue", function()
+		text(panel, "STARTING PRICE", 0.054, 0.418, 0.48, 0.048, P.GoldLight, true)
+		text(panel, `{C.CUT}% HOUSE CUT`, 0.56, 0.418, 0.388, 0.048, P.Muted)
+		local price = K.field(panel, "GEMS", "", 0.055, 0.476, 0.567, 0.094, true)
+		button(panel, "1 GEM", 0.65, 0.473, 0.299, 0.096, "Blue", function()
 			price.Text = "1"
 		end)
-		text(panel, `{Rules.lasts()}   /   5% HOUSE CUT`, 0.056, 0.664, 0.888, 0.052, P.Muted)
+		text(panel, "AUCTION TIME", 0.054, 0.588, 0.6, 0.048, P.GoldLight, true)
+		local bar = More.tabBar(panel, times, at(0.042, 0.645), at(0.916, 0.115), function(index)
+			picked = index
+		end, "Slate")
+		for _, time in bar.buttons do
+			-- The buttons are narrow: their words get nearly the whole width.
+			time.label.Position = at(0.05, time.label.Position.Y.Scale)
+			time.label.Size = at(0.9, time.label.Size.Y.Scale)
+		end
+		bar.select(picked)
 		local wearer = if item.equipped then Heroes[item.equipped] else nil
 		if wearer then
 			text(
 				panel,
 				"TAKEN OFF " .. string.upper(wearer.name) .. " WHEN LISTED",
 				0.05,
-				0.74,
+				0.774,
 				0.9,
-				0.052,
+				0.042,
 				P.CrimsonLight
 			)
 		end
 		if v.used >= v.slots then
 			if v.canBuySlot then
-				text(panel, "ALL SLOTS IN USE", 0.04, 0.855, 0.39, 0.057, P.CrimsonLight)
-				button(panel, Forms.price, 0.45, 0.822, 0.5, 0.122, "Gold", function()
+				text(panel, "ALL SLOTS IN USE", 0.04, 0.862, 0.39, 0.057, P.CrimsonLight)
+				button(panel, Forms.price, 0.45, 0.829, 0.5, 0.12, "Gold", function()
 					submit("Slot", { id = "" })
 				end)
 			else
-				text(panel, "ALL SLOTS IN USE", 0.07, 0.845, 0.86, 0.074, P.CrimsonLight)
+				text(panel, "ALL SLOTS IN USE", 0.07, 0.852, 0.86, 0.074, P.CrimsonLight)
 			end
 		else
-			button(panel, "LIST", 0.16, 0.821, 0.68, 0.126, "Green", function()
-				submit(
-					"List",
-					{ id = item.key, count = count, price = tonumber(price.Text) or 0, wearer = item.equipped }
-				)
+			button(panel, "LIST", 0.16, 0.829, 0.68, 0.12, "Green", function()
+				submit("List", {
+					id = item.key,
+					count = count,
+					price = tonumber(price.Text) or 0,
+					lasts = C.DURATIONS[picked],
+					wearer = item.equipped,
+				})
 			end)
 		end
 	end

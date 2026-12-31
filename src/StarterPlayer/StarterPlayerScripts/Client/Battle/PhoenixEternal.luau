@@ -1,6 +1,7 @@
 --!strict
 local FX = require(script.Parent.FighterScene)
 local Art = require(script.Parent.FighterEffects)
+local SkinLooks = require(script.Parent.SkinLooks)
 local m = { noHits = true }
 function m.play(scene: FX.Scene)
 	local h = FX.holder(scene.effectLayer, "PhoenixEternal", 2.86)
@@ -10,7 +11,7 @@ function m.play(scene: FX.Scene)
 	local team = FX.living(scene)
 	local center = FX.middle(team)
 	local sky = UDim2.fromScale(math.clamp(center.X.Scale + 0.096, 0.34, 0.48), 0.36)
-	Art.wash(h, Color3.fromRGB(92, 11, 0), 0.55, 1.74)
+	Art.wash(h, SkinLooks.wash(scene, Color3.fromRGB(92, 11, 0)), 0.55, 1.74)
 	FX.pop(h, "Rising", p.rise, scene.hero.feet, 0, { anchor = Vector2.new(0.5, 1), time = 0.67, to = 1.32 })
 	FX.throw(h, "Ascend", p.phoenix, scene.hero.center, sky, 0.31, 0.06, function()
 		FX.pop(h, "Eternal", p.wings, sky, 0, { from = 0.5, to = 1.34, time = 1.01, zIndex = 3 })

@@ -1,8 +1,7 @@
 --!strict
--- The chat line everyone in the server sees when a player recruits a Secret or Divine hero:
+-- The chat line everyone in every server sees when a player recruits a Secret or Divine hero:
 -- "[DIVINE] Name recruited GAUNTLET TITAN!", or wins one from an event's boss: "[DIVINE] Name won DR
--- DEMISE from EMPEROR GOD!". The server says who and what (SummonService's and BattleService's
--- "Announced"); system messages can only be shown by each player's own client.
+-- DEMISE from EMPEROR GOD!". The server says who and what (GlobalPulls' "Announced"); system messages can only be shown by each player's own client.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextChatService = game:GetService("TextChatService")
@@ -18,6 +17,7 @@ local SECRET = COLORS.Rarity.Secret:Lerp(COLORS.White, 0.25)
 local TINTS: { [string]: { tag: Color3, hero: Color3 } } = {
 	Secret = { tag = SECRET, hero = SECRET },
 	Divine = { tag = COLORS.Rarity.Legendary, hero = COLORS.Rarity.Divine },
+	Limited = { tag = COLORS.Rarity.Limited, hero = COLORS.Rarity.Limited },
 }
 
 local PullChat = {}
@@ -29,14 +29,14 @@ local function escape(text: string): string
 end
 
 -- The line for a pull, or for a hero won from the boss `bossId`, as rich text; nil if the hero isn't a
--- Secret or Divine.
+-- Secret, Divine or Limited.
 function PullChat.line(playerName: string, heroId: string, bossId: string?): string?
 	local definition = HeroDefinitions[heroId]
-	local tint = if definition then TINTS[definition.rarity] else nil
+	local tint = if definition then TINTS[definition.look] else nil
 	if definition == nil or tint == nil then
 		return nil
 	end
-	local tag = `<font color="#{tint.tag:ToHex()}"><b>[{string.upper(definition.rarity)}]</b></font>`
+	local tag = `<font color="#{tint.tag:ToHex()}"><b>[{string.upper(definition.look)}]</b></font>`
 	local hero = `<font color="#{tint.hero:ToHex()}"><b>{escape(string.upper(definition.name))}</b></font>`
 	local boss = if bossId then RaidsDefinitions.byId[bossId] else nil
 	if boss then

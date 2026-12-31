@@ -1,6 +1,6 @@
-"""The two Secrets of 2026-12-30 (docs/BOSS_FIGHTS.md has the five bosses that came with them): Dark Bolt and
-Masteros. The owner named them, their rarity and their origins; the kits are Claude's. kits.py imports this file for
-their stats (KitLabData, HeroDefinitions). The kits in words: docs/NEW_SECRETS.md.
+"""The two Secrets of 2026-12-30 (docs/BOSS_FIGHTS.md has the five bosses that came with them), Dark Bolt and
+Masteros, and the New Year event's, Happy Homan (`HappyHogan`, 2026-12-31, docs/NEW_YEAR_EVENT.md). The owner named them, their
+rarity, class and origins; the kits are Claude's. kits.py imports this file for their stats (KitLabData, HeroDefinitions). The kits in words: docs/NEW_SECRETS.md.
 
     python tools/kits/kits_new_secrets.py         checks every kit against its budget
     python tools/kits/kits_new_secrets.py doc     prints them for docs/NEW_SECRETS.md
@@ -21,6 +21,7 @@ AURA = 351  # points for a whole team that deals 100% more damage: 6.5 BP a seco
 HEROES = {
     "DarkBolt": ("Dark Bolt", "Range", "Cosmic", "Secret", None),
     "Masteros": ("Masteros", "Tank", "Science", "Secret", None),
+    "HappyHogan": ("Happy Homan", "Support", "Skill", "Secret", None),
 }
 
 # ----------------------------------------------------------------------------------------- Dark Bolt
@@ -63,6 +64,32 @@ H("Masteros", "Standard", "New",
     "lost a quarter of its HP). Against an origin on the wall every hero deals 10% more damage, and it has no upper hand "
     "over anybody: its hits are never Strong, and nobody's hits on it are Weak.",
     WALL * 0.1 * AURA + 5))
+
+# --------------------------------------------------------------------------------------- Happy Homan
+
+THROWS, EACH = 4, 0.55
+BURGERS, BITE, THROW = 5, 0.08, 1.0
+EATEN = 3  # of the five, on average: the rest are thrown
+ONE = 1 / 4  # one hero's share of a price for the team
+MEAL, STRONG, FULL = 0.05, 0.2, 3
+SAVES = 0.9  # how often a wave needs his Head of Security
+H("HappyHogan", "Standard", "New",
+  "Head of security, retired boxer, and the only one on the team who remembers that everybody has to eat.",
+  U("Lunch Is on Me", "Throws burgers, 4 times, at every enemy in place at once: 0.55x attack each time. Every hero "
+    "gets one too: it heals 12% of max HP and gives 20% Might for 5 s. A box of 5 more stays with the "
+    "team, in the next waves too. Every 1.5 s a hero below 80% HP eats one and heals 8% of max HP. If nobody is, he throws "
+    "it at a random enemy for 1x attack.",
+    shape="passes", hits=THROWS, power=EACH, heal=0.12, team=[("Might", 5, 0.2)],
+    extra=[(EATEN * price.HEAL * BITE * ONE + (BURGERS - EATEN) * THROW, "the box")]),
+  "Big: a cardboard box as high as his chest slams down in front of him, and a burger flies out to every hero. Then he "
+  "throws, arm up and over, four times in a second and a half, a burger at every enemy each time, and lettuce comes down after "
+  "the last. (No giant one: owner, 2026-12-31.) The box stays, and gets emptier with every burger. In his New Year skin he "
+  "throws fireworks and strings of firecrackers in turn.",
+  P("Nobody Skips Lunch", "Every 5 s the hero with the least HP gets a burger (the one with the most attack, if nobody is "
+    "hurt): it heals 5% of max HP and gives 20% Might for 3 s. Head of Security: the first time each wave a hero drops "
+    "below 35% HP, that hero gets a Shield of 15% of its max HP and the enemy at the front is Stunned for 1 s.",
+    ROUND / 5 * (price.HEAL * MEAL * ONE + price.TEAM["Might"] * STRONG * FULL * ONE) * POINTS
+    + SAVES * (price.SHIELD * 0.15 * ONE + price.ENEMY["Hold"]) * POINTS))
 
 
 def rows():

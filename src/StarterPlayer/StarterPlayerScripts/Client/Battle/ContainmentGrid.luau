@@ -1,6 +1,7 @@
 --!strict
 local FX = require(script.Parent.FighterScene)
 local Art = require(script.Parent.FighterEffects)
+local SkinLooks = require(script.Parent.SkinLooks)
 local m = {}
 function m.play(scene: FX.Scene)
 	local h = FX.holder(scene.effectLayer, "ContainmentGrid", 4.12)
@@ -17,7 +18,7 @@ function m.play(scene: FX.Scene)
 			FX.pop(h, "Grid", p.grid, pos, 0.36 + 0.044 * i + 0.9 * j, { time = 0.57, from = 0.33, to = 1.16 })
 		end
 	end
-	local chest = scene.hero.center
+	local chest = SkinLooks.at(scene, "chest", scene.hero.center)
 	Art.spin(h, p.core, chest, 1, 345, 1.59)
 	for i, hit in scene.hits do
 		local pos = hit.spot.center

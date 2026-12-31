@@ -9,7 +9,6 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Features.Shop.VipSeasonConfig)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
-local SkinDefinitions = require(ReplicatedStorage.Features.Skins.SkinDefinitions)
 local VipSeason = require(ReplicatedStorage.Features.Shop.VipSeason)
 local MoreKit = require(script.Parent.Parent.More.MoreKit)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
@@ -28,6 +27,8 @@ local TABS_H, PAGE_Y = 0.085, 0.105
 export type Callbacks = VipPage.Callbacks & {
 	-- A message in the shop, good news or not.
 	tell: (text: string, good: boolean) -> (),
+	-- A skin just landed in the BAG.
+	inBag: (skinId: string) -> (),
 	-- A short line of explanation.
 	hint: (text: string) -> (),
 	-- The layers that have to be clear before a season's results open.
@@ -124,9 +125,8 @@ function VipTab.create(page: Frame, over: Instance, callbacks: Callbacks): VipTa
 			elseif kind == "SkinGot" then
 				SoundPlayer.play("prog_gems_clink")
 				SoundPlayer.play("battle_drop_special")
-				local skin = SkinDefinitions[a]
 				picker.hide()
-				callbacks.tell(`{if skin then string.upper(skin.name) else "YOUR SKIN"} IS IN YOUR BAG!`, true)
+				callbacks.inBag(a)
 			elseif kind == "Ended" then
 				showResult({ season = a, infinityGems = b, gems = c })
 			elseif kind == "Won" then

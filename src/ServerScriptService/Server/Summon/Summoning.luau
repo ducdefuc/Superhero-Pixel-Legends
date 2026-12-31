@@ -60,6 +60,17 @@ function Summoning.freeHero(data: SaveData, rng: Random, rarity: string, now: nu
 	return if id then bindHero(data, id, false) else nil
 end
 
+-- A firework's Mythic (NewYearProgress): a random one that isn't at the top grade, or once they all are any of them,
+-- which pays its mythic token.
+function Summoning.luckyMythic(data: SaveData, rng: Random, now: number): SummonResult?
+	local free = Summoning.freeHero(data, rng, SummonConfig.TOKEN_RARITY, now)
+	if free then
+		return free
+	end
+	local id = SummonOdds.roll(rng, SummonConfig.TOKEN_RARITY, nil, nil, nil, now)
+	return if id then bindHero(data, id, false) else nil
+end
+
 -- One free Legendary per save. The membership check yields in RewardsService,
 -- so check the receipt again here and bind the hero without yielding.
 function Summoning.claimLoyalty(data: SaveData, rng: Random, now: number): (SummonResult?, string)
@@ -106,6 +117,16 @@ function Summoning.giveSealed(data: SaveData, heroId: string)
 	local stack = data.heroItems[heroId] or { earned = 0 }
 	stack.earned += 1
 	data.heroItems[heroId] = stack
+end
+
+-- One copy of a hero without a recruit (the admin panel, Server/Admin/Grants), as a recruit gives it: sealed if it's a
+-- Secret or Divine one, else on the roster or one grade more.
+function Summoning.giveHero(data: SaveData, heroId: string)
+	if SummonConfig.isHeroItem(HeroDefinitions[heroId].rarity) then
+		Summoning.giveSealed(data, heroId)
+	else
+		bindHero(data, heroId, false)
+	end
 end
 
 -- One summon on tier `banner` and pool `pool` (Standard/Standard if nil): counts it toward the

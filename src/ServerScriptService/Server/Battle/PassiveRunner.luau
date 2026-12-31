@@ -1200,6 +1200,21 @@ local function run(
 					PassiveRunner.buff(closest, "damage", effect.strength, effect.seconds or 0)
 				end
 			end
+		elseif kind == "Feed" then
+			local hungry = leastHpHero(battle)
+			if hungry == nil or hungry.hp >= hungry.maxHp then
+				hungry = strongestHero(battle)
+			end
+			if hungry then
+				api.emit(events, { kind = "FighterProc", source = owner.id, target = hungry.id, cue = "OrderUp" })
+				heal(hungry, hungry.maxHp * (effect.share or 0), events)
+				api.applyStatus(
+					hungry,
+					"Might",
+					events,
+					{ seconds = effect.seconds, strength = effect.strength, source = owner }
+				)
+			end
 		elseif kind == "Curse" then
 			-- A Dodge's context has no target: its curse goes on the attacker. With "Struck", each enemy
 			-- the Strike before it hit rolls its own (The Prime Genome's Helix Curse).

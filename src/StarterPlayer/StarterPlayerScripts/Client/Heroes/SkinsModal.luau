@@ -3,7 +3,7 @@
 -- and the details. A card for the hero's own look and one for each of its skins (SkinDefinitions): the
 -- picture, what it adds and EQUIP. It asks the server (PlayerData "WearSkin") and closes once the hero
 -- has changed, so the details show the new look. A skin that waits sealed in the BAG is used there first, and
--- GET SKIN on one the player doesn't have goes to its banner in the SHOP.
+-- GET SKIN on one the player doesn't have goes to its banner in the SHOP, or to the New Year event's window.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -13,6 +13,7 @@ local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerData
 local EventOffers = require(ReplicatedStorage.Features.Shop.EventOffers)
 local SkinDefinitions = require(ReplicatedStorage.Features.Skins.SkinDefinitions)
 local Skins = require(ReplicatedStorage.Features.Skins.Skins)
+local HeroArt = require(ReplicatedStorage.Features.Sprites.HeroArt)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
@@ -79,6 +80,12 @@ local function onSale(skinId: string): boolean
 	return offer ~= nil and EventOffers.left(offer) ~= 0
 end
 
+-- Where a skin on sale is sold.
+local function place(skinId: string): string
+	local offer = EventOffers.ofSkin(skinId)
+	return if offer and EventOffers.tabOf(offer) == EventOffers.NEW_YEAR_TAB then "NEW YEAR EVENT" else "SHOP"
+end
+
 local function refresh(popup: SkinsModal)
 	local heroId, view = popup.heroId, popup.view
 	if heroId == nil or view == nil then
@@ -116,7 +123,9 @@ local function refresh(popup: SkinsModal)
 	local name = string.upper(HeroDefinitions[heroId].name)
 	popup.note.Text = if hero == nil
 		then `RECRUIT {name} TO WEAR A SKIN`
-		elseif missing and onSale(missing) then `{string.upper(SkinDefinitions[missing].name)} IS ON SALE IN THE SHOP`
+		elseif missing and onSale(missing) then `{string.upper(SkinDefinitions[missing].name)} IS ON SALE IN THE {place(
+			missing
+		)}`
 		elseif missing then `LOCKED SKIN: FROM THE {SkinDefinitions[missing].from}`
 		else "EQUIPPED IN EVERY MODE. EVERYONE SEES IT."
 end
@@ -163,7 +172,7 @@ end
 
 local function buildCard(popup: SkinsModal, heroId: string, skinId: string, order: number, width: number): Card
 	local skin = SkinDefinitions[skinId]
-	local rarity = HeroDefinitions[heroId].rarity
+	local rarity = HeroDefinitions[heroId].look
 	local plate = Instance.new("Frame")
 	plate.Name = if skin then skinId else "Normal"
 	plate.BackgroundColor3 = COLORS.White
@@ -289,7 +298,7 @@ function SkinsModal.open(popup: SkinsModal, heroId: string, view: PlayerView)
 	popup.heroId = heroId
 	popup.view = view
 	popup.pending = nil
-	local skins = Skins.of(heroId)
+	local skins = HeroArt.skins(heroId)
 	local width = math.min(CARD_WIDTH, (1 - CARD_GAP * #skins) / (#skins + 1))
 	popup.cards = { buildCard(popup, heroId, NONE, 0, width) }
 	for index, skinId in skins do

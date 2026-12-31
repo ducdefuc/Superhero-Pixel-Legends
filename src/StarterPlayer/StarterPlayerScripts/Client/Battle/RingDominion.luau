@@ -1,6 +1,7 @@
 --!strict
 local FX = require(script.Parent.FighterScene)
 local Art = require(script.Parent.FighterEffects)
+local SkinLooks = require(script.Parent.SkinLooks)
 local m = {}
 function m.play(scene: FX.Scene)
 	local h = FX.holder(scene.effectLayer, "RingDominion", 2.5)
@@ -8,7 +9,7 @@ function m.play(scene: FX.Scene)
 	scene.holdPose(1.45)
 	local mid = FX.middle(scene.targets)
 	local sky = UDim2.fromScale(0.5, 0.32)
-	Art.wash(h, Color3.fromRGB(55, 20, 6), 0.61, 1.27)
+	Art.wash(h, SkinLooks.wash(scene, Color3.fromRGB(55, 20, 6)), 0.61, 1.27)
 	local wall = FX.image("Formation", p.wall, 3, h)
 	wall.Position = scene.hero.center
 	FX.grow(wall, 0.2, 1.36, 0.19, Enum.EasingStyle.Back)

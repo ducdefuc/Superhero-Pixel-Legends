@@ -1,7 +1,9 @@
 --!strict
 -- The ADMIN panel, opened from the HUD's ADMIN button (only shown to players admin mode allows; see
--- Server/Admin/AdminService). Everything it does is the server's: it sends commands on the Admin
--- remote (callbacks.onCommand) and shows what the server answers.
+-- Server/Admin/AdminService). Three tabs (docs/ADMIN_PANEL.md): GIVE (GivePage) and LOG (LogPage) are about players' real
+-- saves and have a remote of their own; TEST TOOLS is what's below.
+-- Everything the tools do is the server's: they send commands on the Admin remote (callbacks.onCommand) and show what the
+-- server answers.
 -- - Top: the ADMIN MODE switch (a throwaway save with everything maxed; the player's own save waits)
 --   and MAX ALL (max everything again, refill the gems, eggs and scrolls).
 -- - BATTLE: jump to a wave or the boss, charge every ultimate, clear the wave, UNKILLABLE heroes,
@@ -19,7 +21,10 @@ local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinition
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+local MoreKit = require(script.Parent.Parent.More.MoreKit)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
+local GivePage = require(script.Parent.GivePage)
+local LogPage = require(script.Parent.LogPage)
 
 type FighterInfo = BattleTypes.FighterInfo
 type ArcadeButton = SuperheroTheme.ArcadeButton
@@ -73,6 +78,9 @@ export type AdminPanel = {
 	locked: Frame,
 	footer: TextLabel,
 	messageVersion: number,
+	-- The panel came up, or goes: its tabs' pages.
+	shown: () -> (),
+	hidden: () -> (),
 }
 
 local AdminPanel = {}
@@ -236,10 +244,39 @@ function AdminPanel.create(menuLayer: Frame, callbacks: Callbacks): AdminPanel
 		name = "AdminPanel",
 		title = "ADMIN",
 		parent = menuLayer,
-		size = UDim2.fromScale(0.88, 0.84),
+		size = UDim2.fromScale(0.92, 0.87),
 	})
-	local content = modal.content
 	local panel: AdminPanel
+
+	local pagePosition, pageSize = UDim2.fromScale(0, 0.135), UDim2.fromScale(1, 0.865)
+	local givePage = MoreKit.frame("Give", pagePosition, pageSize, modal.content, 5)
+	local logPage = MoreKit.frame("Log", pagePosition, pageSize, modal.content, 5)
+	-- The test tools' page.
+	local content = MoreKit.frame("TestTools", pagePosition, pageSize, modal.content, 5)
+	local give = GivePage.create(givePage)
+	local showLog = LogPage.create(logPage, modal.panelScale)
+	local tab = 1
+	local function showTab()
+		givePage.Visible = tab == 1
+		logPage.Visible = tab == 2
+		content.Visible = tab == 3
+		if tab == 1 then
+			give.shown()
+		elseif tab == 2 then
+			showLog()
+		end
+	end
+	MoreKit.tabBar(
+		modal.content,
+		{ "GIVE", "LOG", "TEST TOOLS" },
+		UDim2.fromScale(0.14, 0),
+		UDim2.fromScale(0.72, 0.11),
+		function(index)
+			SoundPlayer.play("ui_tab")
+			tab = index
+			showTab()
+		end
+	).select(tab)
 
 	-- Top row: the switch, what it does, MAX ALL.
 	local modeButton = SuperheroTheme.arcadeButton({
@@ -521,6 +558,8 @@ function AdminPanel.create(menuLayer: Frame, callbacks: Callbacks): AdminPanel
 		locked = locked,
 		footer = footer,
 		messageVersion = 0,
+		shown = showTab,
+		hidden = give.hidden,
 	}
 	showTarget(panel)
 
@@ -603,6 +642,7 @@ end
 
 function AdminPanel.open(panel: AdminPanel)
 	panel.modal.shade.Visible = true
+	panel.shown()
 	panel.modal.panelScale.Scale = 0.92
 	TweenService:Create(panel.modal.panelScale, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 	SoundPlayer.play("ui_modal_open")
@@ -613,6 +653,7 @@ function AdminPanel.close(panel: AdminPanel)
 		return
 	end
 	panel.modal.shade.Visible = false
+	panel.hidden()
 	SoundPlayer.play("ui_modal_close")
 	panel.callbacks.onClose()
 end

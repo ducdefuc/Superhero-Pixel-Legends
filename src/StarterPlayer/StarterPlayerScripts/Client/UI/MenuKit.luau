@@ -39,8 +39,10 @@ local MenuKit = {
 		Mythic = Color3.fromRGB(255, 70, 110),
 		Secret = Color3.fromRGB(168, 48, 255),
 		Divine = Color3.fromRGB(76, 218, 255),
+		-- Not a rarity: a hero only an event gives, as strong as a Secret (HeroDefinitions' `look`).
+		Limited = Color3.fromRGB(92, 242, 178),
 	} :: { [string]: Color3 },
-	RARITY_RANK = { Rare = 1, Epic = 2, Legendary = 3, Mythic = 4, Secret = 5, Divine = 6 } :: { [string]: number },
+	RARITY_RANK = { Rare = 1, Epic = 2, Legendary = 3, Mythic = 4, Secret = 5, Limited = 5, Divine = 6 } :: { [string]: number },
 	-- A pet's or a piece of gear's grade letter, D to S (the HUD's pet tile, the Pets menu, the hatch
 	-- reveal, the gear picker).
 	GRADE_COLORS = {
@@ -64,6 +66,7 @@ local MenuKit = {
 		Mythic = "MYTHIC!!!",
 		Secret = "SECRET!!!",
 		Divine = "DIVINE!!!!",
+		Limited = "LIMITED!!!",
 	} :: { [string]: string },
 }
 
@@ -323,8 +326,8 @@ function MenuKit.showHeroBadge(
 	end
 end
 
--- The padlock a locked piece of gear wears in every list and on its details (hidden until shown):
--- `position` is its top right corner. Set Visible from the piece's `locked`.
+-- The padlock a locked piece of gear or pet wears in every list and on its details (hidden until shown):
+-- `position` is its top right corner. Set Visible from its `locked`.
 function MenuKit.lockBadge(parent: Instance, position: UDim2, size: UDim2, zIndex: number): Frame
 	local root = Instance.new("Frame")
 	root.Name = "Locked"

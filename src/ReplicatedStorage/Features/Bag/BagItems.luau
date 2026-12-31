@@ -13,6 +13,7 @@ local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinition
 local GearMaterials = require(ReplicatedStorage.Features.Gear.GearMaterials)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local SkinDefinitions = require(ReplicatedStorage.Features.Skins.SkinDefinitions)
+local ShopConfig = require(ReplicatedStorage.Features.Shop.ShopConfig)
 local Skins = require(ReplicatedStorage.Features.Skins.Skins)
 local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local GuildConfig = require(ReplicatedStorage.Features.Guild.GuildConfig)
@@ -29,7 +30,8 @@ export type Tab = "Heroes" | "Eggs" | "Scrolls" | "Gear" | "Misc"
 -- a World Boss loot bag right there (WorldBoss remote's "Open"), GuildBag shows what's in a guild's and opens it there
 -- (BagWindow); Craft opens CRAFT MYTHIC
 -- (MythicCrafter), with SummonConfig.CRAFT_TOKENS or more; Recruit opens RECRUIT, whose INFINITY card
--- takes the item instead of Infinity Gems; Arena opens the ARENA, once it's open; GuildBoss opens the guild's WAR ROOM.
+-- takes the item instead of Infinity Gems; Arena opens the ARENA, once it's open; GuildBoss opens the guild's WAR ROOM;
+-- Pass turns a sealed gamepass on for good (ShopService's "UsePass").
 export type Use =
 	"Hero"
 	| "Skin"
@@ -43,6 +45,7 @@ export type Use =
 	| "Recruit"
 	| "Arena"
 	| "GuildBoss"
+	| "Pass"
 
 export type BagItem = {
 	id: string,
@@ -60,6 +63,7 @@ export type BagItem = {
 	use: Use,
 	heroId: string?,
 	skinId: string?,
+	passId: string?,
 	tradeable: boolean?,
 	scroll: string?,
 	gearTab: ("Reforge" | "Craft")?,
@@ -70,6 +74,13 @@ export type BagItem = {
 -- An icon id, or nil (the lettered stand-in) until it's uploaded.
 local function uploaded(icon: string?): string?
 	return if icon and icon ~= "" then icon else nil
+end
+
+-- The shop's words for a pass, which are all capitals, as the BAG writes: "Double the gems every fight pays".
+local function sentence(capitals: string): string
+	local words = string.lower(capitals)
+	words = string.gsub(string.gsub(words, "vip", "VIP"), "xp", "XP")
+	return string.upper(string.sub(words, 1, 1)) .. string.sub(words, 2)
 end
 
 -- How many times NORMAL's Mythic chance an INFINITY recruit has.
@@ -237,7 +248,7 @@ for id, definition in HeroDefinitions do
 			id = `Hero:{heroId}`,
 			name = definition.name,
 			tab = "Heroes",
-			rarity = definition.rarity,
+			rarity = definition.look,
 			about = "Use one copy to unlock this hero or add one grade. Used copies cannot be traded.",
 			found = definition.elsewhere or "Recruit on any banner. Every Secret or Divine pull gives one copy.",
 			letter = string.sub(definition.name, 1, 1),
@@ -268,6 +279,28 @@ for id, skin in SkinDefinitions do
 		end,
 		use = "Skin",
 		skinId = skinId,
+		tradeable = true,
+	})
+end
+
+-- Sealed gamepasses. One that's on is in the SHOP, never here.
+for _, id in ShopConfig.PASS_ORDER do
+	local passId = id
+	local pass = ShopConfig.PASSES[passId]
+	table.insert(BagItems, {
+		id = `Pass:{passId}`,
+		name = pass.name,
+		tab = "Misc",
+		rarity = ShopConfig.PASS_RARITY,
+		about = `{sentence(pass.blurb)}. Use it to turn it on for good. Used copies can't be traded.`,
+		found = "The SHOP's GAMEPASSES, a gift, a trade or the Auction House.",
+		icon = UiIcons.ShopArt.Passes[passId],
+		letter = string.sub(pass.name, 1, 1),
+		count = function(view: PlayerView): number
+			return view.passItems[passId] or 0
+		end,
+		use = "Pass",
+		passId = passId,
 		tradeable = true,
 	})
 end

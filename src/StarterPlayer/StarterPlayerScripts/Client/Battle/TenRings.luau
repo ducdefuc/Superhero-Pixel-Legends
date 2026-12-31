@@ -4,6 +4,7 @@
 -- Pieces: ring, burst, blast, spark.
 
 local FighterScene = require(script.Parent.FighterScene)
+local SkinLooks = require(script.Parent.SkinLooks)
 
 type Scene = FighterScene.Scene
 
@@ -19,7 +20,7 @@ function TenRings.play(scene: Scene)
 	local pieces = scene.pieces
 	local holder = FighterScene.holder(scene.effectLayer, "TenRings", 3)
 	scene.holdPose(POSE_TIME)
-	local hand = scene.onHero(HAND)
+	local hand = scene.onHero(SkinLooks.point(scene, "hand", HAND))
 	FighterScene.pop(holder, "Spark", pieces.spark, hand, 0, { from = 0.3, to = 1.5, time = 0.3, zIndex = 4 })
 	local count = #scene.hits
 	for index, hit in scene.hits do

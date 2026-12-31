@@ -142,14 +142,14 @@ local function refresh(popup: LevelUpModal)
 
 	local art = HeroArt.of(heroId, hero.ascended, hero.skin)
 	popup.portrait.Image = if art then art.card.image else ""
-	SuperheroTheme.styleRarityRim(popup.rimGradient, def.rarity)
-	SuperheroTheme.styleRarityPlate(popup.plateGradient, def.rarity)
-	SuperheroTheme.styleRarityGlow(popup.stageGlow, def.rarity, true)
-	MenuKit.showStars(popup.stars, def.rarity, STAR_WIDTH)
+	SuperheroTheme.styleRarityRim(popup.rimGradient, def.look)
+	SuperheroTheme.styleRarityPlate(popup.plateGradient, def.look)
+	SuperheroTheme.styleRarityGlow(popup.stageGlow, def.look, true)
+	MenuKit.showStars(popup.stars, def.look, STAR_WIDTH)
 
 	popup.roleIcon.Image = UiIcons.Roles[def.role] or UiIcons.Roles.Tank
 	popup.nameLabel.Text = string.upper(HeroStats.displayName(heroId, hero.ascended))
-	SuperheroTheme.setRarityBadge(popup.rarityBadge, def.rarity)
+	SuperheroTheme.setRarityBadge(popup.rarityBadge, def.look)
 
 	local level = hero.level
 	local maxed = level >= HeroStats.MAX_LEVEL

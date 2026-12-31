@@ -6,6 +6,7 @@
 local FX = require(script.Parent.FighterScene)
 local Art = require(script.Parent.FighterEffects)
 local SceneClock = require(script.Parent.SceneClock)
+local SkinLooks = require(script.Parent.SkinLooks)
 
 local FullSpectrum = {}
 
@@ -58,7 +59,7 @@ function FullSpectrum.play(scene: FX.Scene)
 	scene.holdPose(2.3)
 	local hands = scene.heroFront
 	local middle = FX.middle(scene.targets)
-	Art.wash(h, Color3.fromRGB(8, 8, 34), 0.68, GIFT + 0.3)
+	Art.wash(h, SkinLooks.wash(scene, Color3.fromRGB(8, 8, 34)), 0.68, GIFT + 0.3)
 
 	-- The light comes to her hands from everywhere.
 	for i = 1, 8 do

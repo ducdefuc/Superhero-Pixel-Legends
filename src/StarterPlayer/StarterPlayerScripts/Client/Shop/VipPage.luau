@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
+local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local VipConfig = require(ReplicatedStorage.Features.Shop.VipConfig)
 local VipRules = require(ReplicatedStorage.Features.Shop.VipRules)
 local MoreKit = require(script.Parent.Parent.More.MoreKit)
@@ -332,7 +333,10 @@ function VipPage.create(page: Frame, callbacks: Callbacks): VipPage
 		giftTitle.Text = if mine > 0 then "DAILY GIFT" else "DAILY GIFT WITH VIP"
 		giftAmounts[1].Text = comma(perks.dailyGems)
 		giftAmounts[2].Text = comma(perks.dailyInfinity)
-		if mine == 0 then
+		if mine == 0 and Passes.sealed(view, "VIP") > 0 then
+			top.setText("USE VIP IN BAG")
+			top.setPalette(MoreKit.PALETTES.Gold)
+		elseif mine == 0 then
 			top.setText(`GET VIP  R$ {comma(price)}`)
 			top.setPalette(MoreKit.PALETTES.Green)
 		elseif view and view.vipGiftReady then

@@ -20,6 +20,8 @@ Everything marked **proposal** is Claude's and can change; prices and numbers li
    and party Raids). The offer never opens over another menu (owner, 2026-12-22): it waits until the
    menus are closed, and runs out quietly if they stay open.
 4. **Gamepasses get a GIFT button**: buy a pass for another player in the same server.
+5. **Gamepasses are items** (2026-12-31): "gamepasses becomes game items (upgrades doesnt, only if its 1st buy, not upgrades)".
+   See "Passes are items" below.
 
 ## The split
 
@@ -49,10 +51,34 @@ In the order the shop shows them (owner, 2026-12-27; `ShopConfig.PASS_ORDER`).
 | Bigger Bag | +200 gear slots (100 to 300). Upgrades to 500 | R$ 39 |
 | Bigger Pet Bag | +100 pet slots (100 to 200). Upgrades to 400 | R$ 39 |
 | Auto Sell Gear | AUTO SELL in the BAG's GEAR tab: tick rarities (Rare to Legendary) and grades, and that gear is sold for its gems the moment it drops, in every mode. It was free until 2026-12-24. Without the pass the button has a lock, a tap opens the pass's purchase right there, the server refuses the boxes and boxes ticked before do nothing (they stay saved). Selling gear by hand, one piece or many, is free (owner, 2026-12-24; `PLAN.md`, "Selling gear") | R$ 39 |
-| Multi Sell Pets | MULTI SELL in the Pets menu's MY PETS tab: tick any number of pets, or a whole rarity with one tap, and sell them in one go. Without the pass the button has a lock, and a tap opens the pass's purchase right there; selling one pet at a time stays free, and the server refuses more than one without the pass (owner, 2026-12-22) | R$ 39 |
+| Auto Sell Pets | AUTO SELL in the Pets menu's MY PETS tab: tick rarities (Rare to Legendary) and grades, and a pet that hatches in a ticked box is sold for its gems at once (`docs/PETS.md`). Locked as Auto Sell Gear is without the pass. It was Multi Sell Pets until 2026-12-31, when selling many pets at once became free (owner): **the same pass, product and id in the save (`MultiSell`)**, so everyone who bought that one, and every sealed copy, has this now (Claude's choice) | R$ 39 |
 | 2x Playtime Streak | Doubles the gems of the playtime streak's seven days (`docs/PLAYTIME.md`): 300,000 up to 2,000,000 a day. Also sold in the PLAYTIME STREAK window. The other gem boosts don't count there, and this one counts nowhere else | R$ 499 (owner, 2026-12-28) |
 
-Every pass also has a **gift product** at the same price (owner: yes to GIFT).
+Every pass also has a **developer product** at the same price (`productId`). It began as the gift product; since
+2026-12-31 the game's own shop sells every pass through it, for yourself too.
+
+### Passes are items (owner, 2026-12-31)
+
+"Make so gamepasses becomes game items (upgrades doesnt, only if its 1st buy, not upgrades). We also need to give the
+user feedback to check their bag when purchasing stuff"
+
+- **Buying a pass, or getting one as a gift, puts one sealed copy in BAG > MISC** (Legendary, a proposal). USE turns the
+  pass on for good and the copy is gone. A sealed copy can be traded and auctioned (`AUCTION_HOUSE.md`); a used one can't.
+- **Upgrades are never items.** They need the pass on, and go straight on it.
+- **Why a product:** Roblox ties a gamepass to the account that bought it, so it can't change hands. Its docs say to sell
+  tradeable things as developer products.
+- **One at a time in the shop:** BUY is refused while the pass is on or a copy waits in the BAG (the button is USE IN BAG
+  then), and so is a gift to someone like that. Trading can give a player more copies.
+- **The gamepass on Roblox's own page still works.** It's on at once and isn't an item. If the pass was on from a used
+  copy, that copy comes back to the BAG.
+- **Players who had a pass before this keep it on.** Those can't be traded.
+- 2x Recruit Luck can't be used where paid random items are restricted, also not from a traded copy.
+- VIP XP goes to whoever pays, when they pay; USE and trading give none.
+
+**CHECK YOUR BAG!** (`Client/Bag/ItemWindow.luau`) opens after every purchase that lands in the BAG: a pass, a skin, a
+bundle (with what came along), Dr Demise and the HERO PASS's hero (after their reveal). OPEN BAG goes to the item, LATER
+closes it. A gift is only a message, since it may come in the middle of a fight. The BAG tile has a red dot until the
+new thing has been looked at. Packs, tickets and upgrades aren't in the BAG and keep their own message.
 
 ### Developer products: Infinity Gem packs
 
@@ -79,10 +105,14 @@ The first buy of each pack is doubled, once per pack per player.
 | Doom Token packs | 500, 3,000, 6,500 or 15,000 of the Emperor God event's own currency (`DoomTokens.PACKS`), while it runs. On sale since 2026-12-26. See `docs/EMPEROR_GOD.md`, "Doom Tokens" | R$ 49, 249, 499, 999 (owner) |
 | Arena Tickets | 5, 15 or 40 more arena fights (`ArenaConfig.TICKET_PACKS`), sold in the arena when they run out, once it's open. On Roblox since 2026-12-27. See `docs/ARENA.md`, "Tickets for Robux" | R$ 49, 129, 299 |
 | Boss tickets | 5, 15 or 40 more guild boss fights (`GuildConfig.TICKET_PACKS`, owner, 2026-12-30: "like arena tickets"), sold in the guild's WAR ROOM once the guilds' season is open. On Roblox since 2026-12-30. See `docs/GUILDS.md`, "Boss tickets" | R$ 49, 129, 299 |
-| Guild Pass ELITE | The second row of the guild pass for the season going on, and 20% more VALOR on it (`GuildConfig.ELITE_PRODUCT`), sold in the GUILD PASS to who is in a guild. Nothing random in it. On Roblox since 2026-12-30. See `docs/GUILDS.md` | R$ 599 (owner, 2026-12-30) |
+| Guild Pass ELITE | The second row of the guild pass for the season going on, and 20% more VALOR on it (`GuildConfig.ELITE_PRODUCT`), sold in the GUILD PASS to who is in a guild; the SHOP's GAMEPASSES lead there too. Nothing random in it. On Roblox since 2026-12-30. See `docs/GUILDS.md` | R$ 599 (owner, 2026-12-30) |
 | The HERO PASS | Masteros at once, then 30 tiers from the day's routine and the daily and weekly quests, up to his skin (`HeroPassConfig.luau`), in ROUTINES and the SHOP's GAMEPASSES. It also puts Masteros in the buyer's recruits, at the odds shown there. No free row and no end date. Nothing random in it. On Roblox since 2026-12-30. See `docs/HERO_PASS.md` | R$ 999 (owner, 2026-12-30) |
+| HERO PASS SKIP TIER | The next tier of the HERO PASS at once, for who has the pass, as often as they like up to the last one (`HeroPassConfig.SKIP_PRODUCT`). Nothing random in it. On Roblox since 2026-12-31. See `docs/HERO_PASS.md` | R$ 29 (owner, 2026-12-31) |
 | Emperor God skin, its gift, the bundle, and Dr Demise | A limited event's offers, in the SHOP's LIMITED tab while it runs (`EventOffers.luau`). On sale since 2026-12-26. All of them can be bought as often as a player likes, and the skin and Dr Demise are sealed BAG items that can be traded (owner, 2026-12-27 and 2026-12-28). See `docs/EMPEROR_GOD.md` | R$ 699 (proposal), R$ 1,499 and R$ 3,999 (owner) |
 | Six Secret heroes' skins and their gifts | Always on sale, in the SHOP's SKINS tab. On Roblox since 2026-12-27. See `docs/SKINS.md` | R$ 499 (owner, 2026-12-27) |
+| The New Year skins and their gifts | 21 skins, in the New Year event's own window while it runs (`EventOffers.NEW_YEAR`). Not random, so sold everywhere. On Roblox since 2026-12-31, ids in `docs/NEW_YEAR_EVENT.md` | R$ 299 (owner, 2026-12-31) |
+| Happy Homan's bundle, his skin and its gift | The New Year event's LIMITED hero with his skin, 150,000 gems, 30,000 ore and 500 emblem tokens, or the skin alone, in the event's window while it runs. Nothing random. On Roblox since 2026-12-31. See `docs/NEW_YEAR_EVENT.md` | R$ 999 and R$ 499 (owner, 2026-12-31) |
+| Firework packs | 100, 500, 1,500 or 5,000 fireworks for the New Year event (`NewYearConfig.PACKS`). A paid random item: not sold where those are restricted, odds shown. On Roblox since 2026-12-31. See `docs/NEW_YEAR_EVENT.md` | R$ 19, 79, 199, 499 (the owner's yes, 2026-12-31) |
 | The weekly skin bundle | In LIMITED: one of those skins, a new one every week, with the same extras as the Emperor God bundle. One product per skin. On Roblox since 2026-12-27. See `docs/SKINS.md` | R$ 1,199 (owner, 2026-12-27) |
 
 ### Pass upgrades (2026-12-27)
@@ -277,13 +307,13 @@ who joins it is shown with their VIP again and loses the switch. So restart the 
 
 - `Features/Shop/ShopConfig.luau`: every pass, pack and price, the Roblox ids ("On Roblox" below),
   the Infinity costs and limits. `ShopTypes.luau`: the shop's part of the player view.
-- The save (`PlayerDataTypes.SaveData`): `infinityGems`, `passes` (pass id to "Bought" or "Gift"), `passUpgrades` (pass id to how many upgrades),
-  `packsBought` (first-buy doubles used), `receipts` (the last purchase ids), `giftTarget` (the
-  player a gift is for, kept until its receipt is done), `shopLog` (purchases, for support),
+- The save (`PlayerDataTypes.SaveData`): `infinityGems`, `passes` (pass id to "Bought", on Roblox itself, or "Gift", from a used copy), `passItems` (pass id to how many sealed copies), `passUpgrades` (pass id to how many upgrades),
+  `packsBought` (first-buy doubles used), `receipts` (the last purchase ids), `giftTarget` (who a
+  pass or gift being bought is for, the buyer too, kept until its receipt is done), `shopLog` (purchases, for support),
   `beatFloorDay`/`beatFloorUsed`, `skipDay`/`skipsUsed`, `vipGiftDay`, `vip` (VIP XP and claimed levels).
 - `Server/Shop/ShopService.luau`: `ProcessReceipt`, gamepass ownership (checked on join and after a
   purchase; Studio's test purchases count for the session), gifts, PolicyService, and the "Shop"
-  remote (buy, gift, claim the VIP gift). Other code asks `Passes.has(save, "VIP")`
+  remote (buy, use a pass, gift, claim the VIP gift). Other code asks `Passes.has(save, "VIP")`
   (`Features/Shop/Passes.luau`) on plain save data, so the rules stay testable.
 - The client: the HUD's Infinity Gem counter (rainbow) with a + that opens the shop, and the SHOP
   menu (LIMITED, SKINS, INFINITY GEMS, GAMEPASSES and VIP tabs, GIFT with a player picker).
@@ -312,7 +342,14 @@ Developer products and game passes can't be deleted; prices, names, descriptions
 can be changed in Creator Hub or with Open Cloud. Skip Fight's description was
 changed on 2026-12-23 with its 20 a day (it had promised full pay and no daily limit).
 
-| Pass | Game pass id | Gift product id |
+Every pass's product was made as a gift ("Gift: VIP", "Buys the X pass for another player in your server."), and Roblox's
+window still shows that name when a player buys one for themselves. Renaming the 15 waits for the owner's yes.
+
+**Multi Sell Pets became Auto Sell Pets on 2026-12-31.** On Roblox the pass and its product still have the old name,
+description and badge (it says SELL). Changing them waits for the owner's yes, and belongs with the publish: until then the
+live game sells MULTI SELL.
+
+| Pass | Game pass id | Product id |
 |---|---|---|
 | VIP | 2128964462 | 3747383794 |
 | 2x Gems | 2132306345 | 3747383810 |
@@ -326,7 +363,7 @@ changed on 2026-12-23 with its 20 a day (it had promised full pay and no daily l
 | Instant Emblem Roll | 2130098482 | 3747384174 |
 | Bigger Bag | 2132810268 | 3747384180 |
 | Bigger Pet Bag | 2132648285 | 3747384190 |
-| Multi Sell Pets (2026-12-22) | 2132748113 | 3749742875 |
+| Auto Sell Pets (2026-12-22 as Multi Sell Pets, still its name on Roblox) | 2132748113 | 3749742875 |
 | Auto Sell Gear (2026-12-24; its icon is the 160x160 badge) | 2129717656 | 3750981051 |
 | 2x Playtime Streak (2026-12-28, on sale since the same day) | 2134140167 | 3754563680 |
 
@@ -361,6 +398,7 @@ changed on 2026-12-23 with its 20 a day (it had promised full pay and no daily l
 | 40 Guild Boss Tickets | 3756042078 |
 | Guild Pass ELITE (2026-12-30) | 3756077160 |
 | Hero Pass: Masteros (2026-12-30) | 3756307205 |
+| Hero Pass: Skip a Tier (2026-12-31) | 3756906221 |
 
 ## VIP seasons
 
@@ -398,4 +436,6 @@ Their seasons are the arena's: four weeks each, season 1 from 2026-12-28 to 2027
 | M6 | 2026-12-18, the owner's yes and prices: the 12 game passes and 18 developer products created on Roblox, on sale ("On Roblox" above), their ids in `ShopConfig`; pack amounts set for the new prices; Auto Equip Best changed to the strongest heroes (`Progress.equipBest`; the gear EQUIP BEST is gone). Tested in Studio the same day: the shop shows Roblox's prices; test purchases of the Infinity Pouch (0 to 400, first buy doubled), the +1 Auction Slot (`AuctionSlotsBought` 1) and a gift with nobody picked (2x Hero XP: the buyer has it, so 29 Infinity Gems); EQUIP BEST refilled an open place, swapped a level 1 hero out for the stronger one in the same place, and said "already your strongest team" on a second tap; no errors. A pass purchase can't be tried on the owner's account: Roblox says it owns all 12 (the game's owner), so they show OWNED, which also confirms the 12 pass ids. Not tested: a gift to a second player (needs two players in a server) |
 | VIP levels | Built 2026-12-22 and tested in Studio the same day. The rules: `Vip_Test.luau`'s 13 tests pass. In the running game, with receipts sent straight to `processReceipt`: packs count without the pass (level 0), a repeated receipt counts once, the pass then opens VIP 3 at once, each reward pays once, and claims without the pass, too early or twice are refused; crossing 1,400 XP gives VIP 4. Seen on screen: the VIP tab with and without the pass and at VIP 15, a claim and the daily gift, the red dots, the PLAYERS list, the player card, the chat tag, and a phone-sized shop. Picking a border and crown: seen at VIP 3, 9 and 15, without the pass and phone-sized, on the card and in PLAYERS; the server refused higher levels, levels without the pass and broken requests. World Boss bags show 150 ore without VIP and 203 at VIP 15. The smaller one-time Infinity Gems (same day): VIP 1's claim paid 100 in the running game, and VIP 3's daily gift 7. Not tested: a real Robux purchase, a gift between two players, and another player's border, crown and tag as seen from a second screen |
 | HIDE MY VIP | Built 2026-12-28 and tested in Studio the same day. `Vip_Test` (14) and `Leaderboard_Test` (37) pass. In the running game with VIP 6: switched on in SETTINGS, the chat tag's attribute, the PLAYERS list, the card, the VIP board and the other boards gave someone who isn't an admin nothing of it, an admin all of it with HIDDEN, and asking for the hidden scores was refused; broken values were refused; admin mode on and off kept it; switched off, everything was back. Seen on screen: the switch (also on the smallest phone), PLAYERS and the VIP board as an admin and as someone else, a hidden player's card. The other players were made-up ones. Not tested: two real players on two screens |
+| Passes as items | Built 2026-12-31 and tested in Studio the same day. `verify_emperor_god_receipts.luau` (377 checks: buying, cancelling, repeated receipts, gifts, USE, upgrades, regions, admin mode, the gamepass on Roblox), the menus, upgrades and skins checks, and the trade and auction tests with sealed passes all pass. Seen on screen: CHECK YOUR BAG! for a pass, a bundle and Dr Demise, OPEN BAG, USE, PASS UNLOCKED!, USE IN BAG in the shop and on the VIP page, a gift's message, the trade window's PASSES tab, SELL and HOW TO in the Auction House. Roblox's window opened with the right product and price. Not tested: pressing Buy there, and a trade between two real players |
+| Auto Sell Pets | Built 2026-12-31 and tested in Studio the same day: `PetSell_Test` (8), `PetLock_Test` (7) and `GearSell_Test` (5) pass. In the running game: MULTI SELL without a pass, AUTO SELL refused and its purchase opened without the pass, the boxes ticked and saved with it, a hatch of 10 and of 1 with sold pets, gear's AUTO SELL, the shop card, and the smallest phone. Not tested: buying the pass. Not done: its name on Roblox ("On Roblox" above) |
 | Pass upgrades | Built 2026-12-27 and tested in Studio the same day: the 1,219 checks of `verify_pass_upgrades.luau` pass (every total and step, what each one changes and leaves alone, broken and older saves, Gem Multipliers carried over, wave and Story pay, luck on every tier and pool, drop chances against the rolls, World Boss bags, 60 purchases with repeated receipts, an 11th of each, refusals, and every other product still going through). In the running game, Studio test purchases of a luck, a gems and a gear bag upgrade went through Roblox's window: 2.1X, 2.4X and 320 SLOTS on the cards, 2.1x in the recruit menu's odds. The cards were also looked at with pretend saves (not owned, part way, maxed, VIP 15). The products are on Roblox, on sale. Not tested: a real Robux purchase, and the other three products' purchase windows |

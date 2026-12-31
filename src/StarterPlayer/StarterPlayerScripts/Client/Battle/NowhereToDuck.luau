@@ -5,6 +5,7 @@
 
 local FX = require(script.Parent.FighterScene)
 local SceneKeeper = require(script.Parent.SceneKeeper)
+local SkinLooks = require(script.Parent.SkinLooks)
 
 local NowhereToDuck = { noHits = true, onScreen = true, impactLater = true }
 
@@ -30,10 +31,10 @@ type Night = {
 
 local nights: SceneKeeper.Keeper<Night> = SceneKeeper.new()
 
-local function start(layer: Frame, ground: Frame, source: number): Night
+local function start(layer: Frame, ground: Frame, source: number, dark: Color3): Night
 	NowhereToDuck.clear(layer, source)
 	local g = FX.holder(ground, "NowhereToDuck", LONGEST)
-	local night: Night = { ground = g, shade = FX.shade(g, DARK), grid = nil, missed = {} }
+	local night: Night = { ground = g, shade = FX.shade(g, dark), grid = nil, missed = {} }
 	nights.keep(layer, source, night)
 	FX.tween(night.shade, 0.12, { BackgroundTransparency = 0.24 })
 	return night
@@ -43,9 +44,9 @@ function NowhereToDuck.play(scene: FX.Scene)
 	local p = scene.pieces
 	scene.holdPose(2.8)
 	local h = FX.holder(scene.effectLayer, "NowhereToDuckStart", 1.4)
-	local hand = scene.onHero(HAND)
+	local hand = scene.onHero(SkinLooks.point(scene, "hands", HAND))
 	if not scene.waveOver then
-		start(scene.effectLayer, scene.groundLayer, scene.source or 0)
+		start(scene.effectLayer, scene.groundLayer, scene.source or 0, SkinLooks.wash(scene, DARK))
 	end
 	FX.pop(h, "Out", p.bits, scene.hero.center, 0, { from = 0.5, to = 2.6, time = 0.4, zIndex = 5 })
 	-- In the dark there's only his hand, and a sight that looks at each of them.
@@ -89,14 +90,14 @@ local function sweep(layer: Frame, ground: Frame, context: FX.Later)
 	local source = context.source
 	local night = nights.get(layer, source)
 	if night == nil or night.ground.Parent == nil then
-		night = start(layer, ground, source)
+		night = start(layer, ground, source, SkinLooks.wash(context, DARK))
 	end
 	local current = night :: Night
 	table.clear(current.missed)
 	local line = context.line()
 	local top, bottom, tall = rows(line, context.hero)
 	local h = FX.holder(layer, "RowSweep", 1.2)
-	local x = FX.on(context.hero, HAND).X.Scale
+	local x = FX.on(context.hero, SkinLooks.point(context, "hands", HAND)).X.Scale
 	local up = tall * (if stage == 1 then KNEE else HEAD)
 	FX.pop(h, "Muzzle", p.fan, UDim2.fromScale(x + 0.03, (top + bottom) / 2 - up), 0, {
 		from = 0.3,
@@ -247,7 +248,7 @@ local function blast(layer: Frame, ground: Frame, context: FX.Later)
 	local middle = UDim2.fromScale((left + right) / 2, floor - 0.12)
 	FX.after(h, ROLL, function()
 		context.impact(middle)
-		local glare = FX.shade(g, GLARE)
+		local glare = FX.shade(g, SkinLooks.glare(context, GLARE))
 		glare.BackgroundTransparency = 0.25
 		FX.tween(glare, 0.5, { BackgroundTransparency = 1 })
 	end)

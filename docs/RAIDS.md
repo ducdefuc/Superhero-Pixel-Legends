@@ -730,6 +730,8 @@ Rojo 34874 and temporary saves.
   pet from a member's row. Tap an open hero slot to pick a hero, or tap
   your own slot to replace or remove that hero. A lone leader must keep
   one slot open for the first guest.
+- INVITE PLAYERS and FIND PARTY show a bit over three rows at a time and scroll. Until 2026-12-31 the rows grew with the
+  number of players in the server, so that in a full one a single row filled the window (the event's boss uses the same screens).
 - In combat, PARTY replaces PAUSE. The owner name, grade and emblem
   follow the hero. Only your own hero and gear buttons accept taps.
   The leader controls speed and AUTO RAID. Leaving mid-fight requires

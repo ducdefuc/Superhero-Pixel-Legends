@@ -1,5 +1,5 @@
 --!strict
--- Secret and Divine recruits. Positions and time use the reference clip's 576 x 322, 30 fps
+-- Secret and Divine recruits, and a Limited hero coming in. Positions and time use the reference clip's 576 x 322, 30 fps
 -- coordinates. Sample at render time so the flight and flash stay in sync at any frame rate.
 local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -7,6 +7,7 @@ local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local CometTrail = require(script.Parent.CometTrail)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
+local Rainbow = require(script.Parent.Parent.UI.Rainbow)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 
@@ -526,8 +527,16 @@ function SecretReveal.create(parent: Frame, heroId: string): (number) -> boolean
 		made.AnchorPoint = V(0.5, 0.5)
 		return made
 	end
-	local accent = if divine then rgb(255, 226, 145) else rgb(192, 217, 255)
-	local rarity = label("Rarity", if divine then "• D I V I N E •" else "• S E C R E T •", 36, 16, accent)
+	-- "SECRET" as "S E C R E T".
+	local word = string.gsub(string.upper(def.look), "(.)", "%1 ")
+	local accent = if divine
+		then rgb(255, 226, 145)
+		elseif def.look == "Limited" then rgb(255, 255, 255)
+		else rgb(192, 217, 255)
+	local rarity = label("Rarity", `• {word}•`, 36, 16, accent)
+	if def.look == "Limited" then
+		Rainbow.paint(rarity)
+	end
 	local name = label("HeroName", string.upper(def.name), 251, 21, WHITE)
 	local outcome = label("Outcome", "BAG > HEROES", 277, 11, accent)
 	local previous = -1

@@ -42,6 +42,11 @@ local HeroPassConfig = {
 	WEEKLY = 60,
 	WEEKLY_ALL = 60,
 
+	-- SKIP TIER (owner, 2026-12-31: "skip to next level 29 robux"): a developer product, bought as often as a player likes,
+	-- for who has the pass. It's worth a whole tier, so the points they had into theirs stay. One product for every pass.
+	SKIP_PRICE = 29,
+	SKIP_PRODUCT = 3756906221,
+
 	-- The last one is on sale. A pass keeps its id: saves name it.
 	PASSES = {
 		{

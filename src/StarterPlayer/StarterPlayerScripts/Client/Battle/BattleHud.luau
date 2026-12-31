@@ -2358,7 +2358,7 @@ function BattleHud.loadTeam(hud: Hud, heroes: { FighterInfo })
 			local definition = HeroDefinitions[info.defId]
 			local art = HeroArt.of(info.defId, info.ascended, info.skin)
 			local heroColor = Skins.color(info.defId, info.skin)
-			local rarityColor = COLORS.Rarity[definition.rarity] or heroColor
+			local rarityColor = COLORS.Rarity[definition.look] or heroColor
 
 			card.fighterId = info.id
 			local party = info.ownerId ~= nil
@@ -2374,8 +2374,8 @@ function BattleHud.loadTeam(hud: Hud, heroes: { FighterInfo })
 			card.originIcon.Visible = not party
 			card.starsRow.Visible = not party
 			card.defId = info.defId
-			card.rarity = definition.rarity
-			SuperheroTheme.rarityTrim(card.trim, definition.rarity)
+			card.rarity = definition.look
+			SuperheroTheme.rarityTrim(card.trim, definition.look)
 			card.rarityColor = rarityColor
 			card.heroColor = heroColor
 			card.hp = info.hp
@@ -2393,7 +2393,7 @@ function BattleHud.loadTeam(hud: Hud, heroes: { FighterInfo })
 			card.originIcon.Image = UiIcons.Origins[definition.origin]
 			card.levelLabel.Text = if info.level then `LV {info.level}` else ""
 
-			MenuKit.showStars(card.stars, definition.rarity, STAR_WIDTH)
+			MenuKit.showStars(card.stars, definition.look, STAR_WIDTH)
 
 			card.root.Visible = true
 			refreshCard(card)
@@ -2517,7 +2517,8 @@ function BattleHud.eggsDropped(hud: Hud, eggs: number, milestoneEggs: number)
 	local tileSize = tile.Size
 	local eggHeight = math.max(math.round(tileSize.Y.Offset * 0.9), 24)
 	local plain = SpriteSheets.eggs.plain
-	local start = UDim2.fromScale(0.84, 0.33)
+	-- (Left of the event buttons on the right side, so it covers none of them.)
+	local start = UDim2.fromScale(0.7, 0.33)
 
 	local egg = Instance.new("ImageLabel")
 	egg.Name = "EggDrop"

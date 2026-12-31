@@ -25,6 +25,8 @@ export type Controller = {
 	setClaim: (string?) -> (),
 	-- A limited event's button is there (LimitedButton): this one goes further down with ROUTINES (RoutinesButton).
 	setLowered: (boolean) -> (),
+	-- The New Year event's button has this one's place (NewYearButton): this one goes left of LIMITED EVENT!.
+	setBeside: (boolean) -> (),
 }
 
 local function label(parent: Instance, name: string, str: string, tint: Color3, p: UDim2, s: UDim2, left: boolean?)
@@ -132,9 +134,9 @@ local function shine(parent: Instance, x: number, y: number, diameter: number)
 end
 
 -- 20% smaller than RECRUIT (BattleLayout.SIDE_SCALE), over it and under ROUTINES (RoutinesButton). While a limited
--- event's button is there, both are further down.
+-- event's button is there, both are further down. While NEW YEAR is under ROUTINES, it's beside the column instead.
 local HEIGHT = 0.16 * BattleLayout.SIDE_SCALE
-local PLACE, LOW_PLACE = at(0.99, 0.487), at(0.99, 0.662)
+local PLACE, LOW_PLACE, BESIDE_PLACE = at(0.99, 0.487), at(0.99, 0.662), at(0.895, 0.337)
 local function shortcut(hud: Frame)
 	local button = Instance.new("TextButton")
 	button.Name = "FreeHero"
@@ -535,10 +537,19 @@ function LoyaltyReward.create(hud: Frame, menuLayer: Frame, revealLayer: Frame, 
 		end
 	end)
 	refresh()
-	local function setLowered(low: boolean)
-		button.Position = if low then LOW_PLACE else PLACE
+	local lowered, beside = false, false
+	local function place()
+		button.Position = if beside then BESIDE_PLACE elseif lowered then LOW_PLACE else PLACE
 	end
-	return { close = close, setClaim = setClaim, setLowered = setLowered }
+	local function setLowered(low: boolean)
+		lowered = low
+		place()
+	end
+	local function setBeside(on: boolean)
+		beside = on
+		place()
+	end
+	return { close = close, setClaim = setClaim, setLowered = setLowered, setBeside = setBeside }
 end
 
 return LoyaltyReward

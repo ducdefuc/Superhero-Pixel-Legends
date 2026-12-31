@@ -34,7 +34,7 @@
 --   "GuildValor" (count): that much VALOR for the guild and the pass. "GuildTokens": 5,000 more tokens. "GuildElite":
 --     ELITE on or off. "GuildFights": the day's boss fights back. "GuildTickets" (count): more boss tickets. "GuildPatrols": every patrol is home, the
 --     week's places can be patrolled again and the refresh is back. "GuildBoss": the boss loses a level. "GuildBags"
---     (count): that many of the season's loot bag. "GuildRace" (place; 101 to 104: TOP 10%, 25%, 50%, ALL): that
+--     (count): that many of the season's loot bag. "GuildRace" (1 to 10; 101 to 104: TOP 10%, 25%, 50%, ALL): that
 --     place's prize in a race (GuildService.admin; only on the player's own save, or in Studio).
 --   "HeroPass" (count): that many points on the HERO PASS. "HeroPassBuy": it's bought, or not any more.
 --   "Routine": finishes the step of ROUTINES in front of them.

@@ -156,7 +156,7 @@ local function kindStamp(offer: Offer, parent: Frame, flipped: boolean): (Frame,
 		zIndex = 13,
 	})
 	if offer.hero then
-		local rarity = HeroDefinitions[offer.hero].rarity
+		local rarity = HeroDefinitions[offer.hero].look
 		SuperheroTheme.setRarityBadge(badge, rarity)
 		badge.label.Text = `{string.upper(rarity)} HERO`
 	else
@@ -291,7 +291,7 @@ function OfferBanner.create(
 			textStrokeThickness = 2,
 			zIndex = 8,
 		})
-		SuperheroTheme.setRarityBadge(badge, HeroDefinitions[EventOffers.heroOf(offer)].rarity)
+		SuperheroTheme.setRarityBadge(badge, HeroDefinitions[EventOffers.heroOf(offer)].look)
 	end
 	local clock = SuperheroTheme.text("EndsIn", "", COLORS.White, scale(0.43, 0.058), scale(0.57, 0.064), column, {
 		align = RIGHT,

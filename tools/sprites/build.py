@@ -38,6 +38,7 @@ import hashlib
 import json
 import math
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
@@ -180,7 +181,8 @@ def turn_orange(rgba: np.ndarray, boxes: list[list[int]], least: float = 0.04) -
 def cut_value(rgba: np.ndarray, labels: np.ndarray, value: int | list[int] | dict) -> np.ndarray:
     """Cuts an effect or an ultimate piece: part numbers, or `{"parts": [...], "box": [x0, y0, x1, y1]}` for a piece
     the sheet's haze joins to its neighbours (only those parts' pixels inside the box on the sheet). With `"round": true` only what's inside the box's oval.
-    `"also"`: parts that are kept whole, wherever they are (the sparks round one of two poses that touch: Rama Tit's)."""
+    `"also"`: parts that are kept whole, wherever they are (the sparks round one of two poses that touch: Rama Tit's).
+    `"without"`: a box on the sheet that's left out (the tip of the next pose's star: Happy Homan's)."""
     if not isinstance(value, dict):
         return cut(rgba, labels, ids_of(value))
     x0, y0, x1, y1 = value["box"]
@@ -190,6 +192,9 @@ def cut_value(rgba: np.ndarray, labels: np.ndarray, value: int | list[int] | dic
         ys, xs = np.ogrid[y0:y1, x0:x1]
         across, down = (2 * xs + 1 - x0 - x1) / (x1 - x0), (2 * ys + 1 - y0 - y1) / (y1 - y0)
         boxed[y0:y1, x0:x1][across**2 + down**2 > 1] = 0
+    if "without" in value:
+        left, top, right, bottom = value["without"]
+        boxed[top:bottom, left:right] = 0
     whole = np.isin(labels, value.get("also", []))
     boxed[whole] = labels[whole]
     return cut(rgba, boxed, ids_of(value))
@@ -304,15 +309,24 @@ def feet_x(frame: np.ndarray) -> int:
     return int(np.median(xs))
 
 
+def between_feet(frame: np.ndarray) -> int:
+    """The same, but halfway between the outer edges of the two feet. For a sheet whose feet are wide apart and about
+    as big: there the median lands on one foot in one pose and on the other in the next, and the hero jumps sideways."""
+    height = frame.shape[0]
+    _, xs = np.nonzero(frame[height - max(3, round(height * 0.12)) :, :, 3] > 200)
+    return int(xs.min() + xs.max()) // 2 if len(xs) else frame.shape[1] // 2
+
+
 def save(array: np.ndarray, out: Path, name: str) -> dict:
     Image.fromarray(array).save(out / name)
     return {"file": name, "width": int(array.shape[1]), "height": int(array.shape[0])}
 
 
-def pack_sheet(frames: list[np.ndarray]) -> tuple[list[np.ndarray], dict]:
+def pack_sheet(frames: list[np.ndarray], middle: Callable[[np.ndarray], int] = feet_x) -> tuple[list[np.ndarray], dict]:
     """Packs the frames into equal cells, left to right, then the next row. Frames that don't fit in
-    one MAX_IMAGE square go on to a second image (and a third...), laid out the same way."""
-    anchors = [feet_x(frame) for frame in frames]
+    one MAX_IMAGE square go on to a second image (and a third...), laid out the same way. `middle` finds the column of
+    a frame that goes in the middle of its cell."""
+    anchors = [middle(frame) for frame in frames]
     half = max(max(anchor, frame.shape[1] - anchor) for anchor, frame in zip(anchors, frames))
     cell_w = 2 * half + 2
     cell_h = max(frame.shape[0] for frame in frames) + 1
@@ -512,7 +526,8 @@ def cut_fighter(hero_id: str, hero: dict, grid: dict, out: Path) -> tuple[dict, 
     card = cut(rgba, labels, ids_of(hero["card"])) if "card" in hero else first_idle
     icon = cut(rgba, labels, ids_of(hero["icon"])) if "icon" in hero else head_icon(card)
 
-    sheets, layout = pack_sheet(frames)
+    # `"feet": "between"` stands every pose on the middle between its feet (between_feet).
+    sheets, layout = pack_sheet(frames, between_feet if hero.get("feet") == "between" else feet_x)
     idle_count = len(hero["idle"])
     entry = {
         **save_sheets(sheets, out, hero_id),

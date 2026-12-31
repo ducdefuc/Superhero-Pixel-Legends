@@ -1,5 +1,5 @@
 --!strict
--- The HERO PASS in a save (docs/HERO_PASS.md): buying it, claiming its tiers, and the next pass taking this one's place.
+-- The HERO PASS in a save (docs/HERO_PASS.md): buying it, skipping a tier, claiming its tiers, and the next pass taking this one's place.
 -- The points come from RewardsProgress.track as quests are done.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -89,6 +89,17 @@ function HeroPassProgress.unlock(data: SaveData, pass: Pass): boolean
 	save.bought[pass.id] = true
 	giveHero(data, pass.hero)
 	return true
+end
+
+-- SKIP TIER is bought: one more tier is reached, and waits to be claimed like any other. Returns which, or nil, changing
+-- nothing, without the pass or with every tier reached.
+function HeroPassProgress.skip(data: SaveData): number?
+	HeroPassProgress.refresh(data)
+	local tier = HeroPassRules.skipTo(data.heroPass)
+	if tier then
+		HeroPassRules.earn(data.heroPass, HeroPassConfig.TIER_POINTS)
+	end
+	return tier
 end
 
 -- CLAIM on a tier, or CLAIM ALL with nil; `tier` straight from the client. Returns what it gave, or nil.

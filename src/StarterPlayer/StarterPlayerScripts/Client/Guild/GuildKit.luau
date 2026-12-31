@@ -95,6 +95,8 @@ export type Context = {
 	buyTickets: (packId: string) -> (),
 	-- The shop at the VIP pass.
 	buyVip: () -> (),
+	-- BACK on the GUILD PASS: the headquarters, or the shop if its card led there.
+	leavePass: () -> (),
 	-- For lists that measure themselves.
 	scale: UIScale,
 }
@@ -369,7 +371,7 @@ function GuildKit.figure(
 		showHero = function(icon: CardIcon?)
 			local definition = if icon then HeroDefinitions[icon.heroId] else nil
 			local sheet = if icon and definition then HeroArt.of(icon.heroId, icon.ascended, icon.skin) else nil
-			show(sheet, if definition then C.Rarity[definition.rarity] or C.White else C.White, C.White)
+			show(sheet, if definition then C.Rarity[definition.look] or C.White else C.White, C.White)
 		end,
 		showEnemy = function(defId: string, dark: boolean?)
 			local definition = EnemyDefinitions[defId]

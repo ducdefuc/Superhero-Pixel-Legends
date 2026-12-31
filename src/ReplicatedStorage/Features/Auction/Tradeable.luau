@@ -9,16 +9,20 @@ local Summon = require(F.Summon.SummonConfig)
 local LootBags = require(F.Bag.LootBags)
 local Gear = require(F.Gear.GearDefinitions)
 local Pets = require(F.Pets.PetDefinitions)
+local PetStats = require(F.Pets.PetStats)
 local SkinDefinitions = require(F.Skins.SkinDefinitions)
 local Skins = require(F.Skins.Skins)
+local ShopConfig = require(F.Shop.ShopConfig)
 local high: { [string]: boolean } = { Legendary = true, Mythic = true, Secret = true, Divine = true }
 local Tradeable = {}
 function Tradeable.singleLot(item: Item): boolean
-	return item.kind == "Gear" or item.kind == "Heroes" or item.kind == "Skins"
+	return item.kind == "Gear" or item.kind == "Heroes" or item.kind == "Skins" or item.kind == "Passes"
 end
 -- Sealed skins are with the sealed heroes, as in the BAG.
 function Tradeable.filter(item: Item): string
-	return if item.kind == "Bags" or item.kind == "Eggs"
+	return if item.kind == "Bags"
+			or item.kind == "Eggs"
+			or item.kind == "Passes"
 		then "ITEMS"
 		elseif item.kind == "Skins" then "HEROES"
 		else string.upper(item.kind)
@@ -28,7 +32,7 @@ function Tradeable.describe(item: Item): (string, string, string)
 	if item.kind == "Gear" then
 		return Gear[id].name, Gear[id].rarity, "GEAR • " .. string.upper(Gear[id].slot)
 	elseif item.kind == "Heroes" then
-		return Heroes[id].name, Heroes[id].rarity, "HERO"
+		return Heroes[id].name, Heroes[id].look, "HERO"
 	elseif item.kind == "Skins" then
 		local name, rarity = Skins.item(id)
 		return name, rarity, "SKIN"
@@ -36,6 +40,8 @@ function Tradeable.describe(item: Item): (string, string, string)
 		return Pets[id].name, Pets[id].rarity, "PET"
 	elseif item.kind == "Bags" then
 		return LootBags.byId[id].name, "Legendary", "LOOT BAG"
+	elseif item.kind == "Passes" then
+		return ShopConfig.PASSES[id].name, ShopConfig.PASS_RARITY, "GAMEPASS"
 	else
 		return "Pet Egg", "Rare", "EGG"
 	end
@@ -56,6 +62,12 @@ function Tradeable.list(data: Save, auction: boolean): { Item }
 			table.insert(items, { key = "S" .. id, kind = "Skins", id = id, count = if auction then 1 else copies })
 		end
 	end
+	-- Sealed gamepasses only: one that's on is on for good.
+	for id, copies in data.passItems do
+		if ShopConfig.PASSES[id] and copies > 0 then
+			table.insert(items, { key = "Pass" .. id, kind = "Passes", id = id, count = if auction then 1 else copies })
+		end
+	end
 	for _, g in data.gear do
 		local def = Gear[g.gearId]
 		-- A locked piece can't be auctioned or traded until the player unlocks it.
@@ -74,8 +86,9 @@ function Tradeable.list(data: Save, auction: boolean): { Item }
 		end
 	end
 	for _, p in data.pets do
-		-- The equipped pet can't be auctioned or traded, as it can't be sold (owner, 2026-12-23).
-		if p.id ~= data.equippedPet and Pets[p.petId] then
+		-- The equipped pet can't be auctioned or traded, as it can't be sold (owner, 2026-12-23), and nor
+		-- can a locked one until the player unlocks it (owner, 2026-12-31).
+		if PetStats.canPart(p, data.equippedPet) and Pets[p.petId] then
 			table.insert(items, {
 				key = "P" .. p.id,
 				kind = "Pets",

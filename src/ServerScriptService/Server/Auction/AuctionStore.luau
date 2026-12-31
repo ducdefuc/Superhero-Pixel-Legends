@@ -349,14 +349,16 @@ function Store.new(db: any, now: () -> number, send: (number, any) -> ())
 		if not admitted then
 			return false
 		end
-		db.schedule(lot.id, now() + C.DURATION)
+		-- The time the seller picked, counted from when it goes live.
+		local lasts = lot.ends - lot.at
+		db.schedule(lot.id, now() + lasts)
 		local row = db.atomic(lot.id, function(old)
 			if old or now() >= lot.ends then
 				return nil
 			end
 			local fresh = table.clone(lot)
 			fresh.at = now()
-			fresh.ends = fresh.at + C.DURATION
+			fresh.ends = fresh.at + lasts
 			return fresh
 		end)
 		if not row or row.state == "Aborted" then

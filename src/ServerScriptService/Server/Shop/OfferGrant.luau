@@ -1,5 +1,5 @@
 --!strict
--- Puts a paid event offer (EventOffers) into a save: its skin or hero and its currencies, all in one go. Both go
+-- Puts a paid event offer (EventOffers) into a save: its skin, its hero and its currencies, all in one go. Both go
 -- into the BAG sealed, however many the player has.
 local Features = game:GetService("ReplicatedStorage").Features
 local EventOffers = require(Features.Shop.EventOffers)
@@ -23,12 +23,15 @@ export type Given = {
 local OfferGrant = {}
 
 function OfferGrant.give(data: PlayerDataTypes.SaveData, offer: Offer): Given
+	-- (Checked first, so that a wrong offer gives nothing rather than half of it.)
+	local hero = if offer.hero then HeroDefinitions[offer.hero] else nil
+	assert(offer.hero or offer.skin, "the offer has neither a hero nor a skin")
+	assert(offer.hero == nil or (hero and SummonConfig.isHeroItem(hero.rarity)), "the offer's hero can't be a BAG item")
+	assert(offer.skin == nil or SkinDefinitions[offer.skin], "the offer's skin isn't in the game")
 	if offer.hero then
-		local hero = HeroDefinitions[offer.hero]
-		assert(hero and SummonConfig.isHeroItem(hero.rarity), "the offer's hero can't be a BAG item")
 		Summoning.giveSealed(data, offer.hero)
-	else
-		assert(offer.skin and SkinDefinitions[offer.skin], "the offer's skin isn't in the game")
+	end
+	if offer.skin then
 		Progress.giveSkinItem(data, offer.skin)
 	end
 	data.infinityGems += offer.infinityGems

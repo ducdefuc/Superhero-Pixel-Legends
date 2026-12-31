@@ -2,6 +2,7 @@
 -- Senti Robot braces, scans the line, then sweeps the chest beam through
 -- each lock. The contact follows the beam tip, including between rows.
 local FX = require(script.Parent.FighterScene)
+local SkinLooks = require(script.Parent.SkinLooks)
 local SentinelBeam = {}
 local CHEST = Vector2.new(0.064, 0.45)
 
@@ -9,8 +10,8 @@ function SentinelBeam.play(scene: FX.Scene)
 	local p = scene.pieces
 	local layer = FX.holder(scene.effectLayer, "SentinelBeam", 2.4)
 	local sky = FX.holder(scene.groundLayer, "Scanner", 2.4)
-	local chest = scene.onHero(CHEST)
-	local tint = FX.shade(sky, Color3.fromRGB(39, 7, 47))
+	local chest = scene.onHero(SkinLooks.point(scene, "chest", CHEST))
+	local tint = FX.shade(sky, SkinLooks.wash(scene, Color3.fromRGB(39, 7, 47)))
 	FX.tween(tint, 0.32, { BackgroundTransparency = 0.5 })
 	scene.holdPose(1.97)
 	local core = FX.image("Reactor", p.core, 5, layer)

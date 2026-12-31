@@ -1,12 +1,13 @@
 --!strict
 local FX = require(script.Parent.FighterScene)
 local Art = require(script.Parent.FighterEffects)
+local SkinLooks = require(script.Parent.SkinLooks)
 local m = {}
 function m.play(scene: FX.Scene)
 	local h = FX.holder(scene.effectLayer, "TemporalEcho", 2.5)
 	local p = scene.pieces
 	scene.holdPose(1.45)
-	Art.wash(h, Color3.fromRGB(20, 12, 79), 0.61, 1.42)
+	Art.wash(h, SkinLooks.wash(scene, Color3.fromRGB(20, 12, 79)), 0.61, 1.42)
 	local mid = FX.middle(scene.targets)
 	local tear = UDim2.fromScale(0.48, 0.43)
 	Art.spin(h, p.core, tear, 1.16, 290, 1.37)

@@ -52,7 +52,8 @@ if not (skin and bundle and him) then
 end
 local OFFERS = {}
 for _, offer in EventOffers.LIST do
-	if offer.event then
+	-- (The New Year event's skins are verify_new_year.luau's.)
+	if offer.event and EventOffers.tabOf(offer) == EventOffers.TAB then
 		table.insert(OFFERS, offer)
 	end
 end
@@ -103,7 +104,7 @@ do
 		once(pack.productId, pack.id)
 	end
 	for passId, pass in ShopConfig.PASSES do
-		once(pass.giftProductId, `{passId}'s gift`)
+		once(pass.productId, `{passId}'s gift`)
 	end
 	for _, offer in EventOffers.LIST do
 		once(offer.productId, offer.id)

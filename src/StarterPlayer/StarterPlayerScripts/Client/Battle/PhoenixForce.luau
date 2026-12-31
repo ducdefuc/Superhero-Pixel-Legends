@@ -2,6 +2,7 @@
 -- Telekinesis lifts the rubble. The phoenix opens its wings over the heroes,
 -- pulls the fallen ally home and sweeps a line of fire across the enemy side.
 local FX = require(script.Parent.FighterScene)
+local SkinLooks = require(script.Parent.SkinLooks)
 local PhoenixForce = { noHits = true }
 local REBIRTH = 0.72
 local SWEEP = 1.04
@@ -17,7 +18,9 @@ function PhoenixForce.play(scene: FX.Scene)
 
 	-- The two pink flares lead the stones as they rise and fan out.
 	for _, side in { -1, 1 } do
-		local hand = FX.fromFeet(hero.feet, hero.height, Vector2.new(side * 0.34, 0.54))
+		local palm =
+			SkinLooks.point(scene, if side < 0 then "backHand" else "frontHand", Vector2.new(side * 0.34, 0.54))
+		local hand = FX.fromFeet(hero.feet, hero.height, palm)
 		FX.pop(front, "MindSpark", pieces.spark, hand, 0, { from = 0.12, time = 0.83, zIndex = 4 })
 		for i = 1, 3 do
 			local offset = side * (0.4 + i * 0.12)

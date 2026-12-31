@@ -8,15 +8,19 @@
 --   * Right: Grade Roll Odds Scanner (D..S) + HATCH x1 / HATCH x10 (OVERDRIVE!) / FAST HATCH
 -- - MY PETS: 5-column pet collection grid alongside a Comic-Tech Pet Dossier with a tilted rarity
 --   comic spotlight, spinning sunburst + bio-nest pad, structured TEAM PASSIVE & AUTO SKILL cards,
---   and EQUIP / FUSE. Above the grid: one ROLE button that turns through the roles, SELL (the pet
---   shown) and MULTI SELL (the Multi Sell pass: tick pets, or a whole rarity with the row that
---   opens under the bar, then SELL sells them all).
+--   and EQUIP / LOCK / FUSE. Above the grid, as in the BAG's GEAR tab: one ROLE button that turns through
+--   the roles, AUTO SELL, SELL (the pet shown) and MULTI SELL (tick pets, or a whole rarity with the row
+--   that opens under the bar, then SELL sells them all). Selling by hand is free; AUTO SELL needs the
+--   Auto Sell Pets pass (owner, 2026-12-31): without it the button has a lock and a tap opens the pass's
+--   purchase. It opens its own window (AutoSellGrid): which hatched pets are sold at once. A locked pet (owner, 2026-12-31) has a padlock and
+--   can't be sold, ticked, used up by a fuse or traded until it's unlocked, like gear in the BAG.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 
+local PetAutoSell = require(ReplicatedStorage.Features.Pets.PetAutoSell)
 local PetConfig = require(ReplicatedStorage.Features.Pets.PetConfig)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
@@ -30,6 +34,7 @@ local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local StatusTip = require(script.Parent.Parent.UI.StatusTip)
 local RarityTicks = require(script.Parent.Parent.UI.RarityTicks)
+local AutoSellGrid = require(script.Parent.Parent.Gear.AutoSellGrid)
 local PetFuseModal = require(script.Parent.PetFuseModal)
 local PetHatchReveal = require(script.Parent.PetHatchReveal)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
@@ -66,6 +71,15 @@ local ROLE_FILTER_LABELS: { [string]: string } = {
 local LIST_TOP = 0.095
 local LIST_TOP_MULTI = 0.222
 
+-- The bar's SELL, and during MULTI SELL, when it takes AUTO SELL's place too.
+local SELL_X, SELL_WIDTH = 0.305, 0.145
+local SELL_X_MULTI, SELL_WIDTH_MULTI = 0.155, 0.295
+local BAR_HEIGHT = 0.078
+
+-- A tile's padlock: under the EQUIPPED tick or tick box, as on the gear tiles.
+local LOCK_POSITION = UDim2.fromScale(0.96, 0.265)
+local LOCK_SIZE = UDim2.fromScale(0.28, 0.28)
+
 local GRID_COLUMNS = 5
 local GRID_GAP = 0.018
 local TILE_ASPECT = 0.80
@@ -92,9 +106,13 @@ export type Callbacks = {
 	-- HATCH: 1 or PetConfig.HATCH_MANY (the server hatches as many as there are eggs and room for).
 	onHatch: (count: number) -> (),
 	onEquip: (id: number) -> (),
-	-- One pet, or many with the Multi Sell pass.
+	-- One pet, or many with MULTI SELL.
 	onSell: (ids: { number }) -> (),
-	-- The locked MULTI SELL was tapped: opens the pass's Roblox purchase.
+	-- LOCK or UNLOCK on a pet. lockAnswered passes the server's answer back.
+	onLock: (id: number, locked: boolean) -> (),
+	-- AUTO SELL's ticked boxes changed: every ticked box. autoSellAnswered passes the answer back.
+	onAutoSell: (keys: { string }) -> (),
+	-- The locked AUTO SELL was tapped: opens the pass's Roblox purchase.
 	onBuyPass: (passId: string) -> (),
 	onFuse: (targetId: number, fodderId: number) -> (),
 	onClose: () -> (),
@@ -117,6 +135,8 @@ type PetTile = {
 	-- MULTI SELL's tick box, and the tick in it.
 	markBox: Frame,
 	markTick: ImageLabel,
+	-- The padlock, shown while the pet is locked.
+	lockBadge: Frame,
 	gradeBadge: Frame,
 	gradeLabel: TextLabel,
 	starStrip: Frame,
@@ -157,6 +177,7 @@ type Details = {
 	pictureScale: UIScale,
 	gradeBadge: Frame,
 	gradeText: TextLabel,
+	lockBadge: Frame,
 	rarityTag: SuperheroTheme.RarityBadge,
 	name: TextLabel,
 	stars: { ImageLabel },
@@ -169,6 +190,7 @@ type Details = {
 	skillCooldown: TextLabel,
 	skillText: TextLabel,
 	equipButton: ArcadeButton,
+	lockButton: ArcadeButton,
 	fuseButton: ArcadeButton,
 }
 
@@ -198,6 +220,11 @@ export type PetsMenu = {
 	-- My Pets tab controls
 	filterButton: ArcadeButton,
 	activeFilter: string,
+	-- AUTO SELL: its button, window and grid, and the changes sent and not answered yet.
+	autoSellButton: ArcadeButton,
+	autoSellModal: SuperheroTheme.Modal,
+	autoSell: AutoSellGrid.AutoSellGrid,
+	autoSellPending: number,
 	sellButton: ArcadeButton,
 	multiButton: ArcadeButton,
 	rarityTicks: RarityTicks.RarityTicks,
@@ -1414,6 +1441,7 @@ local function buildTile(pet: PetSave, list: ScrollingFrame): PetTile
 		SuperheroTheme.icon("Tick", UiIcons.Check, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.8, 0.8), markBox, true)
 	markTick.AnchorPoint = Vector2.new(0.5, 0.5)
 	markTick.ZIndex = 11
+	local lockBadge = MenuKit.lockBadge(plate, LOCK_POSITION, LOCK_SIZE, 10)
 
 	SuperheroTheme.text(
 		"Role",
@@ -1441,6 +1469,7 @@ local function buildTile(pet: PetSave, list: ScrollingFrame): PetTile
 		equippedBadge = equippedBadge,
 		markBox = markBox,
 		markTick = markTick,
+		lockBadge = lockBadge,
 		gradeBadge = gradeBadge,
 		gradeLabel = gradeLabel,
 		starStrip = starStrip,
@@ -1455,6 +1484,7 @@ local function updateTile(tile: PetTile, pet: PetSave)
 	local grade = PetStats.grade(pet.quality)
 	tile.gradeBadge.BackgroundColor3 = GRADE_COLORS[grade]
 	tile.gradeLabel.Text = grade
+	tile.lockBadge.Visible = pet.locked == true
 	local stars = pet.stars or 0
 	tile.starStrip.Visible = stars > 0
 	for idx, star in tile.starIcons do
@@ -1462,14 +1492,25 @@ local function updateTile(tile: PetTile, pet: PetSave)
 	end
 end
 
+-- The copies a fuse into `target` can use up: never the equipped pet or a locked one.
 local function eligibleDuplicates(view: PlayerView, target: PetSave): { PetSave }
 	local list: { PetSave } = {}
 	for _, other in view.pets do
-		if other.id ~= target.id and other.id ~= view.equippedPet and other.petId == target.petId then
+		if other.id ~= target.id and other.petId == target.petId and PetStats.canPart(other, view.equippedPet) then
 			table.insert(list, other)
 		end
 	end
 	return list
+end
+
+-- Whether a copy of `target` could be used up if it weren't locked, so the menu can say why FUSE can't.
+local function hasLockedDuplicate(view: PlayerView, target: PetSave): boolean
+	for _, other in view.pets do
+		if other.locked and other.id ~= target.id and other.id ~= view.equippedPet and other.petId == target.petId then
+			return true
+		end
+	end
+	return false
 end
 
 -- `marked`: ticked for MULTI SELL, or nil while that's off (no tick box).
@@ -1683,6 +1724,7 @@ local function buildDetails(parent: Frame): Details
 		gradeBadge,
 		{ strokeThickness = 2, zIndex = 11 }
 	)
+	local lockBadge = MenuKit.lockBadge(stage, UDim2.fromScale(0.965, 0.37), UDim2.fromScale(0.13, 0.13), 10)
 
 	local rarityTag = SuperheroTheme.rarityBadge({
 		name = "RarityTag",
@@ -1875,21 +1917,30 @@ local function buildDetails(parent: Frame): Details
 		fitSkill(skillText)
 	end)
 
-	-- Bottom Actions: EQUIP (Emerald) + FUSE ★ (Gold). SELL is above the grid.
+	-- Bottom Actions: EQUIP (Emerald), LOCK (Cyan, as in the BAG) + FUSE ★ (Gold). SELL is above the grid.
 	local equipButton = SuperheroTheme.arcadeButton({
 		name = "Equip",
 		text = "EQUIP",
 		position = UDim2.fromScale(0.04, 0.862),
-		size = UDim2.fromScale(0.45, 0.114),
+		size = UDim2.fromScale(0.3, 0.114),
 		parent = filled,
 		palette = EMERALD,
+		zIndex = 8,
+	})
+	local lockButton = SuperheroTheme.arcadeButton({
+		name = "Lock",
+		text = "LOCK",
+		position = UDim2.fromScale(0.355, 0.862),
+		size = UDim2.fromScale(0.28, 0.114),
+		parent = filled,
+		palette = SuperheroTheme.BUTTONS.Cyan,
 		zIndex = 8,
 	})
 	local fuseButton = SuperheroTheme.arcadeButton({
 		name = "Fuse",
 		text = "FUSE ★",
-		position = UDim2.fromScale(0.51, 0.862),
-		size = UDim2.fromScale(0.45, 0.114),
+		position = UDim2.fromScale(0.65, 0.862),
+		size = UDim2.fromScale(0.31, 0.114),
 		parent = filled,
 		palette = GOLD,
 		zIndex = 8,
@@ -1907,6 +1958,7 @@ local function buildDetails(parent: Frame): Details
 		pictureScale = pictureScale,
 		gradeBadge = gradeBadge,
 		gradeText = gradeText,
+		lockBadge = lockBadge,
 		rarityTag = rarityTag,
 		name = name,
 		stars = stars,
@@ -1919,6 +1971,7 @@ local function buildDetails(parent: Frame): Details
 		skillCooldown = skillCooldown,
 		skillText = skillText,
 		equipButton = equipButton,
+		lockButton = lockButton,
 		fuseButton = fuseButton,
 	}
 end
@@ -2031,6 +2084,7 @@ local function refreshDetails(menu: PetsMenu, view: PlayerView)
 	end
 	details.gradeBadge.BackgroundColor3 = GRADE_COLORS[grade]
 	details.gradeText.Text = grade
+	details.lockBadge.Visible = pet.locked == true
 	SuperheroTheme.setRarityBadge(details.rarityTag, definition.rarity)
 	details.name.Text = string.upper(definition.name)
 	local petStars = pet.stars or 0
@@ -2082,6 +2136,7 @@ local function refreshDetails(menu: PetsMenu, view: PlayerView)
 	else
 		setButton(details.equipButton, "EQUIP", EMERALD, not menu.busy)
 	end
+	setButton(details.lockButton, if pet.locked then "UNLOCK" else "LOCK", SuperheroTheme.BUTTONS.Cyan, not menu.busy)
 	local dupes = eligibleDuplicates(view, pet)
 	if petStars >= PetConfig.MAX_STARS then
 		setButton(details.fuseButton, "MAX ★", EMERALD, false)
@@ -2093,7 +2148,7 @@ local function refreshDetails(menu: PetsMenu, view: PlayerView)
 end
 
 -- The pets SELL would sell now, in the grid's order: the ticked ones during MULTI SELL (whatever
--- role is showing), else the pet in the dossier. The equipped pet can't be sold.
+-- role is showing), else the pet in the dossier. The equipped pet and locked ones can't be sold.
 local function idsToSell(menu: PetsMenu, view: PlayerView): { number }
 	local ids: { number } = {}
 	if menu.multi then
@@ -2102,8 +2157,11 @@ local function idsToSell(menu: PetsMenu, view: PlayerView): { number }
 				table.insert(ids, id)
 			end
 		end
-	elseif findPet(view, menu.selected) and menu.selected ~= view.equippedPet then
-		table.insert(ids, menu.selected :: number)
+	else
+		local pet = findPet(view, menu.selected)
+		if pet and PetStats.canPart(pet, view.equippedPet) then
+			table.insert(ids, pet.id)
+		end
 	end
 	return ids
 end
@@ -2123,13 +2181,14 @@ local function saleGems(view: PlayerView, ids: { number }): number
 	return gems
 end
 
--- The pets a rarity button ticks: that rarity's pets in the role showing, never the equipped one.
+-- The pets a rarity button ticks: that rarity's pets in the role showing, never the equipped one or a
+-- locked one.
 local function rarityIds(menu: PetsMenu, view: PlayerView, rarity: string): { number }
 	local ids: { number } = {}
 	for _, id in sortedIds(view, menu.activeFilter) do
 		local pet = findPet(view, id)
 		local definition = if pet then PetDefinitions[pet.petId] else nil
-		if definition and definition.rarity == rarity and id ~= view.equippedPet then
+		if pet and definition and definition.rarity == rarity and PetStats.canPart(pet, view.equippedPet) then
 			table.insert(ids, id)
 		end
 	end
@@ -2161,16 +2220,39 @@ local function refreshRarityRow(menu: PetsMenu, view: PlayerView)
 	end
 end
 
--- The bar above the grid: ROLE, SELL and MULTI SELL.
+-- A bar button's icon ("" for none). The buttons are narrow, so the icon sits further left than usual and the
+-- words get the rest: at the usual size they're too small to read on a phone.
+local function setBarIcon(button: ArcadeButton, image: string)
+	button.setIcon(image)
+	if button.icon and image ~= "" then
+		button.icon.Position = UDim2.fromScale(0.06, 0.44)
+		button.icon.Size = UDim2.fromScale(0.17, 0.58)
+		button.label.Position = UDim2.fromScale(0.235, 0.12)
+		button.label.Size = UDim2.fromScale(0.705, 0.64)
+	end
+end
+
+-- The bar above the grid: ROLE, AUTO SELL, SELL and MULTI SELL. During MULTI SELL, SELL takes AUTO
+-- SELL's place too.
 local function refreshBar(menu: PetsMenu, view: PlayerView)
 	menu.filterButton.setText(`ROLE: {ROLE_FILTER_LABELS[menu.activeFilter]}`)
 	menu.filterButton.setPalette(if menu.activeFilter == "All" then TAB_INACTIVE else FILTER_ACTIVE)
 
+	menu.autoSellButton.root.Visible = not menu.multi
+	menu.sellButton.root.Position = UDim2.fromScale(if menu.multi then SELL_X_MULTI else SELL_X, 0)
+	menu.sellButton.root.Size = UDim2.fromScale(if menu.multi then SELL_WIDTH_MULTI else SELL_WIDTH, BAR_HEIGHT)
 	local ids = idsToSell(menu, view)
 	local gems = SuperheroTheme.withCommas(saleGems(view, ids))
-	menu.sellButton.setIcon(if #ids > 0 then UiIcons.Gem else "")
+	setBarIcon(menu.sellButton, if #ids > 0 then UiIcons.Gem else "")
 	if #ids == 0 then
-		setButton(menu.sellButton, if menu.multi then "PICK PETS" else "SELL", CRIMSON, false)
+		local pet = findPet(view, menu.selected)
+		local locked = pet ~= nil and pet.locked == true
+		setButton(
+			menu.sellButton,
+			if menu.multi then "PICK PETS" elseif locked then "LOCKED" else "SELL",
+			CRIMSON,
+			false
+		)
 	elseif menu.sellArmed == saleKey(ids) then
 		setButton(menu.sellButton, if menu.multi then `SURE? ({#ids})` else "SURE?", GOLD, not menu.busy)
 	elseif menu.multi then
@@ -2179,13 +2261,10 @@ local function refreshBar(menu: PetsMenu, view: PlayerView)
 		setButton(menu.sellButton, `SELL +{gems}`, CRIMSON, not menu.busy)
 	end
 
-	local owned = Passes.has(view, "MultiSell")
-	menu.multiButton.setIcon(if owned then "" else UiIcons.Lock)
-	if menu.multi then
-		setButton(menu.multiButton, "CANCEL", CRIMSON, not menu.busy)
-	else
-		setButton(menu.multiButton, "MULTI SELL", if owned then CRIMSON else PASS_LOCKED, not menu.busy)
-	end
+	setButton(menu.multiButton, if menu.multi then "CANCEL" else "MULTI SELL", CRIMSON, not menu.busy)
+	local owned = Passes.has(view, PetAutoSell.PASS)
+	setBarIcon(menu.autoSellButton, if owned then "" else UiIcons.Lock)
+	setButton(menu.autoSellButton, "AUTO SELL", if owned then CRIMSON else PASS_LOCKED, not menu.busy)
 end
 
 -- Turns MULTI SELL on or off, with nothing ticked. The caller refreshes.
@@ -2288,11 +2367,15 @@ local function refresh(menu: PetsMenu)
 			tile.button.Activated:Connect(function()
 				local now = menu.view
 				if menu.multi and now and not menu.busy then
+					local tapped = findPet(now, id)
 					menu.selected = id
 					menu.sellArmed = nil
 					if id == now.equippedPet then
 						SoundPlayer.play("ui_error")
 						popUp(menu, "EQUIPPED: CAN'T SELL!", COLORS.CrimsonLight)
+					elseif tapped and tapped.locked then
+						SoundPlayer.play("ui_error")
+						popUp(menu, "UNLOCK IT FIRST", COLORS.CrimsonLight)
 					else
 						SoundPlayer.play("ui_click")
 						menu.marked[id] = if menu.marked[id] then nil else true
@@ -2335,9 +2418,10 @@ local function refresh(menu: PetsMenu)
 	end
 	menu.rateOwnedCount.Text = `{unlockedTotal}/{totalKinds}`
 
-	-- A ticked pet that was sold, fused away or equipped since isn't for sale any more.
+	-- A ticked pet that was sold, fused away, equipped or locked since isn't for sale any more.
 	for id in menu.marked do
-		if ownedById[id] == nil or id == view.equippedPet then
+		local pet = ownedById[id]
+		if pet == nil or not PetStats.canPart(pet, view.equippedPet) then
 			menu.marked[id] = nil
 		end
 	end
@@ -2364,6 +2448,24 @@ local function refresh(menu: PetsMenu)
 	refreshRarityRow(menu, view)
 end
 
+-- Whether the pets' window or AUTO SELL's, which takes its place, is open.
+local function isOpen(menu: PetsMenu): boolean
+	return menu.modal.shade.Visible or menu.autoSellModal.shade.Visible
+end
+
+-- Shows AUTO SELL's window in place of the pets', or the pets' again.
+local function showAutoSell(menu: PetsMenu, on: boolean)
+	menu.modal.shade.Visible = not on
+	menu.autoSellModal.shade.Visible = on
+	local scale = if on then menu.autoSellModal.panelScale else menu.modal.panelScale
+	scale.Scale = 0.92
+	TweenService:Create(scale, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	SoundPlayer.play("ui_modal_open")
+	if not on then
+		startHatcheryAnim(menu)
+	end
+end
+
 local function open(menu: PetsMenu, tab: string?)
 	if menu.view == nil then
 		return
@@ -2375,6 +2477,7 @@ local function open(menu: PetsMenu, tab: string?)
 	refresh(menu)
 	menu.list.CanvasPosition = Vector2.zero
 	menu.modal.panelScale.Scale = 1
+	menu.autoSellModal.shade.Visible = false
 	menu.modal.shade.Visible = true
 	menu.layoutRates()
 	menu.modal.panelScale.Scale = 0.92
@@ -2384,12 +2487,13 @@ local function open(menu: PetsMenu, tab: string?)
 end
 
 local function close(menu: PetsMenu)
-	if not menu.modal.shade.Visible or menu.busy then
+	if not isOpen(menu) or menu.busy then
 		return
 	end
 	PetFuseModal.close(menu.fuseModal)
 	stopHatcheryAnim(menu)
 	menu.modal.shade.Visible = false
+	menu.autoSellModal.shade.Visible = false
 	SoundPlayer.play("ui_modal_close")
 	menu.callbacks.onClose()
 end
@@ -2502,21 +2606,31 @@ function PetsMenu.create(menuLayer: Frame, revealLayer: Frame, callbacks: Callba
 	local centerEgg, centerEggScale, centerSunburst, centerSunburstScale, incubatorBubbles, hatchOne, hatchMany, hatchStatus, skipToggle, rateEntries, rateOwnedCount, layoutRates =
 		buildHatcheryPage(pages.Hatchery, modal.panelScale)
 
-	-- Build Tab 2: My Pets (ROLE + SELL + MULTI SELL bar, pet grid, dossier)
+	-- Build Tab 2: My Pets (ROLE + AUTO SELL + SELL + MULTI SELL bar, pet grid, dossier)
 	local filterButton = SuperheroTheme.arcadeButton({
 		name = "RoleFilter",
 		text = "ROLE: ALL",
 		position = UDim2.fromScale(0, 0),
-		size = UDim2.fromScale(0.180, 0.078),
+		size = UDim2.fromScale(0.148, BAR_HEIGHT),
 		parent = pages.MyPets,
 		palette = TAB_INACTIVE,
+		zIndex = 6,
+	})
+	local autoSellButton = SuperheroTheme.arcadeButton({
+		name = "AutoSell",
+		text = "AUTO SELL",
+		position = UDim2.fromScale(0.155, 0),
+		size = UDim2.fromScale(0.143, BAR_HEIGHT),
+		parent = pages.MyPets,
+		palette = PASS_LOCKED,
+		icon = UiIcons.Lock,
 		zIndex = 6,
 	})
 	local sellButton = SuperheroTheme.arcadeButton({
 		name = "Sell",
 		text = "SELL",
-		position = UDim2.fromScale(0.190, 0),
-		size = UDim2.fromScale(0.195, 0.078),
+		position = UDim2.fromScale(SELL_X, 0),
+		size = UDim2.fromScale(SELL_WIDTH, BAR_HEIGHT),
 		parent = pages.MyPets,
 		palette = CRIMSON,
 		icon = UiIcons.Gem,
@@ -2525,11 +2639,10 @@ function PetsMenu.create(menuLayer: Frame, revealLayer: Frame, callbacks: Callba
 	local multiButton = SuperheroTheme.arcadeButton({
 		name = "MultiSell",
 		text = "MULTI SELL",
-		position = UDim2.fromScale(0.395, 0),
-		size = UDim2.fromScale(0.190, 0.078),
+		position = UDim2.fromScale(0.457, 0),
+		size = UDim2.fromScale(0.128, BAR_HEIGHT),
 		parent = pages.MyPets,
-		palette = PASS_LOCKED,
-		icon = UiIcons.Lock,
+		palette = CRIMSON,
 		zIndex = 6,
 	})
 
@@ -2617,6 +2730,19 @@ function PetsMenu.create(menuLayer: Frame, revealLayer: Frame, callbacks: Callba
 		callbacks.onFuse(targetId, fodderId)
 	end)
 
+	-- AUTO SELL: its own window, with a back arrow to MY PETS.
+	local autoSellModal = SuperheroTheme.modal({
+		name = "PetsAutoSell",
+		title = "AUTO SELL",
+		parent = menuLayer,
+		size = UDim2.fromScale(0.8, 0.74),
+		showBack = true,
+	})
+	local autoSell = AutoSellGrid.create(autoSellModal.content, AutoSellGrid.PETS, function(keys: { string })
+		menu.autoSellPending += 1
+		callbacks.onAutoSell(keys)
+	end)
+
 	menu = {
 		callbacks = callbacks,
 		modal = modal,
@@ -2641,6 +2767,10 @@ function PetsMenu.create(menuLayer: Frame, revealLayer: Frame, callbacks: Callba
 		animTime = 0,
 		filterButton = filterButton,
 		activeFilter = "All",
+		autoSellButton = autoSellButton,
+		autoSellModal = autoSellModal,
+		autoSell = autoSell,
+		autoSellPending = 0,
 		sellButton = sellButton,
 		multiButton = multiButton,
 		rarityTicks = rarityTicks,
@@ -2710,6 +2840,17 @@ function PetsMenu.create(menuLayer: Frame, revealLayer: Frame, callbacks: Callba
 		callbacks.onEquip(pet.id)
 	end)
 
+	details.lockButton.root.Activated:Connect(function()
+		local view = menu.view
+		local pet = if view then findPet(view, menu.selected) else nil
+		if pet == nil or menu.busy then
+			return
+		end
+		menu.sellArmed = nil
+		SoundPlayer.play(if pet.locked then "ui_toggle_off" else "ui_toggle_on")
+		callbacks.onLock(pet.id, not pet.locked)
+	end)
+
 	details.fuseButton.root.Activated:Connect(function()
 		local view = menu.view
 		local pet = if view then findPet(view, menu.selected) else nil
@@ -2723,7 +2864,8 @@ function PetsMenu.create(menuLayer: Frame, revealLayer: Frame, callbacks: Callba
 		local dupes = eligibleDuplicates(view, pet)
 		if #dupes == 0 then
 			SoundPlayer.play("ui_error")
-			popUp(menu, "NEED DUPLICATE PET!", COLORS.CrimsonLight)
+			local locked = hasLockedDuplicate(view, pet)
+			popUp(menu, if locked then "YOUR COPY IS LOCKED" else "NEED DUPLICATE PET!", COLORS.CrimsonLight)
 			return
 		end
 		menu.sellArmed = nil
@@ -2760,21 +2902,41 @@ function PetsMenu.create(menuLayer: Frame, revealLayer: Frame, callbacks: Callba
 	end)
 
 	multiButton.root.Activated:Connect(function()
-		if menu.busy then
+		if menu.view == nil or menu.busy then
 			return
 		end
-		if menu.multi then
-			SoundPlayer.play("ui_toggle_off")
-			setMulti(menu, false)
-			refresh(menu)
-		elseif Passes.has(menu.view, "MultiSell") then
-			SoundPlayer.play("ui_toggle_on")
-			setMulti(menu, true)
-			refresh(menu)
-		else
-			SoundPlayer.play("ui_click")
-			callbacks.onBuyPass("MultiSell")
+		SoundPlayer.play(if menu.multi then "ui_toggle_off" else "ui_toggle_on")
+		setMulti(menu, not menu.multi)
+		refresh(menu)
+	end)
+
+	autoSellButton.root.Activated:Connect(function()
+		local view = menu.view
+		if view == nil or menu.busy then
+			return
 		end
+		SoundPlayer.play("ui_click")
+		if not Passes.has(view, PetAutoSell.PASS) then
+			callbacks.onBuyPass(PetAutoSell.PASS)
+			return
+		end
+		menu.sellArmed = nil
+		if menu.autoSellPending == 0 then
+			AutoSellGrid.setData(autoSell, view.petAutoSell)
+		end
+		showAutoSell(menu, true)
+	end)
+	if autoSellModal.backButton then
+		autoSellModal.backButton.root.Activated:Connect(function()
+			showAutoSell(menu, false)
+			refresh(menu)
+		end)
+	end
+	autoSellModal.closeButton.root.Activated:Connect(function()
+		close(menu)
+	end)
+	autoSellModal.shade.Activated:Connect(function()
+		close(menu)
 	end)
 
 	list:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
@@ -2804,15 +2966,27 @@ function PetsMenu.close(menu: PetsMenu)
 end
 
 function PetsMenu.isOpen(menu: PetsMenu): boolean
-	return menu.modal.shade.Visible
+	return isOpen(menu)
 end
 
 function PetsMenu.setData(menu: PetsMenu, view: PlayerView)
 	menu.view = view
 	refresh(menu)
+	if menu.autoSellModal.shade.Visible and menu.autoSellPending == 0 then
+		AutoSellGrid.setData(menu.autoSell, view.petAutoSell)
+	end
 end
 
--- Plays the high-dopamine hatch reveal, then selects the best pet hatched!
+-- The server's answer to an AUTO SELL change ("AutoSellSet" or "AutoSellRefused"): once every change is in,
+-- the boxes show what the save has.
+function PetsMenu.autoSellAnswered(menu: PetsMenu)
+	menu.autoSellPending = math.max(menu.autoSellPending - 1, 0)
+	if menu.view and menu.autoSellPending == 0 then
+		AutoSellGrid.setData(menu.autoSell, menu.view.petAutoSell)
+	end
+end
+
+-- Plays the high-dopamine hatch reveal, then selects the best pet hatched and kept!
 function PetsMenu.showHatched(menu: PetsMenu, results: { HatchResult })
 	PetHatchReveal.play(menu.revealLayer, results, function()
 		local best: HatchResult? = nil
@@ -2820,7 +2994,7 @@ function PetsMenu.showHatched(menu: PetsMenu, results: { HatchResult })
 		for _, result in results do
 			local definition = PetDefinitions[result.petId]
 			local rank = (if definition then MenuKit.RARITY_RANK[definition.rarity] or 0 else 0) + result.quality
-			if rank > bestRank then
+			if rank > bestRank and result.soldGems == nil then
 				best = result
 				bestRank = rank
 			end
@@ -2849,6 +3023,20 @@ function PetsMenu.sold(menu: PetsMenu, gems: number)
 	SoundPlayer.play("prog_gems_clink")
 	if menu.modal.shade.Visible then
 		popUp(menu, `+{SuperheroTheme.withCommas(gems)} GEMS`, COLORS.CyanLight)
+	end
+end
+
+-- The server's answer to LOCK or UNLOCK: whether it was done, and whether the pet is locked now. A sale,
+-- a fuse or an EQUIP may still be waiting for its own answer, so the menu stays as busy as it was.
+function PetsMenu.lockAnswered(menu: PetsMenu, done: boolean, locked: boolean)
+	refresh(menu)
+	if not menu.modal.shade.Visible then
+		return
+	end
+	if done then
+		popUp(menu, if locked then "LOCKED!" else "UNLOCKED", COLORS.GoldLight)
+	else
+		SoundPlayer.play("ui_error")
 	end
 end
 

@@ -5,19 +5,20 @@
 -- - SKINS: the skins that are always on sale (SkinsPage), with a NEW SKINS! tag on the tab. VIP's says NEW INCENTIVES!
 -- - INFINITY GEMS: the balance, what Infinity Gems are for, and the five packs (the first buy of
 --   each doubled).
--- - GAMEPASSES: a card per pass with its badge, what it does, BUY (OWNED once owned; VIP's opens the
---   VIP tab) and GIFT, which opens a picker of the other players here. A pass with upgrades
---   (ShopConfig.UPGRADES) shows its total, the next one and a light for each upgrade once it's owned, and BUY
---   buys the next.
+-- - GAMEPASSES: a card per pass with its badge, what it does, BUY (USE IN BAG while a sealed copy waits there, OWNED
+--   once it's on; VIP's opens the VIP tab) and GIFT, which opens a picker of the other players here. A pass with
+--   upgrades (ShopConfig.UPGRADES) shows its total, the next one and a light for each upgrade once it's owned, and
+--   BUY buys the next. The HERO PASS and the GUILD PASS lead them (owner, 2026-12-31: the guild's too), each opening its
+--   own page.
 -- - VIP: the 15 VIP levels, their rewards and the daily gift, and the VIP seasons (VipTab).
 --
 -- It talks to the server itself on the "Shop" remote (Server/Shop/ShopService): every purchase is
 -- prompted by the server, which checks it first (a pass already owned, a paid random item where
 -- they're restricted, a thing not on sale yet). Prices come from Roblox once the ids are set
--- (MarketplaceService:GetProductInfo), ShopConfig's until then.
+-- (MarketplaceService:GetProductInfo), ShopConfig's until then. What lands in the BAG (passes, skins, heroes) opens
+-- CHECK YOUR BAG! (ItemWindow), whose OPEN BAG goes to it (owner, 2026-12-31).
 
 local MarketplaceService = game:GetService("MarketplaceService")
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -25,14 +26,19 @@ local TweenService = game:GetService("TweenService")
 local DoomTokens = require(ReplicatedStorage.Features.Events.DoomTokens)
 local EventClock = require(ReplicatedStorage.Features.Events.EventClock)
 local EventOffers = require(ReplicatedStorage.Features.Shop.EventOffers)
+local GuildClaims = require(ReplicatedStorage.Features.Guild.GuildClaims)
+local GuildRules = require(ReplicatedStorage.Features.Guild.GuildRules)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroPassRules = require(ReplicatedStorage.Features.HeroPass.HeroPassRules)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local ShopConfig = require(ReplicatedStorage.Features.Shop.ShopConfig)
 local SkinDefinitions = require(ReplicatedStorage.Features.Skins.SkinDefinitions)
+local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local VipConfig = require(ReplicatedStorage.Features.Shop.VipConfig)
+local VipSeason = require(ReplicatedStorage.Features.Shop.VipSeason)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
+local ItemWindow = require(script.Parent.Parent.Bag.ItemWindow)
 local AuctionKit = require(script.Parent.Parent.More.AuctionKit)
 local MoreKit = require(script.Parent.Parent.More.MoreKit)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
@@ -41,8 +47,10 @@ local Rainbow = require(script.Parent.Parent.UI.Rainbow)
 local RainbowEdge = require(script.Parent.Parent.UI.RainbowEdge)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local EventPage = require(script.Parent.EventPage)
+local GiftPicker = require(script.Parent.GiftPicker)
 local OfferBanner = require(script.Parent.OfferBanner)
-local HeroPassLook = require(script.Parent.HeroPassLook)
+local HeroPassMenu = require(script.Parent.HeroPassMenu)
+local PassLook = require(script.Parent.PassLook)
 local SkinsPage = require(script.Parent.SkinsPage)
 local VipTab = require(script.Parent.VipTab)
 
@@ -62,7 +70,13 @@ export type Callbacks = {
 	onRefused: (why: string) -> (),
 	-- The HERO PASS, a tab of ROUTINES, from its card in GAMEPASSES.
 	onHeroPass: () -> (),
-	-- The layers a window that opens by itself waits for (a VIP season's results).
+	-- The GUILD PASS, a room of the guild's own screen, from its card beside that one.
+	onGuildPass: () -> (),
+	-- Opens the BAG at one of its items (BagItems' id): a sealed pass, skin or hero.
+	onBag: (itemId: string) -> (),
+	-- The server's answer to a sealed pass's USE: the pass that's on now, or why it isn't.
+	onPassUsed: (passId: string?, why: string?) -> (),
+	-- The menus' layer and the reveals', which a window that opens by itself waits for (a VIP season's results).
 	layers: { Frame },
 }
 
@@ -115,6 +129,8 @@ export type ShopMenu = {
 	passes: { [string]: PassCard },
 	-- The HERO PASS card's red dot: a tier waits to be claimed.
 	heroPassDot: Frame,
+	-- The GUILD PASS's card: its red dot, and `show` for the season's hero and skin.
+	guildPass: { root: Frame, dot: Frame, show: (season: number) -> () },
 	vip: VipTab.VipTab,
 	event: EventPage.EventPage,
 	skins: SkinsPage.SkinsPage,
@@ -127,11 +143,7 @@ export type ShopMenu = {
 	skinsTag: HopTag.Tag?,
 	-- NEW INCENTIVES! on the VIP tab.
 	vipTag: HopTag.Tag?,
-	giftLayer: TextButton,
-	giftTitle: TextLabel,
-	giftList: ScrollingFrame,
-	giftEmpty: TextLabel,
-	giftPass: string?,
+	gifts: GiftPicker.GiftPicker,
 	toast: TextLabel,
 	toastVersion: number,
 	view: PlayerView?,
@@ -243,6 +255,52 @@ local function tell(menu: ShopMenu, text: string, good: boolean)
 	elseif good then
 		announce(menu, text)
 	end
+end
+
+-- CHECK YOUR BAG! with what just landed there, over whatever is open and after a bought hero's reveal. `extra`: what
+-- came with it.
+local function checkBag(menu: ShopMenu, kind: "Pass" | "Skin" | "Hero", id: string, extra: string?)
+	local item = ItemWindow.item(kind, id)
+	if item == nil then
+		return
+	end
+	local lines = { "IT'S IN YOUR BAG: USE IT, OR KEEP IT TO TRADE" }
+	if extra then
+		table.insert(lines, extra)
+	end
+	ItemWindow.show(menu.callbacks.layers[2], {
+		title = "CHECK YOUR BAG!",
+		item = item,
+		lines = lines,
+		buttons = {
+			{ text = "LATER", color = "Blue" },
+			{
+				text = "OPEN BAG",
+				color = "Green",
+				run = function()
+					menu.callbacks.onBag(item.id)
+				end,
+			},
+		},
+	})
+end
+
+-- What an offer gives on top of its skin or hero, or nil.
+local function extrasText(given: { [string]: number }): string?
+	local parts = {}
+	for _, extra in
+		{
+			{ given.infinityGems, "INFINITY GEMS" },
+			{ given.gems, "GEMS" },
+			{ given.ore, "ORE" },
+			{ given.emblemTokens, "EMBLEM TOKENS" },
+		} :: { { any } }
+	do
+		if (tonumber(extra[1]) or 0) > 0 then
+			table.insert(parts, `+{SuperheroTheme.withCommas(extra[1])} {extra[2]}`)
+		end
+	end
+	return if #parts > 0 then table.concat(parts, "  •  ") else nil
 end
 
 local function priceText(robux: number): string
@@ -358,8 +416,11 @@ local function refresh(menu: ShopMenu)
 			passCard.buy.setText("MAXED")
 			passCard.buy.setPalette(MoreKit.PALETTES.Slate)
 		elseif owned then
-			passCard.buy.setText(if view and view.passes[passId] == "Gift" then "GIFTED" else "OWNED")
+			passCard.buy.setText("OWNED")
 			passCard.buy.setPalette(MoreKit.PALETTES.Slate)
+		elseif Passes.sealed(view, passId) > 0 then
+			passCard.buy.setText("USE IN BAG")
+			passCard.buy.setPalette(MoreKit.PALETTES.Gold)
 		elseif blocked then
 			passCard.buy.setText("NOT IN YOUR REGION")
 			passCard.buy.setPalette(MoreKit.PALETTES.Slate)
@@ -387,8 +448,18 @@ local function refresh(menu: ShopMenu)
 	menu.skins.refresh(priceOf)
 	menu.tabs.setNotify(table.find(menu.tabIds, "Vip") or 0, Passes.vipWaiting(view))
 	local passWaiting = view ~= nil and HeroPassRules.waiting(view.heroPass) > 0
-	menu.tabs.setNotify(table.find(menu.tabIds, "Passes") or 0, passWaiting)
+	-- The guild's, while its season is on; after the last one there's nothing left to see there.
+	local season = GuildRules.clock(VipSeason.now())
+	local guildWaiting = view ~= nil
+		and view.guild.id ~= ""
+		and season.open
+		and view.guild.season == season.season
+		and GuildClaims.passWaiting(view.guild) > 0
+	menu.tabs.setNotify(table.find(menu.tabIds, "Passes") or 0, passWaiting or guildWaiting)
 	menu.heroPassDot.Visible = passWaiting
+	menu.guildPass.dot.Visible = guildWaiting
+	menu.guildPass.root.Visible = not season.over
+	menu.guildPass.show(season.season)
 end
 
 -- Shows `tab`, or the first one if it isn't there.
@@ -644,77 +715,6 @@ local function buildInfinity(menu: ShopMenu, page: Frame)
 	end
 end
 
--- Picks who gets the gift `id` (a pass's, or an event offer's).
-local function openGift(menu: ShopMenu, id: string)
-	menu.giftPass = id
-	menu.giftTitle.Text = `GIFT {giftName(id)} TO:`
-	for _, child in menu.giftList:GetChildren() do
-		if child:IsA("GuiObject") then
-			child:Destroy()
-		end
-	end
-	local others = {}
-	for _, player in Players:GetPlayers() do
-		if player ~= Players.LocalPlayer then
-			table.insert(others, player)
-		end
-	end
-	table.sort(others, function(a, b)
-		return a.DisplayName:lower() < b.DisplayName:lower()
-	end)
-	menu.giftEmpty.Visible = #others == 0
-	for order, player in others do
-		local row = Instance.new("TextButton")
-		row.Name = `Player{player.UserId}`
-		row.Text = ""
-		row.AutoButtonColor = false
-		row.BackgroundColor3 = COLORS.White
-		row.BorderSizePixel = 0
-		row.LayoutOrder = order
-		row.Size = UDim2.new(1, -8, 0, 40)
-		row.ZIndex = 23
-		row.Parent = menu.giftList
-		SuperheroTheme.corner(row, 3)
-		SuperheroTheme.gradient(row, COLORS.PlateTop, COLORS.PlateBottom, 90)
-		local stroke = SuperheroTheme.stroke(row, COLORS.Steel, 2)
-		local trim = SuperheroTheme.cardBevel(row, RAID_SLICES.Steel, 24, 0.28)
-		SuperheroTheme.text(
-			"Name",
-			string.upper(player.DisplayName),
-			COLORS.White,
-			UDim2.fromScale(0.04, 0.12),
-			UDim2.fromScale(0.6, 0.76),
-			row,
-			{ align = Enum.TextXAlignment.Left, strokeThickness = 1.6, zIndex = 24 }
-		)
-		SuperheroTheme.text(
-			"User",
-			`@{string.upper(player.Name)}`,
-			COLORS.Muted,
-			UDim2.fromScale(0.6, 0.25),
-			UDim2.fromScale(0.37, 0.5),
-			row,
-			{ align = Enum.TextXAlignment.Right, strokeThickness = 1.2, zIndex = 24 }
-		)
-		row.MouseEnter:Connect(function()
-			stroke.Color = COLORS.GoldLight
-			SuperheroTheme.setTrim(trim, true)
-		end)
-		row.MouseLeave:Connect(function()
-			stroke.Color = COLORS.Steel
-			SuperheroTheme.setTrim(trim, false)
-		end)
-		row.Activated:Connect(function()
-			SoundPlayer.play("ui_click")
-			menu.giftLayer.Visible = false
-			if menu.remote then
-				menu.remote:FireServer("Gift", id, player.UserId)
-			end
-		end)
-	end
-	menu.giftLayer.Visible = true
-end
-
 -- Each pass texture is a 40x40 pixel badge exported at 4x. Lay out its icon and
 -- caption as one centered stack, regardless of the padding in the source art.
 local PASS_ART: { [string]: { x: number, y: number, w: number, h: number, caption: number } } = {
@@ -901,14 +901,12 @@ local function buildPassCard(menu: ShopMenu, passId: string, order: number, pare
 			end
 		else
 			SoundPlayer.play("ui_click")
-			if menu.remote then
-				menu.remote:FireServer("BuyPass", passId)
-			end
+			ShopMenu.buyPass(menu, passId)
 		end
 	end)
 	gift.root.Activated:Connect(function()
 		SoundPlayer.play("ui_click")
-		openGift(menu, passId)
+		menu.gifts.open(passId, giftName(passId))
 	end)
 	menu.passes[passId] = {
 		root = root,
@@ -920,31 +918,32 @@ local function buildPassCard(menu: ShopMenu, passId: string, order: number, pare
 	}
 end
 
--- The HERO PASS among the gamepasses, first of them. Its button leads to the pass itself
--- (HeroPassMenu), which shows everything in it and sells it.
-local function buildHeroPassCard(menu: ShopMenu, parent: Instance)
-	local pass = HeroPassRules.current()
-	local hero, skin = HeroDefinitions[pass.hero], SkinDefinitions[pass.skin]
-	local root =
-		card("HeroPass", UDim2.new(), UDim2.new(), parent, Color3.fromRGB(78, 34, 118), Color3.fromRGB(20, 12, 42))
-	root.LayoutOrder = 0
-	HeroPassLook.backdrop(root, 4, 7)
-	HeroPassLook.badge(root, UDim2.fromScale(0.5, 0.225), UDim2.fromScale(0.9, 0.41), 7)
+-- A pass with a page of its own among the gamepasses, before them, with the room `image` behind it. Its button leads to that
+-- page, which shows everything in it and sells it. Returns the card, its words and its red dot.
+local function buildPageCard(
+	parent: Instance,
+	id: string,
+	order: number,
+	name: string,
+	image: string,
+	onSee: () -> ()
+): (Frame, TextLabel, Frame)
+	local root = card(id, UDim2.new(), UDim2.new(), parent, Color3.fromRGB(78, 34, 118), Color3.fromRGB(20, 12, 42))
+	root.LayoutOrder = order
+	PassLook.backdrop(root, image, 4, 7)
 	SuperheroTheme.text(
 		"Name",
-		"HERO PASS",
+		name,
 		COLORS.White,
 		UDim2.fromScale(0.04, 0.43),
 		UDim2.fromScale(0.92, 0.1),
 		root,
 		{ strokeThickness = 1.8, zIndex = 8 }
 	)
-	wrapped(
+	local blurb = wrapped(
 		SuperheroTheme.text(
 			"Blurb",
-			`{string.upper(hero.name)} RIGHT AWAY, THEN {#pass.tiers} TIERS OF REWARDS UP TO HIS SKIN {string.upper(
-				skin.name
-			)}`,
+			"",
 			COLORS.OffWhite,
 			UDim2.fromScale(0.06, 0.54),
 			UDim2.fromScale(0.88, 0.23),
@@ -956,11 +955,60 @@ local function buildHeroPassCard(menu: ShopMenu, parent: Instance)
 		MoreKit.button("See", "SEE THE PASS", UDim2.fromScale(0.05, 0.8), UDim2.fromScale(0.9, 0.15), root, "Blue", 9)
 	see.root.Activated:Connect(function()
 		SoundPlayer.play("ui_click")
+		onSee()
+	end)
+	local dot = AuctionKit.dot(root)
+	dot.Position = UDim2.fromScale(0.86, 0.03)
+	dot.Size = UDim2.fromScale(0.11, 0.09)
+	return root, blurb, dot
+end
+
+-- The HERO PASS (HeroPassMenu) and the GUILD PASS (Guild/TrophyRoom), first of the gamepasses.
+local function buildPageCards(menu: ShopMenu, parent: Instance)
+	local place, size = UDim2.fromScale(0.5, 0.225), UDim2.fromScale(0.9, 0.41)
+	local pass = HeroPassRules.current()
+	local root, blurb, dot = buildPageCard(parent, "HeroPass", -1, "HERO PASS", UiIcons.HeroPass.Hall, function()
 		menu.callbacks.onHeroPass()
 	end)
-	menu.heroPassDot = AuctionKit.dot(root)
-	menu.heroPassDot.Position = UDim2.fromScale(0.86, 0.03)
-	menu.heroPassDot.Size = UDim2.fromScale(0.11, 0.09)
+	PassLook.heroBadge(root, place, size, 7)
+	blurb.Text =
+		`{string.upper(HeroDefinitions[pass.hero].name)} RIGHT AWAY, THEN {#pass.tiers} TIERS OF REWARDS UP TO THE {string.upper(
+			SkinDefinitions[pass.skin].name
+		)} SKIN`
+	menu.heroPassDot = dot
+
+	local guildRoot, guildBlurb, guildDot = buildPageCard(
+		parent,
+		"GuildPass",
+		0,
+		"GUILD PASS",
+		UiIcons.Guild.Rooms.Trophy,
+		function()
+			menu.callbacks.onGuildPass()
+		end
+	)
+	local showSkin = PassLook.guildBadge(guildRoot, place, size, 7)
+	local shown: number? = nil
+	menu.guildPass = {
+		root = guildRoot,
+		dot = guildDot,
+		show = function(season: number)
+			if season == shown then
+				return
+			end
+			shown = season
+			local rewards = GuildRules.season(season)
+			-- A season's hero and skin can come before their art.
+			local hero, skin = HeroDefinitions[rewards.hero], SkinDefinitions[rewards.skin]
+			local art = if skin then SpriteSheets.heroes[skin.art] else nil
+			showSkin(if art then art.card.image else UiIcons.Guild.SecretSkin, if art then rewards.skinGrow else nil)
+			guildBlurb.Text = `{GuildClaims.TIERS} TIERS UP TO {if hero
+				then string.upper(hero.name)
+				else "A SECRET CHARACTER"}. ELITE HAS {GuildClaims.TIERS} MORE, UP TO {if skin
+				then `THE {string.upper(skin.name)} SKIN`
+				else "A SECRET SKIN"}`
+		end,
+	}
 end
 
 local function buildPasses(menu: ShopMenu, page: Frame)
@@ -994,86 +1042,11 @@ local function buildPasses(menu: ShopMenu, page: Frame)
 		grid.CellPadding = UDim2.fromOffset(math.floor(width * 0.012), math.floor(width * 0.014))
 	end
 	scroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
-	buildHeroPassCard(menu, scroll)
+	buildPageCards(menu, scroll)
 	for order, passId in ShopConfig.PASS_ORDER do
 		buildPassCard(menu, passId, order, scroll)
 	end
 	layout()
-end
-
-local function buildGift(menu: ShopMenu, parent: Instance)
-	local layer = Instance.new("TextButton")
-	layer.Name = "GiftPicker"
-	layer.Text = ""
-	layer.AutoButtonColor = false
-	layer.BackgroundColor3 = COLORS.Ink
-	layer.BackgroundTransparency = 0.3
-	layer.BorderSizePixel = 0
-	layer.Size = UDim2.fromScale(1, 1)
-	layer.Visible = false
-	layer.ZIndex = 20
-	layer.Parent = parent
-	menu.giftLayer = layer
-	local plate = MoreKit.card("Plate", UDim2.fromScale(0.22, 0.06), UDim2.fromScale(0.56, 0.88), layer, 21)
-	-- A popup's panel, in gold like the loyalty reward's.
-	SuperheroTheme.cardBevel(plate, RAID_SLICES.Gold, 22, 0.6)
-	plate.Active = true
-	menu.giftTitle = SuperheroTheme.text(
-		"Title",
-		"GIFT TO:",
-		COLORS.GoldLight,
-		UDim2.fromScale(0.05, 0.03),
-		UDim2.fromScale(0.9, 0.1),
-		plate,
-		{ strokeThickness = 2, zIndex = 23 }
-	)
-	SuperheroTheme.text(
-		"Hint",
-		"PICK A PLAYER IN THIS SERVER. IT'S THEIRS FOR GOOD.",
-		COLORS.Muted,
-		UDim2.fromScale(0.05, 0.13),
-		UDim2.fromScale(0.9, 0.06),
-		plate,
-		{ strokeThickness = 1.2, zIndex = 23 }
-	)
-	local list = Instance.new("ScrollingFrame")
-	list.Name = "Players"
-	list.BackgroundTransparency = 1
-	list.BorderSizePixel = 0
-	list.Position = UDim2.fromScale(0.05, 0.21)
-	list.Size = UDim2.fromScale(0.9, 0.6)
-	list.ScrollingDirection = Enum.ScrollingDirection.Y
-	list.ScrollBarThickness = 6
-	list.ScrollBarImageColor3 = COLORS.Gold
-	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	list.CanvasSize = UDim2.new()
-	list.ZIndex = 22
-	list.Parent = plate
-	local listLayout = Instance.new("UIListLayout")
-	listLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	listLayout.Padding = UDim.new(0, 6)
-	listLayout.Parent = list
-	menu.giftList = list
-	menu.giftEmpty = wrapped(
-		SuperheroTheme.text(
-			"Empty",
-			"NOBODY ELSE IS IN THIS SERVER RIGHT NOW",
-			COLORS.Muted,
-			UDim2.fromScale(0.08, 0.4),
-			UDim2.fromScale(0.84, 0.14),
-			plate,
-			{ strokeThickness = 1.4, zIndex = 23 }
-		)
-	)
-	local cancel =
-		MoreKit.button("Cancel", "CANCEL", UDim2.fromScale(0.3, 0.84), UDim2.fromScale(0.4, 0.12), plate, "Red", 23)
-	cancel.root.Activated:Connect(function()
-		SoundPlayer.play("ui_click")
-		layer.Visible = false
-	end)
-	layer.Activated:Connect(function()
-		layer.Visible = false
-	end)
 end
 
 -- Reads the real Robux prices from Roblox for everything that has an id.
@@ -1094,7 +1067,7 @@ local function loadPrices(menu: ShopMenu)
 		read(`Pack:{pack.id}`, pack.productId, Enum.InfoType.Product)
 	end
 	for passId, pass in ShopConfig.PASSES do
-		read(`Pass:{passId}`, pass.gamePassId, Enum.InfoType.GamePass)
+		read(`Pass:{passId}`, pass.productId, Enum.InfoType.Product)
 	end
 	for _, offer in EventOffers.LIST do
 		read(`Offer:{offer.id}`, offer.productId, Enum.InfoType.Product)
@@ -1122,18 +1095,33 @@ local function onServer(menu: ShopMenu, kind: string, a: any, b: any, c: any)
 		local gems = if typeof(b) == "number" then b else 0
 		tell(menu, `+{SuperheroTheme.withCommas(gems)} INFINITY GEMS!{if c then " (2X FIRST BUY)" else ""}`, true)
 	elseif kind == "PassGot" then
+		SoundPlayer.play("prog_gems_clink")
+		SoundPlayer.play("battle_drop_special")
+		checkBag(menu, "Pass", a)
+	elseif kind == "PassOn" then
+		-- The gamepass, bought on Roblox itself: it's on at once.
 		SoundPlayer.play("battle_drop_special")
 		local pass = ShopConfig.pass(a)
-		tell(menu, `{if pass then pass.name else "PASS"} UNLOCKED!`, true)
+		if pass then
+			tell(menu, `{pass.name} UNLOCKED!{if b then " YOUR OTHER COPY IS BACK IN YOUR BAG" else ""}`, true)
+		end
+	elseif kind == "PassUsed" then
+		menu.callbacks.onPassUsed(a, nil)
+	elseif kind == "PassUseRefused" then
+		menu.callbacks.onPassUsed(nil, a)
 	elseif kind == "OfferGot" then
 		SoundPlayer.play("prog_gems_clink")
 		SoundPlayer.play("battle_drop_special")
 		local offer = EventOffers.get(a)
 		if offer then
-			local where = if offer.infinityGems > 0 then "IS YOURS! THE SKIN IS IN YOUR BAG" else "IS IN YOUR BAG!"
-			tell(menu, `{offer.name} {where}`, true)
+			local extra = extrasText(if typeof(b) == "table" then b else {})
 			if offer.hero then
 				menu.callbacks.onHero(offer.hero)
+				-- (A bundle with his skin too says what came on top after that one, on the last window.)
+				checkBag(menu, "Hero", offer.hero, if offer.skin then nil else extra)
+			end
+			if offer.skin then
+				checkBag(menu, "Skin", offer.skin, extra)
 			end
 		end
 	elseif kind == "HeroPassGot" then
@@ -1141,8 +1129,19 @@ local function onServer(menu: ShopMenu, kind: string, a: any, b: any, c: any)
 		SoundPlayer.play("battle_drop_special")
 		if typeof(a) == "string" then
 			menu.callbacks.onHero(a)
+			checkBag(menu, "Hero", a)
 		else
 			tell(menu, `+{SuperheroTheme.withCommas(tonumber(b) or 0)} INFINITY GEMS: THE PASS WAS YOURS ALREADY`, true)
+		end
+	elseif kind == "HeroPassSkipped" then
+		SoundPlayer.play("prog_gems_clink")
+		SoundPlayer.play("battle_drop_special")
+		if typeof(a) == "number" then
+			if not HeroPassMenu.isOpen() then
+				tell(menu, `HERO PASS TIER {a} REACHED!`, true)
+			end
+		else
+			tell(menu, `NO TIER LEFT TO SKIP: +{SuperheroTheme.withCommas(tonumber(b) or 0)} INFINITY GEMS`, true)
 		end
 	elseif kind == "LuckGot" then
 		SoundPlayer.play("prog_gems_clink")
@@ -1154,6 +1153,15 @@ local function onServer(menu: ShopMenu, kind: string, a: any, b: any, c: any)
 		local tokens, gems = tonumber(a) or 0, tonumber(b) or 0
 		if tokens > 0 then
 			tell(menu, `+{SuperheroTheme.withCommas(tokens)} DOOM TOKENS!`, true)
+		else
+			tell(menu, `THE EVENT IS OVER: +{SuperheroTheme.withCommas(gems)} INFINITY GEMS INSTEAD`, true)
+		end
+	elseif kind == "FireworksGot" then
+		SoundPlayer.play("prog_gems_clink")
+		SoundPlayer.play("battle_drop_special")
+		local fireworks, gems = tonumber(a) or 0, tonumber(b) or 0
+		if fireworks > 0 then
+			tell(menu, `+{SuperheroTheme.withCommas(fireworks)} FIREWORKS!`, true)
 		else
 			tell(menu, `THE EVENT IS OVER: +{SuperheroTheme.withCommas(gems)} INFINITY GEMS INSTEAD`, true)
 		end
@@ -1174,19 +1182,8 @@ local function onServer(menu: ShopMenu, kind: string, a: any, b: any, c: any)
 		tell(menu, `YOU GIFTED {giftName(a)} TO {string.upper(tostring(b))}!`, true)
 	elseif kind == "GiftReceived" then
 		SoundPlayer.play("battle_drop_special")
-		local name = giftName(a)
-		local gems = if typeof(c) == "number" then c else 0
-		local offer = EventOffers.get(a)
-		if offer and offer.skin then
-			tell(menu, `{string.upper(tostring(b))} GIFTED YOU {name}! IT'S IN YOUR BAG`, true)
-		elseif gems > 0 then
-			tell(menu, `{string.upper(tostring(b))} GIFTED YOU {name}! YOU HAD IT: +{gems} INFINITY GEMS`, true)
-		else
-			tell(menu, `{string.upper(tostring(b))} GIFTED YOU {name}!`, true)
-		end
-	elseif kind == "GiftRefunded" then
-		local pass = ShopConfig.pass(a)
-		tell(menu, `YOU HAVE {if pass then pass.name else "IT"} ALREADY: +{tostring(b)} INFINITY GEMS`, true)
+		-- Just a message: it may come in the middle of a fight. The BAG's red dot stays (BagMenu).
+		tell(menu, `{string.upper(tostring(b))} GIFTED YOU {giftName(a)}!\nCHECK YOUR BAG`, true)
 	elseif kind == "VipClaimed" then
 		SoundPlayer.play("prog_gems_clink")
 		tell(menu, `VIP GIFT: +{SuperheroTheme.withCommas(tonumber(a) or 0)} GEMS, +{tostring(b)} INFINITY GEMS`, true)
@@ -1246,6 +1243,7 @@ function ShopMenu.create(menuLayer: Frame, callbacks: Callbacks): ShopMenu
 		packs = {},
 		passes = {},
 		heroPassDot = nil :: any,
+		guildPass = nil :: any,
 		vip = nil :: any,
 		event = nil :: any,
 		skins = nil :: any,
@@ -1255,11 +1253,7 @@ function ShopMenu.create(menuLayer: Frame, callbacks: Callbacks): ShopMenu
 		limitedTab = nil,
 		skinsTag = nil,
 		vipTag = nil,
-		giftLayer = nil :: any,
-		giftTitle = nil :: any,
-		giftList = nil :: any,
-		giftEmpty = nil :: any,
-		giftPass = nil,
+		gifts = nil :: any,
 		toast = nil :: any,
 		toastVersion = 0,
 		view = nil,
@@ -1291,6 +1285,9 @@ function ShopMenu.create(menuLayer: Frame, callbacks: Callbacks): ShopMenu
 		tell = function(text: string, good: boolean)
 			tell(menu, text, good)
 		end,
+		inBag = function(skinId: string)
+			checkBag(menu, "Skin", skinId)
+		end,
 		hint = function(text: string)
 			showToast(menu, text, true)
 		end,
@@ -1310,13 +1307,17 @@ function ShopMenu.create(menuLayer: Frame, callbacks: Callbacks): ShopMenu
 				SoundPlayer.play("ui_error")
 				showToast(menu, refusal, false)
 			else
-				openGift(menu, offerId)
+				menu.gifts.open(offerId, giftName(offerId))
 			end
 		end,
 	}
 	menu.event = EventPage.create(pages[EventOffers.TAB], offerCallbacks)
 	menu.skins = SkinsPage.create(pages[EventOffers.SKINS_TAB], offerCallbacks)
-	buildGift(menu, modal.content)
+	menu.gifts = GiftPicker.create(modal.content, function(id: string, userId: number)
+		if menu.remote then
+			menu.remote:FireServer("Gift", id, userId)
+		end
+	end)
 
 	menu.toast = SuperheroTheme.text(
 		"Toast",
@@ -1391,7 +1392,7 @@ function ShopMenu.create(menuLayer: Frame, callbacks: Callbacks): ShopMenu
 			task.wait(1)
 			if modal.shade.Visible then
 				if syncTabs(menu) then
-					menu.giftLayer.Visible = false
+					menu.gifts.close()
 					showTab(menu, menu.tab)
 					refresh(menu)
 				end
@@ -1411,7 +1412,7 @@ function ShopMenu.open(menu: ShopMenu, tab: string?)
 	syncTabs(menu)
 	countDown(menu)
 	showTab(menu, tab or menu.tab)
-	menu.giftLayer.Visible = false
+	menu.gifts.close()
 	refresh(menu)
 	menu.modal.shade.Visible = true
 	menu.modal.panelScale.Scale = 0.92
@@ -1446,11 +1447,34 @@ function ShopMenu.close(menu: ShopMenu)
 	menu.callbacks.onClose()
 end
 
--- Opens Roblox's purchase for `passId` without the shop (SKIP ROLL during a recruit,
--- MULTI SELL in the Pets menu, AUTO SELL in the BAG, 2X GEMS in PLAYTIME STREAK).
+-- With a sealed copy of `passId` in the BAG and the pass not on: opens the BAG at it, or says where it is while a
+-- reveal fills the screen. Returns whether there is one.
+function ShopMenu.useSealed(menu: ShopMenu, passId: string): boolean
+	if Passes.has(menu.view, passId) or Passes.sealed(menu.view, passId) == 0 then
+		return false
+	end
+	for _, child in menu.callbacks.layers[2]:GetChildren() do
+		if child:IsA("GuiObject") and child.Visible then
+			announce(menu, `{ShopConfig.PASSES[passId].name} IS IN YOUR BAG: USE IT THERE`)
+			return true
+		end
+	end
+	menu.callbacks.onBag(`Pass:{passId}`)
+	return true
+end
+
+-- Opens Roblox's purchase for `passId`, from the shop or without it (SKIP ROLL during a recruit,
+-- AUTO SELL in the Pets menu and in the BAG, 2X GEMS in PLAYTIME STREAK).
 function ShopMenu.buyPass(menu: ShopMenu, passId: string)
-	if menu.remote then
+	if not ShopMenu.useSealed(menu, passId) and menu.remote then
 		menu.remote:FireServer("BuyPass", passId)
+	end
+end
+
+-- USE on a sealed pass in the BAG. Callbacks.onPassUsed gets the answer.
+function ShopMenu.usePass(menu: ShopMenu, passId: string)
+	if menu.remote then
+		menu.remote:FireServer("UsePass", passId)
 	end
 end
 

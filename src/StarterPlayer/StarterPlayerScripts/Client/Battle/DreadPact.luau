@@ -1,6 +1,7 @@
 --!strict
 local FX = require(script.Parent.FighterScene)
 local Art = require(script.Parent.FighterEffects)
+local SkinLooks = require(script.Parent.SkinLooks)
 local m = { noHits = true }
 function m.play(scene: FX.Scene)
 	local h = FX.holder(scene.effectLayer, "DreadPact", 5.14)
@@ -9,7 +10,7 @@ function m.play(scene: FX.Scene)
 	local line = scene.screenEnemies or {}
 	local mid = FX.middle(line)
 	local gate = UDim2.fromScale(math.clamp(mid.X.Scale - 0.083, 0.46, 0.74), 0.38)
-	Art.wash(h, Color3.fromRGB(21, 0, 26), 0.79, 1.97)
+	Art.wash(h, SkinLooks.wash(scene, Color3.fromRGB(21, 0, 26)), 0.79, 1.97)
 	Art.spin(h, p.sigil, gate, 1.54, 254, 1.92)
 	FX.pop(h, "Portal", p.portal, gate, 0.19, { to = 1.31, time = 1.75 })
 	FX.pop(h, "Demon", p.demon, gate, 0.36, { from = 0.16, to = 1.15, time = 1.63, zIndex = 3 })

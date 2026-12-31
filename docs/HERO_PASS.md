@@ -20,6 +20,8 @@ GAMEPASSES leads too. The first one is Masteros's. Built 2026-12-30.
   fit masteros. in seperate tab"), and the shop's card opens it there. The red dot for a tier that waits is on that tab,
   the SHOP tile, the GAMEPASSES tab and the card.
 - **"Playing routines gives pass xp".**
+- **Tiers can be skipped for Robux** (2026-12-31: "skip to next level 29 robux"): one tier at a time, **R$ 29**. The owner
+  picked this over packs of 5 and 10.
 - **Masteros can be previewed:** "when clicking him it needs to be previewable".
 - "Can we up the visuals and make it more unique": the look below is Claude's proposal for that.
 
@@ -45,6 +47,11 @@ proposals.
   how many that is.
 - **The 30 tiers give, in all:** 1,000,000 gems, 20,000 ore, 750 emblem tokens, 70 large scrolls, 40 mythic tokens
   (every fifth tier) and Trophy King (tier 30). There are no Infinity Gems in it.
+- **SKIP TIER** (`SKIP_PRICE`, `SKIP_PRODUCT`) is for who has the pass, as often as they like, up to the last tier and its skin:
+  all 30 are R$ 870. It adds a whole tier's 240 points, so the ones into the player's tier stay (Claude's reading of "next
+  level": nobody loses points by buying one). The reward then waits for CLAIM like any other. It's one developer product for
+  every pass, and counts for the VIP levels and seasons. A receipt with no tier left to skip, or without the pass, is paid
+  back as 29 Infinity Gems.
 - **Nothing in it is rolled,** and all of it is on the page before it's bought, so it isn't a paid random item.
 - **Heroes and skins come sealed,** in BAG > HEROES. Like any other copy there, they can be sold in the Auction House for
   gems (`AUCTION_HOUSE.md`). That's the one way to Masteros without the pass: somebody who has it sells a copy.
@@ -67,13 +74,17 @@ pixels (186 from top to bottom), so it's as sharp on a phone.
   25%. A tap on tier 30 shows Trophy King too, until he can be claimed.
 - **The dial** between them is the pass itself: 24 studs and the six stones of his gauntlet are the 30 tiers, clockwise from
   the top. Every fifth tier lights a stone, and each stretch has its stone's color, also on the stands below.
+- **The buttons under it:** GET THE PASS over the whole width. With the pass, CLAIM (green, with how many wait) and SKIP TIER
+  with its price (gold) stand side by side, and the line under them says which tier a skip reaches. At tier 30 SKIP TIER is
+  gone and CLAIM ALL has the whole width again.
 - **The road** has the rewards on stone stands, a bigger one with gold for every fifth tier. As far as the player got it
   burns green, with his fist at the front. When the page opens, the fist runs there from the start and the stones light up
   as it passes.
 - **A reward** is lit once its tier is reached: with a small lock until the pass is bought, floating in a beam of light
   while it waits, dimmed with a check once it's claimed (it goes off in a gamma burst). One that isn't reached stands there in full color, without a light.
 - The page's messages come where the two lines under the button are.
-- **The shop's card** has the hall and the badge: the dial with all its stones and Masteros in it.
+- **The shop's card** has the hall and the badge: the dial with all its stones and Masteros in it. The GUILD PASS has one like it beside it (`docs/GUILDS.md`).
+- **The skin is just SKIN** on the page and the card, not HIS SKIN (owner, 2026-12-31).
 
 The art is `tools/ui/render_hero_pass_hall.py` (Blender, without a window) and `tools/ui/make_hero_pass_art.py` (the pixel
 art, and a preview in `build/hero_pass/preview.png`); its ids are in `UiIcons.HeroPass`. The stones, the fist, the burst and
@@ -85,17 +96,18 @@ the sparks are Masteros's own ultimate art.
 | --- | --- |
 | The numbers and the passes | `Features/HeroPass/HeroPassConfig.luau` |
 | Points, tiers, the save's shape | `Features/HeroPass/HeroPassRules.luau` |
-| Buying, claiming, the next pass | `Server/HeroPass/HeroPassProgress.luau` |
+| Buying, skipping a tier, claiming, the next pass | `Server/HeroPass/HeroPassProgress.luau` |
 | Points from the quests and the routine | `Server/Rewards/RewardsProgress.luau` (`track`), `Server/Routines/RoutinesProgress.luau` |
-| The receipt | `Server/Shop/ShopService.luau` (`buyHeroPass`, `grantHeroPass`) |
+| The receipts | `Server/Shop/ShopService.luau` (`buyHeroPass`, `grantHeroPass`; `buyHeroPassSkip`, `grantHeroPassSkip`) |
 | The page | `Client/Shop/HeroPassMenu.luau`, a tab of `Client/Routines/RoutinesMenu.luau`, which `BattleView.luau` also opens from the first card in SHOP > GAMEPASSES |
 | Him in recruits | `HeroPassRules.opened`, the `opened` of `Features/Summon/SummonOdds.luau`, `Server/Summon/Summoning.luau` |
-| The card's look | `Client/Shop/HeroPassLook.luau` |
+| The card's look | `Client/Shop/PassLook.luau`, with the GUILD PASS's |
 | The art | `tools/ui/make_hero_pass_art.py`, `tools/ui/render_hero_pass_hall.py` |
-| The product's icon | `tools/ui/make_hero_pass_icon.py`, with the ticket from `tools/ui/make_more_icons.py` |
+| The two products' icons | `tools/ui/make_hero_pass_icon.py`, with the ticket from `tools/ui/make_more_icons.py` |
 | The checks | `tools/tests/HeroPass_Test.luau`, part 15 of `tools/events/verify_emperor_god_receipts.luau` |
 
 To try it in a playtest: admin mode, then the Admin remote with `"HeroPass", points` and `"HeroPassBuy"` (on and off).
+SKIP TIER sells to the player's own save, not to admin mode's, so there it says GET THE HERO PASS FIRST.
 
 ## A next pass
 
@@ -105,7 +117,8 @@ To try it in a playtest: admin mode, then the Admin remote with `"HeroPass", poi
 3. **Decide first what happens to who hasn't finished the old one.** As it is, the switch pays them every tier they had
    reached, their points start at 0, and the old pass's other tiers (its skin too) are gone. With no end date shown, give
    players a warning in the game well before that.
-4. Change `SKIN`, `RING` and `OUT` in `tools/ui/make_hero_pass_icon.py`.
+4. Change `SKIN`, `RING` and `OUT` in `tools/ui/make_hero_pass_icon.py`. SKIP TIER's product stays; its icon has Masteros's
+   fist, so give it a new one (`FIST`).
 5. Give it a look of its own: the hall, the six stones (`CHAPTERS` in `HeroPassMenu.luau`), the fist, the burst and the
    sparks are Masteros's. The dial and the colors expect 30 tiers in six stretches of five.
 
@@ -117,6 +130,9 @@ To try it in a playtest: admin mode, then the Admin remote with `"HeroPass", poi
 | The window, its card and red dots in the shop, the two previews | Done; taken out of MORE, every button tried in Studio on a computer, the previews on a small phone too (2026-12-30) |
 | Moved into ROUTINES as its second tab, with points for each step | Done; `HeroPass_Test` 9/9 with the 240 points a tier, opened from ROUTINES and from the shop's card, on a computer and a small phone (2026-12-30) |
 | The trophy hall look | Done; every state looked at in Studio on a computer, the main ones on a small phone (2026-12-30) |
+| SKIN instead of HIS SKIN | Done 2026-12-31; the page and the shop's card looked at in Studio |
 | Masteros on the banners only with the pass | Done; `Summoning_Test` 41/41, and the odds page looked at with and without it |
 | The product on Roblox | Made 2026-12-30 with the owner's yes, through Open Cloud: "Hero Pass: Masteros", 3756307205, on sale at R$ 999, with the icon from `src/assets/HeroPass/product_icons`. It can't be deleted. A new price is changed on Roblox and in `HeroPassConfig`. Keep it Unlisted |
-| A real purchase | Not tried: Roblox's Buy window doesn't open in Studio |
+| SKIP TIER | Done 2026-12-31. `HeroPass_Test` 10/10 and the receipts' check (407) pass: one tier a receipt, a repeated receipt, no pass, no tier left. In Studio on a computer and the smallest phone: the button, the skip, tier 30. Roblox's window opens with "Hero Pass: Skip a Tier" at R$ 29 |
+| SKIP TIER's product | Made 2026-12-31 with the owner's yes, through Open Cloud: "Hero Pass: Skip a Tier", 3756906221, on sale at R$ 29, with `hero_pass_skip.png`. A new price is changed on Roblox and in `HeroPassConfig` |
+| A real purchase | Not tried, of either product: Buy was never pressed in Roblox's window |

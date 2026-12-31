@@ -18,6 +18,7 @@ local TweenService = game:GetService("TweenService")
 local BattleLayout = require(script.Parent.BattleLayout)
 local FighterScene = require(script.Parent.FighterScene)
 local SceneClock = require(script.Parent.SceneClock)
+local SkinLooks = require(script.Parent.SkinLooks)
 
 type Scene = FighterScene.Scene
 type Spot = FighterScene.Spot
@@ -126,8 +127,8 @@ function ThunderSquall.play(scene: Scene)
 	local height = scene.hero.height
 	local home = scene.home()
 	local up = UDim2.fromScale(0, -LIFT * height)
-	local backPalm = scene.onHero(BACK_PALM) + up
-	local frontPalm = scene.onHero(FRONT_PALM) + up
+	local backPalm = scene.onHero(SkinLooks.point(scene, "backPalm", BACK_PALM)) + up
+	local frontPalm = scene.onHero(SkinLooks.point(scene, "frontPalm", FRONT_PALM)) + up
 	local count = math.min(#hits, 7)
 	local lastHit = FIRST_HIT + math.max(0, count - 1) * HIT_GAP
 	local closeAt = math.max(CLOSE_AT, lastHit + 0.18)

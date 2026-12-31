@@ -9,6 +9,7 @@ local Config = require(ReplicatedStorage.Features.Shop.VipSeasonConfig)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local SkinDefinitions = require(ReplicatedStorage.Features.Skins.SkinDefinitions)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
+local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local VipSeason = require(ReplicatedStorage.Features.Shop.VipSeason)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local MoreKit = require(script.Parent.Parent.More.MoreKit)
@@ -244,7 +245,10 @@ function SeasonRewardsPage.create(page: Frame, callbacks: Callbacks): SeasonRewa
 			else "YOU REACHED EVERY REWARD. THANK YOU!"
 
 		top.root.Visible = picks > 0 or not pass
-		top.setText(if picks > 0 then "PICK YOUR SKIN" else `GET VIP  R$ {comma(price)}`)
+		local sealed = Passes.sealed(view, "VIP") > 0
+		top.setText(
+			if picks > 0 then "PICK YOUR SKIN" elseif sealed then "USE VIP IN BAG" else `GET VIP  R$ {comma(price)}`
+		)
 		local bar = if top.root.Visible then BAR_W_SHORT else BAR_W
 		meter.track.Size = at(bar, 0.22)
 		spent.Size = at(bar, 0.25)

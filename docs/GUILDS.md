@@ -190,19 +190,24 @@ Sizes, prices and no limit are the Arena Tickets' (`docs/ARENA.md`, "Tickets for
 Every guild against every other, Monday to Monday 00:00 UTC, on the same boss. A guild's score is the damage all its
 members did to that week's boss, so weak teams count too. The WAR ROOM shows the guild's damage and place, and its button
 opens the best 25 (GUILDS) and the prizes with the guild's own row marked (REWARDS). It replaced the season's ladder by boss
-level. **The prizes are the owner's table, exactly** (`GuildConfig.RACE`); its red medallion is read as a Mythic token.
+level. **The amounts are the owner's table** (`GuildConfig.RACE`); its red medallion is read as a Mythic token. **The places are
+the owner's too, changed on 2026-12-31:** #1, #2, #3 and #4-10 in place of #1, #2-10 and #11-100. #3 pays what #2-10
+did, #4-10 what #11-100 did, and #2 is halfway between #1 and #3 (Claude's amounts; the owner said yes the same day, also to
+them counting for the race that was going on).
 
 | Place | Each member gets: bags | Mythic tokens | Gems | Guild tokens |
 | --- | --- | --- | --- | --- |
 | #1 | 30 | 20 | 1,000,000 | 400 |
-| #2-10 | 25 | 16 | 750,000 | 350 |
-| #11-100 | 20 | 12 | 500,000 | 300 |
+| #2 | 28 | 18 | 875,000 | 375 |
+| #3 | 25 | 16 | 750,000 | 350 |
+| #4-10 | 20 | 12 | 500,000 | 300 |
 | TOP 10% | 12 | 6 | 250,000 | 150 |
 | TOP 25% | 6 | 3 | 120,000 | 75 |
 | TOP 50% | 4 | 2 | 60,000 | 50 |
 | ALL | 2 | 1 | 25,000 | 40 |
 
-- **The best row counts.** With 100 guilds or fewer in a race, every one of them is at least #11-100.
+- **The best row counts.** From #11 on it's the guild's share that pays, also while its place is known: #11 of 40 guilds is TOP 50%.
+  The row is looked up when the prize is claimed, so a change here also counts for a race going on and for prizes not claimed yet.
 - **How the percents are counted:** only the first 100 places are known one by one. One server at a time reads everyone's
   damage (every 10 minutes, and a last time when the race is over), and saves the damage it took to be in each share
   (`GuildRules.standings`, `GuildStore.standings`). Up to 10,000 guilds are counted (`RACE_PAGES`).
@@ -253,6 +258,12 @@ The odds are the owner's, exactly. Everybody sees them before opening one: WHAT'
   guild gets nothing from a member's ELITE. Who does everything is at tier 30 on day 20 or 21.
   The screens show it as its own number: 25 +5.
 - What's reached and not claimed when the season ends is paid by itself.
+- **It has a card in the SHOP too** (owner, 2026-12-31: "add guild pass to the shop aswell, like the hero pass"): second in
+  GAMEPASSES, with the trophy room, ELITE's skin and the medal of VALOR (`Client/Shop/PassLook.luau`). SEE THE PASS opens the
+  pass itself, and BACK leads to the shop again. The card and the tab have a red dot while a tier waits; after the last season
+  the card is gone.
+- **Without a guild** (proposal) the pass can be looked at from there: ELITE's button says JOIN A GUILD FIRST and leads to the
+  guilds, since ELITE isn't sold to who has none.
 
 ### The shop
 
@@ -336,7 +347,7 @@ forgotten:** Roblox names the user; take them out with `GuildStore.forget` and t
 
 **Testing in Studio:** the `Admin` remote, in admin mode: `GuildValor` (count), `GuildTokens`, `GuildElite`,
 `GuildFights` (the day's fights back), `GuildTickets` (count), `GuildPatrols` (every patrol is home, the week's places are open and the refresh is back),
-`GuildBoss` (the boss loses a level), `GuildBags` (count), `GuildRace` (1 to 100: that place's prize; 101 to 104: TOP 10%, 25%, 50%, ALL). They have no buttons in the
+`GuildBoss` (the boss loses a level), `GuildBags` (count), `GuildRace` (1 to 10: that place's prize; 101 to 104: TOP 10%, 25%, 50%, ALL). They have no buttons in the
 ADMIN panel yet. `ArenaSkip` with 7 moves Studio's clock a week on, to the next boss; with 8 also past the race's last 10
 minutes.
 
@@ -354,6 +365,7 @@ Run in Studio on 2026-12-30 on a test save, at desktop size and on the smallest 
 | Rules, save, stores | done; `Guild_Test` 64 of 64 |
 | Finding, looking into, joining, asking, creating | done; seen with Studio's made-up guilds |
 | Headquarters, missions, levels, lab, shop, pass | done; each claimed or bought once in Studio. The VALOR and ELITE windows, ELITE's 20% on a real claim and its 25 rewards at tier 25 seen there too |
+| The pass's card in the SHOP | done 2026-12-31; `Guild_Test` 64 of 64 and the receipts' check (444) pass. Seen in Studio on a computer and the smallest phone, without a guild; with one, on a computer: the red dots, CLAIM ALL and UNLOCK ELITE, BACK to the shop, and BACK to the headquarters when the pass was opened there |
 | CITY PATROL | done; the week's places, the refresh (a second one refused) and GET VIP seen in Studio, the VIP patrol refused without the pass, and with it sent beside a normal one and collected. Patrols picked, sent and collected in Studio, two of them heroes of the team, who fought on. CALL THEM BACK was looked at up to its question |
 | Members, roles, requests, invitations | rules tested and screens seen, a member's card with MAKE OFFICER and REMOVE too, on made-up members; **two real players in one guild: not tested yet** |
 | Bosses | done; all four fought from FIGHT to the result in Studio, both stages seen, a level lost in the middle of a fight, a new week and a new season. Teams from 8,000 to 3.6 million power last 48 to 100 s and all see the second stage; the damage is 0.8 to 1.3 times the four's average. |

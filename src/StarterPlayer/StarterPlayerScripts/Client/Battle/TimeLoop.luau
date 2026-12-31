@@ -7,6 +7,7 @@
 
 local FighterScene = require(script.Parent.FighterScene)
 local SceneClock = require(script.Parent.SceneClock)
+local SkinLooks = require(script.Parent.SkinLooks)
 
 type Scene = FighterScene.Scene
 
@@ -27,6 +28,7 @@ TimeLoop.noHits = true
 
 function TimeLoop.play(scene: Scene)
 	local pieces = scene.pieces
+	local hand = scene.onHero(SkinLooks.point(scene, "hand", HAND))
 	local holder = FighterScene.holder(scene.effectLayer, "TimeLoop", 2.5)
 	local behind = FighterScene.holder(scene.groundLayer, "TimeLoopPortal", 2)
 	local random = Random.new()
@@ -35,19 +37,12 @@ function TimeLoop.play(scene: Scene)
 	local mandala = pieces.mandala
 	if mandala then
 		local label = FighterScene.image("Mandala", mandala, 4, holder)
-		label.Position = scene.onHero(HAND)
+		label.Position = hand
 		FighterScene.grow(label, 0.3, 1.3, 0.2, Enum.EasingStyle.Back)
 		FighterScene.tween(label, 0.9, { Rotation = -360 }, Enum.EasingStyle.Linear)
 		FighterScene.fade(label, 0.3, 0.6)
 	end
-	FighterScene.pop(
-		holder,
-		"Sigil",
-		pieces.sigil,
-		scene.onHero(HAND),
-		0.1,
-		{ from = 0.3, to = 1, time = 0.5, zIndex = 5 }
-	)
+	FighterScene.pop(holder, "Sigil", pieces.sigil, hand, 0.1, { from = 0.3, to = 1, time = 0.5, zIndex = 5 })
 	local team = FighterScene.living(scene)
 	for index, spot in team do
 		local delay = CAST_TIME + (index - 1) * RING_GAP
@@ -60,7 +55,7 @@ function TimeLoop.play(scene: Scene)
 					return
 				end
 				local label = FighterScene.image("Ring", ring, 3, root)
-				label.ImageColor3 = Color3.fromRGB(48, 255, 115)
+				label.ImageColor3 = SkinLooks.tint(scene, Color3.fromRGB(48, 255, 115))
 				label.Position = UDim2.fromScale(0.5, 0.5)
 				label.Size = UDim2.fromScale(spot.height * ring.size.X.Scale / (spot.width * ring.size.Y.Scale), 1)
 				SceneClock.delay(0.77, label.Destroy, label)

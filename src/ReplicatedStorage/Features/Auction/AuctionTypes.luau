@@ -16,7 +16,16 @@ export type Lot = {
 	at: number,
 }
 export type Hold = { token: string, amount: number, version: number, item: Item, pending: boolean }
-export type Mail = { id: string, kind: string, item: Item, at: number, start: number, bid: number }
+-- `lasts`: how long the seller's auction ran, for RELIST. Wins and mail from before 2026-12-31 have none.
+export type Mail = {
+	id: string,
+	kind: string,
+	item: Item,
+	at: number,
+	start: number,
+	bid: number,
+	lasts: number?,
+}
 export type Log = { kind: string, item: Item, at: number, amount: number }
 export type Save = {
 	listings: { [string]: Lot },

@@ -142,20 +142,21 @@ local function bossIcon(parent: Instance, id: string, x: number, w: number)
 	end
 end
 
-local function rowList(root: Frame, n: number)
+-- A list of `n` rows, a bit over three of them in sight. A row's place and height are measured in the list's own height,
+-- but Roblox takes them as shares of the whole canvas, which grows with the rows.
+local ROW, ROW_STEP, ROWS_AIR = 0.285, 0.315, 0.015
+local function rowList(root: Frame, n: number): ((i: number, border: Color3?) -> ImageLabel, ScrollingFrame)
 	local box = Chrome.plate(root, "ListBox", 0.008, 0.165, 0.984, 0.820, 5)
 	local list = UI.list(box, "List", 0.006, 0.01, 0.988, 0.98)
 	list.VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar
 	list.ScrollBarImageColor3 = C.Gold
-	local function resize()
-		list.CanvasSize = UDim2.fromOffset(0, math.ceil(list.AbsoluteSize.Y * n * 0.315) + 6)
-	end
-	list:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
-	resize()
+	local whole = math.max(1, ROWS_AIR + n * ROW_STEP)
+	list.CanvasSize = scale(0, whole)
 	return function(i: number, border: Color3?)
-		local row = Chrome.tray(list, "Row" .. i, 0.006, 0.015 + (i - 1) * 0.315, 0.978, 0.285, 6, border or C.Steel)
-		return row
-	end
+		local y = ROWS_AIR + (i - 1) * ROW_STEP
+		return (Chrome.tray(list, "Row" .. i, 0.006, y / whole, 0.978, ROW / whole, 6, border or C.Steel))
+	end,
+		list
 end
 
 function Panel.browser(root: Frame, parties: { Party }?, send: Send, notice: string)
@@ -240,6 +241,9 @@ function Panel.browser(root: Frame, parties: { Party }?, send: Send, notice: str
 	end
 end
 
+-- How far down the list was: an INVITE draws it again, with a `notice`.
+local inviteScroll = Vector2.zero
+
 function Panel.inviteList(root: Frame, p: Party, send: Send, notice: string)
 	local others = {}
 	for _, player in Players:GetPlayers() do
@@ -277,7 +281,13 @@ function Panel.inviteList(root: Frame, p: Party, send: Send, notice: string)
 		)
 		return
 	end
-	local row = rowList(root, #others)
+	local row, list = rowList(root, #others)
+	if notice ~= "" then
+		list.CanvasPosition = inviteScroll
+	end
+	list:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+		inviteScroll = list.CanvasPosition
+	end)
 	for i, player in others do
 		local item = row(i, C.SteelDeep)
 		Theme.text("DisplayName", player.DisplayName, C.White, scale(0.03, 0.10), scale(0.60, 0.42), item, {

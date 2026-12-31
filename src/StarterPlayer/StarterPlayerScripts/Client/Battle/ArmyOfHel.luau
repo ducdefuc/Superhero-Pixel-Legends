@@ -1,12 +1,13 @@
 --!strict
 local FX = require(script.Parent.FighterScene)
 local Art = require(script.Parent.FighterEffects)
+local SkinLooks = require(script.Parent.SkinLooks)
 local m = {}
 function m.play(scene: FX.Scene)
 	local h = FX.holder(scene.effectLayer, "ArmyOfHel", 2.5)
 	local p = scene.pieces
 	scene.holdPose(1.45)
-	Art.wash(h, Color3.fromRGB(1, 21, 12), 0.76, 1.62)
+	Art.wash(h, SkinLooks.wash(scene, Color3.fromRGB(1, 21, 12)), 0.76, 1.62)
 	local crown = scene.hero.center - UDim2.fromScale(0, scene.hero.height * 0.55)
 	FX.pop(h, "Crown", p.crown, crown, 0.05, { to = 1.39, time = 1.36 })
 	local mid = FX.middle(scene.targets)

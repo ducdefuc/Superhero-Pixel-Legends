@@ -388,7 +388,7 @@ local function refresh(detail: HeroDetailView)
 	-- The worn skin, and the hero's color in it.
 	local skin = if hero then hero.skin else nil
 	local heroColor = Skins.color(heroId, skin)
-	detail.skinsButton.root.Visible = #Skins.of(heroId) > 0
+	detail.skinsButton.root.Visible = #HeroArt.skins(heroId) > 0
 
 	-- Form toggle tab visuals
 	detail.baseTab.setPalette(if not ascendedPreview then PAL_FORM_ACTIVE else PAL_FORM_IDLE)
@@ -427,10 +427,10 @@ local function refresh(detail: HeroDetailView)
 	end
 
 	-- Left identity block
-	SuperheroTheme.setRarityBadge(detail.rarityTag, def.rarity)
+	SuperheroTheme.setRarityBadge(detail.rarityTag, def.look)
 	detail.setGrade(if isOwned then grade else 0)
 
-	MenuKit.showStars(detail.stars, def.rarity, STAR_WIDTH)
+	MenuKit.showStars(detail.stars, def.look, STAR_WIDTH)
 	for _, star in detail.stars do
 		star.ImageTransparency = if isOwned then 0 else 0.5
 	end

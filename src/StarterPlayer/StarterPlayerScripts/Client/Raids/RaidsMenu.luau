@@ -979,8 +979,8 @@ local function picker(
 		local hero = Heroes[id]
 		local owned = data.heroes[id]
 		local position = table.find(team, id)
-		local rarityColor = C.Rarity[hero.rarity] or C.Steel
-		local tile = Chrome.rarityTile(grid, id, 0, 0, 1, 1, 6, hero.rarity, position ~= nil)
+		local rarityColor = C.Rarity[hero.look] or C.Steel
+		local tile = Chrome.rarityTile(grid, id, 0, 0, 1, 1, 6, hero.look, position ~= nil)
 		tile.root.LayoutOrder = i
 		local card = tile.plate
 

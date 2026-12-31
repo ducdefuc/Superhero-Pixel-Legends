@@ -265,7 +265,7 @@ end
 local function showHero(self: TeamUpModal, card: HeroCard, heroId: string)
 	card.heroId = heroId
 	local definition = HeroDefinitions[heroId]
-	local rarity = definition.rarity
+	local rarity = definition.look
 	local view = self.view
 	local hero = if view then view.heroes[heroId] else nil
 	-- Without a player's data (another player's team, a preview) the hero just shows.

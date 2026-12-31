@@ -53,11 +53,28 @@ These fill in what the owner's answers left open. They're starting values for th
 - **Selling:** SELL turns pets into gems: Rare 10, Epic 20, Legendary 40, Mythic 100, Secret 250,
   Divine 500, whatever the grade. The equipped pet can't be sold, traded or listed in the Auction
   House (owner, 2026-12-23). Fusing copies into stars (the trailer has it) comes later.
-  In MY PETS, the bar above the grid has SELL (the pet shown, free) and MULTI SELL (the R$ 39 Multi
-  Sell Pets pass: tick pets, then SELL sells them all); one ROLE button turns through all, attack,
-  defense and support (owner, 2026-12-22). SELL asks "SURE?" first either way. During MULTI SELL a
+  In MY PETS, the bar above the grid has SELL (the pet shown) and MULTI SELL (tick pets, then SELL
+  sells them all), both free (owner, 2026-12-31; MULTI SELL was a pass before), and AUTO SELL (below);
+  one ROLE button turns through all, attack, defense and support (owner, 2026-12-22). SELL asks "SURE?" first either way. During MULTI SELL a
   row of rarity buttons ticks every pet of that rarity at once (in the role showing, never the
-  equipped pet), and a second tap unticks them (owner, 2026-12-22).
+  equipped pet or a locked one), and a second tap unticks them (owner, 2026-12-22).
+- **AUTO SELL (owner, 2026-12-31: "Add autosell to pets (this is now the paid feature), make
+  multiselling pets free. Same with gear"):** the same as gear's, and the R$ 39 Auto Sell Pets pass
+  (`docs/MONETIZATION.md`). Its window has a box for each rarity (Rare to Legendary) and grade: a pet
+  that hatches in a ticked box is sold at once for its SELL gems. Mythic and rarer are always kept, and so
+  is the first pet, which is equipped straight away. It never touches pets already owned. A sold pet
+  counts as unlocked and takes no room, but full storage still stops hatching. The reveal marks it SOLD
+  with its gems, and the pet log has the hatch and the sale. The rule is `PetAutoSell`, the boxes
+  `SaveData.petAutoSell`, set by `Hatching.setAutoSell` (Pets remote, "AutoSell"). The window is
+  `Client/Gear/AutoSellGrid`, shared with the BAG. `tools/tests/PetSell_Test.luau` checks it.
+- **Locking pets (owner, 2026-12-31: "Lock/unlock pets like in gear"):** the same as the gear lock
+  (`docs/GEAR_PLAN.md`, "Locking gear"). LOCK / UNLOCK is between EQUIP and FUSE in MY PETS, and a
+  locked pet has a padlock on its tile and picture. It can't be sold, ticked by MULTI SELL, used up by
+  a fuse, traded or listed in the Auction House until it's unlocked. It can still be equipped and gain
+  stars from other copies, and stays locked. The server decides: `PetSave.locked` (true or nothing, so
+  older saves load unlocked), set by `Hatching.setLocked` (Pets remote, "Lock"). `PetStats.canPart` is
+  the one rule (not equipped, not locked): any new way for a pet to leave a save must check it.
+  `tools/tests/PetLock_Test.luau` checks it.
 - **In battle:** the pet can't be hit and isn't a fighter. Its skill timer runs only while enemies
   are on the screen, waits while a hero's ultimate plays, and carries over from wave to wave. A
   skill fires only if it has something to do (an Attack skill needs an enemy in reach).

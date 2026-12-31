@@ -460,7 +460,7 @@ local function titles(stage: Frame, id: string, palette: Palette, grade: number?
 		txt.AnchorPoint = V(0.5, 0.5)
 		return txt
 	end
-	local word = if grade then string.upper(HeroDefinitions[id].rarity) else "ASCENDED"
+	local word = if grade then string.upper(HeroDefinitions[id].look) else "ASCENDED"
 	local rarity = table.concat(string.split(word, ""), " ")
 	local name = string.upper(Stats.displayName(id, grade == nil))
 	if grade and grade > 0 then

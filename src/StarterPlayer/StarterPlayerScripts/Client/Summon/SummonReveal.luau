@@ -36,13 +36,16 @@ local SLICES = UiIcons.Slices
 local MYTHIC = COLORS.Rarity.Mythic
 local MYTHIC_LIGHT = MYTHIC:Lerp(COLORS.White, 0.4)
 local MYTHIC_DEEP = MYTHIC:Lerp(COLORS.Ink, 0.45)
-local BIG_RARITIES: { [string]: boolean } = { Legendary = true, Mythic = true, Secret = true, Divine = true }
-local RARITY_TIER: { [string]: number } = { Rare = 1, Epic = 2, Legendary = 3, Mythic = 4, Secret = 5, Divine = 6 }
+local BIG_RARITIES: { [string]: boolean } =
+	{ Legendary = true, Mythic = true, Secret = true, Limited = true, Divine = true }
+local RARITY_TIER: { [string]: number } =
+	{ Rare = 1, Epic = 2, Legendary = 3, Mythic = 4, Secret = 5, Limited = 5, Divine = 6 }
 -- The alert over the rift before a big hero shows, and the stamp over the hero once it does.
 local INCOMING_ALERTS: { [string]: string } = {
 	Legendary = "LEGENDARY INCOMING!!",
 	Mythic = "MYTHIC RIFT DETECTED!!",
 	Secret = "SECRET FILE UNSEALED!!",
+	Limited = "LIMITED HERO INCOMING!!",
 	Divine = "DIVINE LIGHT DESCENDS!!",
 }
 local RARITY_STAMPS: { [string]: string } = {
@@ -51,6 +54,7 @@ local RARITY_STAMPS: { [string]: string } = {
 	Legendary = "LEGENDARY!!",
 	Mythic = "MYTHIC!!!",
 	Secret = "SECRET!!!",
+	Limited = "LIMITED!!!",
 	Divine = "DIVINE!!!!",
 }
 
@@ -371,8 +375,8 @@ local function buildLineupSlot(
 	outcome: string?
 ): Frame
 	local definition = HeroDefinitions[result.heroId]
-	local rarityColor = COLORS.Rarity[definition.rarity] or COLORS.White
-	local big = BIG_RARITIES[definition.rarity] == true
+	local rarityColor = COLORS.Rarity[definition.look] or COLORS.White
+	local big = BIG_RARITIES[definition.look] == true
 
 	local slot = Instance.new("Frame")
 	slot.Name = `HeroSlot_{result.heroId}`
@@ -457,7 +461,7 @@ local function buildLineupSlot(
 		{ strokeThickness = 2.0, zIndex = 6 }
 	)
 
-	local starCount = HeroStats.STARS[definition.rarity] or 3
+	local starCount = HeroStats.STARS[definition.look] or 3
 	local starsRow = Instance.new("Frame")
 	starsRow.Name = "Stars"
 	starsRow.BackgroundTransparency = 1
@@ -475,7 +479,7 @@ local function buildLineupSlot(
 	for sIdx = 1, starCount do
 		local star =
 			SuperheroTheme.icon(`Star{sIdx}`, UiIcons.Star, UDim2.new(), UDim2.fromScale(0.16, 0.95), starsRow, true)
-		MenuKit.configureStar(star, definition.rarity, 0.16)
+		MenuKit.configureStar(star, definition.look, 0.16)
 		star.ZIndex = 7
 	end
 
@@ -1051,7 +1055,7 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 				buildLineupSlot(stage, UDim2.fromScale(x, y), UDim2.fromScale(slotW, slotH), result, spotlightRings)
 			local delay = (index - 1) * (if small then 0.02 else 0.055)
 			popScale(slot, 0.24, delay, 0, 1)
-			local rarity = HeroDefinitions[result.heroId].rarity
+			local rarity = HeroDefinitions[result.heroId].look
 			task.delay(delay, function()
 				if stage.Parent then
 					SoundPlayer.play("reveal_summary_pop", {
@@ -1134,7 +1138,7 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 				continue
 			end
 			local def = HeroDefinitions[result.heroId]
-			local rarity = def.rarity
+			local rarity = def.look
 			local tier = RARITY_TIER[rarity] or 1
 			local big = BIG_RARITIES[rarity] == true
 			local rarityColor = COLORS.Rarity[rarity] or COLORS.White

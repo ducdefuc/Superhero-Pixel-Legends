@@ -1,8 +1,8 @@
 --!strict
 -- The HERO PASS (docs/HERO_PASS.md), the second tab of the ROUTINES window (RoutinesMenu), where its card in SHOP >
 -- GAMEPASSES leads too: the pass's hero and his skin in his own trophy hall, each with his preview behind a tap. The dial between them is the
--- pass: a stud for each tier and a stone for every fifth, lit as the player climbs, with the one button there is under it
--- (buy it, or CLAIM ALL). The rewards stand along the road below, which his fist has cleared as far as they got. Anyone can
+-- pass: a stud for each tier and a stone for every fifth, lit as the player climbs, with its button under it: buy it, and
+-- then CLAIM beside SKIP TIER, which sells the next tier. The rewards stand along the road below, which his fist has cleared as far as they got. Anyone can
 -- see that: what buying it would give at once is lit. The "?" says where the points come from.
 
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -45,6 +45,8 @@ local FLAME_TOP, FLAME, FLAME_FRAMES, FLAME_TIME = 40, Vector2.new(24, 34), 4, 0
 local MIDDLE = 148
 local DIAL_TOP, DIAL = 10, 71
 local BUTTON_TOP, BUTTON_WIDE, BUTTON_HIGH = 82, 124, 16.5
+-- With the pass, the button that claims is this wide, and SKIP TIER has the rest after a gap.
+local CLAIM_WIDE, BUTTON_GAP = 40, 3
 -- The dial's picture: its size, how far out the stones are, how big one is and how far apart two studs are.
 local FACE, SOCKETS, SOCKET, STUD_STEP = 84, 33, 15, 4.6
 -- The two on their daises: how far in, how tall, and the dais's top, its size and where feet are on it.
@@ -95,22 +97,34 @@ export type HeroPassMenu = {
 	setData: (view: PlayerDataTypes.PlayerView) -> (),
 }
 
--- What Roblox really asks for it, read once.
-local price = PASS.price
-local priceRead = PASS.product == 0
-local function readPrice(onRead: () -> ())
-	if priceRead then
+-- What Roblox really asks for the pass and for SKIP TIER, read once.
+local SKIP = HeroPassConfig.SKIP_PRODUCT
+local price, skipPrice = PASS.price, HeroPassConfig.SKIP_PRICE
+local pricesRead = false
+local function readPrices(onRead: () -> ())
+	if pricesRead then
 		return
 	end
-	priceRead = true
-	task.spawn(function()
-		local ok, info = pcall(function(): any
-			return MarketplaceService:GetProductInfoAsync(PASS.product, Enum.InfoType.Product)
-		end)
-		if ok and typeof(info) == "table" and typeof(info.PriceInRobux) == "number" then
-			price = info.PriceInRobux
-			onRead()
+	pricesRead = true
+	local function read(product: number, set: (robux: number) -> ())
+		if product == 0 then
+			return
 		end
+		task.spawn(function()
+			local ok, info = pcall(function(): any
+				return MarketplaceService:GetProductInfoAsync(product, Enum.InfoType.Product)
+			end)
+			if ok and typeof(info) == "table" and typeof(info.PriceInRobux) == "number" then
+				set(info.PriceInRobux)
+				onRead()
+			end
+		end)
+	end
+	read(PASS.product, function(robux: number)
+		price = robux
+	end)
+	read(SKIP, function(robux: number)
+		skipPrice = robux
 	end)
 end
 
@@ -150,6 +164,12 @@ local function partOf(prize: HeroPassConfig.Prize): MoreKit.RewardPart
 end
 
 local HeroPassMenu = {}
+
+-- Whether the page is on the screen, and so says itself what SKIP TIER gave.
+local onScreen = false
+function HeroPassMenu.isOpen(): boolean
+	return onScreen
+end
 
 -- A window over the page. Returns what it holds, and the ways to show and hide it.
 local function createWindow(layer: Frame, name: string, title: string, size: UDim2): (Frame, () -> (), () -> ())
@@ -523,7 +543,7 @@ local function createCell(
 	end
 	if last then
 		words("Name", part.name, C.White, 0.06, 0.46)
-		words("Amount", "HIS SKIN", LOOK.Gold, 0.54, 0.4)
+		words("Amount", "SKIN", LOOK.Gold, 0.54, 0.4)
 	else
 		words("Amount", part.amount, C.White, 0.06, 0.88)
 	end
@@ -649,11 +669,11 @@ function HeroPassMenu.create(menuLayer: Frame, parent: Frame, callbacks: Callbac
 			showPreview(PASS.skin)
 		end
 	)
-	skinWhen.Text = `HIS SKIN  •  TIER {TIERS}`
+	skinWhen.Text = `SKIN  •  TIER {TIERS}`
 
 	local middle = box("Middle", stage, 0.5, 0, Vector2.new(MIDDLE, HIGH), 6)
 	local dial = createDial(middle)
-	local group = BUTTON_WIDE + 3 + BUTTON_HIGH
+	local group = BUTTON_WIDE + BUTTON_GAP + BUTTON_HIGH
 	local start = (MIDDLE - group) / 2
 	local main = MoreKit.button(
 		"Main",
@@ -664,9 +684,20 @@ function HeroPassMenu.create(menuLayer: Frame, parent: Frame, callbacks: Callbac
 		"Green",
 		8
 	)
+	local skipLeft = CLAIM_WIDE + BUTTON_GAP
+	local skip = MoreKit.button(
+		"Skip",
+		"",
+		at((start + skipLeft) / MIDDLE, BUTTON_TOP / HIGH),
+		at((BUTTON_WIDE - skipLeft) / MIDDLE, BUTTON_HIGH / HIGH),
+		middle,
+		"Gold",
+		8
+	)
+	skip.root.Visible = false
 	GuildKit.help(
 		middle,
-		at((start + BUTTON_WIDE + 3) / MIDDLE, BUTTON_TOP / HIGH),
+		at((start + BUTTON_WIDE + BUTTON_GAP) / MIDDLE, BUTTON_TOP / HIGH),
 		at(BUTTON_HIGH / MIDDLE, BUTTON_HIGH / HIGH),
 		8,
 		showHelp
@@ -686,6 +717,10 @@ function HeroPassMenu.create(menuLayer: Frame, parent: Frame, callbacks: Callbac
 		else
 			SoundPlayer.play("ui_tab")
 		end
+	end)
+	skip.root.Activated:Connect(function()
+		SoundPlayer.play("ui_click")
+		shopRemote:FireServer("BuyHeroPassSkip")
 	end)
 
 	local track = Instance.new("ScrollingFrame")
@@ -810,11 +845,11 @@ function HeroPassMenu.create(menuLayer: Frame, parent: Frame, callbacks: Callbac
 		local tier = (HeroPassRules.tier(save))
 		line.TextColor3 = C.EmeraldLight
 		if save.owned then
-			line.Text = if tier >= TIERS then "EVERY TIER REACHED" else "YOUR ROUTINE TAKES YOU HIGHER"
+			line.Text = if tier >= TIERS then "EVERY TIER REACHED" else `PLAY ROUTINES OR SKIP TO TIER {tier + 1}`
 			under.Text = "NOW IN YOUR RECRUITS, UP TO +5"
 		else
 			line.Text = if tier == 0
-				then `THEN {TIERS} REWARDS UP TO HIS SKIN`
+				then `THEN {TIERS} REWARDS UP TO THE SKIN`
 				else `YOUR {tier} REWARD{if tier == 1 then "" else "S"} RIGHT AWAY TOO`
 			under.Text = "AND RECRUIT HIM UP TO +5"
 		end
@@ -870,14 +905,24 @@ function HeroPassMenu.create(menuLayer: Frame, parent: Frame, callbacks: Callbac
 		end
 		local save = view.heroPass
 		heroWhen.Text = if save.owned then "YOURS" else "YOURS RIGHT AWAY"
-		local waiting = HeroPassRules.waiting(save)
+		local waiting, skipTo = HeroPassRules.waiting(save), HeroPassRules.skipTo(save)
 		if not save.owned then
 			main.setText(if PASS.product == 0 then "COMING SOON" else `GET THE PASS  •  R$ {commas(price)}`)
 			main.setPalette(MoreKit.PALETTES[if PASS.product == 0 then "Slate" else "Green"])
 		else
-			main.setText(if waiting > 0 then `CLAIM ALL  •  {waiting}` else "NOTHING TO CLAIM")
+			main.setText(
+				if skipTo and waiting > 0
+					then `CLAIM {waiting}`
+					elseif skipTo then "CLAIM"
+					elseif waiting > 0 then `CLAIM ALL  •  {waiting}`
+					else "NOTHING TO CLAIM"
+			)
 			main.setPalette(MoreKit.PALETTES[if waiting > 0 then "Green" else "Slate"])
 		end
+		skip.root.Visible = skipTo ~= nil
+		skip.setText(if SKIP == 0 then "COMING SOON" else `SKIP TIER  R$ {commas(skipPrice)}`)
+		skip.setPalette(MoreKit.PALETTES[if SKIP == 0 then "Slate" else "Gold"])
+		main.root.Size = at((if skipTo then CLAIM_WIDE else BUTTON_WIDE) / MIDDLE, BUTTON_HIGH / HIGH)
 		if line.Text == "" or under.Text ~= "" then
 			lines()
 		end
@@ -932,7 +977,7 @@ function HeroPassMenu.create(menuLayer: Frame, parent: Frame, callbacks: Callbac
 	end)
 
 	local function hide()
-		open = false
+		open, onScreen = false, false
 		body.Visible = false
 		hideHelp()
 		hideGift()
@@ -957,11 +1002,13 @@ function HeroPassMenu.create(menuLayer: Frame, parent: Frame, callbacks: Callbac
 			claimed(given)
 		end
 	end)
-	-- Why the shop didn't sell it (ShopMenu tells the rest).
-	shopRemote.OnClientEvent:Connect(function(kind: string, why: any)
-		if kind == "Refused" and open and typeof(why) == "string" then
+	-- Why the shop didn't sell something, and the tier SKIP TIER reached (ShopMenu tells the rest).
+	shopRemote.OnClientEvent:Connect(function(kind: string, value: any)
+		if kind == "Refused" and open and typeof(value) == "string" then
 			SoundPlayer.play("ui_error")
-			say(why, false)
+			say(value, false)
+		elseif kind == "HeroPassSkipped" and open and typeof(value) == "number" then
+			say(`TIER {value} REACHED: CLAIM ITS REWARD`, true)
 		end
 	end)
 
@@ -970,9 +1017,9 @@ function HeroPassMenu.create(menuLayer: Frame, parent: Frame, callbacks: Callbac
 			if open then
 				return
 			end
-			open = true
+			open, onScreen = true, true
 			body.Visible = true
-			readPrice(update)
+			readPrices(update)
 			lit = -1
 			line.Text = ""
 			paint(0)

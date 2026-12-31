@@ -12,6 +12,7 @@ local TweenService = game:GetService("TweenService")
 local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
+local Rainbow = require(script.Parent.Rainbow)
 
 export type ButtonPalette = {
 	top: Color3,
@@ -142,6 +143,8 @@ local COLORS = {
 		Mythic = Color3.fromRGB(255, 68, 132),
 		Secret = Color3.fromRGB(168, 48, 255),
 		Divine = Color3.fromRGB(76, 218, 255),
+		-- Not a rarity: a hero only an event gives (HeroDefinitions' `look`). Where one color has to do, the rainbow's green.
+		Limited = Color3.fromRGB(92, 242, 178),
 	} :: { [string]: Color3 },
 }
 
@@ -481,6 +484,9 @@ local SECRET_BORDER = ColorSequence.new({
 	ColorSequenceKeypoint.new(1, Color3.fromRGB(8, 4, 14)),
 })
 
+-- Limited's: the rainbow LIMITED has everywhere.
+local LIMITED_BORDER = Rainbow.flow(0)
+
 -- Applies a rarity's card rim gradient: high-contrast animated Pitch Black <-> Neon Purple for
 -- Secret, Challenger Gold <-> Electric Blue for Divine, smooth bevel for others.
 function SuperheroTheme.styleRarityRim(gradient: UIGradient, rarity: string)
@@ -494,6 +500,11 @@ function SuperheroTheme.styleRarityRim(gradient: UIGradient, rarity: string)
 		gradient.Color = DIVINE_BORDER
 		shimmerGradients[gradient] = { base = 45, speed = 52 }
 		ensureShimmerLoop()
+	elseif rarity == "Limited" then
+		gradient.Rotation = 45
+		gradient.Color = LIMITED_BORDER
+		shimmerGradients[gradient] = { base = 45, speed = 60 }
+		ensureShimmerLoop()
 	else
 		shimmerGradients[gradient] = nil
 		local color = COLORS.Rarity[rarity] or COLORS.Steel
@@ -506,15 +517,16 @@ function SuperheroTheme.styleRarityRim(gradient: UIGradient, rarity: string)
 	end
 end
 
--- Lays the moving border of Secret (purple and black) or Divine (blue and gold) over a white stroke or a
+-- Lays the moving border of Secret (purple and black), Divine (blue and gold) or Limited (the rainbow) over a white stroke or a
 -- colorless frame, or takes it off again for any other rarity. It turns with the rims, so a card's rim and
 -- trim stay one border. Returns whether there is one.
 function SuperheroTheme.movingBorder(target: UIStroke | ImageLabel, rarity: string?): boolean
-	local wanted = if rarity == "Secret" or rarity == "Divine" then `{rarity}Border` else nil
+	local moving = rarity == "Secret" or rarity == "Divine" or rarity == "Limited"
+	local wanted = if moving then `{rarity}Border` else nil
 	for _, child in target:GetChildren() do
 		if child.Name == wanted then
 			return true
-		elseif child.Name == "SecretBorder" or child.Name == "DivineBorder" then
+		elseif child.Name == "SecretBorder" or child.Name == "DivineBorder" or child.Name == "LimitedBorder" then
 			child:Destroy()
 		end
 	end
@@ -539,6 +551,15 @@ function SuperheroTheme.rarityStroke(stroke: UIStroke, rarity: string?, plain: C
 	end
 end
 
+-- Limited's plate: midnight, with the rainbow's light coming up in a corner.
+local LIMITED_PLATE = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(8, 8, 26)),
+	ColorSequenceKeypoint.new(0.42, Color3.fromRGB(28, 18, 66)),
+	ColorSequenceKeypoint.new(0.66, Color3.fromRGB(150, 40, 118)),
+	ColorSequenceKeypoint.new(0.85, Color3.fromRGB(226, 128, 54)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(94, 214, 130)),
+})
+
 -- Applies a bold dual-tone inner card plate backdrop: Pitch Black <-> Blazing Electric Purple for
 -- Secret, Radiant Challenger Gold <-> Celestial Sapphire Blue for Divine, standard plate for others.
 function SuperheroTheme.styleRarityPlate(gradient: UIGradient, rarity: string)
@@ -559,6 +580,9 @@ function SuperheroTheme.styleRarityPlate(gradient: UIGradient, rarity: string)
 			ColorSequenceKeypoint.new(0.84, Color3.fromRGB(30, 132, 244)),
 			ColorSequenceKeypoint.new(1, Color3.fromRGB(68, 218, 255)),
 		})
+	elseif rarity == "Limited" then
+		gradient.Rotation = 135
+		gradient.Color = LIMITED_PLATE
 	else
 		gradient.Rotation = 90
 		gradient.Color = ColorSequence.new(COLORS.PlateTop, COLORS.Inset)
@@ -579,6 +603,8 @@ function SuperheroTheme.rarityPlateSequence(rarity: string): ColorSequence
 			ColorSequenceKeypoint.new(0.45, Color3.fromRGB(24, 72, 174)),
 			ColorSequenceKeypoint.new(1, Color3.fromRGB(68, 218, 255)),
 		})
+	elseif rarity == "Limited" then
+		return LIMITED_PLATE
 	end
 	return ColorSequence.new(COLORS.PlateTop, COLORS.Inset)
 end
@@ -632,6 +658,21 @@ function SuperheroTheme.styleRarityGlow(glow: Frame, rarity: string, owned: bool
 			NumberSequenceKeypoint.new(0, 0.22),
 			NumberSequenceKeypoint.new(0.5, 0.76),
 			NumberSequenceKeypoint.new(1, 0.18),
+		})
+	elseif rarity == "Limited" then
+		glow.BackgroundColor3 = COLORS.White
+		glow.BackgroundTransparency = 0.36
+		grad.Rotation = 135
+		grad.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 92, 150)),
+			ColorSequenceKeypoint.new(0.35, Color3.fromRGB(255, 194, 72)),
+			ColorSequenceKeypoint.new(0.65, Color3.fromRGB(86, 236, 162)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(84, 176, 255)),
+		})
+		grad.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.3),
+			NumberSequenceKeypoint.new(0.5, 0.78),
+			NumberSequenceKeypoint.new(1, 0.2),
 		})
 	else
 		glow.BackgroundColor3 = COLORS.Rarity[rarity] or COLORS.Steel
@@ -689,7 +730,8 @@ function SuperheroTheme.rarityBadge(options: {
 	}
 end
 
--- Updates a layered RarityBadge for `rarity` (true bold two-tone gradient for Secret & Divine).
+-- Updates a layered RarityBadge for `rarity` (true bold two-tone gradient for Secret & Divine, the rainbow for a
+-- Limited hero).
 function SuperheroTheme.setRarityBadge(badge: RarityBadge, rarity: string)
 	badge.label.Text = string.upper(rarity)
 	SuperheroTheme.rarityStroke(badge.stroke, rarity, COLORS.Ink)
@@ -711,6 +753,16 @@ function SuperheroTheme.setRarityBadge(badge: RarityBadge, rarity: string)
 			ColorSequenceKeypoint.new(0.50, Color3.fromRGB(238, 252, 255)),
 			ColorSequenceKeypoint.new(0.64, Color3.fromRGB(48, 214, 255)),
 			ColorSequenceKeypoint.new(1, Color3.fromRGB(24, 108, 246)),
+		})
+		badge.label.TextColor3 = COLORS.White
+	elseif rarity == "Limited" then
+		badge.gradient.Rotation = 15
+		badge.gradient.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(226, 46, 98)),
+			ColorSequenceKeypoint.new(0.27, Color3.fromRGB(228, 132, 26)),
+			ColorSequenceKeypoint.new(0.5, Color3.fromRGB(44, 164, 88)),
+			ColorSequenceKeypoint.new(0.75, Color3.fromRGB(28, 122, 222)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(146, 58, 220)),
 		})
 		badge.label.TextColor3 = COLORS.White
 	else

@@ -60,12 +60,12 @@ local function refresh(chip: Chip)
 
 	local best = AutoTally.best(chip.tally)
 	local hero = if best then HeroDefinitions[best.heroId] else nil
-	local color = if hero then COLORS.Rarity[hero.rarity] or COLORS.White else COLORS.White
+	local color = if hero then COLORS.Rarity[hero.look] or COLORS.White else COLORS.White
 	chip.orb.Visible = best == nil
 	MenuKit.showArt(chip.portrait, if best then best.heroId else nil, true, false)
 	SuperheroTheme.rarityStroke(
 		chip.wellStroke,
-		if hero then hero.rarity else nil,
+		if hero then hero.look else nil,
 		if best then color else COLORS.Emerald
 	)
 	chip.best.Text = if hero == nil

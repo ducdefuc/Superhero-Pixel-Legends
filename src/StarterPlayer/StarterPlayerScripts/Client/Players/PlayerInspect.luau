@@ -303,7 +303,7 @@ function PlayerInspect.create(parent: Frame, arena: boolean?): Inspector
 		finish(
 			"HERO",
 			heroName(hero),
-			def.rarity,
+			def.look,
 			string.upper(`{def.role}   •   {def.origin}   •   {form}`),
 			if hero.grade > 0 then `LEVEL {hero.level}` else `LEVEL {hero.level}   •   +0`,
 			`BOND LV {bond}`,

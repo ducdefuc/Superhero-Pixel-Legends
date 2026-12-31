@@ -332,6 +332,7 @@ function PlaytimeBar.create(
 			waiting = waiting,
 			left = left,
 			doubled = Passes.has(passes, "DoublePlaytime"),
+			sealed = Passes.sealed(passes, "DoublePlaytime") > 0,
 			price = shop.price("DoublePlaytime"),
 		})
 		if not root.Visible then

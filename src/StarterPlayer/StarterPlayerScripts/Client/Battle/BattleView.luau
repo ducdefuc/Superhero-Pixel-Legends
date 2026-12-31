@@ -74,6 +74,7 @@ local HeroesMenu = require(script.Parent.Parent.Heroes.HeroesMenu)
 local PlayMenu = require(script.Parent.Parent.Play.PlayMenu)
 local CommunityInvite = require(script.Parent.Parent.More.CommunityInvite)
 local MoreMenu = require(script.Parent.Parent.More.MoreMenu)
+local NewYearMenu = require(script.Parent.Parent.NewYear.NewYearMenu)
 local LimitedButton = require(script.Parent.LimitedButton)
 local RoutinesButton = require(script.Parent.RoutinesButton)
 local LoyaltyReward = require(script.Parent.LoyaltyReward)
@@ -705,9 +706,10 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		SoundPlayer.setBossFight(rushing or hud.bossId ~= nil)
 	end
 
-	-- Closes MORE, the SHOP, ROUTINES and PLAYTIME STREAK (every other menu calls this as it opens).
+	-- Closes MORE, the SHOP, ROUTINES, NEW YEAR and PLAYTIME STREAK (every other menu calls this as it opens).
 	local function closeMore()
 		PlaytimeMenu.close()
+		NewYearMenu.close()
 		if loyalty then
 			loyalty.close()
 		end
@@ -793,6 +795,9 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 	local offered: { [string]: boolean } = {}
 	local function offerPass(passId: string, hint: string)
 		if shopMenu == nil then
+			return
+		end
+		if ShopMenu.useSealed(shopMenu, passId) then
 			return
 		end
 		if offered[passId] then
@@ -887,6 +892,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		if routines then
 			routines.menu.close()
 		end
+		NewYearMenu.close()
 		local menu = moreMenu
 		if menu == nil then
 			return
@@ -1159,6 +1165,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			if summonMenu then
 				SummonMenu.setRestricted(summonMenu, restricted)
 			end
+			NewYearMenu.setRestricted(restricted)
 		end,
 		onHero = function(heroId: string)
 			if summonMenu then
@@ -1166,6 +1173,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			end
 		end,
 		onRefused = function(why: string)
+			NewYearMenu.refused(why)
 			if raids then
 				raids.event("ShopRefused", why)
 			end
@@ -1175,6 +1183,39 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			if routines then
 				routines.menu.open(true)
 				BattleHud.setActiveTab(hud, "Shop")
+			end
+		end,
+		onGuildPass = function()
+			closeMore()
+			GuildMenu.openPass()
+			BattleHud.setActiveTab(hud, "Shop")
+		end,
+		-- (Not a local function: this one is at Luau's limit of 200.)
+		onBag = function(itemId: string)
+			if bagMenu == nil then
+				return
+			end
+			closeAdmin()
+			closeStory()
+			closeMore()
+			if playMenu and PlayMenu.isOpen(playMenu) then
+				PlayMenu.close(playMenu)
+			end
+			if heroesMenu and HeroesMenu.isOpen(heroesMenu) then
+				HeroesMenu.close(heroesMenu)
+			end
+			if petsMenu and PetsMenu.isOpen(petsMenu) then
+				PetsMenu.close(petsMenu)
+			end
+			if summonMenu and SummonMenu.isOpen(summonMenu) then
+				SummonMenu.close(summonMenu)
+			end
+			BagMenu.open(bagMenu, nil, itemId)
+			BattleHud.setActiveTab(hud, "Bag")
+		end,
+		onPassUsed = function(passId: string?, why: string?)
+			if bagMenu then
+				BagMenu.passAnswered(bagMenu, passId, why)
 			end
 		end,
 		layers = { menuLayer, revealLayer },
@@ -1250,6 +1291,43 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		end)
 		routines = { menu = menu, button = button }
 	end
+	NewYearMenu.create({ hud = hudLayer, menu = menuLayer, reveal = revealLayer }, {
+		onOpen = function()
+			closeMore()
+			closeAdmin()
+			closeStory()
+			closeBag()
+			if playMenu and PlayMenu.isOpen(playMenu) then
+				PlayMenu.close(playMenu)
+			end
+			if heroesMenu and HeroesMenu.isOpen(heroesMenu) then
+				HeroesMenu.close(heroesMenu)
+			end
+			if petsMenu and PetsMenu.isOpen(petsMenu) then
+				PetsMenu.close(petsMenu)
+			end
+			if summonMenu and SummonMenu.isOpen(summonMenu) then
+				SummonMenu.close(summonMenu)
+			end
+			if playersList then
+				PlayersList.close(playersList)
+			end
+			if battleStats then
+				BattleStats.close(battleStats)
+			end
+		end,
+		onClose = function()
+			BattleHud.setActiveTab(hud, "Play")
+		end,
+		showHero = function(result, onDone): boolean
+			return summonMenu ~= nil and SummonMenu.showWon(summonMenu, result, "LUCKY FIREWORK!", onDone)
+		end,
+		onButton = function(shown: boolean)
+			if loyalty then
+				loyalty.setBeside(shown)
+			end
+		end,
+	})
 	LimitedButton.create(hudLayer, function(bossId: string)
 		if raids then
 			raids.open(bossId)
@@ -1261,6 +1339,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		if routines then
 			routines.button.setLowered(shown)
 		end
+		NewYearMenu.setLowered(shown)
 	end)
 	playerHud.plusButton.root.Activated:Connect(function()
 		SoundPlayer.play("ui_click")
@@ -1374,6 +1453,9 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		end,
 		onVip = function()
 			openShop("Passes", false, "VIP")
+		end,
+		onShop = function()
+			openShop("Passes", false)
 		end,
 	})
 	raids = RaidsMenu.create(menuLayer, {
@@ -1726,6 +1808,10 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			playerData:FireServer("WearSkin", heroId, skinId)
 		end,
 		onGetSkin = function(skinId: string)
+			if NewYearMenu.sells(skinId) then
+				NewYearMenu.open(skinId)
+				return
+			end
 			openShop("Skins", false)
 			if shopMenu then
 				ShopMenu.showSkin(shopMenu, skinId)
@@ -1936,6 +2022,12 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		onSell = function(ids: { number })
 			petsRemote:FireServer("Sell", ids)
 		end,
+		onLock = function(id: number, locked: boolean)
+			petsRemote:FireServer("Lock", id, locked)
+		end,
+		onAutoSell = function(keys: { string })
+			petsRemote:FireServer("AutoSell", keys)
+		end,
 		onBuyPass = function(passId: string)
 			if shopMenu then
 				ShopMenu.buyPass(shopMenu, passId)
@@ -2046,6 +2138,15 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		end,
 		onUseSkinItem = function(skinId: string)
 			summon:FireServer("UseSkinItem", skinId)
+		end,
+		onUsePass = function(passId: string)
+			if shopMenu then
+				ShopMenu.usePass(shopMenu, passId)
+			end
+		end,
+		-- The BAG tile's red dot.
+		onFresh = function(fresh: boolean)
+			hud.bagTile.setNotify(fresh)
 		end,
 	}, revealLayer)
 	local loot = LootReveal.create(revealLayer)
@@ -2186,6 +2287,10 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			PetsMenu.fused(petsMenu, value, second, third)
 		elseif kind == "Sold" then
 			PetsMenu.sold(petsMenu, value)
+		elseif kind == "Locked" or kind == "LockRefused" then
+			PetsMenu.lockAnswered(petsMenu, kind == "Locked", second == true)
+		elseif kind == "AutoSellSet" or kind == "AutoSellRefused" then
+			PetsMenu.autoSellAnswered(petsMenu)
 		elseif kind == "Refused" then
 			PetsMenu.refused(petsMenu)
 		end
@@ -2274,6 +2379,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				routines.menu.setData(view)
 				routines.button.setData(view)
 			end
+			NewYearMenu.setData(view)
 			if playMenu then
 				PlayMenu.setData(playMenu, view)
 			end
@@ -5763,6 +5869,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		local from = if origin then fighters[origin] else nil
 		return {
 			source = hero.info.id,
+			skin = hero.info.skin,
 			stage = word,
 			count = count,
 			spots = spots,
@@ -7115,6 +7222,8 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 	battleRequest:FireServer("Ready")
 	playerData:FireServer("Get")
 	adminRemote:FireServer("Hello")
+	-- (Required here: this function has no room for another local.)
+	require(script.Parent.Parent.Admin.GiftWindow).start({ menuLayer, revealLayer })
 end
 
 return BattleView

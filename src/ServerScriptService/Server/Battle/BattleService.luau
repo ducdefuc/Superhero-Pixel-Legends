@@ -102,6 +102,7 @@ local WorldBossRules = require(ReplicatedStorage.Features.WorldBoss.WorldBossRul
 local GuildBoss = require(ReplicatedStorage.Features.Guild.GuildBoss)
 local GuildConfig = require(ReplicatedStorage.Features.Guild.GuildConfig)
 local GuildService = require(script.Parent.Parent.Guild.GuildService)
+local GlobalPulls = require(script.Parent.Parent.Summon.GlobalPulls)
 local WorldBossService = require(script.Parent.Parent.WorldBoss.WorldBossService)
 local OriginBossRules = require(ReplicatedStorage.Features.OriginBoss.OriginBossRules)
 local RaidsConfig = require(ReplicatedStorage.Features.Raids.RaidsConfig)
@@ -375,12 +376,11 @@ local function partyPlayer(id: number): Player
 	return assert(Players:GetPlayerByUserId(id), "Missing party player")
 end
 
--- An event boss's win dropped its hero: everyone in the server gets the chat line (Client/Summon/
+-- An event boss's win dropped its hero: everyone in every server gets the chat line (Client/Summon/
 -- PullChat), as for a Secret or Divine recruit. Admin mode's throwaway save never announces.
 local function announceHero(player: Player, heroId: string, bossId: string)
 	if PlayerDataService.ownSave(player) == PlayerDataService.get(player) then
-		local summon = ReplicatedStorage.Remotes:WaitForChild("Summon") :: RemoteEvent
-		summon:FireAllClients("Announced", player.DisplayName, heroId, bossId)
+		GlobalPulls.announce(player, heroId, bossId)
 	end
 end
 

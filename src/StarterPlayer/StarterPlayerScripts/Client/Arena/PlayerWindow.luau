@@ -99,7 +99,7 @@ local function heroCard(parent: Frame, slot: number, onTap: (heroId: string) -> 
 			end
 			shown = hero.heroId
 			name.Text = string.upper(HeroStats.displayName(hero.heroId, hero.ascended))
-			name.TextColor3 = (C.Rarity[definition.rarity] or C.White):Lerp(C.White, 0.45)
+			name.TextColor3 = (C.Rarity[definition.look] or C.White):Lerp(C.White, 0.45)
 			level.Text = `LEVEL {hero.level}` .. (if hero.grade > 0 then `  +{hero.grade}` else "")
 			icon.Image = UiIcons.Origins[definition.origin] or ""
 			origin.Text = string.upper(definition.origin)

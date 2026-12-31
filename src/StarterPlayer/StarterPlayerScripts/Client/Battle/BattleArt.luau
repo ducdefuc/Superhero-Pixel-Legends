@@ -62,7 +62,7 @@ end
 local function addHero(list: { string }, heroId: string, ascended: boolean?, skin: string?)
 	local art = HeroArt.of(heroId, ascended, skin)
 	addFighter(list, art)
-	local base = SpriteSheets.heroes[heroId]
+	local base = HeroArt.of(heroId, false, skin)
 	if ascended and base and art ~= base then
 		for _, piece in base.ultimateEffects do
 			add(list, piece.image)

@@ -142,6 +142,8 @@ export type Scene = {
 -- about it (UltimateCatalog's LASTING and BLASTS; BattleView and DuelMenu each fill it in).
 export type Later = {
 	source: number,
+	-- The skin he wears, as the scene has it.
+	skin: string?,
 	-- What happened: the FighterProc's cue, "Blast" (a DelayedBlast) or the flock's stage (Wingmen).
 	stage: string,
 	count: number?,

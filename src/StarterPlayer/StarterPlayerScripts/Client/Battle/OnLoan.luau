@@ -5,6 +5,7 @@
 
 local FX = require(script.Parent.FighterScene)
 local SceneKeeper = require(script.Parent.SceneKeeper)
+local SkinLooks = require(script.Parent.SkinLooks)
 
 local OnLoan = { noHits = true, impactLater = true }
 
@@ -83,8 +84,9 @@ function OnLoan.play(scene: FX.Scene)
 	OnLoan.clear(layer, source)
 	local h = FX.holder(layer, "OnLoan", 1.8)
 	local over = scene.onHero(OVER)
-	for i, at in HANDS do
-		FX.pop(h, "Off", p.flash, scene.onHero(at), 0.04 * i, { from = 0.3, to = 0.95, time = 0.32, zIndex = 6 })
+	for i, name in { "backHand", "frontHand" } do
+		local hand = scene.onHero(SkinLooks.point(scene, name, HANDS[i]))
+		FX.pop(h, "Off", p.flash, hand, 0.04 * i, { from = 0.3, to = 0.95, time = 0.32, zIndex = 6 })
 	end
 	local circle = p.circle
 	if circle then
@@ -178,11 +180,12 @@ function OnLoan.update(layer: Frame, _ground: Frame, context: FX.Later)
 		return
 	end
 	local home = context.hero
+	local hand = SkinLooks.point(context, "frontHand", HANDS[2])
 	FX.throw(h, "Return", p.dart or p.shot, at, enemy.center, BACK - 0.08, 0.08, function()
 		FX.pop(h, "Hit", p.burst or p.cross, enemy.center, 0, { from = 0.3, to = 0.9, time = 0.36, zIndex = 8 })
 		if FX.standing(home) then
-			FX.throw(h, "Home", ringOf(p), enemy.center, FX.on(home, HANDS[2]), 0.26, 0.06, function()
-				FX.pop(h, "Caught", p.flash or p.twinkle, FX.on(home, HANDS[2]), 0, {
+			FX.throw(h, "Home", ringOf(p), enemy.center, FX.on(home, hand), 0.26, 0.06, function()
+				FX.pop(h, "Caught", p.flash or p.twinkle, FX.on(home, hand), 0, {
 					from = 0.3,
 					to = 0.6,
 					time = 0.24,

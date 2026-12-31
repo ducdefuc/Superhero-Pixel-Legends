@@ -1,22 +1,22 @@
 --!strict
--- BAG > GEAR > AUTO SELL (owner, 2026-12-11; first in GEAR, moved to the BAG): a grid of rarity by grade. New gear in a
--- ticked box is sold the moment it drops in a story stage, for its gems (GearConfig.SELL_GEMS). A
--- rarity's name ticks or unticks its whole row, a grade's letter its whole column. Mythic can't be
--- ticked. Each change goes to the server at once
+-- AUTO SELL's boxes, a grid of rarity by grade: BAG > GEAR > AUTO SELL (AutoSellGrid.GEAR; owner, 2026-12-11)
+-- and PETS > MY PETS > AUTO SELL (AutoSellGrid.PETS; owner, 2026-12-31). A new piece or pet in a ticked box
+-- is sold the moment it drops or hatches, for its gems. A rarity's name ticks or unticks its whole row, a
+-- grade's letter its whole column. Mythic and rarer can't be ticked. Each change goes to the server at once
 -- (`onChange` with every ticked box); the boxes follow the save when it comes back.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GearConfig = require(ReplicatedStorage.Features.Gear.GearConfig)
 local GearUpgrade = require(ReplicatedStorage.Features.Gear.GearUpgrade)
+local PetAutoSell = require(ReplicatedStorage.Features.Pets.PetAutoSell)
+local PetConfig = require(ReplicatedStorage.Features.Pets.PetConfig)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 
 local COLORS = SuperheroTheme.COLORS
-local RARITIES = GearConfig.AUTO_SELL_RARITIES
-local GRADES = GearConfig.AUTO_SELL_GRADES
 
 -- The grid's columns (shares of the panel): the rarity names, then one per grade, then the price.
 local NAME_X = 0.06
@@ -37,7 +37,21 @@ type Box = {
 	check: ImageLabel,
 }
 
+-- What a grid sells: its boxes, their keys in the save, the gems by rarity, and its words.
+export type Kind = {
+	rarities: { string },
+	grades: { string },
+	key: (rarity: string, grade: string) -> string,
+	gems: { [string]: number },
+	about: string,
+	rules: string,
+	-- The line at the bottom: with no box ticked, and what the ticked boxes sell.
+	none: string,
+	sold: string,
+}
+
 export type AutoSellGrid = {
+	kind: Kind,
 	root: Frame,
 	boxes: { [string]: Box },
 	ticked: { [string]: boolean },
@@ -47,11 +61,33 @@ export type AutoSellGrid = {
 
 local AutoSellGrid = {}
 
+AutoSellGrid.GEAR = {
+	rarities = GearConfig.AUTO_SELL_RARITIES,
+	grades = GearConfig.AUTO_SELL_GRADES,
+	key = GearUpgrade.autoSellKey,
+	gems = GearConfig.SELL_GEMS,
+	about = "TICK A BOX: NEW GEAR OF THAT RARITY AND GRADE IS SOLD THE MOMENT IT DROPS, FOR ITS GEMS.",
+	rules = "MYTHIC GEAR CAN'T BE AUTO SOLD. TAP A RARITY OR GRADE TO TICK ITS WHOLE ROW.",
+	none = "NOTHING IS AUTO SOLD: EVERY DROP GOES TO THE BAG",
+	sold = "THOSE DROPS ARE SOLD AT ONCE",
+} :: Kind
+
+AutoSellGrid.PETS = {
+	rarities = PetConfig.AUTO_SELL_RARITIES,
+	grades = PetConfig.AUTO_SELL_GRADES,
+	key = PetAutoSell.key,
+	gems = PetConfig.SELL_GEMS,
+	about = "TICK A BOX: NEW PETS OF THAT RARITY AND GRADE ARE SOLD THE MOMENT THEY HATCH, FOR THEIR GEMS.",
+	rules = "MYTHIC AND RARER PETS ARE ALWAYS KEPT. TAP A RARITY OR GRADE TO TICK ITS WHOLE ROW.",
+	none = "NOTHING IS AUTO SOLD: YOU KEEP EVERY PET YOU HATCH",
+	sold = "THOSE PETS ARE SOLD AT ONCE",
+} :: Kind
+
 local function tickedKeys(grid: AutoSellGrid): { string }
 	local keys = {}
-	for _, rarity in RARITIES do
-		for _, grade in GRADES do
-			local key = GearUpgrade.autoSellKey(rarity, grade)
+	for _, rarity in grid.kind.rarities do
+		for _, grade in grid.kind.grades do
+			local key = grid.kind.key(rarity, grade)
 			if grid.ticked[key] then
 				table.insert(keys, key)
 			end
@@ -72,9 +108,9 @@ local function paint(grid: AutoSellGrid)
 		end
 	end
 	grid.summary.Text = if count == 0
-		then "NOTHING IS AUTO SOLD: EVERY DROP GOES TO THE BAG"
-		elseif count == 1 then "1 BOX TICKED: THOSE DROPS ARE SOLD AT ONCE"
-		else `{count} BOXES TICKED: THOSE DROPS ARE SOLD AT ONCE`
+		then grid.kind.none
+		elseif count == 1 then `1 BOX TICKED: {grid.kind.sold}`
+		else `{count} BOXES TICKED: {grid.kind.sold}`
 	grid.summary.TextColor3 = if count == 0 then COLORS.Muted else COLORS.CrimsonLight
 end
 
@@ -97,7 +133,7 @@ local function label(name: string, text: string, color: Color3, position: UDim2,
 	return SuperheroTheme.text(name, text, color, position, size, parent, { strokeThickness = 1.6, zIndex = 8 })
 end
 
-function AutoSellGrid.create(parent: Frame, onChange: (keys: { string }) -> ()): AutoSellGrid
+function AutoSellGrid.create(parent: Frame, kind: Kind, onChange: (keys: { string }) -> ()): AutoSellGrid
 	local root = Instance.new("Frame")
 	root.Name = "AutoSell"
 	root.BackgroundTransparency = 1
@@ -105,28 +141,16 @@ function AutoSellGrid.create(parent: Frame, onChange: (keys: { string }) -> ()):
 	root.ZIndex = 7
 	root.Parent = parent
 
-	label("Title", "AUTO SELL", COLORS.GoldLight, UDim2.fromScale(0.04, 0.03), UDim2.fromScale(0.92, 0.075), root)
-	local about = label(
-		"About",
-		"TICK A BOX: NEW GEAR OF THAT RARITY AND GRADE IS SOLD THE MOMENT IT DROPS, FOR ITS GEMS.",
-		COLORS.OffWhite,
-		UDim2.fromScale(0.06, 0.12),
-		UDim2.fromScale(0.88, 0.05),
-		root
-	)
+	local about =
+		label("About", kind.about, COLORS.OffWhite, UDim2.fromScale(0.06, 0.035), UDim2.fromScale(0.88, 0.12), root)
 	about.TextWrapped = true
-	label(
-		"Rules",
-		"MYTHIC GEAR CAN'T BE AUTO SOLD. TAP A RARITY OR GRADE TO TICK ITS WHOLE ROW.",
-		COLORS.Muted,
-		UDim2.fromScale(0.06, 0.18),
-		UDim2.fromScale(0.88, 0.045),
-		root
-	)
+	local rules =
+		label("Rules", kind.rules, COLORS.Muted, UDim2.fromScale(0.06, 0.17), UDim2.fromScale(0.88, 0.1), root)
+	rules.TextWrapped = true
 
 	-- The header: each grade's letter, which ticks its whole column.
 	local columns: { { TextButton } } = {}
-	for index, grade in GRADES do
+	for index, grade in kind.grades do
 		local header = Instance.new("TextButton")
 		header.Name = `Grade{grade}`
 		header.Text = ""
@@ -152,6 +176,7 @@ function AutoSellGrid.create(parent: Frame, onChange: (keys: { string }) -> ()):
 	)
 
 	local grid: AutoSellGrid = {
+		kind = kind,
 		root = root,
 		boxes = {},
 		ticked = {},
@@ -159,7 +184,7 @@ function AutoSellGrid.create(parent: Frame, onChange: (keys: { string }) -> ()):
 		onChange = onChange,
 	}
 
-	for row, rarity in RARITIES do
+	for row, rarity in kind.rarities do
 		local y = FIRST_ROW_Y + (row - 1) * ROW_STEP
 		local color = COLORS.Rarity[rarity] or COLORS.Steel
 		local rowKeys: { string } = {}
@@ -178,8 +203,8 @@ function AutoSellGrid.create(parent: Frame, onChange: (keys: { string }) -> ()):
 		label("Name", string.upper(rarity), color, UDim2.fromScale(0.06, 0.18), UDim2.fromScale(0.88, 0.64), nameButton).ZIndex =
 			9
 
-		for index, grade in GRADES do
-			local key = GearUpgrade.autoSellKey(rarity, grade)
+		for index, grade in kind.grades do
+			local key = kind.key(rarity, grade)
 			table.insert(rowKeys, key)
 			local button = Instance.new("TextButton")
 			button.Name = key
@@ -217,7 +242,7 @@ function AutoSellGrid.create(parent: Frame, onChange: (keys: { string }) -> ()):
 
 		label(
 			"Price",
-			`+{GearConfig.SELL_GEMS[rarity] or 0} GEMS`,
+			`+{kind.gems[rarity] or 0} GEMS`,
 			COLORS.CyanLight,
 			UDim2.fromScale(PRICE_X, y + 0.015),
 			UDim2.fromScale(0.16, ROW_HEIGHT * 0.7),
@@ -226,7 +251,7 @@ function AutoSellGrid.create(parent: Frame, onChange: (keys: { string }) -> ()):
 	end
 
 	-- Mythic: always kept.
-	local mythicY = FIRST_ROW_Y + #RARITIES * ROW_STEP
+	local mythicY = FIRST_ROW_Y + #kind.rarities * ROW_STEP
 	local mythicColor = COLORS.Rarity.Mythic
 	local mythic = Instance.new("Frame")
 	mythic.Name = "Mythic"
@@ -245,15 +270,15 @@ function AutoSellGrid.create(parent: Frame, onChange: (keys: { string }) -> ()):
 		"ALWAYS KEPT",
 		COLORS.Muted,
 		UDim2.fromScale(FIRST_BOX_X, mythicY + 0.015),
-		UDim2.fromScale(BOX_STEP * (#GRADES - 1) + BOX_WIDTH, ROW_HEIGHT * 0.7),
+		UDim2.fromScale(BOX_STEP * (#kind.grades - 1) + BOX_WIDTH, ROW_HEIGHT * 0.7),
 		root
 	)
 
 	for index, cells in columns do
 		local header = cells[1]
 		local keys: { string } = {}
-		for _, rarity in RARITIES do
-			table.insert(keys, GearUpgrade.autoSellKey(rarity, GRADES[index]))
+		for _, rarity in kind.rarities do
+			table.insert(keys, kind.key(rarity, kind.grades[index]))
 		end
 		header.Activated:Connect(function()
 			toggle(grid, keys)

@@ -13,6 +13,7 @@ local PetStats = require(F.Pets.PetStats)
 local SkinDefinitions = require(F.Skins.SkinDefinitions)
 local Skins = require(F.Skins.Skins)
 local LootBags = require(F.Bag.LootBags)
+local ShopConfig = require(F.Shop.ShopConfig)
 local Sheets = require(F.Sprites.SpriteSheets)
 local Icons = require(F.UI.UiIcons)
 local Kit = require(script.Parent.Parent.UI.MenuKit)
@@ -29,7 +30,7 @@ local green = Color3.fromRGB(100, 255, 177)
 local blue = Color3.fromRGB(135, 217, 255)
 local muted = Color3.fromRGB(172, 189, 218)
 local red = Color3.fromRGB(255, 116, 124)
-local tabs = { "Heroes", "Gear", "Pets", "Eggs", "Bags" }
+local tabs = { "Heroes", "Gear", "Pets", "Eggs", "Bags", "Passes" }
 local PAGE_SIZE = 8
 
 local function label(
@@ -106,7 +107,7 @@ local function describe(item: Item): (string, string, string, string)
 			`{PetStats.grade(q)}  {r}★`,
 			roll .. "   " .. PetStats.describePassive(id, q, r)
 	elseif item.kind == "Heroes" then
-		return Heroes[id].name, Heroes[id].rarity, `x{item.count}`, "UNOPENED HERO COPY"
+		return Heroes[id].name, Heroes[id].look, `x{item.count}`, "UNOPENED HERO COPY"
 	elseif item.kind == "Skins" then
 		local name, rarity = Skins.item(id)
 		local wearer = string.upper(Heroes[SkinDefinitions[id].hero].name)
@@ -114,6 +115,9 @@ local function describe(item: Item): (string, string, string, string)
 	elseif item.kind == "Bags" then
 		local bag = LootBags.byId[id]
 		return bag.name, "Legendary", `x{item.count}`, `UNOPENED {bag.from} LOOT BAG`
+	elseif item.kind == "Passes" then
+		local pass = ShopConfig.PASSES[id]
+		return pass.name, ShopConfig.PASS_RARITY, `x{item.count}`, `UNUSED GAMEPASS\n{pass.blurb}`
 	end
 	return "Pet Egg", "Rare", `x{item.count}`, "UNHATCHED PET EGG"
 end
@@ -153,6 +157,8 @@ local function tile(
 		art.Image = if pet then pet.portrait.image else ""
 	elseif item.kind == "Bags" then
 		art.Image = LootBags.byId[id].icon
+	elseif item.kind == "Passes" then
+		art.Image = Icons.ShopArt.Passes[id]
 	else
 		art.Image = Icons.Pets.EggIcon
 	end
@@ -314,9 +320,9 @@ function Menu.create(parent: Frame)
 				name,
 				if name == "Bags" then "LOOT BAGS" else string.upper(name),
 				if tab == name then Theme.BUTTONS.Gold else Theme.BUTTONS.Cobalt,
-				0.008 + (i - 1) * 0.154,
+				0.008 + (i - 1) * 0.128,
 				0.353,
-				0.145,
+				0.121,
 				0.076,
 				function()
 					tab, page, selected = name, 1, nil
@@ -335,7 +341,7 @@ function Menu.create(parent: Frame)
 		end)
 		if #filtered == 0 then
 			local msg = if tab == "Heroes"
-				then "NO UNOPENED SECRET OR DIVINE HEROES, OR UNUSED SKINS"
+				then "NO UNOPENED HEROES OR UNUSED SKINS"
 				elseif tab == "Gear" or tab == "Pets" then "NO UNEQUIPPED " .. string.upper(tab)
 				else "NO " .. string.upper(tab) .. " TO TRADE"
 			label(body, "Empty", msg, muted, 0.08, 0.535, 0.84, 0.043)
@@ -366,8 +372,8 @@ function Menu.create(parent: Frame)
 		local name, rarity, badge, details = describe(item)
 		local info = if fromPartner then "RECEIVE" else string.upper(rarity)
 		label(body, "Item", string.upper(name) .. "  " .. badge, C.White, 0.01, 0.715, 0.515, 0.043, true)
-		-- Gear is one of a kind, so its stats can use the room the quantity buttons take for a stack.
-		local wide = if item.kind == "Gear" then 0.8 else 0.515
+		-- The quantity buttons take their room only for the player's own stack.
+		local wide = if item.count > 1 and not fromPartner then 0.515 else 0.8
 		local tall = string.find(details, "\n", 1, true) ~= nil
 		label(
 			body,

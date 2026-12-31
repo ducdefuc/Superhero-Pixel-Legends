@@ -12,6 +12,7 @@
 local BattleLayout = require(script.Parent.BattleLayout)
 local FighterScene = require(script.Parent.FighterScene)
 local SceneClock = require(script.Parent.SceneClock)
+local SkinLooks = require(script.Parent.SkinLooks)
 
 type Scene = FighterScene.Scene
 type Spot = FighterScene.Spot
@@ -84,9 +85,12 @@ function BladeField.play(scene: Scene)
 	local height = scene.hero.height
 	local home = scene.home()
 	local up = UDim2.fromScale(0, -LIFT * height)
-	local hands = { scene.onHero(BACK_HAND) + up, scene.onHero(FRONT_HAND) + up }
+	local hands = {
+		scene.onHero(SkinLooks.point(scene, "backHand", BACK_HAND)) + up,
+		scene.onHero(SkinLooks.point(scene, "frontHand", FRONT_HAND)) + up,
+	}
 	local palm = hands[2]
-	local crown = scene.onHero(CROWN) + up
+	local crown = scene.onHero(SkinLooks.point(scene, "crown", CROWN)) + up
 
 	-- The enemies front to back across the screen.
 	local order = {}

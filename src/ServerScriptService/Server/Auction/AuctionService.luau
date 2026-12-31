@@ -8,7 +8,7 @@ local studio = game:GetService("RunService"):IsStudio()
 local A = RS.Features.Auction
 local C = require(A.AuctionConfig)
 local Rules = require(A.AuctionRules)
-local LISTED = `LISTED FOR {Rules.lasts()}`
+local LISTED = "LISTED FOR "
 local Tradeable = require(A.Tradeable)
 local Products = require(RS.Features.Shop.ShopConfig)
 local VipRules = require(RS.Features.Shop.VipRules)
@@ -248,8 +248,18 @@ local function act(p: Player, op: string, arg: any, profile: any): string
 		return ""
 	elseif op == "List" or op == "Relist" then
 		local key = Http:GenerateGUID(false)
-		local lot, reason =
-			Progress.reserve(d, p.UserId, key, id, arg.count, arg.price, op == "Relist", os.time(), arg.wearer)
+		local lot, reason = Progress.reserve(
+			d,
+			p.UserId,
+			key,
+			id,
+			arg.count,
+			arg.price,
+			arg.lasts,
+			op == "Relist",
+			os.time(),
+			arg.wearer
+		)
 		if not lot then
 			return reason or "ITEM UNAVAILABLE"
 		end
@@ -257,6 +267,7 @@ local function act(p: Player, op: string, arg: any, profile: any): string
 		if lot.item.equipped then
 			Battle.refresh(p)
 		end
+		local lasts = lot.ends - lot.at
 		local ready = saved(p, profile, key)
 		local accepted = ready and store.list(lot)
 		if Data.ownSave(p) == d then
@@ -265,7 +276,10 @@ local function act(p: Player, op: string, arg: any, profile: any): string
 				Battle.refresh(p)
 			end
 		end
-		return if accepted then LISTED elseif not ready then busy else "AUCTION HOUSE FULL. TRY AGAIN"
+		return if accepted
+			then LISTED .. Rules.lasts(lasts)
+			elseif not ready then busy
+			else "AUCTION HOUSE FULL. TRY AGAIN"
 	elseif op == "Cancel" then
 		if not d.auction.listings[id] or d.auction.pending == id then
 			return "LISTING UNAVAILABLE"
@@ -387,7 +401,8 @@ local function request(p: Player, op: any, arg: any)
 		return
 	end
 	Data.changed(p)
-	remote:FireClient(p, "Done", result, ok and (result == "BID PLACED" or result == LISTED or result == ""))
+	local listed = string.sub(result, 1, #LISTED) == LISTED
+	remote:FireClient(p, "Done", result, ok and (result == "BID PLACED" or listed or result == ""))
 	if op == "Bid" or op == "List" or op == "Relist" or op == "Cancel" then
 		sync(p)
 	else

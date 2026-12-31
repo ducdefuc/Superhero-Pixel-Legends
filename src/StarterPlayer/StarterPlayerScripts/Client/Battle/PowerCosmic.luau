@@ -12,6 +12,7 @@
 local BattleLayout = require(script.Parent.BattleLayout)
 local FighterScene = require(script.Parent.FighterScene)
 local SceneClock = require(script.Parent.SceneClock)
+local SkinLooks = require(script.Parent.SkinLooks)
 
 type Scene = FighterScene.Scene
 type Spot = FighterScene.Spot
@@ -51,6 +52,8 @@ local DROP_GAP = 0.08
 local PowerCosmic = {}
 
 function PowerCosmic.play(scene: Scene)
+	local handAt = SkinLooks.point(scene, "hand", HAND)
+	local boardBack = SkinLooks.point(scene, "boardBack", BOARD_BACK)
 	local pieces = scene.pieces
 	local height = scene.hero.height
 	local home = scene.home()
@@ -84,7 +87,7 @@ function PowerCosmic.play(scene: Scene)
 	end
 	-- When his hand is AHEAD in front of an enemy.
 	local function blastTime(spot: Spot): number
-		local x = math.clamp(spot.feet.X.Scale - (AHEAD + HAND.X) * across, startX, endX)
+		local x = math.clamp(spot.feet.X.Scale - (AHEAD + handAt.X) * across, startX, endX)
 		return passStart + (x - startX) / (endX - startX) * passTime
 	end
 
@@ -92,7 +95,7 @@ function PowerCosmic.play(scene: Scene)
 	local flyer = FighterScene.flyer(holder, scene.poses.ultimate, home)
 	scene.setHidden(true, flyer)
 	local frame = flyer.frame
-	local hand = FighterScene.fromFeet(home, height, HAND)
+	local hand = FighterScene.fromFeet(home, height, handAt)
 	for spark = 1, SPARKS do
 		local turn = math.rad(spark * 360 / SPARKS + 15)
 		local from = hand + UDim2.fromScale(math.cos(turn) * RADIUS * across, math.sin(turn) * RADIUS * height)
@@ -126,7 +129,7 @@ function PowerCosmic.play(scene: Scene)
 		holder,
 		"Kickoff",
 		pieces.star,
-		FighterScene.fromFeet(home, height, BOARD_BACK),
+		FighterScene.fromFeet(home, height, boardBack),
 		passStart,
 		{ from = 0.4, to = 1, time = 0.3, zIndex = 3 }
 	)
@@ -172,14 +175,14 @@ function PowerCosmic.play(scene: Scene)
 		-- Made (all but see-through) during the charge, so its picture is drawn by the kick-off.
 		local label = FighterScene.image("Comet", comet, 3, holder)
 		label.AnchorPoint = Vector2.new(1, 0.5)
-		label.Position = FighterScene.fromFeet(home, height, BOARD_BACK)
+		label.Position = FighterScene.fromFeet(home, height, boardBack)
 		label.ImageTransparency = 0.98
 		local thick = comet.size.Y.Scale
 		FighterScene.after(holder, passStart, function()
 			label.ImageTransparency = 0
 			FighterScene.travel(holder, passTime, function(t: number)
-				local back = FighterScene.fromFeet(feetAt(passStart + t * passTime), height, BOARD_BACK)
-				local long = math.min(TAIL * across, back.X.Scale - (home.X.Scale + BOARD_BACK.X * across) + 0.01)
+				local back = FighterScene.fromFeet(feetAt(passStart + t * passTime), height, boardBack)
+				local long = math.min(TAIL * across, back.X.Scale - (home.X.Scale + boardBack.X * across) + 0.01)
 				label.Position = back
 				label.Size = UDim2.fromScale(long, thick)
 			end)
@@ -188,7 +191,7 @@ function PowerCosmic.play(scene: Scene)
 		end)
 		for drop = 0, math.floor(passTime / DROP_GAP) do
 			local at = passStart + drop * DROP_GAP
-			local back = FighterScene.fromFeet(feetAt(at), height, BOARD_BACK)
+			local back = FighterScene.fromFeet(feetAt(at), height, boardBack)
 			FighterScene.throw(
 				holder,
 				"Drop",
@@ -209,7 +212,7 @@ function PowerCosmic.play(scene: Scene)
 		local spot: Spot = scene.targets[index]
 		local isLast = rank == count
 		local at = blastTime(spot)
-		local from = FighterScene.fromFeet(feetAt(at), height, HAND)
+		local from = FighterScene.fromFeet(feetAt(at), height, handAt)
 		local ribs = FighterScene.fromFeet(spot.feet, height, Vector2.new(0, RIBS))
 		local landAt = at + BLAST_TIME
 		lastHit = math.max(lastHit, landAt)

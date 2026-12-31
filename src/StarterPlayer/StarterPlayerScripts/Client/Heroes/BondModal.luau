@@ -123,9 +123,9 @@ local function refresh(popup: BondModal)
 	-- Portrait & rarity
 	local art = HeroArt.of(heroId, hero.ascended, hero.skin)
 	popup.portrait.Image = if art then art.card.image else ""
-	SuperheroTheme.styleRarityRim(popup.rimGradient, def.rarity)
-	SuperheroTheme.styleRarityPlate(popup.plateGradient, def.rarity)
-	SuperheroTheme.styleRarityGlow(popup.stageGlow, def.rarity, true)
+	SuperheroTheme.styleRarityRim(popup.rimGradient, def.look)
+	SuperheroTheme.styleRarityPlate(popup.plateGradient, def.look)
+	SuperheroTheme.styleRarityGlow(popup.stageGlow, def.look, true)
 
 	popup.nameLabel.Text = string.upper(HeroStats.displayName(heroId, hero.ascended))
 	popup.nameLabel.TextColor3 = Skins.color(heroId, hero.skin):Lerp(COLORS.White, 0.35)

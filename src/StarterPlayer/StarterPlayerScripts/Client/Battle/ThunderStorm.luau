@@ -6,6 +6,7 @@
 
 local FighterScene = require(script.Parent.FighterScene)
 local SceneClock = require(script.Parent.SceneClock)
+local SkinLooks = require(script.Parent.SkinLooks)
 
 type Scene = FighterScene.Scene
 
@@ -29,7 +30,7 @@ function ThunderStorm.play(scene: Scene)
 	local holder = FighterScene.holder(scene.effectLayer, "ThunderStorm", 2.5)
 	local ground = FighterScene.holder(scene.groundLayer, "ThunderStorm", 2.5)
 	scene.holdPose(POSE_TIME)
-	FighterScene.pop(holder, "SkyBolt", pieces.skyBolt, scene.onHero(HAMMER), 0, {
+	FighterScene.pop(holder, "SkyBolt", pieces.skyBolt, scene.onHero(SkinLooks.point(scene, "hammer", HAMMER)), 0, {
 		anchor = Vector2.new(0.5, 1),
 		from = 1,
 		to = 1,

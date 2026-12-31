@@ -24,6 +24,8 @@ local LimitedEvents: { [string]: Window } = {
 	-- docs/EMPEROR_GOD.md. The dates are a proposal until the owner confirms them: 14 days from the
 	-- second ASGARDIAN RIVALS ends.
 	EmperorGod = window(2026, 12, 27, 14),
+	-- docs/NEW_YEAR_EVENT.md. 7 January is its last day (owner).
+	NewYear = window(2026, 12, 31, 8),
 }
 
 return LimitedEvents

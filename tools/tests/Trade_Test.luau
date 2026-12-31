@@ -247,6 +247,41 @@ return function(t)
 		t.expect.truthy(h.y.skinItems[skin] == 6 and next(h.y.skins) == nil)
 		t.expect.truthy(h.y.heroItems[skin] == nil and h.x.eggs == 11)
 	end)
+	t.test("sealed gamepasses change hands sealed, and one that's on stays", function()
+		local h, a, b = pair()
+		h.x.passes.VIP, h.x.passItems.VIP, h.x.passItems.SkipFight = "Gift", 2, 1
+		h.y.passItems.VIP = 1
+		h.start()
+		h.send(a, "Edit", "PassVIP", 3)
+		t.expect.truthy(#a.State.mine == 0)
+		h.send(a, "Edit", "PassVIP", 2)
+		h.send(a, "Edit", "PassSkipFight", 1)
+		h.send(b, "Edit", "Egg", 1)
+		h.send(a, "Ready")
+		h.send(b, "Ready")
+		h.now += Config.REVIEW_SECONDS
+		h.send(a, "Confirm")
+		h.send(b, "Confirm")
+		t.expect.truthy(h.settled == 1 and a.End.message == "TRADE COMPLETE")
+		t.expect.truthy(next(h.x.passItems) == nil and h.x.passes.VIP == "Gift")
+		t.expect.truthy(h.y.passItems.VIP == 3 and h.y.passItems.SkipFight == 1 and next(h.y.passes) == nil)
+		t.expect.truthy(h.y.heroItems.VIP == nil and h.y.skinItems.VIP == nil and h.x.eggs == 11)
+		local d = save()
+		d.passes.VIP = "Bought"
+		for _, item in Inventory.list(d) do
+			t.expect.truthy(item.kind ~= "Passes")
+		end
+	end)
+	t.test("a sealed gamepass whose trade falls through comes back", function()
+		local d = save()
+		d.passItems.VIP = 1
+		local item = { key = "PassVIP", kind = "Passes", id = "VIP", count = 1 }
+		t.expect.truthy(Inventory.check(d, { item }, {}) == nil)
+		Inventory.reserve(d, "off", { item }, {})
+		t.expect.truthy(d.passItems.VIP == nil and not Progress.usePassItem(d, "VIP"))
+		t.expect.truthy(Inventory.resolve(d, "off", false) and d.passItems.VIP == 1)
+		t.expect.truthy(Progress.usePassItem(d, "VIP") and Inventory.check(d, { item }, {}) ~= nil)
+	end)
 	t.test("a sealed skin whose trade falls through comes back", function()
 		local d = save()
 		local item = { key = "S" .. skin, kind = "Skins", id = skin, count = 2 }

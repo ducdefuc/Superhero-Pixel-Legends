@@ -299,12 +299,15 @@ local GuildConfig = {
 
 	-- THE GUILD RACE (owner, 2026-12-30: "the boss fights should also be guild accumulations and guilds vs guilds"): the
 	-- damage of all of a guild's members to the week's boss, against every other guild's, Monday to Monday. What the
-	-- places get, each member who fought RACE_FIGHTS times in it once. The table is the owner's (2026-12-30); a guild
-	-- gets the first row it's in, and the last one is for everyone.
+	-- places get, each member who fought RACE_FIGHTS times in it once. The amounts are the owner's (2026-12-30) and so
+	-- are the places (2026-12-31: #1, #2, #3 and #4-10 in place of #1, #2-10 and #11-100). #3 pays what #2-10 did and
+	-- #4-10 what #11-100 did; that, and #2's amounts halfway between #1 and #3, are proposals. A guild gets the first
+	-- row it's in, and the last one is for everyone.
 	RACE = {
 		{ name = "#1", to = 1, prize = { bags = 30, mythicTokens = 20, gems = 1_000_000, tokens = 400 } },
-		{ name = "#2-10", to = 10, prize = { bags = 25, mythicTokens = 16, gems = 750_000, tokens = 350 } },
-		{ name = "#11-100", to = 100, prize = { bags = 20, mythicTokens = 12, gems = 500_000, tokens = 300 } },
+		{ name = "#2", to = 2, prize = { bags = 28, mythicTokens = 18, gems = 875_000, tokens = 375 } },
+		{ name = "#3", to = 3, prize = { bags = 25, mythicTokens = 16, gems = 750_000, tokens = 350 } },
+		{ name = "#4-10", to = 10, prize = { bags = 20, mythicTokens = 12, gems = 500_000, tokens = 300 } },
 		{ name = "TOP 10%", share = 10, prize = { bags = 12, mythicTokens = 6, gems = 250_000, tokens = 150 } },
 		{ name = "TOP 25%", share = 25, prize = { bags = 6, mythicTokens = 3, gems = 120_000, tokens = 75 } },
 		{ name = "TOP 50%", share = 50, prize = { bags = 4, mythicTokens = 2, gems = 60_000, tokens = 50 } },
@@ -583,8 +586,8 @@ local GuildConfig = {
 	-- Guilds the skyline picks from, and how many stand on one screen.
 	BROWSE = 60,
 	SKYLINE = 5,
-	-- The race's places that are known one by one (RACE's last `to`; a store's page holds 100), and the guilds its list
-	-- shows.
+	-- The race's places that are known one by one (at least RACE's last `to`; a store's page holds 100), and the guilds
+	-- its list shows.
 	RACE_PLACES = 100,
 	RACE_SHOWN = 25,
 	-- Counting everyone in a race: how many pages of 100 at most, seconds between two counts while it goes on, and

@@ -185,6 +185,7 @@ return {
 		GodKiller = "Assassin",
 		GravelmanHero = "Standard",
 		GreenImp = "Standard",
+		HappyHogan = "Standard",
 		Hellene = "Sniper",
 		InfinityMadRobot = "Standard",
 		InsectMan = "Bruiser",

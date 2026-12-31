@@ -50,8 +50,10 @@ export type Numbers = {
 	waiting: number,
 	-- Seconds until the next day.
 	left: number,
-	-- Whether the player has the 2x Playtime Streak pass (`waiting` counts it already), and what it costs.
+	-- Whether the player has the 2x Playtime Streak pass (`waiting` counts it already), whether a sealed one waits in the
+	-- BAG, and what it costs.
 	doubled: boolean,
+	sealed: boolean,
 	price: number,
 }
 
@@ -271,7 +273,10 @@ function PlaytimeMenu.create(layer: Frame, counter: GuiObject, onClaim: () -> ()
 		local claimed = numbers.reached and numbers.waiting <= 0
 		local times = if numbers.doubled then ShopConfig.PLAYTIME_TIMES else 1
 		buy.root.Visible = not numbers.doubled
-		buy.setText(`2X GEMS\nR$ {SuperheroTheme.withCommas(numbers.price)}`)
+		buy.setText(
+			`2X GEMS\n{if numbers.sealed then "USE IN BAG" else `R$ {SuperheroTheme.withCommas(numbers.price)}`}`
+		)
+		buy.setPalette(if numbers.sealed then MoreKit.PALETTES.Gold else MoreKit.PALETTES.Green)
 		doubledLabel.Visible = numbers.doubled
 		for day, step in steps do
 			step.pay.Text = SuperheroTheme.withCommas(GEMS[day] * times)

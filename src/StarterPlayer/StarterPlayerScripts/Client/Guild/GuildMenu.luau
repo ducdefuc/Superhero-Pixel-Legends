@@ -67,6 +67,7 @@ type Menu = {
 	refused: (reason: string) -> (),
 	openBag: (bagId: string) -> (),
 	openWar: () -> (),
+	openPass: () -> (),
 }
 
 local GuildMenu = {}
@@ -139,6 +140,13 @@ function GuildMenu.openWar()
 	end
 end
 
+-- The GUILD PASS, from its card in the shop, where BACK leads again. Without a guild it can be looked at all the same.
+function GuildMenu.openPass()
+	if menu then
+		menu.openPass()
+	end
+end
+
 -- Whether the boss and the pass are open for this player (testers have them while the server doesn't know the season).
 function GuildMenu.live(): boolean
 	local clock = GuildRules.clock(VipSeason.now())
@@ -154,10 +162,16 @@ function GuildMenu.waiting(view: PlayerView): boolean
 end
 
 -- `onStart`: a fight comes up, so every other menu closes. `onClose`: the player closed it. `restricted`: whether Roblox
--- keeps paid random items from them. `onVip`: the shop at the VIP pass, instead of this menu.
+-- keeps paid random items from them. `onVip`: the shop at the VIP pass, instead of this menu; `onShop`: at its passes.
 function GuildMenu.create(
 	menuLayer: Frame,
-	callbacks: { onStart: () -> (), onClose: () -> (), restricted: () -> boolean, onVip: () -> () }
+	callbacks: {
+		onStart: () -> (),
+		onClose: () -> (),
+		restricted: () -> boolean,
+		onVip: () -> (),
+		onShop: () -> (),
+	}
 )
 	local player = Players.LocalPlayer
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -286,7 +300,10 @@ function GuildMenu.create(
 			page.clock()
 		end
 	end
+	-- The shop's card led to the pass.
+	local fromShop = false
 	local function show(name: PageName)
+		fromShop = fromShop and name == "Trophy"
 		current = name
 		loading.Visible = false
 		for other, page in pages do
@@ -394,6 +411,13 @@ function GuildMenu.create(
 			shopRemote:FireServer("BuyBossTickets", packId)
 		end,
 		buyVip = callbacks.onVip,
+		leavePass = function()
+			if fromShop then
+				callbacks.onShop()
+			else
+				show("Headquarters")
+			end
+		end,
 		scale = scale,
 	}
 	local skyline = Skyline.create(pagesFrame, menuLayer, context)
@@ -477,6 +501,7 @@ function GuildMenu.create(
 	end
 
 	local function open()
+		fromShop = false
 		root.Visible = true
 		SoundPlayer.play("ui_modal_open")
 		home()
@@ -502,7 +527,7 @@ function GuildMenu.create(
 				-- In or out of a guild: the other half of this menu.
 				inspectWindow.hide()
 				if value then
-					show("Headquarters")
+					show(if fromShop then "Trophy" else "Headquarters")
 				else
 					hide()
 					root.Visible = true
@@ -674,6 +699,14 @@ function GuildMenu.create(
 			open()
 			if context.guild then
 				show("War")
+			end
+		end,
+		openPass = function()
+			open()
+			fromShop = true
+			-- With a guild that isn't here yet the doors open first ("Guild" above).
+			if context.guild or (context.view and context.view.guild.id == "") then
+				show("Trophy")
 			end
 		end,
 	}

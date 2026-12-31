@@ -41,6 +41,57 @@ Crimson Beast's slashes, aura and swords are black, gold and steel since 2026-12
 (`Superhero-Pixel-Legends-old-art/README.md`, the folder next to this one). His clothes stay red. Scarlet Hex's hits
 are orange explosions since the same day; her magic and symbols stay scarlet.
 
+## The New Year skins (2026-12-31)
+
+Twenty-one skins, one for every Mythic hero, all sent on the same day, from the owner's own sheets (`src/assets/Skins/new_year/`). **The owner's answers:** R$ 299 each;
+the event ends 7 January 2027. **How players get them:** in the New Year event's own window, bought or, nearly impossibly, from a
+firework (`docs/NEW_YEAR_EVENT.md`, with their products). They aren't in the SHOP.
+
+**The twenty-second is Happy New Homan** (`HappyHoganNewYear`), for the event's own LIMITED hero, Happy Homan (`HappyHogan`):
+R$ 499, or in his bundle. He doesn't ascend, so it has one sheet. In it he throws fireworks and firecrackers instead of burgers
+(`docs/NEW_SECRETS.md`). The champagne on its sheet isn't used (owner). The rest of this section is about the other 21.
+
+**Look at the outfit before every upload.** On 2026-12-31 Roblox gave the owner's account a warning for sexual content over
+Jean Gravy's, in the strapless dress it was first drawn in, while its pictures were being uploaded. The owner drew her a
+new one with a high collar: that's `jean_gravy.webp` now, cut as it is, and the first drawing isn't in the repo any
+more. **Never cut or upload `hellene.webp` or `storm_mutant.webp` themselves,** only their `_covered.png`. The owner
+looked at all of them after that ("upload all, they all pass"), and every picture is up since the same day.
+
+- **Two dresses are covered up:** `tools/skins/cover_new_year.py` writes `<sheet>_covered.png` from the owner's own
+  sheet, which stays as it was. Hellene and Storm Mutant lost the neckline and the skirt's slit (Claude's choice; the
+  owner: "the rest is good now with your fixes").
+- **Two sheets each.** These are the first skins for heroes that ascend, so besides `<id>` each has `<id>_A`: the same
+  poses with the ascended ultimate's pieces. `HeroArt.id` picks it.
+- **Pieces the sheets lack** are recolored from the hero's own: `tools/skins/make_new_year_pieces.py`.
+- **Shades, tints and hand positions** in the scenes' code: `Client/Battle/SkinLooks.luau`. A scene's later stages know
+  the skin too (`FighterScene.Later.skin`, in battles and in duels).
+- **A skin without its art stays out of sight:** the SKINS window only lists skins whose art is up (`HeroArt.skins`).
+- **Names and colors** are Claude's proposals. All are 25% stronger, like the others.
+
+| Skin | Hero | Id |
+|---|---|---|
+| Midnight Smash | Angry Hero | `AngryHeroNewYear` |
+| Golden Phoenix | Jean Gravy | `JeanGravyNewYear` |
+| Countdown Machine | Mad Robot | `MadRobotNewYear` |
+| Golden Comet | Metal Surfer | `MetalSurferNewYear` |
+| Midnight Thunder | Thunder Hero | `ThunderHeroNewYear` |
+| Twelfth Hour | Sorcerer Hero | `SorcererHeroNewYear` |
+| Burning Midnight | Skull Rider | `SkullRiderNewYear` |
+| First Light | Quantum Light | `QuantumLightNewYear` |
+| Firework Storm | Storm Mutant | `StormMutantNewYear` |
+| Golden Mind | Mind Professor | `MindProfessorNewYear` |
+| Midnight Queen | Hellene | `HelleneNewYear` |
+| Golden Gala | Ring Hero | `RingHeroNewYear` |
+| Last Second | Conqueror | `ConquerorNewYear` |
+| Black Tie Unit | Senti Robot | `SentiRobotNewYear` |
+| Ring It In | Canto | `CantoHeroNewYear` |
+| Golden Hour | Living Beam | `LivingBeamHeroNewYear` |
+| Party Crasher | Wonder Skroll | `WonderSkrollHeroNewYear` |
+| Big Bash | Abom | `AbomHeroNewYear` |
+| Short Fuse | Red Angry Hero | `RedAngryHeroHeroNewYear` |
+| Grand Toast | Exudos | `ExudosHeroNewYear` |
+| Crystal Countdown | Mole Guy & Gaginto | `MoleGuyGagintoHeroNewYear` |
+
 ## What's sold
 
 - **A skin: R$ 499,** always, in SKINS. It can be bought as a GIFT.
@@ -86,7 +137,8 @@ are orange explosions since the same day; her magic and symbols stay scarlet.
 1. Its sheet: an entry in `tools/sprites/heroes.json`, cut, uploaded and written like a hero's
    (`tools/sprites/README.md`), with every ultimate piece its hero has.
 2. An entry in `SkinDefinitions`, a line in `EventOffers`' `SKINS`, and a look in `OfferLooks`.
-3. Its scene's `SKIN_LOOKS`, if the ultimate has colors in its code.
+3. Its scene's `SKIN_LOOKS`, if the ultimate has colors in its code, or a line in `SkinLooks.luau` for a shade, a tint or
+   where its hands are. A hero that ascends needs a second sheet, `<id>_A`, with the ascended ultimate's pieces.
 4. `verify_skins.luau`: its hero in `HEROES`. **A new bundle changes the rotation:** the turn is counted from
    `FIRST_WEEK`, so with a seventh bundle other weeks fall on other skins. Move `FIRST_WEEK` so that the running week
    keeps its skin. A line in `SKINS` without a `bundleProductId` leaves the weeks alone. The row under the banner in
@@ -133,4 +185,5 @@ second, who may buy, using, wearing, trading and loading, and that the arena's i
 | The whole update before publishing | 2026-12-27: all 21 `_Test` scripts (251 tests) and all 42 `verify` scripts pass, but for `verify_rarity`'s 12 old misses (`docs/NEW_HEROES.md`). All 160 new images are through moderation |
 | GET SKIN, the tags, SKINS after LIMITED, the new cards, no owned or bag lines | Built 2026-12-28 and tested in Studio the same day: the changed verify scripts pass (`verify_skins` 2138 checks). Seen on screen: GET SKIN opening the shop on that skin, the tags on SHOP, LIMITED and SKINS, the new cards, and the token shop's skin bought twice (two copies in the BAG). Not seen on a phone-sized screen |
 | Slayer of Gods in SKINS | Built 2026-12-28, not published yet. `verify_skins` (2,172 checks), the receipts (204) and the event's menus (405) pass in Studio. Seen: GET SKIN on God Killer opening the shop on it, seven cards at desktop size and on the smallest phone, a copy in the BAG, and the arena's RANKS as before |
+| The New Year skins | All twenty-one cut, coded and uploaded 2026-12-31. `verify_skins` (3,065 checks) passes in Studio. All 42 ultimates ran in the TEST LAB with the skins' shades and hand positions before the upload; with their own pictures all 21 fought in Infinite with AUTO on, without an error. All 42 ultimates, normal and ascended, were then filmed with the final pictures and looked at one by one: nothing missing or off. None was tried in a duel. Sold in the New Year event (`docs/NEW_YEAR_EVENT.md`). Happy New Homan came the same day: `verify_skins` passes with him (3,070 checks), and his ultimate was filmed and looked at |
 | Not tested | A purchase with real Robux, and a gift, trade or auction of one between two players on screen |

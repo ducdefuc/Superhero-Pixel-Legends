@@ -3,6 +3,7 @@
 -- them. The two rock fists, as big as he is, clap the whole line together, and they're flat.
 
 local FX = require(script.Parent.FighterScene)
+local SkinLooks = require(script.Parent.SkinLooks)
 
 local KnuckleSandwich = {}
 
@@ -55,7 +56,8 @@ function KnuckleSandwich.play(scene: FX.Scene)
 	local ready = OUT + STRETCH + HOLD
 	scene.holdPose(ready + SECOND + 0.9)
 
-	local low, high = scene.onHero(Vector2.new(0.35, 0.35)), scene.onHero(Vector2.new(0.15, 0.85))
+	local low = scene.onHero(SkinLooks.point(scene, "low", Vector2.new(0.35, 0.35)))
+	local high = scene.onHero(SkinLooks.point(scene, "high", Vector2.new(0.15, 0.85)))
 	local front = UDim2.fromScale(math.max(left - 0.11, low.X.Scale + 0.05), y)
 	local behind = UDim2.fromScale(math.min(right + 0.11, 0.99), y)
 	FX.pop(h, "Off", p.star, scene.hero.center, OUT - 0.06, { from = 0.3, to = 0.8, time = 0.26 })

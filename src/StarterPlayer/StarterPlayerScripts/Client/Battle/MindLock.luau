@@ -13,6 +13,7 @@
 local BattleLayout = require(script.Parent.BattleLayout)
 local FighterScene = require(script.Parent.FighterScene)
 local SceneClock = require(script.Parent.SceneClock)
+local SkinLooks = require(script.Parent.SkinLooks)
 
 type Scene = FighterScene.Scene
 type Spot = FighterScene.Spot
@@ -95,8 +96,11 @@ end
 function MindLock.play(scene: Scene)
 	local pieces = scene.pieces
 	local height = scene.hero.height
-	local head = scene.onHero(HEAD)
-	local temples = { scene.onHero(TEMPLES[1]), scene.onHero(TEMPLES[2]) }
+	local head = scene.onHero(SkinLooks.point(scene, "head", HEAD))
+	local temples = {
+		scene.onHero(SkinLooks.point(scene, "backTemple", TEMPLES[1])),
+		scene.onHero(SkinLooks.point(scene, "frontTemple", TEMPLES[2])),
+	}
 
 	local order = {}
 	for index in scene.targets do

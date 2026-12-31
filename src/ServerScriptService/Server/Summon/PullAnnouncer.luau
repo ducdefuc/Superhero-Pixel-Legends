@@ -1,5 +1,5 @@
 --!strict
--- Which Secret and Divine recruits the server's chat hears about, and when (owner, 2026-12-23). The
+-- Which Secret and Divine recruits the chat of every server hears about, and when (owner, 2026-12-23). The
 -- pulls come from the server's own rolls and wait here in the order they're revealed. The player's
 -- screen only says "the next one has been shown" (SummonService's "Revealed"), so the chat never
 -- spoils a reveal, and a client can neither name a hero nor announce one it didn't pull. Pulls that
@@ -22,7 +22,7 @@ export type Announcer = {
 
 local PullAnnouncer = {}
 
--- `announce` tells everyone in the server about one pull.
+-- `announce` tells everyone about one pull (GlobalPulls).
 function PullAnnouncer.new(announce: (player: Player, heroId: string) -> ()): Announcer
 	local waiting: { [Player]: { string } } = {}
 

@@ -21912,6 +21912,200 @@
         "floor": 2.4
       }
     },
+    "HappyHogan": {
+      "source": "src/assets/Heroes/Support/Secret/happy_hogan.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          11,
+          1,
+          7,
+          29
+        ],
+        [
+          12,
+          2,
+          8,
+          13,
+          23,
+          30
+        ]
+      ],
+      "attack": [
+        14,
+        3,
+        9,
+        15,
+        16,
+        24
+      ],
+      "ultimate": {
+        "parts": [
+          17
+        ],
+        "box": [
+          556,
+          0,
+          731,
+          282
+        ],
+        "without": [
+          726,
+          130,
+          735,
+          156
+        ],
+        "also": [
+          4,
+          5,
+          18,
+          19,
+          25,
+          27
+        ]
+      },
+      "hit": {
+        "parts": [
+          17
+        ],
+        "box": [
+          731,
+          0,
+          918,
+          282
+        ],
+        "also": [
+          6,
+          10,
+          20,
+          21,
+          28
+        ]
+      },
+      "death": [
+        26,
+        22
+      ],
+      "displayScale": 1.12,
+      "feet": "between",
+      "effect": 38,
+      "effectWidth": 0.66,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        42,
+        31,
+        32,
+        33,
+        34,
+        41,
+        43,
+        47,
+        49,
+        50,
+        51,
+        52
+      ],
+      "hitEffectHeight": 0.62,
+      "ultimateEffects": {
+        "treat": 36,
+        "shot": 37,
+        "bite": [
+          44,
+          35
+        ],
+        "boom": [
+          42,
+          31,
+          32,
+          33,
+          34,
+          41,
+          43,
+          47,
+          49,
+          50,
+          51,
+          52
+        ],
+        "sweep": 39,
+        "star": 40,
+        "dust": [
+          45,
+          46
+        ],
+        "emblem": 62,
+        "fountain": [
+          64,
+          56,
+          65,
+          66
+        ],
+        "crown": 67,
+        "burst": [
+          71,
+          57,
+          58,
+          72
+        ],
+        "quake": [
+          86,
+          87,
+          88,
+          89
+        ],
+        "rain": [
+          76,
+          77,
+          78,
+          79,
+          80
+        ],
+        "scatter": [
+          90,
+          91,
+          92,
+          93,
+          94,
+          95,
+          96,
+          97
+        ],
+        "spark": 57
+      },
+      "ultimateEffectHeights": {
+        "treat": 0.27,
+        "bite": 0.36,
+        "boom": 0.95,
+        "sweep": 0.8,
+        "star": 0.75,
+        "dust": 0.5,
+        "emblem": 1.9,
+        "fountain": 1.3,
+        "burst": 1.7,
+        "quake": 1.35,
+        "rain": 0.8,
+        "scatter": 0.9,
+        "spark": 0.16
+      },
+      "ultimateEffectWidths": {
+        "shot": 0.5,
+        "crown": 1.0
+      },
+      "extraEffects": {
+        "source": "src/assets/Heroes/Support/Secret/happy_hogan_pieces.png",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "boxFront": 1,
+          "boxBack": 2
+        },
+        "ultimateEffectWidths": {
+          "boxFront": 0.78,
+          "boxBack": 0.767
+        }
+      }
+    },
     "MasterosSecret": {
       "source": "src/assets/Skins/masteros_skin.png",
       "alpha": 128,
@@ -22018,6 +22212,6132 @@
         "gem4": 0.34,
         "gem5": 0.34,
         "gem6": 0.34
+      }
+    },
+    "AngryHeroNewYear": {
+      "source": "src/assets/Skins/new_year/angry_hero.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          13,
+          25,
+          1,
+          6,
+          8,
+          7
+        ],
+        [
+          14,
+          20,
+          21,
+          9,
+          2
+        ]
+      ],
+      "attack": [
+        15,
+        22,
+        10,
+        11,
+        3
+      ],
+      "ultimate": [
+        16,
+        12
+      ],
+      "hit": [
+        17,
+        18,
+        23,
+        4,
+        5,
+        19
+      ],
+      "death": 24,
+      "effect": [
+        30,
+        44
+      ],
+      "effectHeight": 1.042,
+      "effectHeightScale": 2,
+      "displayScale": 1.2,
+      "feet": "between",
+      "ultimateEffects": {
+        "burst": [
+          56,
+          48
+        ],
+        "crater": [
+          62,
+          58,
+          59,
+          66,
+          61,
+          64,
+          60,
+          65,
+          63
+        ],
+        "rocks": [
+          51,
+          52,
+          53,
+          54
+        ],
+        "debris": [
+          91,
+          75,
+          76,
+          77,
+          92,
+          100,
+          93,
+          89,
+          90,
+          102,
+          101,
+          88,
+          103
+        ],
+        "dust": 57
+      },
+      "ultimateEffectHeights": {
+        "burst": 1.064,
+        "crater": 0.563,
+        "rocks": 0.948
+      },
+      "ultimateEffectWidths": {
+        "debris": 0.926,
+        "dust": 1.389
+      }
+    },
+    "AngryHeroNewYear_A": {
+      "source": "src/assets/Skins/new_year/angry_hero.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          13,
+          25,
+          1,
+          6,
+          8,
+          7
+        ],
+        [
+          14,
+          20,
+          21,
+          9,
+          2
+        ]
+      ],
+      "attack": [
+        15,
+        22,
+        10,
+        11,
+        3
+      ],
+      "ultimate": [
+        16,
+        12
+      ],
+      "hit": [
+        17,
+        18,
+        23,
+        4,
+        5,
+        19
+      ],
+      "death": 24,
+      "effect": [
+        30,
+        44
+      ],
+      "effectHeight": 1.042,
+      "effectHeightScale": 2,
+      "displayScale": 1.2,
+      "feet": "between",
+      "ultimateEffects": {
+        "core": [
+          84,
+          71
+        ],
+        "charged": [
+          85,
+          69,
+          70,
+          72,
+          73,
+          74,
+          99,
+          106,
+          107,
+          108
+        ],
+        "ring": [
+          62,
+          58,
+          59,
+          66,
+          61,
+          64,
+          60,
+          65,
+          63
+        ],
+        "surge": [
+          62,
+          58,
+          59,
+          66,
+          61,
+          64,
+          60,
+          65,
+          63
+        ],
+        "shockwave": [
+          62,
+          58,
+          59,
+          66,
+          61,
+          64,
+          60,
+          65,
+          63
+        ],
+        "vent": [
+          51,
+          52,
+          53,
+          54
+        ],
+        "gamma": [
+          56,
+          48
+        ],
+        "rock": 91,
+        "flash": [
+          82,
+          67,
+          68,
+          83,
+          104,
+          105
+        ]
+      },
+      "ultimateEffectHeights": {
+        "core": 0.75,
+        "charged": 1.088,
+        "vent": 1.183,
+        "gamma": 1.647,
+        "rock": 0.259,
+        "flash": 1.296
+      },
+      "ultimateEffectWidths": {
+        "ring": 1.639,
+        "surge": 2.667,
+        "shockwave": 4.134
+      }
+    },
+    "JeanGravyNewYear": {
+      "source": "src/assets/Skins/new_year/jean_gravy.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          5,
+          3,
+          8,
+          6,
+          9,
+          4,
+          10,
+          7
+        ],
+        [
+          11,
+          13,
+          19,
+          17,
+          44,
+          12,
+          18,
+          14,
+          16,
+          15
+        ]
+      ],
+      "attack": [
+        21,
+        20,
+        25,
+        23,
+        24,
+        26,
+        22,
+        48,
+        27,
+        45
+      ],
+      "ultimate": [
+        31,
+        1,
+        35,
+        34,
+        29,
+        36,
+        30,
+        32,
+        2,
+        28,
+        33
+      ],
+      "hit": [
+        39,
+        43,
+        38,
+        47,
+        46,
+        42,
+        37,
+        40,
+        41
+      ],
+      "death": 49,
+      "effect": 57,
+      "effectWidth": 0.654,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        61,
+        62,
+        63,
+        77
+      ],
+      "hitEffectHeight": 0.61,
+      "displayScale": 1.02,
+      "feet": "between",
+      "ultimateEffects": {
+        "wings": [
+          91,
+          92,
+          93
+        ],
+        "soar": [
+          94,
+          82,
+          95,
+          96
+        ],
+        "flight": 99,
+        "spark": [
+          86,
+          88,
+          83,
+          85,
+          89,
+          84,
+          87,
+          104,
+          103
+        ],
+        "halo": [
+          147,
+          131,
+          145,
+          132,
+          118,
+          119,
+          130,
+          148,
+          133,
+          114,
+          146,
+          120
+        ],
+        "flame": [
+          127,
+          126,
+          124,
+          139,
+          125,
+          138
+        ],
+        "wave": [
+          127,
+          126,
+          124,
+          139,
+          125,
+          138
+        ],
+        "stone": 56,
+        "feather": 55
+      },
+      "ultimateEffectHeights": {
+        "wings": 2.509,
+        "soar": 1.442,
+        "flight": 1.25,
+        "spark": 0.441,
+        "halo": 0.988,
+        "flame": 0.752,
+        "wave": 0.644,
+        "stone": 0.205,
+        "feather": 0.283
+      },
+      "ultimateEffectWidths": {}
+    },
+    "JeanGravyNewYear_A": {
+      "source": "src/assets/Skins/new_year/jean_gravy.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          5,
+          3,
+          8,
+          6,
+          9,
+          4,
+          10,
+          7
+        ],
+        [
+          11,
+          13,
+          19,
+          17,
+          44,
+          12,
+          18,
+          14,
+          16,
+          15
+        ]
+      ],
+      "attack": [
+        21,
+        20,
+        25,
+        23,
+        24,
+        26,
+        22,
+        48,
+        27,
+        45
+      ],
+      "ultimate": [
+        31,
+        1,
+        35,
+        34,
+        29,
+        36,
+        30,
+        32,
+        2,
+        28,
+        33
+      ],
+      "hit": [
+        39,
+        43,
+        38,
+        47,
+        46,
+        42,
+        37,
+        40,
+        41
+      ],
+      "death": 49,
+      "effect": 57,
+      "effectWidth": 0.654,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        61,
+        62,
+        63,
+        77
+      ],
+      "hitEffectHeight": 0.61,
+      "displayScale": 1.02,
+      "feet": "between",
+      "ultimateEffects": {
+        "rise": 90,
+        "phoenix": [
+          91,
+          92,
+          93
+        ],
+        "wings": [
+          128,
+          111,
+          143,
+          141,
+          142,
+          108,
+          106,
+          112,
+          140,
+          107,
+          113,
+          154,
+          144,
+          110
+        ],
+        "bird": [
+          137,
+          153
+        ],
+        "dive": [
+          98,
+          105
+        ],
+        "swoop": [
+          100,
+          101,
+          102
+        ],
+        "fire": [
+          127,
+          126,
+          124,
+          139,
+          125,
+          138
+        ],
+        "ember": 135,
+        "burst": [
+          129,
+          109,
+          117,
+          155,
+          156,
+          157
+        ]
+      },
+      "ultimateEffectHeights": {
+        "rise": 1.656,
+        "phoenix": 2.378,
+        "wings": 4.317,
+        "bird": 0.801,
+        "dive": 1.268,
+        "swoop": 1.352,
+        "fire": 1.311,
+        "ember": 0.261,
+        "burst": 1.171
+      },
+      "ultimateEffectWidths": {}
+    },
+    "MadRobotNewYear": {
+      "source": "src/assets/Skins/new_year/mad_robot.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          30,
+          17,
+          29,
+          2,
+          32,
+          56,
+          7,
+          31,
+          57,
+          18,
+          6,
+          55
+        ],
+        [
+          35,
+          20,
+          19,
+          60,
+          36,
+          3,
+          34,
+          59,
+          8,
+          27,
+          58,
+          4,
+          33
+        ]
+      ],
+      "attack": [
+        37,
+        21,
+        38,
+        23,
+        40,
+        62,
+        39,
+        9,
+        22,
+        61
+      ],
+      "ultimate": [
+        41,
+        11,
+        42,
+        12,
+        65,
+        44,
+        43,
+        48,
+        45,
+        46,
+        5,
+        1,
+        63,
+        13,
+        10,
+        47,
+        64
+      ],
+      "hit": [
+        51,
+        52,
+        26,
+        49,
+        69,
+        16,
+        24,
+        66,
+        15,
+        14,
+        28,
+        54,
+        53,
+        50,
+        67,
+        25,
+        68
+      ],
+      "death": 70,
+      "effect": 79,
+      "effectWidth": 0.629,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        82,
+        72,
+        95
+      ],
+      "hitEffectHeight": 0.861,
+      "displayScale": 1.149,
+      "feet": "between",
+      "ultimateEffects": {
+        "charge": 78,
+        "star": [
+          82,
+          72,
+          95
+        ],
+        "muzzle": 81,
+        "head": 115,
+        "burst": [
+          119,
+          111,
+          112,
+          120,
+          121,
+          122,
+          123,
+          151,
+          159,
+          160,
+          161,
+          162
+        ],
+        "burst2": [
+          82,
+          72,
+          95
+        ],
+        "cracks": [
+          128,
+          124,
+          154,
+          129,
+          126,
+          125,
+          152,
+          130,
+          133,
+          132,
+          127,
+          131,
+          153
+        ],
+        "rocks": 84
+      },
+      "ultimateEffectHeights": {
+        "charge": 0.814,
+        "star": 0.527,
+        "muzzle": 1.27,
+        "head": 1.054,
+        "burst": 1.721,
+        "burst2": 0.957,
+        "cracks": 0.658,
+        "rocks": 0.29
+      },
+      "ultimateEffectWidths": {},
+      "extraEffects": {
+        "source": "src/assets/Skins/new_year/pieces_mad_robot.png",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "beam": 1
+        },
+        "ultimateEffectHeights": {
+          "beam": 0.575
+        }
+      }
+    },
+    "MadRobotNewYear_A": {
+      "source": "src/assets/Skins/new_year/mad_robot.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          30,
+          17,
+          29,
+          2,
+          32,
+          56,
+          7,
+          31,
+          57,
+          18,
+          6,
+          55
+        ],
+        [
+          35,
+          20,
+          19,
+          60,
+          36,
+          3,
+          34,
+          59,
+          8,
+          27,
+          58,
+          4,
+          33
+        ]
+      ],
+      "attack": [
+        37,
+        21,
+        38,
+        23,
+        40,
+        62,
+        39,
+        9,
+        22,
+        61
+      ],
+      "ultimate": [
+        41,
+        11,
+        42,
+        12,
+        65,
+        44,
+        43,
+        48,
+        45,
+        46,
+        5,
+        1,
+        63,
+        13,
+        10,
+        47,
+        64
+      ],
+      "hit": [
+        51,
+        52,
+        26,
+        49,
+        69,
+        16,
+        24,
+        66,
+        15,
+        14,
+        28,
+        54,
+        53,
+        50,
+        67,
+        25,
+        68
+      ],
+      "death": 70,
+      "effect": 79,
+      "effectWidth": 0.629,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        82,
+        72,
+        95
+      ],
+      "hitEffectHeight": 0.861,
+      "displayScale": 1.149,
+      "feet": "between",
+      "ultimateEffects": {
+        "portal": 96,
+        "edge": [
+          128,
+          124,
+          154,
+          129,
+          126,
+          125,
+          152,
+          130,
+          133,
+          132,
+          127,
+          131,
+          153
+        ],
+        "drone": 97,
+        "eye": 78,
+        "bolt": 79,
+        "ray": 115,
+        "burst": [
+          119,
+          111,
+          112,
+          120,
+          121,
+          122,
+          123,
+          151,
+          159,
+          160,
+          161,
+          162
+        ]
+      },
+      "ultimateEffectHeights": {
+        "portal": 1.209,
+        "drone": 0.449,
+        "eye": 0.319,
+        "burst": 1.571
+      },
+      "ultimateEffectWidths": {
+        "edge": 1.852,
+        "bolt": 0.774,
+        "ray": 1.209
+      }
+    },
+    "MetalSurferNewYear": {
+      "source": "src/assets/Skins/new_year/metal_surfer.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          15,
+          17,
+          37,
+          5,
+          2,
+          16,
+          18
+        ],
+        [
+          20,
+          38,
+          21,
+          19,
+          42,
+          6,
+          11,
+          39
+        ]
+      ],
+      "attack": [
+        22,
+        24,
+        40,
+        26,
+        25,
+        7,
+        23,
+        12
+      ],
+      "ultimate": [
+        28,
+        32,
+        4,
+        29,
+        27,
+        8,
+        30,
+        1,
+        3,
+        31
+      ],
+      "hit": [
+        35,
+        33,
+        36,
+        13,
+        43,
+        10,
+        41,
+        34,
+        14,
+        9
+      ],
+      "death": 44,
+      "effect": 49,
+      "effectWidth": 0.701,
+      "effectHeightScale": 1,
+      "hitEffect": 52,
+      "hitEffectHeight": 0.701,
+      "displayScale": 1.11,
+      "feet": "between",
+      "ultimateEffects": {
+        "orb": 75,
+        "spark": 46,
+        "comet": 49,
+        "blast": 48,
+        "star": 52,
+        "nova": [
+          77,
+          87,
+          60,
+          88,
+          89,
+          68,
+          86,
+          67
+        ]
+      },
+      "ultimateEffectHeights": {
+        "orb": 0.551,
+        "spark": 0.15,
+        "star": 0.676,
+        "nova": 1.111
+      },
+      "ultimateEffectWidths": {
+        "comet": 0.966,
+        "blast": 0.601
+      },
+      "extraEffects": {
+        "source": "src/assets/Skins/new_year/pieces_metal_surfer.png",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "crescent": 1
+        },
+        "ultimateEffectHeights": {
+          "crescent": 0.726
+        }
+      }
+    },
+    "MetalSurferNewYear_A": {
+      "source": "src/assets/Skins/new_year/metal_surfer.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          15,
+          17,
+          37,
+          5,
+          2,
+          16,
+          18
+        ],
+        [
+          20,
+          38,
+          21,
+          19,
+          42,
+          6,
+          11,
+          39
+        ]
+      ],
+      "attack": [
+        22,
+        24,
+        40,
+        26,
+        25,
+        7,
+        23,
+        12
+      ],
+      "ultimate": [
+        28,
+        32,
+        4,
+        29,
+        27,
+        8,
+        30,
+        1,
+        3,
+        31
+      ],
+      "hit": [
+        35,
+        33,
+        36,
+        13,
+        43,
+        10,
+        41,
+        34,
+        14,
+        9
+      ],
+      "death": 44,
+      "effect": 49,
+      "effectWidth": 0.701,
+      "effectHeightScale": 1,
+      "hitEffect": 52,
+      "hitEffectHeight": 0.701,
+      "displayScale": 1.11,
+      "feet": "between",
+      "ultimateEffects": {
+        "star": 71,
+        "burst": [
+          76,
+          59,
+          66,
+          84,
+          85
+        ],
+        "trail": 49
+      },
+      "ultimateEffectHeights": {
+        "star": 0.26,
+        "burst": 1.351
+      },
+      "ultimateEffectWidths": {
+        "trail": 1.071
+      },
+      "extraEffects": {
+        "source": "src/assets/Skins/new_year/pieces_metal_surfer.png",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "comet": 2,
+          "board": 3,
+          "turn": 4,
+          "catch": 5
+        },
+        "ultimateEffectHeights": {
+          "comet": 1.421,
+          "board": 0.425,
+          "turn": 0.781,
+          "catch": 1.111
+        }
+      }
+    },
+    "ThunderHeroNewYear": {
+      "source": "src/assets/Skins/new_year/thunder_hero.webp",
+      "alpha": 128,
+      "dilate": 0,
+      "idle": [
+        [
+          8,
+          11,
+          16
+        ],
+        [
+          9,
+          5
+        ]
+      ],
+      "attack": [
+        12,
+        2,
+        6,
+        10,
+        20
+      ],
+      "ultimate": [
+        7,
+        1,
+        3,
+        13,
+        21
+      ],
+      "hit": [
+        14,
+        4,
+        15,
+        17,
+        18
+      ],
+      "death": 19,
+      "effect": 29,
+      "effectHeight": 0.849,
+      "effectHeightScale": 1,
+      "displayScale": 1.08,
+      "feet": "between",
+      "ultimateEffects": {
+        "skyBolt": [
+          70,
+          96
+        ],
+        "bolt": [
+          70,
+          96
+        ],
+        "bolt2": 71,
+        "bolt3": 71,
+        "bolt4": [
+          70,
+          96
+        ],
+        "burst": [
+          72,
+          56,
+          76,
+          53,
+          97,
+          73,
+          98,
+          55,
+          54,
+          74
+        ],
+        "cracks": [
+          77,
+          58,
+          78
+        ]
+      },
+      "ultimateEffectHeights": {
+        "skyBolt": 1.204,
+        "bolt": 1.142,
+        "bolt2": 1.116,
+        "bolt3": 1.116,
+        "bolt4": 0.947,
+        "burst": 0.926,
+        "cracks": 0.44
+      },
+      "ultimateEffectWidths": {},
+      "mirror": [
+        "bolt3",
+        "bolt4"
+      ],
+      "extraEffects": {
+        "source": "src/assets/Skins/new_year/pieces_thunder_hero.png",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "cloud": 1
+        },
+        "ultimateEffectHeights": {
+          "cloud": 0.592
+        }
+      }
+    },
+    "ThunderHeroNewYear_A": {
+      "source": "src/assets/Skins/new_year/thunder_hero.webp",
+      "alpha": 128,
+      "dilate": 0,
+      "idle": [
+        [
+          8,
+          11,
+          16
+        ],
+        [
+          9,
+          5
+        ]
+      ],
+      "attack": [
+        12,
+        2,
+        6,
+        10,
+        20
+      ],
+      "ultimate": [
+        7,
+        1,
+        3,
+        13,
+        21
+      ],
+      "hit": [
+        14,
+        4,
+        15,
+        17,
+        18
+      ],
+      "death": 19,
+      "effect": 29,
+      "effectHeight": 0.849,
+      "effectHeightScale": 1,
+      "displayScale": 1.08,
+      "feet": "between",
+      "ultimateEffects": {
+        "rune": [
+          77,
+          58,
+          78
+        ],
+        "bolt": [
+          70,
+          96
+        ],
+        "flash": [
+          72,
+          56,
+          76,
+          53,
+          97,
+          73,
+          98,
+          55,
+          54,
+          74
+        ],
+        "hammer": [
+          41,
+          50,
+          49
+        ],
+        "pillar": [
+          46,
+          47
+        ],
+        "sun": [
+          44,
+          40
+        ],
+        "arc": 32
+      },
+      "ultimateEffectHeights": {
+        "bolt": 2.824,
+        "flash": 1.543,
+        "hammer": 1.471,
+        "pillar": 2.058,
+        "sun": 1.595
+      },
+      "ultimateEffectWidths": {
+        "rune": 1.584,
+        "arc": 1.183
+      },
+      "upright": [
+        "hammer"
+      ],
+      "extraEffects": {
+        "source": "src/assets/Skins/new_year/pieces_thunder_hero.png",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "gate": 2
+        },
+        "ultimateEffectHeights": {
+          "gate": 2.521
+        }
+      }
+    },
+    "SorcererHeroNewYear": {
+      "source": "src/assets/Skins/new_year/sorcerer_hero.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          25,
+          27,
+          45,
+          11,
+          4,
+          9,
+          26,
+          2,
+          10
+        ],
+        [
+          28,
+          12,
+          13,
+          5,
+          31,
+          46,
+          14,
+          29,
+          3,
+          30
+        ]
+      ],
+      "attack": [
+        32,
+        15,
+        35,
+        16,
+        48,
+        18,
+        34,
+        33,
+        17,
+        6,
+        47
+      ],
+      "ultimate": [
+        36,
+        19,
+        7,
+        38,
+        39,
+        1,
+        37,
+        20,
+        40,
+        8,
+        21
+      ],
+      "hit": [
+        41,
+        23,
+        44,
+        43,
+        22,
+        24,
+        42
+      ],
+      "death": 49,
+      "effect": 53,
+      "effectWidth": 0.795,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        66,
+        62,
+        72,
+        63,
+        64,
+        71,
+        61,
+        68,
+        69,
+        73,
+        74,
+        60,
+        67,
+        70,
+        65
+      ],
+      "hitEffectHeight": 0.859,
+      "displayScale": 1.048,
+      "feet": "between",
+      "ultimateEffects": {
+        "mandala": 91,
+        "ring": 92,
+        "portal": [
+          93,
+          98,
+          87,
+          100,
+          88,
+          105,
+          104,
+          101,
+          89,
+          86
+        ],
+        "burst": [
+          118,
+          119,
+          135,
+          116,
+          108,
+          106,
+          133,
+          120,
+          130,
+          107,
+          134
+        ],
+        "sigil": 51,
+        "glow": [
+          111,
+          137,
+          136,
+          124,
+          113,
+          125,
+          138,
+          112
+        ],
+        "sparkle": 85
+      },
+      "ultimateEffectHeights": {
+        "mandala": 0.504,
+        "ring": 1.05,
+        "portal": 1.166,
+        "burst": 0.763,
+        "sigil": 0.636,
+        "glow": 1.749,
+        "sparkle": 0.429
+      },
+      "ultimateEffectWidths": {}
+    },
+    "SorcererHeroNewYear_A": {
+      "source": "src/assets/Skins/new_year/sorcerer_hero.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          25,
+          27,
+          45,
+          11,
+          4,
+          9,
+          26,
+          2,
+          10
+        ],
+        [
+          28,
+          12,
+          13,
+          5,
+          31,
+          46,
+          14,
+          29,
+          3,
+          30
+        ]
+      ],
+      "attack": [
+        32,
+        15,
+        35,
+        16,
+        48,
+        18,
+        34,
+        33,
+        17,
+        6,
+        47
+      ],
+      "ultimate": [
+        36,
+        19,
+        7,
+        38,
+        39,
+        1,
+        37,
+        20,
+        40,
+        8,
+        21
+      ],
+      "hit": [
+        41,
+        23,
+        44,
+        43,
+        22,
+        24,
+        42
+      ],
+      "death": 49,
+      "effect": 53,
+      "effectWidth": 0.795,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        66,
+        62,
+        72,
+        63,
+        64,
+        71,
+        61,
+        68,
+        69,
+        73,
+        74,
+        60,
+        67,
+        70,
+        65
+      ],
+      "hitEffectHeight": 0.859,
+      "displayScale": 1.048,
+      "feet": "between",
+      "ultimateEffects": {
+        "sigil": 92,
+        "portal": [
+          93,
+          98,
+          87,
+          100,
+          88,
+          105,
+          104,
+          101,
+          89,
+          86
+        ],
+        "demon": [
+          111,
+          137,
+          136,
+          124,
+          113,
+          125,
+          138,
+          112
+        ],
+        "bolt": 109,
+        "seal": 51,
+        "burst": [
+          66,
+          62,
+          72,
+          63,
+          64,
+          71,
+          61,
+          68,
+          69,
+          73,
+          74,
+          60,
+          67,
+          70,
+          65
+        ]
+      },
+      "ultimateEffectHeights": {
+        "sigil": 2.067,
+        "portal": 2.492,
+        "demon": 2.969,
+        "seal": 0.721,
+        "burst": 0.975
+      },
+      "ultimateEffectWidths": {
+        "bolt": 1.124
+      },
+      "extraEffects": {
+        "source": "src/assets/Skins/new_year/pieces_sorcerer_hero.png",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "grasp": 1,
+          "claw": 2,
+          "coil": 3
+        },
+        "ultimateEffectHeights": {
+          "grasp": 1.463,
+          "claw": 1.209,
+          "coil": 1.06
+        }
+      }
+    },
+    "SkullRiderNewYear": {
+      "source": "src/assets/Skins/new_year/skull_rider.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          20,
+          21,
+          22,
+          1,
+          37,
+          38,
+          2,
+          3,
+          4
+        ],
+        [
+          23,
+          25,
+          5,
+          39,
+          6,
+          9,
+          24,
+          8,
+          7
+        ]
+      ],
+      "attack": [
+        26,
+        27,
+        40,
+        41,
+        10,
+        28,
+        12,
+        30,
+        29,
+        11
+      ],
+      "ultimate": [
+        31,
+        32,
+        16,
+        42,
+        14,
+        13,
+        33,
+        15
+      ],
+      "hit": [
+        35,
+        19,
+        36,
+        34,
+        17,
+        43,
+        18
+      ],
+      "death": 44,
+      "effect": 48,
+      "effectWidth": 0.651,
+      "effectHeightScale": 1,
+      "hitEffect": 54,
+      "hitEffectHeight": 0.608,
+      "displayScale": 1.28,
+      "feet": "between",
+      "ultimateEffects": {
+        "sigil": [
+          66,
+          67
+        ],
+        "chain": 46,
+        "lash": [
+          49,
+          45,
+          50,
+          59,
+          60,
+          64
+        ],
+        "fire": [
+          88,
+          75,
+          76
+        ],
+        "ground": 85,
+        "flame": 99,
+        "spark": [
+          56,
+          55,
+          57,
+          62,
+          63
+        ]
+      },
+      "ultimateEffectHeights": {
+        "sigil": 0.89,
+        "lash": 0.606,
+        "fire": 0.803,
+        "flame": 0.269,
+        "spark": 0.369
+      },
+      "ultimateEffectWidths": {
+        "chain": 0.521,
+        "ground": 0.651
+      },
+      "extraEffects": {
+        "source": "src/assets/Skins/new_year/pieces_skull_rider.png",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "eye": 1
+        },
+        "ultimateEffectHeights": {
+          "eye": 0.434
+        }
+      }
+    },
+    "SkullRiderNewYear_A": {
+      "source": "src/assets/Skins/new_year/skull_rider.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          20,
+          21,
+          22,
+          1,
+          37,
+          38,
+          2,
+          3,
+          4
+        ],
+        [
+          23,
+          25,
+          5,
+          39,
+          6,
+          9,
+          24,
+          8,
+          7
+        ]
+      ],
+      "attack": [
+        26,
+        27,
+        40,
+        41,
+        10,
+        28,
+        12,
+        30,
+        29,
+        11
+      ],
+      "ultimate": [
+        31,
+        32,
+        16,
+        42,
+        14,
+        13,
+        33,
+        15
+      ],
+      "hit": [
+        35,
+        19,
+        36,
+        34,
+        17,
+        43,
+        18
+      ],
+      "death": 44,
+      "effect": 48,
+      "effectWidth": 0.651,
+      "effectHeightScale": 1,
+      "hitEffect": 54,
+      "hitEffectHeight": 0.608,
+      "displayScale": 1.28,
+      "feet": "between",
+      "ultimateEffects": {
+        "lash": 48,
+        "coil": [
+          66,
+          67
+        ],
+        "lock": 87,
+        "double": 73,
+        "bullet": 71,
+        "flare": [
+          56,
+          55,
+          57,
+          62,
+          63
+        ],
+        "burst": [
+          89,
+          77,
+          78,
+          80,
+          81,
+          96,
+          97,
+          98,
+          100,
+          101
+        ]
+      },
+      "ultimateEffectHeights": {
+        "coil": 0.92,
+        "lock": 1.085,
+        "flare": 0.651,
+        "burst": 1.215
+      },
+      "ultimateEffectWidths": {
+        "lash": 0.977,
+        "double": 0.92,
+        "bullet": 0.773
+      }
+    },
+    "QuantumLightNewYear": {
+      "source": "src/assets/Skins/new_year/quantum_light.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          41,
+          19,
+          20,
+          40,
+          21,
+          4,
+          3,
+          2,
+          18,
+          1
+        ],
+        [
+          43,
+          16,
+          42,
+          23,
+          6,
+          37,
+          46,
+          22,
+          5,
+          44,
+          45,
+          7,
+          24
+        ]
+      ],
+      "attack": [
+        47,
+        53,
+        52,
+        10,
+        8,
+        38,
+        25,
+        9,
+        26,
+        49,
+        48,
+        50,
+        51
+      ],
+      "ultimate": [
+        39,
+        11,
+        55,
+        12,
+        54,
+        28,
+        30,
+        29,
+        27,
+        31,
+        13,
+        57,
+        32,
+        14,
+        17,
+        33,
+        56
+      ],
+      "hit": [
+        58,
+        15,
+        59,
+        61,
+        60,
+        36,
+        35,
+        64,
+        65,
+        62,
+        34,
+        63
+      ],
+      "death": 66,
+      "effect": 75,
+      "effectWidth": 0.81,
+      "effectHeightScale": 1,
+      "hitEffect": 77,
+      "hitEffectHeight": 0.881,
+      "displayScale": 1.022,
+      "feet": "between",
+      "ultimateEffects": {
+        "star": 110,
+        "burst": 77,
+        "ring": [
+          98,
+          99,
+          92,
+          93,
+          95,
+          91,
+          94,
+          100
+        ],
+        "flash": 90,
+        "glint": 73,
+        "cross": 89,
+        "beam": 96,
+        "streak": 97,
+        "dart": 74
+      },
+      "ultimateEffectHeights": {
+        "star": 1.663,
+        "burst": 0.978,
+        "ring": 1.305,
+        "flash": 1.174,
+        "glint": 0.342,
+        "cross": 0.978
+      },
+      "ultimateEffectWidths": {
+        "beam": 0.978,
+        "streak": 1.859,
+        "dart": 0.571
+      }
+    },
+    "QuantumLightNewYear_A": {
+      "source": "src/assets/Skins/new_year/quantum_light.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          41,
+          19,
+          20,
+          40,
+          21,
+          4,
+          3,
+          2,
+          18,
+          1
+        ],
+        [
+          43,
+          16,
+          42,
+          23,
+          6,
+          37,
+          46,
+          22,
+          5,
+          44,
+          45,
+          7,
+          24
+        ]
+      ],
+      "attack": [
+        47,
+        53,
+        52,
+        10,
+        8,
+        38,
+        25,
+        9,
+        26,
+        49,
+        48,
+        50,
+        51
+      ],
+      "ultimate": [
+        39,
+        11,
+        55,
+        12,
+        54,
+        28,
+        30,
+        29,
+        27,
+        31,
+        13,
+        57,
+        32,
+        14,
+        17,
+        33,
+        56
+      ],
+      "hit": [
+        58,
+        15,
+        59,
+        61,
+        60,
+        36,
+        35,
+        64,
+        65,
+        62,
+        34,
+        63
+      ],
+      "death": 66,
+      "effect": 75,
+      "effectWidth": 0.81,
+      "effectHeightScale": 1,
+      "hitEffect": 77,
+      "hitEffectHeight": 0.881,
+      "displayScale": 1.022,
+      "feet": "between",
+      "ultimateEffects": {
+        "star": 90,
+        "burst": 77,
+        "bloom": 110,
+        "glint": 87,
+        "prism": 109,
+        "beam": 96,
+        "lance": 97,
+        "dart": 74,
+        "comet": 76,
+        "shards": [
+          104,
+          111,
+          125,
+          101,
+          123,
+          103,
+          112,
+          119,
+          102,
+          105,
+          118,
+          122,
+          124,
+          126
+        ]
+      },
+      "ultimateEffectHeights": {
+        "star": 3.044,
+        "burst": 1.196,
+        "bloom": 1.522,
+        "glint": 0.457,
+        "prism": 0.968,
+        "shards": 0.707
+      },
+      "ultimateEffectWidths": {
+        "beam": 2.223,
+        "lance": 2.022,
+        "dart": 0.571,
+        "comet": 1.62
+      }
+    },
+    "StormMutantNewYear": {
+      "source": "src/assets/Skins/new_year/storm_mutant_covered.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          16,
+          3,
+          19,
+          17,
+          39,
+          2,
+          20,
+          18
+        ],
+        [
+          22,
+          5,
+          21,
+          23,
+          24,
+          4,
+          6
+        ]
+      ],
+      "attack": [
+        27,
+        28,
+        9,
+        25,
+        8,
+        7,
+        26,
+        29
+      ],
+      "ultimate": [
+        30,
+        11,
+        33,
+        10,
+        34,
+        31,
+        12,
+        1,
+        32
+      ],
+      "hit": [
+        35,
+        36,
+        13,
+        15,
+        14,
+        37
+      ],
+      "death": 38,
+      "effect": 42,
+      "effectWidth": 0.769,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        49,
+        40,
+        50,
+        61,
+        62
+      ],
+      "hitEffectHeight": 0.865,
+      "displayScale": 1.04,
+      "feet": "between",
+      "ultimateEffects": {
+        "curl": [
+          64,
+          63,
+          71,
+          73
+        ],
+        "broadCurl": [
+          89,
+          76,
+          101
+        ],
+        "streak": [
+          46,
+          44,
+          45,
+          47,
+          57,
+          58
+        ],
+        "glint": 87,
+        "sideBolt": 42,
+        "forkedBolt": 48,
+        "contactStar": 41,
+        "squallBurst": [
+          49,
+          40,
+          50,
+          61,
+          62
+        ],
+        "floorSpiral": [
+          93,
+          98,
+          83
+        ]
+      },
+      "ultimateEffectHeights": {
+        "curl": 0.709,
+        "broadCurl": 1.18,
+        "glint": 0.31,
+        "forkedBolt": 0.908,
+        "contactStar": 0.54,
+        "squallBurst": 1.02
+      },
+      "ultimateEffectWidths": {
+        "streak": 1.154,
+        "sideBolt": 0.684,
+        "floorSpiral": 1.597
+      }
+    },
+    "StormMutantNewYear_A": {
+      "source": "src/assets/Skins/new_year/storm_mutant_covered.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          16,
+          3,
+          19,
+          17,
+          39,
+          2,
+          20,
+          18
+        ],
+        [
+          22,
+          5,
+          21,
+          23,
+          24,
+          4,
+          6
+        ]
+      ],
+      "attack": [
+        27,
+        28,
+        9,
+        25,
+        8,
+        7,
+        26,
+        29
+      ],
+      "ultimate": [
+        30,
+        11,
+        33,
+        10,
+        34,
+        31,
+        12,
+        1,
+        32
+      ],
+      "hit": [
+        35,
+        36,
+        13,
+        15,
+        14,
+        37
+      ],
+      "death": 38,
+      "effect": 42,
+      "effectWidth": 0.769,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        49,
+        40,
+        50,
+        61,
+        62
+      ],
+      "hitEffectHeight": 0.865,
+      "displayScale": 1.04,
+      "feet": "between",
+      "ultimateEffects": {
+        "bolt": [
+          77,
+          78,
+          79,
+          90
+        ],
+        "branch": [
+          80,
+          81,
+          82,
+          91
+        ],
+        "wind": [
+          93,
+          98,
+          83
+        ],
+        "tornado": [
+          68,
+          74
+        ],
+        "ground": 92
+      },
+      "ultimateEffectHeights": {
+        "bolt": 1.587,
+        "branch": 1.389,
+        "tornado": 2.019
+      },
+      "ultimateEffectWidths": {
+        "wind": 1.229,
+        "ground": 1.149
+      },
+      "extraEffects": {
+        "source": "src/assets/Skins/new_year/pieces_storm_mutant.png",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "cloud": 1,
+          "sky": 2
+        },
+        "ultimateEffectHeights": {
+          "cloud": 0.684,
+          "sky": 1.56
+        }
+      }
+    },
+    "MindProfessorNewYear": {
+      "source": "src/assets/Skins/new_year/mind_professor.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          39,
+          7,
+          5,
+          2,
+          1,
+          4,
+          6,
+          37,
+          3
+        ],
+        [
+          40,
+          14,
+          12,
+          9,
+          8,
+          11,
+          10,
+          13,
+          38
+        ]
+      ],
+      "attack": [
+        41,
+        18,
+        15,
+        19,
+        21,
+        20,
+        16,
+        17
+      ],
+      "ultimate": [
+        42,
+        23,
+        25,
+        26,
+        27,
+        22,
+        28,
+        43,
+        24
+      ],
+      "hit": [
+        44,
+        29,
+        32,
+        36,
+        35,
+        33,
+        34,
+        30,
+        31
+      ],
+      "death": 45,
+      "effect": [
+        52,
+        51
+      ],
+      "effectHeight": 0.468,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        174,
+        160,
+        168,
+        134,
+        161,
+        136,
+        159,
+        177,
+        135,
+        158,
+        171,
+        163,
+        175,
+        162,
+        176,
+        173,
+        170,
+        167,
+        169,
+        164,
+        172,
+        165,
+        166
+      ],
+      "hitEffectHeight": 0.838,
+      "displayScale": 1.127,
+      "feet": "between",
+      "ultimateEffects": {
+        "glint": 77,
+        "ellipse": [
+          97,
+          100,
+          104,
+          107,
+          106,
+          108,
+          101,
+          99,
+          109,
+          102,
+          110,
+          98,
+          105,
+          103
+        ],
+        "innerArc": 131,
+        "middleArc": 132,
+        "crest": 133,
+        "waveform": [
+          141,
+          144,
+          142,
+          143
+        ],
+        "bloom": [
+          125,
+          126,
+          128,
+          127,
+          129
+        ]
+      },
+      "ultimateEffectHeights": {
+        "glint": 0.222,
+        "ellipse": 0.542,
+        "innerArc": 0.675,
+        "middleArc": 0.996,
+        "crest": 1.42,
+        "bloom": 1.124
+      },
+      "ultimateEffectWidths": {
+        "waveform": 0.616
+      },
+      "extraEffects": {
+        "source": "src/assets/Skins/new_year/pieces_mind_professor.png",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "brain": 1
+        },
+        "ultimateEffectHeights": {
+          "brain": 0.399
+        }
+      }
+    },
+    "MindProfessorNewYear_A": {
+      "source": "src/assets/Skins/new_year/mind_professor.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          39,
+          7,
+          5,
+          2,
+          1,
+          4,
+          6,
+          37,
+          3
+        ],
+        [
+          40,
+          14,
+          12,
+          9,
+          8,
+          11,
+          10,
+          13,
+          38
+        ]
+      ],
+      "attack": [
+        41,
+        18,
+        15,
+        19,
+        21,
+        20,
+        16,
+        17
+      ],
+      "ultimate": [
+        42,
+        23,
+        25,
+        26,
+        27,
+        22,
+        28,
+        43,
+        24
+      ],
+      "hit": [
+        44,
+        29,
+        32,
+        36,
+        35,
+        33,
+        34,
+        30,
+        31
+      ],
+      "death": 45,
+      "effect": [
+        52,
+        51
+      ],
+      "effectHeight": 0.468,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        174,
+        160,
+        168,
+        134,
+        161,
+        136,
+        159,
+        177,
+        135,
+        158,
+        171,
+        163,
+        175,
+        162,
+        176,
+        173,
+        170,
+        167,
+        169,
+        164,
+        172,
+        165,
+        166
+      ],
+      "hitEffectHeight": 0.838,
+      "displayScale": 1.127,
+      "feet": "between",
+      "ultimateEffects": {
+        "circle": [
+          125,
+          126,
+          128,
+          127,
+          129
+        ],
+        "orbit": [
+          114,
+          119,
+          116,
+          120,
+          117,
+          111,
+          115,
+          124,
+          112,
+          122,
+          121,
+          113,
+          123,
+          118
+        ],
+        "arrow": [
+          133,
+          132,
+          131,
+          130
+        ],
+        "flash": [
+          150,
+          146,
+          155,
+          147,
+          156,
+          157,
+          145,
+          152,
+          151,
+          148,
+          149,
+          154,
+          153
+        ],
+        "glow": [
+          70,
+          62,
+          67,
+          63,
+          66,
+          65,
+          64,
+          69,
+          68,
+          78,
+          71
+        ],
+        "wave": [
+          140,
+          139,
+          138
+        ]
+      },
+      "ultimateEffectHeights": {
+        "circle": 1.43,
+        "orbit": 1.37,
+        "arrow": 0.542,
+        "flash": 0.887,
+        "glow": 0.739,
+        "wave": 0.641
+      },
+      "ultimateEffectWidths": {},
+      "extraEffects": {
+        "source": "src/assets/Skins/new_year/pieces_mind_professor.png",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "halo": 2
+        },
+        "ultimateEffectHeights": {
+          "halo": 0.651
+        }
+      }
+    },
+    "HelleneNewYear": {
+      "source": "src/assets/Skins/new_year/hellene_covered.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          13,
+          12,
+          18,
+          3,
+          16,
+          47,
+          4,
+          48,
+          15,
+          14,
+          17
+        ],
+        [
+          20,
+          19,
+          24,
+          6,
+          49,
+          50,
+          5,
+          21,
+          22,
+          23
+        ]
+      ],
+      "attack": [
+        26,
+        30,
+        25,
+        52,
+        27,
+        29,
+        8,
+        7,
+        51,
+        28
+      ],
+      "ultimate": [
+        32,
+        34,
+        37,
+        31,
+        36,
+        9,
+        33,
+        35,
+        1,
+        2,
+        54,
+        53
+      ],
+      "hit": [
+        39,
+        38,
+        43,
+        44,
+        55,
+        56,
+        10,
+        41,
+        11,
+        42,
+        45,
+        40
+      ],
+      "death": 46,
+      "effect": 61,
+      "effectWidth": 0.774,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        64,
+        57,
+        65,
+        66,
+        72
+      ],
+      "hitEffectHeight": 0.774,
+      "displayScale": 1.22,
+      "feet": "between",
+      "ultimateEffects": {
+        "glint": 58,
+        "fan": 84,
+        "sword": 80,
+        "footRing": [
+          75,
+          73,
+          76,
+          78,
+          77,
+          79
+        ],
+        "rank": 83,
+        "highRank": 84,
+        "flash": 118
+      },
+      "ultimateEffectHeights": {
+        "glint": 0.31,
+        "sword": 0.66,
+        "rank": 1.085,
+        "highRank": 1.143,
+        "flash": 0.524
+      },
+      "ultimateEffectWidths": {
+        "fan": 1.485,
+        "footRing": 1.002
+      },
+      "extraEffects": {
+        "source": "src/assets/Skins/new_year/pieces_hellene.png",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "seam": 1
+        },
+        "ultimateEffectHeights": {
+          "seam": 0.587
+        }
+      },
+      "upright": [
+        "sword"
+      ]
+    },
+    "HelleneNewYear_A": {
+      "source": "src/assets/Skins/new_year/hellene_covered.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          13,
+          12,
+          18,
+          3,
+          16,
+          47,
+          4,
+          48,
+          15,
+          14,
+          17
+        ],
+        [
+          20,
+          19,
+          24,
+          6,
+          49,
+          50,
+          5,
+          21,
+          22,
+          23
+        ]
+      ],
+      "attack": [
+        26,
+        30,
+        25,
+        52,
+        27,
+        29,
+        8,
+        7,
+        51,
+        28
+      ],
+      "ultimate": [
+        32,
+        34,
+        37,
+        31,
+        36,
+        9,
+        33,
+        35,
+        1,
+        2,
+        54,
+        53
+      ],
+      "hit": [
+        39,
+        38,
+        43,
+        44,
+        55,
+        56,
+        10,
+        41,
+        11,
+        42,
+        45,
+        40
+      ],
+      "death": 46,
+      "effect": 61,
+      "effectWidth": 0.774,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        64,
+        57,
+        65,
+        66,
+        72
+      ],
+      "hitEffectHeight": 0.774,
+      "displayScale": 1.22,
+      "feet": "between",
+      "ultimateEffects": {
+        "crown": [
+          75,
+          73,
+          76,
+          78,
+          77,
+          79
+        ],
+        "fan": [
+          111,
+          112,
+          113
+        ],
+        "blades": 83,
+        "sword": 80,
+        "rise": 80,
+        "fire": 118,
+        "shot": 61
+      },
+      "ultimateEffectHeights": {
+        "fan": 1.411,
+        "blades": 1.366,
+        "sword": 1.99,
+        "rise": 1.243,
+        "fire": 0.774
+      },
+      "ultimateEffectWidths": {
+        "crown": 1.503,
+        "shot": 0.929
+      },
+      "upright": [
+        "sword"
+      ]
+    },
+    "RingHeroNewYear": {
+      "source": "src/assets/Skins/new_year/ring_hero.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          26,
+          1,
+          45,
+          49,
+          47,
+          5,
+          4,
+          3,
+          25,
+          2,
+          38,
+          48,
+          46
+        ],
+        [
+          28,
+          27,
+          50,
+          53,
+          29,
+          6,
+          8,
+          9,
+          10,
+          52,
+          7,
+          51
+        ]
+      ],
+      "attack": [
+        30,
+        31,
+        56,
+        14,
+        55,
+        32,
+        12,
+        54,
+        11,
+        13,
+        15,
+        39
+      ],
+      "ultimate": [
+        33,
+        41,
+        20,
+        58,
+        57,
+        17,
+        43,
+        19,
+        16,
+        18,
+        40,
+        24,
+        42
+      ],
+      "hit": [
+        36,
+        21,
+        37,
+        59,
+        34,
+        35,
+        22,
+        23,
+        44
+      ],
+      "death": 60,
+      "effect": 122,
+      "effectHeight": 0.846,
+      "effectHeightScale": 1,
+      "hitEffect": 77,
+      "hitEffectHeight": 0.899,
+      "displayScale": 1.051,
+      "feet": "between",
+      "ultimateEffects": {
+        "ring": 75,
+        "burst": [
+          76,
+          65,
+          62,
+          80,
+          87,
+          88,
+          67,
+          83
+        ],
+        "blast": [
+          110,
+          126,
+          125,
+          111,
+          144,
+          100,
+          109,
+          108,
+          143
+        ],
+        "spark": 78
+      },
+      "ultimateEffectHeights": {
+        "burst": 0.529,
+        "blast": 0.872,
+        "spark": 0.285
+      },
+      "ultimateEffectWidths": {
+        "ring": 0.655
+      }
+    },
+    "RingHeroNewYear_A": {
+      "source": "src/assets/Skins/new_year/ring_hero.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          26,
+          1,
+          45,
+          49,
+          47,
+          5,
+          4,
+          3,
+          25,
+          2,
+          38,
+          48,
+          46
+        ],
+        [
+          28,
+          27,
+          50,
+          53,
+          29,
+          6,
+          8,
+          9,
+          10,
+          52,
+          7,
+          51
+        ]
+      ],
+      "attack": [
+        30,
+        31,
+        56,
+        14,
+        55,
+        32,
+        12,
+        54,
+        11,
+        13,
+        15,
+        39
+      ],
+      "ultimate": [
+        33,
+        41,
+        20,
+        58,
+        57,
+        17,
+        43,
+        19,
+        16,
+        18,
+        40,
+        24,
+        42
+      ],
+      "hit": [
+        36,
+        21,
+        37,
+        59,
+        34,
+        35,
+        22,
+        23,
+        44
+      ],
+      "death": 60,
+      "effect": 122,
+      "effectHeight": 0.846,
+      "effectHeightScale": 1,
+      "hitEffect": 77,
+      "hitEffectHeight": 0.899,
+      "displayScale": 1.051,
+      "feet": "between",
+      "ultimateEffects": {
+        "ring": 89,
+        "wall": [
+          95,
+          96
+        ],
+        "vortex": 94,
+        "sun": [
+          102,
+          137,
+          97,
+          135,
+          124,
+          136,
+          123,
+          138,
+          103,
+          104
+        ],
+        "circle": 92,
+        "flight": 75
+      },
+      "ultimateEffectHeights": {
+        "ring": 0.666,
+        "vortex": 1.692,
+        "sun": 1.427,
+        "circle": 2.114
+      },
+      "ultimateEffectWidths": {
+        "wall": 2.669,
+        "flight": 0.74
+      }
+    },
+    "ConquerorNewYear": {
+      "source": "src/assets/Skins/new_year/conqueror.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          51,
+          14,
+          55,
+          10,
+          7,
+          13,
+          56,
+          1,
+          15,
+          8,
+          9,
+          16,
+          57,
+          2,
+          58,
+          11,
+          50,
+          54,
+          12
+        ],
+        [
+          61,
+          22,
+          17,
+          23,
+          18,
+          64,
+          3,
+          62,
+          60,
+          21,
+          20,
+          59,
+          24,
+          19,
+          65,
+          63
+        ]
+      ],
+      "attack": [
+        69,
+        32,
+        71,
+        26,
+        31,
+        52,
+        67,
+        33,
+        28,
+        68,
+        27,
+        34,
+        29,
+        30,
+        66,
+        25,
+        70,
+        72,
+        73
+      ],
+      "ultimate": [
+        53,
+        76,
+        6,
+        38,
+        78,
+        35,
+        74,
+        37,
+        81,
+        5,
+        36,
+        82,
+        79,
+        4,
+        75,
+        80,
+        39,
+        41,
+        77,
+        40
+      ],
+      "hit": [
+        86,
+        44,
+        84,
+        42,
+        45,
+        49,
+        43,
+        88,
+        89,
+        83,
+        47,
+        46,
+        48,
+        85,
+        87
+      ],
+      "death": 90,
+      "effect": 103,
+      "effectWidth": 0.714,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        107,
+        91,
+        106,
+        108,
+        118,
+        119,
+        123,
+        124
+      ],
+      "hitEffectHeight": 0.804,
+      "displayScale": 1.23,
+      "feet": "between",
+      "ultimateEffects": {
+        "orb": 92,
+        "glint": 175,
+        "tick": 134,
+        "cursor": 94,
+        "oval": [
+          136,
+          137
+        ],
+        "flash": [
+          164,
+          141,
+          142,
+          143,
+          150,
+          165,
+          166,
+          167,
+          168,
+          187,
+          188,
+          189,
+          190,
+          191,
+          192
+        ],
+        "clock": 128
+      },
+      "ultimateEffectHeights": {
+        "orb": 0.285,
+        "glint": 0.266,
+        "tick": 0.858,
+        "flash": 0.93,
+        "clock": 0.56
+      },
+      "ultimateEffectWidths": {
+        "cursor": 0.75,
+        "oval": 1.057
+      },
+      "extraEffects": {
+        "source": "src/assets/Skins/new_year/pieces_conqueror.png",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "bar": 1
+        },
+        "ultimateEffectHeights": {
+          "bar": 0.271
+        }
+      }
+    },
+    "ConquerorNewYear_A": {
+      "source": "src/assets/Skins/new_year/conqueror.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          51,
+          14,
+          55,
+          10,
+          7,
+          13,
+          56,
+          1,
+          15,
+          8,
+          9,
+          16,
+          57,
+          2,
+          58,
+          11,
+          50,
+          54,
+          12
+        ],
+        [
+          61,
+          22,
+          17,
+          23,
+          18,
+          64,
+          3,
+          62,
+          60,
+          21,
+          20,
+          59,
+          24,
+          19,
+          65,
+          63
+        ]
+      ],
+      "attack": [
+        69,
+        32,
+        71,
+        26,
+        31,
+        52,
+        67,
+        33,
+        28,
+        68,
+        27,
+        34,
+        29,
+        30,
+        66,
+        25,
+        70,
+        72,
+        73
+      ],
+      "ultimate": [
+        53,
+        76,
+        6,
+        38,
+        78,
+        35,
+        74,
+        37,
+        81,
+        5,
+        36,
+        82,
+        79,
+        4,
+        75,
+        80,
+        39,
+        41,
+        77,
+        40
+      ],
+      "hit": [
+        86,
+        44,
+        84,
+        42,
+        45,
+        49,
+        43,
+        88,
+        89,
+        83,
+        47,
+        46,
+        48,
+        85,
+        87
+      ],
+      "death": 90,
+      "effect": 103,
+      "effectWidth": 0.714,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        107,
+        91,
+        106,
+        108,
+        118,
+        119,
+        123,
+        124
+      ],
+      "hitEffectHeight": 0.804,
+      "displayScale": 1.23,
+      "feet": "between",
+      "ultimateEffects": {
+        "dial": [
+          130,
+          139,
+          126,
+          138,
+          133,
+          132,
+          140,
+          125,
+          131
+        ],
+        "clock": 129,
+        "rift": 135,
+        "core": 127,
+        "shot": 152,
+        "burst": [
+          170,
+          195,
+          169,
+          147,
+          144,
+          198,
+          171,
+          196,
+          151,
+          193,
+          148,
+          145,
+          172,
+          197,
+          194,
+          149,
+          146
+        ],
+        "ring": 134
+      },
+      "ultimateEffectHeights": {
+        "dial": 1.522,
+        "clock": 1.233,
+        "rift": 1.626,
+        "core": 0.601,
+        "burst": 1.513,
+        "ring": 0.858
+      },
+      "ultimateEffectWidths": {
+        "shot": 1.061
+      }
+    },
+    "SentiRobotNewYear": {
+      "source": "src/assets/Skins/new_year/senti_robot.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          37,
+          9,
+          2,
+          12,
+          36,
+          64,
+          11,
+          62,
+          1,
+          3,
+          63,
+          38,
+          10
+        ],
+        [
+          40,
+          16,
+          4,
+          66,
+          32,
+          39,
+          67,
+          13,
+          5,
+          65,
+          15,
+          14,
+          31,
+          55
+        ]
+      ],
+      "attack": [
+        42,
+        20,
+        56,
+        33,
+        43,
+        68,
+        70,
+        18,
+        69,
+        6,
+        17,
+        21,
+        19,
+        77,
+        57,
+        41
+      ],
+      "ultimate": [
+        45,
+        73,
+        25,
+        8,
+        49,
+        71,
+        48,
+        46,
+        22,
+        72,
+        7,
+        44,
+        47,
+        58,
+        27,
+        78,
+        79,
+        23,
+        26,
+        24
+      ],
+      "hit": [
+        51,
+        28,
+        74,
+        50,
+        61,
+        29,
+        35,
+        34,
+        52,
+        60,
+        59,
+        30,
+        75,
+        53,
+        54
+      ],
+      "death": 76,
+      "effect": [
+        98,
+        99
+      ],
+      "effectWidth": 0.569,
+      "effectHeightScale": 1,
+      "hitEffect": 100,
+      "hitEffectHeight": 0.612,
+      "displayScale": 1.27,
+      "feet": "between",
+      "ultimateEffects": {
+        "lock": [
+          88,
+          81,
+          89,
+          80,
+          87
+        ],
+        "core": 86,
+        "beam": 123,
+        "impact": 100,
+        "star": 110,
+        "streak": 91
+      },
+      "ultimateEffectHeights": {
+        "lock": 0.437,
+        "core": 0.332,
+        "impact": 0.656
+      },
+      "ultimateEffectWidths": {
+        "beam": 1.496,
+        "star": 0.744,
+        "streak": 0.28
+      }
+    },
+    "SentiRobotNewYear_A": {
+      "source": "src/assets/Skins/new_year/senti_robot.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          37,
+          9,
+          2,
+          12,
+          36,
+          64,
+          11,
+          62,
+          1,
+          3,
+          63,
+          38,
+          10
+        ],
+        [
+          40,
+          16,
+          4,
+          66,
+          32,
+          39,
+          67,
+          13,
+          5,
+          65,
+          15,
+          14,
+          31,
+          55
+        ]
+      ],
+      "attack": [
+        42,
+        20,
+        56,
+        33,
+        43,
+        68,
+        70,
+        18,
+        69,
+        6,
+        17,
+        21,
+        19,
+        77,
+        57,
+        41
+      ],
+      "ultimate": [
+        45,
+        73,
+        25,
+        8,
+        49,
+        71,
+        48,
+        46,
+        22,
+        72,
+        7,
+        44,
+        47,
+        58,
+        27,
+        78,
+        79,
+        23,
+        26,
+        24
+      ],
+      "hit": [
+        51,
+        28,
+        74,
+        50,
+        61,
+        29,
+        35,
+        34,
+        52,
+        60,
+        59,
+        30,
+        75,
+        53,
+        54
+      ],
+      "death": 76,
+      "effect": [
+        98,
+        99
+      ],
+      "effectWidth": 0.569,
+      "effectHeightScale": 1,
+      "hitEffect": 100,
+      "hitEffectHeight": 0.612,
+      "displayScale": 1.27,
+      "feet": "between",
+      "ultimateEffects": {
+        "hex": 105,
+        "grid": [
+          107,
+          106,
+          108,
+          114,
+          115
+        ],
+        "core": {
+          "parts": [
+            109
+          ],
+          "box": [
+            466,
+            523,
+            556,
+            613
+          ]
+        },
+        "beam": 123,
+        "pair": 113,
+        "burst": [
+          150,
+          126,
+          129,
+          130,
+          147,
+          165,
+          170,
+          171,
+          176
+        ],
+        "flash": 100
+      },
+      "ultimateEffectHeights": {
+        "hex": 0.853,
+        "grid": 0.801,
+        "core": 0.612,
+        "beam": 0.289,
+        "pair": 0.437,
+        "burst": 1.444,
+        "flash": 0.674
+      },
+      "ultimateEffectWidths": {}
+    },
+    "CantoHeroNewYear": {
+      "source": "src/assets/Skins/new_year/canto.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          22,
+          20,
+          23,
+          21,
+          1,
+          3,
+          25,
+          2,
+          24
+        ],
+        [
+          28,
+          29,
+          26,
+          30,
+          18,
+          27,
+          5,
+          4
+        ]
+      ],
+      "attack": [
+        33,
+        32,
+        34,
+        6,
+        31,
+        35,
+        7,
+        8
+      ],
+      "ultimate": [
+        38,
+        36,
+        14,
+        40,
+        9,
+        11,
+        13,
+        37,
+        12,
+        10,
+        19,
+        39
+      ],
+      "hit": [
+        42,
+        17,
+        41,
+        44,
+        15,
+        45,
+        43,
+        16
+      ],
+      "death": 46,
+      "effect": 55,
+      "effectWidth": 0.626,
+      "effectHeightScale": 1,
+      "hitEffect": 56,
+      "hitEffectHeight": 0.73,
+      "displayScale": 1.065,
+      "feet": "between",
+      "ultimateEffects": {
+        "ring": 62,
+        "circle": 66,
+        "whirl": [
+          76,
+          100
+        ],
+        "burst": [
+          93,
+          96,
+          95,
+          73,
+          94,
+          97,
+          91,
+          75,
+          98,
+          74,
+          71,
+          69,
+          129,
+          92,
+          130,
+          72,
+          99,
+          70
+        ],
+        "flash": 50,
+        "shards": [
+          126,
+          85,
+          125,
+          116,
+          119,
+          82,
+          81,
+          127,
+          121,
+          122,
+          118,
+          117,
+          123,
+          80,
+          84,
+          120,
+          128,
+          124,
+          83
+        ],
+        "violet": 63,
+        "bits": [
+          47,
+          59,
+          48,
+          61,
+          49,
+          57,
+          58
+        ],
+        "dart": 87,
+        "row": 65
+      },
+      "ultimateEffectHeights": {
+        "ring": 0.313,
+        "circle": 1.252,
+        "whirl": 0.652,
+        "burst": 0.887,
+        "flash": 0.469,
+        "shards": 0.657,
+        "violet": 0.318,
+        "bits": 0.396
+      },
+      "ultimateEffectWidths": {
+        "dart": 0.584,
+        "row": 0.939
+      }
+    },
+    "CantoHeroNewYear_A": {
+      "source": "src/assets/Skins/new_year/canto.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          22,
+          20,
+          23,
+          21,
+          1,
+          3,
+          25,
+          2,
+          24
+        ],
+        [
+          28,
+          29,
+          26,
+          30,
+          18,
+          27,
+          5,
+          4
+        ]
+      ],
+      "attack": [
+        33,
+        32,
+        34,
+        6,
+        31,
+        35,
+        7,
+        8
+      ],
+      "ultimate": [
+        38,
+        36,
+        14,
+        40,
+        9,
+        11,
+        13,
+        37,
+        12,
+        10,
+        19,
+        39
+      ],
+      "hit": [
+        42,
+        17,
+        41,
+        44,
+        15,
+        45,
+        43,
+        16
+      ],
+      "death": 46,
+      "effect": 55,
+      "effectWidth": 0.626,
+      "effectHeightScale": 1,
+      "hitEffect": 56,
+      "hitEffectHeight": 0.73,
+      "displayScale": 1.065,
+      "feet": "between",
+      "ultimateEffects": {
+        "circle": 66,
+        "burst": 67,
+        "seal": 68,
+        "cross": 56,
+        "fire": 62,
+        "leaves": [
+          78,
+          108,
+          106,
+          113,
+          103,
+          102,
+          101,
+          114,
+          107,
+          110,
+          111,
+          115,
+          79,
+          109,
+          112,
+          104,
+          77,
+          105
+        ],
+        "twinkle": 47,
+        "lance": 53,
+        "shot": 87
+      },
+      "ultimateEffectHeights": {
+        "circle": 1.883,
+        "burst": 1.982,
+        "seal": 1.226,
+        "cross": 0.626,
+        "fire": 0.396,
+        "leaves": 0.48,
+        "twinkle": 0.245
+      },
+      "ultimateEffectWidths": {
+        "lance": 2.921,
+        "shot": 0.751
+      },
+      "extraEffects": {
+        "source": "src/assets/Skins/new_year/pieces_canto.png",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "ice": 1,
+          "dusk": 2,
+          "ember": 3,
+          "dawn": 4,
+          "green": 5,
+          "violet": 6,
+          "amber": 7,
+          "white": 8,
+          "blue": 9
+        },
+        "ultimateEffectHeights": {
+          "ice": 0.396,
+          "dusk": 0.396,
+          "ember": 0.396,
+          "dawn": 0.396,
+          "green": 0.313,
+          "violet": 0.313,
+          "amber": 0.313,
+          "white": 0.313,
+          "blue": 0.313
+        }
+      }
+    },
+    "LivingBeamHeroNewYear": {
+      "source": "src/assets/Skins/new_year/living_beam.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          7,
+          11,
+          9,
+          10,
+          6,
+          8,
+          40
+        ],
+        [
+          14,
+          13,
+          12,
+          15,
+          16
+        ]
+      ],
+      "attack": [
+        19,
+        18,
+        22,
+        20,
+        21,
+        17,
+        2
+      ],
+      "ultimate": [
+        23,
+        3,
+        25,
+        29,
+        27,
+        1,
+        24,
+        30,
+        28,
+        26
+      ],
+      "hit": [
+        33,
+        32,
+        36,
+        37,
+        4,
+        5,
+        34,
+        38,
+        31,
+        35
+      ],
+      "death": 39,
+      "effect": 47,
+      "effectWidth": 0.62,
+      "effectHeightScale": 1,
+      "hitEffect": 57,
+      "hitEffectHeight": 0.574,
+      "displayScale": 1.21,
+      "feet": "between",
+      "ultimateEffects": {
+        "star": 63,
+        "spark": 46,
+        "claw": 56,
+        "burst": 79,
+        "dot": 43,
+        "shard": 81,
+        "fork": 56,
+        "beam": 64,
+        "thin": 47,
+        "slant": 51,
+        "bits": [
+          58,
+          43,
+          44,
+          60,
+          62,
+          59,
+          61,
+          45
+        ]
+      },
+      "ultimateEffectHeights": {
+        "star": 0.826,
+        "spark": 0.496,
+        "claw": 0.496,
+        "burst": 0.689,
+        "dot": 0.17,
+        "shard": 0.23,
+        "fork": 0.514,
+        "beam": 0.39,
+        "thin": 0.156,
+        "slant": 0.445,
+        "bits": 0.34
+      },
+      "ultimateEffectWidths": {}
+    },
+    "LivingBeamHeroNewYear_A": {
+      "source": "src/assets/Skins/new_year/living_beam.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          7,
+          11,
+          9,
+          10,
+          6,
+          8,
+          40
+        ],
+        [
+          14,
+          13,
+          12,
+          15,
+          16
+        ]
+      ],
+      "attack": [
+        19,
+        18,
+        22,
+        20,
+        21,
+        17,
+        2
+      ],
+      "ultimate": [
+        23,
+        3,
+        25,
+        29,
+        27,
+        1,
+        24,
+        30,
+        28,
+        26
+      ],
+      "hit": [
+        33,
+        32,
+        36,
+        37,
+        4,
+        5,
+        34,
+        38,
+        31,
+        35
+      ],
+      "death": 39,
+      "effect": 47,
+      "effectWidth": 0.62,
+      "effectHeightScale": 1,
+      "hitEffect": 57,
+      "hitEffectHeight": 0.574,
+      "displayScale": 1.21,
+      "feet": "between",
+      "ultimateEffects": {
+        "sight": 63,
+        "twin": [
+          43,
+          58
+        ],
+        "nova": 78,
+        "star": 57,
+        "cross": 74,
+        "spark": 46,
+        "bits": [
+          81,
+          86,
+          73,
+          85,
+          82,
+          87,
+          72,
+          83,
+          70,
+          69,
+          84
+        ],
+        "wide": 64,
+        "bar": 75,
+        "ray": 47,
+        "comet": 48,
+        "lines": 65,
+        "fan": 66
+      },
+      "ultimateEffectHeights": {
+        "sight": 0.496,
+        "twin": 0.372,
+        "nova": 1.648,
+        "star": 0.528,
+        "cross": 0.826,
+        "spark": 0.298,
+        "bits": 0.413,
+        "ray": 0.285,
+        "fan": 0.849
+      },
+      "ultimateEffectWidths": {
+        "wide": 1.483,
+        "bar": 1.745,
+        "comet": 0.826,
+        "lines": 0.992
+      }
+    },
+    "WonderSkrollHeroNewYear": {
+      "source": "src/assets/Skins/new_year/wonder_skroll.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          29,
+          9,
+          42,
+          11,
+          44,
+          1,
+          43,
+          10,
+          28,
+          37,
+          30
+        ],
+        [
+          31,
+          15,
+          2,
+          46,
+          48,
+          13,
+          45,
+          32,
+          12,
+          3,
+          47,
+          14
+        ]
+      ],
+      "attack": [
+        33,
+        38,
+        18,
+        17,
+        4,
+        39,
+        52,
+        16,
+        19,
+        51,
+        50,
+        49
+      ],
+      "ultimate": [
+        22,
+        40,
+        23,
+        20,
+        54,
+        34,
+        58,
+        6,
+        21,
+        53,
+        5,
+        55,
+        57,
+        56
+      ],
+      "hit": [
+        36,
+        24,
+        41,
+        26,
+        8,
+        35,
+        59,
+        60,
+        7,
+        61,
+        27,
+        25
+      ],
+      "death": 62,
+      "effect": [
+        94,
+        95
+      ],
+      "effectWidth": 1.005,
+      "effectHeightScale": 1,
+      "displayScale": 1.05,
+      "feet": "between",
+      "ultimateEffects": {
+        "punch": 66,
+        "down": 91,
+        "up": 91,
+        "blaze": [
+          92,
+          89
+        ],
+        "twin": 93,
+        "hook": 68,
+        "meteor": [
+          92,
+          89
+        ],
+        "crash": [
+          117,
+          119,
+          98,
+          157,
+          120,
+          118,
+          97,
+          121
+        ],
+        "star": [
+          69,
+          70,
+          71,
+          82,
+          83
+        ],
+        "rocks": [
+          131,
+          134,
+          130,
+          129,
+          133,
+          132,
+          135,
+          136,
+          137,
+          138
+        ],
+        "fist": 90,
+        "sleeve": {
+          "parts": [
+            66
+          ],
+          "box": [
+            420,
+            416,
+            480,
+            452
+          ]
+        }
+      },
+      "ultimateEffectHeights": {
+        "down": 1.058,
+        "up": 1.058,
+        "crash": 1.402,
+        "star": 1.095,
+        "rocks": 0.794,
+        "sleeve": 0.323
+      },
+      "ultimateEffectWidths": {
+        "punch": 1.905,
+        "blaze": 1.667,
+        "twin": 1.587,
+        "hook": 1.27,
+        "meteor": 1.857,
+        "fist": 0.799
+      },
+      "extraEffects": {
+        "source": "src/assets/Skins/new_year/pieces_wonder_skroll.png",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "ring": 4
+        },
+        "ultimateEffectHeights": {
+          "ring": 0.984
+        }
+      }
+    },
+    "WonderSkrollHeroNewYear_A": {
+      "source": "src/assets/Skins/new_year/wonder_skroll.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          29,
+          9,
+          42,
+          11,
+          44,
+          1,
+          43,
+          10,
+          28,
+          37,
+          30
+        ],
+        [
+          31,
+          15,
+          2,
+          46,
+          48,
+          13,
+          45,
+          32,
+          12,
+          3,
+          47,
+          14
+        ]
+      ],
+      "attack": [
+        33,
+        38,
+        18,
+        17,
+        4,
+        39,
+        52,
+        16,
+        19,
+        51,
+        50,
+        49
+      ],
+      "ultimate": [
+        22,
+        40,
+        23,
+        20,
+        54,
+        34,
+        58,
+        6,
+        21,
+        53,
+        5,
+        55,
+        57,
+        56
+      ],
+      "hit": [
+        36,
+        24,
+        41,
+        26,
+        8,
+        35,
+        59,
+        60,
+        7,
+        61,
+        27,
+        25
+      ],
+      "death": 62,
+      "effect": [
+        94,
+        95
+      ],
+      "effectWidth": 1.005,
+      "effectHeightScale": 1,
+      "displayScale": 1.05,
+      "feet": "between",
+      "ultimateEffects": {
+        "fist": 90,
+        "arm": 66,
+        "sleeve": {
+          "parts": [
+            66
+          ],
+          "box": [
+            420,
+            416,
+            480,
+            452
+          ]
+        },
+        "blaze": [
+          92,
+          89
+        ],
+        "dome": 105,
+        "combo": [
+          92,
+          89
+        ],
+        "boom": [
+          117,
+          119,
+          98,
+          157,
+          120,
+          118,
+          97,
+          121
+        ],
+        "meteor": [
+          94,
+          95
+        ],
+        "four": [
+          131,
+          141,
+          143,
+          144,
+          103,
+          134,
+          130,
+          129,
+          133,
+          140,
+          145,
+          132,
+          139,
+          142,
+          135,
+          136,
+          137,
+          138
+        ],
+        "star": [
+          122,
+          100,
+          101,
+          102,
+          123,
+          124,
+          125,
+          126
+        ]
+      },
+      "ultimateEffectHeights": {
+        "sleeve": 0.344,
+        "boom": 1.857,
+        "star": 0.952
+      },
+      "ultimateEffectWidths": {
+        "fist": 1.392,
+        "arm": 2.095,
+        "blaze": 1.81,
+        "dome": 2.095,
+        "combo": 1.81,
+        "meteor": 1.323,
+        "four": 1.185
+      },
+      "extraEffects": {
+        "source": "src/assets/Skins/new_year/pieces_wonder_skroll.png",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "spiral": [
+            1,
+            5,
+            9
+          ],
+          "ring": [
+            2,
+            3,
+            6,
+            7,
+            8
+          ]
+        },
+        "ultimateEffectHeights": {
+          "spiral": 1.81,
+          "ring": 1.185
+        }
+      }
+    },
+    "AbomHeroNewYear": {
+      "source": "src/assets/Skins/new_year/abom.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          25,
+          5,
+          18,
+          1,
+          39,
+          26,
+          41,
+          40,
+          6,
+          19
+        ],
+        [
+          27,
+          7,
+          42,
+          8,
+          20,
+          3,
+          43,
+          9,
+          2
+        ]
+      ],
+      "attack": [
+        29,
+        21,
+        47,
+        28,
+        11,
+        10,
+        12,
+        46,
+        44,
+        36,
+        45,
+        4,
+        48
+      ],
+      "ultimate": [
+        30,
+        13,
+        50,
+        23,
+        32,
+        37,
+        49,
+        15,
+        33,
+        14,
+        22,
+        31
+      ],
+      "hit": [
+        34,
+        16,
+        38,
+        52,
+        35,
+        51,
+        24,
+        17,
+        53
+      ],
+      "death": 54,
+      "effect": [
+        69,
+        58,
+        70,
+        71,
+        85
+      ],
+      "effectWidth": 0.878,
+      "effectHeightScale": 1,
+      "displayScale": 1.36,
+      "feet": "between",
+      "ultimateEffects": {
+        "crater": 110,
+        "spout": [
+          108,
+          99,
+          100,
+          103,
+          109
+        ],
+        "wide": 111,
+        "surge": [
+          112,
+          114,
+          113,
+          101
+        ],
+        "eruption": [
+          137,
+          120,
+          121,
+          138,
+          123,
+          122,
+          119,
+          116,
+          124,
+          140,
+          117,
+          118,
+          139
+        ],
+        "flip": [
+          141,
+          145,
+          149,
+          147,
+          127,
+          150,
+          125,
+          148,
+          143,
+          142,
+          144,
+          146,
+          126
+        ],
+        "ring": 110,
+        "fall": 106,
+        "rocks": [
+          152,
+          154,
+          157,
+          156,
+          160,
+          153,
+          161,
+          159,
+          155,
+          158
+        ],
+        "star": [
+          72,
+          59,
+          86
+        ]
+      },
+      "ultimateEffectHeights": {
+        "spout": 0.795,
+        "eruption": 1.25,
+        "fall": 0.809,
+        "rocks": 0.633,
+        "star": 0.846
+      },
+      "ultimateEffectWidths": {
+        "crater": 0.956,
+        "wide": 1.618,
+        "surge": 1.544,
+        "flip": 1.544,
+        "ring": 1.544
+      },
+      "extraEffects": {
+        "source": "src/assets/Skins/new_year/pieces_abom.png",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "crack": 3
+        },
+        "ultimateEffectHeights": {
+          "crack": 0.65
+        }
+      }
+    },
+    "AbomHeroNewYear_A": {
+      "source": "src/assets/Skins/new_year/abom.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          25,
+          5,
+          18,
+          1,
+          39,
+          26,
+          41,
+          40,
+          6,
+          19
+        ],
+        [
+          27,
+          7,
+          42,
+          8,
+          20,
+          3,
+          43,
+          9,
+          2
+        ]
+      ],
+      "attack": [
+        29,
+        21,
+        47,
+        28,
+        11,
+        10,
+        12,
+        46,
+        44,
+        36,
+        45,
+        4,
+        48
+      ],
+      "ultimate": [
+        30,
+        13,
+        50,
+        23,
+        32,
+        37,
+        49,
+        15,
+        33,
+        14,
+        22,
+        31
+      ],
+      "hit": [
+        34,
+        16,
+        38,
+        52,
+        35,
+        51,
+        24,
+        17,
+        53
+      ],
+      "death": 54,
+      "effect": [
+        69,
+        58,
+        70,
+        71,
+        85
+      ],
+      "effectWidth": 0.742,
+      "effectHeightScale": 1,
+      "displayScale": 1.61,
+      "feet": "between",
+      "ultimateEffects": {
+        "eruption": [
+          141,
+          145,
+          149,
+          147,
+          127,
+          150,
+          125,
+          148,
+          143,
+          142,
+          144,
+          146,
+          126
+        ],
+        "geyser": [
+          137,
+          120,
+          121,
+          138,
+          123,
+          122,
+          119,
+          116,
+          124,
+          140,
+          117,
+          118,
+          139
+        ],
+        "spout": [
+          108,
+          99,
+          100,
+          103,
+          109
+        ],
+        "ring": 111,
+        "surge": [
+          112,
+          114,
+          113,
+          101
+        ],
+        "stone": 151,
+        "chunks": [
+          152,
+          154,
+          157,
+          156,
+          160,
+          153,
+          161,
+          159,
+          155,
+          158
+        ],
+        "star": [
+          166,
+          132,
+          133,
+          134,
+          135,
+          136,
+          167,
+          168
+        ]
+      },
+      "ultimateEffectHeights": {
+        "geyser": 1.035,
+        "spout": 0.69,
+        "stone": 0.386,
+        "chunks": 0.569,
+        "star": 0.742
+      },
+      "ultimateEffectWidths": {
+        "eruption": 1.618,
+        "ring": 1.494,
+        "surge": 1.556
+      },
+      "extraEffects": {
+        "source": "src/assets/Skins/new_year/pieces_abom.png",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "slab": 4,
+          "spikes": 5,
+          "veins": [
+            1,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "dust": [
+            2,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17
+          ]
+        },
+        "ultimateEffectHeights": {
+          "slab": 0.663,
+          "spikes": 0.404,
+          "veins": 0.445,
+          "dust": 0.528
+        }
+      }
+    },
+    "RedAngryHeroHeroNewYear": {
+      "source": "src/assets/Skins/new_year/red_angry_hero.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          11,
+          1,
+          2,
+          19
+        ],
+        [
+          12,
+          3,
+          4,
+          21,
+          22,
+          20
+        ]
+      ],
+      "attack": [
+        13,
+        6,
+        5,
+        14,
+        23,
+        26,
+        27
+      ],
+      "ultimate": [
+        15,
+        16,
+        7,
+        17,
+        10
+      ],
+      "hit": [
+        18,
+        8,
+        24,
+        9
+      ],
+      "death": 25,
+      "effect": 36,
+      "effectWidth": 0.887,
+      "effectHeightScale": 1,
+      "displayScale": 1.41,
+      "feet": "between",
+      "ultimateEffects": {
+        "dash": 35,
+        "streak": 35,
+        "star": 34,
+        "pow": 38,
+        "boom": [
+          92,
+          65,
+          66,
+          78,
+          116
+        ],
+        "nova": [
+          90,
+          63
+        ],
+        "lava": 61,
+        "ring": 60,
+        "eruption": [
+          93,
+          96,
+          94,
+          82,
+          75,
+          71,
+          70,
+          67,
+          79,
+          73,
+          80,
+          68,
+          74,
+          81,
+          69,
+          72,
+          95
+        ],
+        "jets": [
+          57,
+          58
+        ],
+        "wings": [
+          55,
+          56
+        ],
+        "flare": 39,
+        "rocks": [
+          48,
+          51,
+          47,
+          33,
+          50,
+          54,
+          46,
+          53,
+          49,
+          31,
+          30,
+          32,
+          52
+        ]
+      },
+      "ultimateEffectHeights": {
+        "star": 0.745,
+        "pow": 0.887,
+        "nova": 0.926,
+        "eruption": 1.281,
+        "jets": 0.867,
+        "rocks": 0.552
+      },
+      "ultimateEffectWidths": {
+        "dash": 0.922,
+        "streak": 0.922,
+        "boom": 1.182,
+        "lava": 1.348,
+        "ring": 1.418,
+        "wings": 1.418,
+        "flare": 1.206
+      },
+      "mirror": [
+        "streak"
+      ]
+    },
+    "RedAngryHeroHeroNewYear_A": {
+      "source": "src/assets/Skins/new_year/red_angry_hero.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          11,
+          1,
+          2,
+          19
+        ],
+        [
+          12,
+          3,
+          4,
+          21,
+          22,
+          20
+        ]
+      ],
+      "attack": [
+        13,
+        6,
+        5,
+        14,
+        23,
+        26,
+        27
+      ],
+      "ultimate": [
+        15,
+        16,
+        7,
+        17,
+        10
+      ],
+      "hit": [
+        18,
+        8,
+        24,
+        9
+      ],
+      "death": 25,
+      "effect": 36,
+      "effectWidth": 0.887,
+      "effectHeightScale": 1,
+      "displayScale": 1.41,
+      "feet": "between",
+      "ultimateEffects": {
+        "jet": 59,
+        "ring": 60,
+        "wide": [
+          112,
+          102,
+          113,
+          101,
+          104,
+          103,
+          114
+        ],
+        "lava": 62,
+        "column": [
+          87,
+          76,
+          77,
+          88,
+          89,
+          105,
+          106
+        ],
+        "triple": 59,
+        "mountain": [
+          93,
+          96,
+          94,
+          82,
+          75,
+          71,
+          70,
+          67,
+          79,
+          73,
+          80,
+          68,
+          74,
+          81,
+          69,
+          72,
+          95
+        ],
+        "rocks": [
+          111,
+          83,
+          108,
+          99,
+          110,
+          86,
+          117,
+          115,
+          98,
+          109,
+          118,
+          84,
+          85,
+          100
+        ],
+        "star": [
+          91,
+          64
+        ]
+      },
+      "ultimateEffectHeights": {
+        "jet": 0.674,
+        "column": 1.206,
+        "triple": 1.221,
+        "rocks": 0.591,
+        "star": 0.926
+      },
+      "ultimateEffectWidths": {
+        "ring": 1.135,
+        "wide": 1.34,
+        "lava": 1.497,
+        "mountain": 1.694
+      },
+      "extraEffects": {
+        "source": "src/assets/Skins/new_year/pieces_red_angry_hero.png",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "dust": [
+            1,
+            2
+          ],
+          "smoke": [
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        },
+        "ultimateEffectHeights": {
+          "dust": 0.496,
+          "smoke": 0.709
+        }
+      }
+    },
+    "ExudosHeroNewYear": {
+      "source": "src/assets/Skins/new_year/exudos.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          5,
+          2,
+          3,
+          8,
+          10,
+          6,
+          9,
+          4,
+          7
+        ],
+        [
+          14,
+          17,
+          11,
+          13,
+          18,
+          15,
+          12,
+          16
+        ]
+      ],
+      "attack": [
+        19,
+        26,
+        28,
+        22,
+        20,
+        29,
+        21,
+        23,
+        25,
+        27,
+        24
+      ],
+      "ultimate": [
+        30,
+        37,
+        35,
+        40,
+        33,
+        32,
+        38,
+        1,
+        39,
+        34,
+        36,
+        31
+      ],
+      "hit": [
+        43,
+        48,
+        45,
+        44,
+        47,
+        46,
+        42,
+        41
+      ],
+      "death": 49,
+      "effect": [
+        63,
+        61,
+        50,
+        74,
+        62
+      ],
+      "effectWidth": 0.87,
+      "effectHeightScale": 1,
+      "hitEffect": 71,
+      "hitEffectHeight": 0.87,
+      "displayScale": 1.085,
+      "feet": "between",
+      "ultimateEffects": {
+        "rings": [
+          96,
+          99,
+          95,
+          93,
+          94,
+          101,
+          100,
+          97,
+          98,
+          92,
+          102
+        ],
+        "disc": [
+          83,
+          82,
+          84
+        ],
+        "cage": [
+          108,
+          110,
+          109,
+          107,
+          106,
+          111,
+          112,
+          105,
+          113,
+          103,
+          115,
+          104,
+          114
+        ],
+        "pillar": [
+          121,
+          122,
+          124,
+          126,
+          123,
+          125
+        ],
+        "gem": 83,
+        "halo": [
+          135,
+          136,
+          139,
+          133,
+          137,
+          138,
+          140,
+          134
+        ],
+        "star": 81,
+        "nova": [
+          127,
+          128,
+          129,
+          130
+        ],
+        "eye": [
+          120,
+          116,
+          118,
+          119,
+          117
+        ],
+        "lock": [
+          89,
+          90,
+          88,
+          91
+        ],
+        "shards": [
+          145,
+          143,
+          148,
+          150,
+          146,
+          149,
+          147,
+          141,
+          142,
+          144
+        ]
+      },
+      "ultimateEffectHeights": {
+        "rings": 1.203,
+        "cage": 1.137,
+        "pillar": 1.306,
+        "gem": 1.024,
+        "star": 0.768,
+        "nova": 1.336,
+        "lock": 1.152,
+        "shards": 1.014
+      },
+      "ultimateEffectWidths": {
+        "disc": 0.973,
+        "halo": 1.28,
+        "eye": 1.229
+      }
+    },
+    "ExudosHeroNewYear_A": {
+      "source": "src/assets/Skins/new_year/exudos.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          5,
+          2,
+          3,
+          8,
+          10,
+          6,
+          9,
+          4,
+          7
+        ],
+        [
+          14,
+          17,
+          11,
+          13,
+          18,
+          15,
+          12,
+          16
+        ]
+      ],
+      "attack": [
+        19,
+        26,
+        28,
+        22,
+        20,
+        29,
+        21,
+        23,
+        25,
+        27,
+        24
+      ],
+      "ultimate": [
+        30,
+        37,
+        35,
+        40,
+        33,
+        32,
+        38,
+        1,
+        39,
+        34,
+        36,
+        31
+      ],
+      "hit": [
+        43,
+        48,
+        45,
+        44,
+        47,
+        46,
+        42,
+        41
+      ],
+      "death": 49,
+      "effect": [
+        63,
+        61,
+        50,
+        74,
+        62
+      ],
+      "effectWidth": 0.87,
+      "effectHeightScale": 1,
+      "hitEffect": 71,
+      "hitEffectHeight": 0.87,
+      "displayScale": 1.085,
+      "feet": "between",
+      "ultimateEffects": {
+        "seal": [
+          89,
+          90,
+          88,
+          91
+        ],
+        "left": 116,
+        "right": 120,
+        "top": [
+          133,
+          135,
+          138,
+          139
+        ],
+        "bottom": [
+          134,
+          136,
+          137,
+          140
+        ],
+        "star": [
+          127,
+          128,
+          129,
+          130
+        ],
+        "nova": 131,
+        "swirl": [
+          151,
+          154,
+          155,
+          152,
+          153
+        ],
+        "bits": [
+          145,
+          143,
+          148,
+          150,
+          146,
+          149,
+          147,
+          141,
+          142,
+          144
+        ]
+      },
+      "ultimateEffectHeights": {
+        "seal": 0.645,
+        "left": 1.152,
+        "right": 1.152,
+        "star": 1.152,
+        "nova": 1.797,
+        "swirl": 1.126,
+        "bits": 0.922
+      },
+      "ultimateEffectWidths": {
+        "top": 1.475,
+        "bottom": 1.475
+      },
+      "extraEffects": {
+        "source": "src/assets/Skins/new_year/pieces_exudos.png",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "disc": 1,
+          "shield": 2,
+          "table": 3,
+          "rim": 4
+        },
+        "ultimateEffectHeights": {
+          "disc": 0.922,
+          "shield": 1.336,
+          "table": 1.475,
+          "rim": 0.942
+        }
+      }
+    },
+    "MoleGuyGagintoHeroNewYear": {
+      "source": "src/assets/Skins/new_year/mole_guy_gaginto.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          58,
+          33,
+          4,
+          71,
+          7,
+          1,
+          6,
+          72,
+          5,
+          35,
+          57,
+          97,
+          34,
+          3,
+          36,
+          59,
+          2,
+          68
+        ],
+        [
+          63,
+          42,
+          37,
+          8,
+          73,
+          38,
+          43,
+          10,
+          41,
+          39,
+          9,
+          74,
+          11,
+          62,
+          75,
+          40
+        ]
+      ],
+      "attack": [
+        64,
+        51,
+        81,
+        44,
+        14,
+        76,
+        15,
+        13,
+        60,
+        82,
+        45,
+        83,
+        98,
+        12,
+        47,
+        49,
+        79,
+        85,
+        78,
+        46,
+        50,
+        16,
+        84,
+        80,
+        48,
+        77
+      ],
+      "ultimate": [
+        52,
+        91,
+        19,
+        86,
+        23,
+        25,
+        26,
+        89,
+        65,
+        20,
+        99,
+        18,
+        17,
+        69,
+        21,
+        70,
+        90,
+        92,
+        87,
+        22,
+        88,
+        24
+      ],
+      "hit": [
+        67,
+        66,
+        55,
+        29,
+        32,
+        31,
+        94,
+        27,
+        53,
+        95,
+        28,
+        100,
+        56,
+        93,
+        61,
+        30,
+        54
+      ],
+      "death": 96,
+      "effect": 105,
+      "effectWidth": 0.885,
+      "effectHeightScale": 1,
+      "displayScale": 1.35,
+      "feet": "between",
+      "ultimateEffects": {
+        "gem": 134,
+        "tall": [
+          154,
+          157,
+          155,
+          159,
+          158,
+          156
+        ],
+        "wide": [
+          137,
+          126,
+          125,
+          122,
+          120,
+          128,
+          136,
+          138,
+          121,
+          123,
+          124,
+          127
+        ],
+        "cluster": 135,
+        "jewel": 112,
+        "glow": 149,
+        "ring": 133,
+        "wave": 133,
+        "burst": 132,
+        "star": 107,
+        "rocks": [
+          108,
+          109,
+          116
+        ],
+        "dust": [
+          160,
+          161
+        ]
+      },
+      "ultimateEffectHeights": {
+        "gem": 0.885,
+        "tall": 1.066,
+        "wide": 0.912,
+        "jewel": 0.407,
+        "glow": 0.823,
+        "star": 0.852,
+        "rocks": 0.617
+      },
+      "ultimateEffectWidths": {
+        "cluster": 1.152,
+        "ring": 1.185,
+        "wave": 1.333,
+        "burst": 1.235,
+        "dust": 1.078
+      },
+      "extraEffects": {
+        "source": "src/assets/Skins/new_year/pieces_mole_guy_gaginto.png",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "crack": 2
+        },
+        "ultimateEffectHeights": {
+          "crack": 0.667
+        }
+      }
+    },
+    "MoleGuyGagintoHeroNewYear_A": {
+      "source": "src/assets/Skins/new_year/mole_guy_gaginto.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          58,
+          33,
+          4,
+          71,
+          7,
+          1,
+          6,
+          72,
+          5,
+          35,
+          57,
+          97,
+          34,
+          3,
+          36,
+          59,
+          2,
+          68
+        ],
+        [
+          63,
+          42,
+          37,
+          8,
+          73,
+          38,
+          43,
+          10,
+          41,
+          39,
+          9,
+          74,
+          11,
+          62,
+          75,
+          40
+        ]
+      ],
+      "attack": [
+        64,
+        51,
+        81,
+        44,
+        14,
+        76,
+        15,
+        13,
+        60,
+        82,
+        45,
+        83,
+        98,
+        12,
+        47,
+        49,
+        79,
+        85,
+        78,
+        46,
+        50,
+        16,
+        84,
+        80,
+        48,
+        77
+      ],
+      "ultimate": [
+        52,
+        91,
+        19,
+        86,
+        23,
+        25,
+        26,
+        89,
+        65,
+        20,
+        99,
+        18,
+        17,
+        69,
+        21,
+        70,
+        90,
+        92,
+        87,
+        22,
+        88,
+        24
+      ],
+      "hit": [
+        67,
+        66,
+        55,
+        29,
+        32,
+        31,
+        94,
+        27,
+        53,
+        95,
+        28,
+        100,
+        56,
+        93,
+        61,
+        30,
+        54
+      ],
+      "death": 96,
+      "effect": 105,
+      "effectWidth": 0.885,
+      "effectHeightScale": 1,
+      "displayScale": 1.35,
+      "feet": "between",
+      "ultimateEffects": {
+        "spire": 134,
+        "shard": [
+          160,
+          161
+        ],
+        "twin": 135,
+        "crown": [
+          137,
+          126,
+          125,
+          122,
+          120,
+          128,
+          136,
+          138,
+          121,
+          123,
+          124,
+          127
+        ],
+        "mountain": [
+          154,
+          157,
+          155,
+          159,
+          158,
+          156
+        ],
+        "boulder": 148,
+        "amber": [
+          146,
+          144,
+          142,
+          147,
+          143,
+          145
+        ],
+        "block": 112,
+        "hammer": 141,
+        "burst": 149,
+        "twinkle": [
+          129,
+          130,
+          131,
+          139,
+          140
+        ],
+        "ridge": [
+          110,
+          111,
+          102
+        ],
+        "rocks": [
+          108,
+          109,
+          116
+        ]
+      },
+      "ultimateEffectHeights": {
+        "spire": 1.049,
+        "boulder": 0.658,
+        "amber": 0.667,
+        "block": 0.741,
+        "burst": 0.926,
+        "twinkle": 0.63,
+        "rocks": 0.617
+      },
+      "ultimateEffectWidths": {
+        "shard": 0.947,
+        "twin": 1.235,
+        "crown": 1.605,
+        "mountain": 1.934,
+        "hammer": 0.963,
+        "ridge": 1.481
+      },
+      "extraEffects": {
+        "source": "src/assets/Skins/new_year/pieces_mole_guy_gaginto.png",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "crack": 3,
+          "veins": [
+            1,
+            4,
+            5,
+            6,
+            7
+          ]
+        },
+        "ultimateEffectHeights": {
+          "crack": 0.469,
+          "veins": 0.626
+        }
+      }
+    },
+    "HappyHoganNewYear": {
+      "source": "src/assets/Skins/new_year/happy_hogan.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          5,
+          1,
+          6
+        ],
+        [
+          7,
+          8,
+          9,
+          19
+        ]
+      ],
+      "attack": [
+        16,
+        2,
+        10,
+        11,
+        20
+      ],
+      "ultimate": {
+        "parts": [
+          12
+        ],
+        "box": [
+          544,
+          0,
+          731,
+          282
+        ],
+        "without": [
+          724,
+          130,
+          735,
+          156
+        ],
+        "also": [
+          13,
+          17,
+          21
+        ]
+      },
+      "hit": {
+        "parts": [
+          12
+        ],
+        "box": [
+          731,
+          0,
+          920,
+          282
+        ],
+        "also": [
+          3,
+          4,
+          14,
+          18,
+          22
+        ]
+      },
+      "death": [
+        23,
+        15
+      ],
+      "displayScale": 1.142,
+      "feet": "between",
+      "effect": 38,
+      "effectWidth": 0.66,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        41,
+        29
+      ],
+      "hitEffectHeight": 0.62,
+      "ultimateEffects": {
+        "treat": [
+          35,
+          25,
+          26,
+          27,
+          36
+        ],
+        "shot": 38,
+        "bite": 90,
+        "boom": [
+          41,
+          29
+        ],
+        "sweep": 39,
+        "star": 40,
+        "dust": 46,
+        "emblem": 93,
+        "fountain": [
+          69,
+          53,
+          54,
+          60,
+          61,
+          68,
+          70
+        ],
+        "crown": 78,
+        "burst": [
+          73,
+          62,
+          63,
+          72,
+          74,
+          80
+        ],
+        "quake": [
+          85,
+          86,
+          87,
+          88,
+          89
+        ],
+        "rain": [
+          81,
+          100
+        ],
+        "scatter": [
+          94,
+          95,
+          96,
+          97,
+          98,
+          99,
+          102,
+          103,
+          104,
+          105
+        ],
+        "spark": 97
+      },
+      "ultimateEffectHeights": {
+        "treat": 0.4,
+        "bite": 0.44,
+        "boom": 0.95,
+        "sweep": 0.8,
+        "star": 0.75,
+        "dust": 0.5,
+        "emblem": 1.9,
+        "fountain": 1.3,
+        "burst": 1.7,
+        "quake": 1.35,
+        "rain": 0.9,
+        "scatter": 0.9,
+        "spark": 0.2
+      },
+      "ultimateEffectWidths": {
+        "shot": 0.6,
+        "crown": 1.0
+      },
+      "extraEffects": {
+        "source": "src/assets/Skins/new_year/pieces_happy_hogan.png",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "boxFront": 1,
+          "boxBack": 2,
+          "stock": 3,
+          "crackers": 4
+        },
+        "ultimateEffectHeights": {
+          "stock": 0.46,
+          "crackers": 0.42
+        },
+        "ultimateEffectWidths": {
+          "boxFront": 0.78,
+          "boxBack": 0.767
+        }
       }
     }
   },
@@ -31851,6 +38171,10 @@
     },
     "EmperorGodMap": {
       "source": "src/assets/Limited_Events/emperor_god_map.png"
+    },
+    "NewYearMap": {
+      "source": "src/assets/UI/NewYear/midnight.png",
+      "filter": false
     },
     "OriginDormamaMap": {
       "source": "src/assets/Origin_Mode/origin_dormama_map.png"

@@ -79,7 +79,7 @@ local COLORS = SuperheroTheme.COLORS
 local TEAM_SIZE = TeamSlots.SIZE
 local ROLE_FILTERS = { "ALL", "Tank", "Fighter", "Range", "Support" }
 local SORT_MODES = { "RAREST", "LEVEL", "POWER", "NAME" }
-local RARITY_FILTERS = { "ALL", "Divine", "Secret", "Mythic", "Legendary", "Epic", "Rare" }
+local RARITY_FILTERS = { "ALL", "Limited", "Divine", "Secret", "Mythic", "Legendary", "Epic", "Rare" }
 -- The ORIGIN filter on TEAM and INDEX (owner, 2026-12-11): ALL, then round the origins ring.
 local ORIGIN_FILTERS: { string } = { "ALL" }
 for _, origin in Origins.RING do
@@ -399,7 +399,7 @@ end
 
 local function setStarRow(starImages: { ImageLabel }, heroId: string?, dim: boolean)
 	if heroId then
-		MenuKit.showStars(starImages, HeroDefinitions[heroId].rarity, STAR_WIDTH)
+		MenuKit.showStars(starImages, HeroDefinitions[heroId].look, STAR_WIDTH)
 	end
 	for _, img in starImages do
 		img.Visible = heroId ~= nil and img.Visible
@@ -963,7 +963,7 @@ local function buildBagCard(list: ScrollingFrame): BagCard
 	)
 	SuperheroTheme.text(
 		"Title",
-		"SECRET & DIVINE",
+		"UNOPENED HEROES",
 		COLORS.White,
 		UDim2.fromScale(0.04, 0.85),
 		UDim2.fromScale(0.92, 0.12),
@@ -1451,15 +1451,15 @@ local function applyTileStyle(
 	tile.checkBadge.Visible = onTeam
 	tile.setGrade(if hero then hero.grade else 0)
 
-	SuperheroTheme.styleRarityGlow(tile.glow, def.rarity, isOwned)
+	SuperheroTheme.styleRarityGlow(tile.glow, def.look, isOwned)
 	SuperheroTheme.styleCard(
 		tile.glow,
 		tile.art,
-		if isOwned then def.rarity else nil,
+		if isOwned then def.look else nil,
 		if tile.nameLabel then "Index" else "Hero"
 	)
 	if isOwned then
-		SuperheroTheme.styleRarityPlate(tile.plateGradient, def.rarity)
+		SuperheroTheme.styleRarityPlate(tile.plateGradient, def.look)
 	else
 		tile.plateGradient.Rotation = 90
 		tile.plateGradient.Color = ColorSequence.new(COLORS.DownPlateTop, COLORS.Track)
@@ -1496,7 +1496,7 @@ local function applyTileStyle(
 		tile.rimStroke.Color = COLORS.GoldLight
 		tile.rimStroke.Thickness = 2.5
 	elseif isOwned then
-		SuperheroTheme.styleRarityRim(tile.rimGradient, def.rarity)
+		SuperheroTheme.styleRarityRim(tile.rimGradient, def.look)
 		tile.rimStroke.Color = COLORS.Ink
 		tile.rimStroke.Thickness = 2
 	else
@@ -1550,9 +1550,9 @@ local function refreshSlots(menu: HeroesMenu)
 			slot.originIcon.Visible = true
 			slot.originIcon.Image = UiIcons.Origins[def.origin]
 			showEmblemBadge(slot.emblemIcon, if view then view.emblems[heroId] else nil)
-			SuperheroTheme.styleRarityGlow(slot.glow, def.rarity, true)
-			SuperheroTheme.styleCard(slot.glow, slot.art, def.rarity, "Team")
-			SuperheroTheme.styleRarityPlate(slot.plateGradient, def.rarity)
+			SuperheroTheme.styleRarityGlow(slot.glow, def.look, true)
+			SuperheroTheme.styleCard(slot.glow, slot.art, def.look, "Team")
+			SuperheroTheme.styleRarityPlate(slot.plateGradient, def.look)
 			slot.nameLabel.Text = string.upper(HeroStats.displayName(heroId :: string, hero ~= nil and hero.ascended))
 			slot.nameLabel.TextColor3 = COLORS.White
 			slot.levelLabel.Text = if hero then `LV {hero.level}` else ""
@@ -1564,7 +1564,7 @@ local function refreshSlots(menu: HeroesMenu)
 				slot.rimStroke.Color = COLORS.GoldLight
 				slot.rimStroke.Thickness = 3
 			else
-				SuperheroTheme.styleRarityRim(slot.rimGradient, def.rarity)
+				SuperheroTheme.styleRarityRim(slot.rimGradient, def.look)
 				slot.rimStroke.Color = COLORS.Ink
 				slot.rimStroke.Thickness = 2.2
 			end
@@ -1605,19 +1605,19 @@ end
 local function refreshBagCard(menu: HeroesMenu, view: PlayerView): GuiObject?
 	local card = menu.bagCard
 	local total = 0
-	-- The card takes the look of the rarest copy.
-	local rarity = "Secret"
+	-- The card takes the look of the rarest copy, a Limited hero's only when there are no others.
+	local rarity = nil
 	for heroId, count in view.heroItems do
 		local def = HeroDefinitions[heroId]
 		if count > 0 and def then
 			total += count
-			if def.rarity == "Divine" then
-				rarity = "Divine"
+			if rarity == nil or def.look == "Divine" or (def.look == "Secret" and rarity == "Limited") then
+				rarity = def.look
 			end
 		end
 	end
 	card.button.Visible = total > 0
-	if total == 0 then
+	if rarity == nil then
 		return nil
 	end
 	SuperheroTheme.styleRarityGlow(card.glow, rarity, true)
@@ -1781,10 +1781,10 @@ local function refreshIndexGrid(menu: HeroesMenu)
 	for _, heroId in menu.order do
 		local def = HeroDefinitions[heroId]
 		if view.heroes[heroId] then
-			table.insert(ownedRarities, def.rarity)
+			table.insert(ownedRarities, def.look)
 		end
 		local matchesRole = roleFilter == "ALL" or def.role == roleFilter
-		local matchesRarity = rarityFilter == "ALL" or def.rarity == rarityFilter
+		local matchesRarity = rarityFilter == "ALL" or def.look == rarityFilter
 		local matchesOrigin = originFilter == "ALL" or def.origin == originFilter
 		local matchesQuery = query == ""
 			or string.find(string.lower(def.name), query, 1, true) ~= nil
@@ -1836,11 +1836,11 @@ local function refreshDossier(menu: HeroesMenu)
 	d.roleIcon.Image = UiIcons.Roles[def.role] or UiIcons.Roles.Tank
 	d.originButton.Image = UiIcons.Origins[def.origin]
 	d.nameLabel.Text = string.upper(HeroStats.displayName(heroId, ascended))
-	SuperheroTheme.setRarityBadge(d.rarityBadge, def.rarity)
-	SuperheroTheme.styleRarityGlow(d.stageGlow, def.rarity, isOwned)
+	SuperheroTheme.setRarityBadge(d.rarityBadge, def.look)
+	SuperheroTheme.styleRarityGlow(d.stageGlow, def.look, isOwned)
 	local skin = if hero then hero.skin else nil
 	showCardArt(d.picture, heroId, isOwned, ascended, skin)
-	SuperheroTheme.styleCard(d.stageGlow, d.picture, if isOwned then def.rarity else nil, "Preview")
+	SuperheroTheme.styleCard(d.stageGlow, d.picture, if isOwned then def.look else nil, "Preview")
 	setStarRow(d.stars, heroId, not isOwned)
 
 	d.setGrade(if isOwned then grade else 0)

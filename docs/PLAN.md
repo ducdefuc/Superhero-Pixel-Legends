@@ -4335,9 +4335,13 @@ act has 46 stages: "Ten chapters an act".)
   when the player leaves or recruits again.
 - **The line** is made in `Client/Summon/PullChat` with `TextChannel:DisplaySystemMessage`, which only
   works on a client.
-- Tests: `tools/tests/PullAnnouncer_Test.luau`. To force a rarity in a playtest, change the odds
+- **Every server hears it** (owner, 2026-12-31: "make the pull announcements global, not only local server"), and a hero won
+  from an event's boss too. `Server/Summon/GlobalPulls` tells the player's own server at once and the others with
+  MessagingService, a second or two later. One that's lost isn't sent again. Studio sends and hears nothing: its recruits
+  aren't real, and live players would read them. A server from before that publish says and hears only its own.
+- Tests: `tools/tests/PullAnnouncer_Test.luau`, `GlobalPulls_Test.luau`. To force a rarity in a playtest, change the odds
   before the first roll on a banner: `SummonOdds` keeps each banner's roll table once it's made.
-- **Not built (proposals):** telling every server, and the same line for Secret and Divine pets.
+- **Not built (proposal):** the same line for Secret and Divine pets.
 
 ### Story pays player XP at Infinite's rate (2026-12-23)
 

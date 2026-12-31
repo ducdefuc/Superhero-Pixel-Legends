@@ -1,7 +1,7 @@
 # Auction House: the spec
 
 The owner's Auction House (2026-12-17): players put up what they can trade, others bid gems, and
-the top bid takes it after 12 hours. Every server of the game shares one auction house. This file
+the top bid takes it when the time the seller picked is up (15 minutes to 12 hours). Every server of the game shares one auction house. This file
 is the spec: what's decided, Claude's proposals (marked **proposal**), the screens, how it's built,
 the batches and what's still open. The numbers will live in `Features/Auction/AuctionConfig.luau`.
 
@@ -13,8 +13,9 @@ the batches and what's still open. The numbers will live in `Features/Auction/Au
 1. **Locked until player level 30.**
 2. **Only tradeable things can be auctioned**, by the same rules trading will use ("What can be
    auctioned" below).
-3. **Every auction lasts 12 hours** from the moment it's listed (owner, 2026-12-30; it was 30 minutes). One listed
-   before the change keeps its old end.
+3. **The seller picks how long an auction lasts:** 15 minutes, 30 minutes, 1 hour, 6 hours or 12 hours, from the
+   moment it's listed (owner, 2026-12-31: "12hour is hella long"; every auction was 12 hours since 2026-12-30, and 30
+   minutes before that). One listed before the change keeps its old end.
 4. **One listing slot for everyone.** More are bought one at a time for **R$ 50 each** (see
    "Extra slots").
 5. **Seven tabs:** AUCTIONS, CURRENT BIDS, SELL, MY LISTINGS, MAIL, LOGS, HOW TO.
@@ -76,9 +77,10 @@ trading uses the same rules when it's built.
 | Filter | What | Stacks | Notes |
 |---|---|---|---|
 | GEAR | Legendary, Mythic, Secret and Divine pieces | No | Keeps its quality, grade, stats and their rolls, and power-up level. A worn piece is taken off its hero when listed (the confirm says so, **proposal**). A piece waiting on a REFORGE choice can't be listed, nor a locked one until it's unlocked (owner, 2026-12-28: `GEAR_PLAN.md`, "Decided", item 12) |
-| HEROES | Unopened Secret and Divine hero copies (BAG > HEROES) | No | List one copy at a time. Any copy, however it was pulled (owner, 2026-12-22: no more telling paid copies apart). Copies won at auction can be listed again (owner). Heroes on the roster can never be listed. Unused hero skins are here too, one copy at a time (kind "Skins", 2026-12-27; `EMPEROR_GOD.md`, "The skin is an item"); a used skin can't be listed |
-| PETS | Any pet but the equipped one | No | Keeps its quality, grade and stars. The equipped pet can't be listed and doesn't show in SELL (owner, 2026-12-23) |
+| HEROES | Unopened Secret and Divine hero copies, and Happy Homan's, who is LIMITED (BAG > HEROES) | No | List one copy at a time. Any copy, however it was pulled (owner, 2026-12-22: no more telling paid copies apart). Copies won at auction can be listed again (owner). Heroes on the roster can never be listed. Unused hero skins are here too, one copy at a time (kind "Skins", 2026-12-27; `EMPEROR_GOD.md`, "The skin is an item"); a used skin can't be listed |
+| PETS | Any pet but the equipped one | No | Keeps its quality, grade and stars. The equipped pet can't be listed and doesn't show in SELL (owner, 2026-12-23), and nor does a locked one until it's unlocked (owner, 2026-12-31) |
 | ITEMS | Eggs and every loot bag, unopened | Yes | The World Boss's three bags and the guilds' Silent King's Bag (owner: all loot bags) |
+| ITEMS | Unused gamepasses (BAG > MISC) | No | List one copy at a time (kind "Passes", owner, 2026-12-31; `MONETIZATION.md`, "Passes are items"). A used pass and pass upgrades can't be listed |
 
 Never auctioned: gems, Infinity Gems, scrolls, ore, emblem tokens, mythic tokens, Lucky Recruits, Arena Tickets,
 crafting materials, CELESTIAL SEEDS, bound heroes, emblems. They keep farming worth doing (`PLAN.md`'s list
@@ -95,7 +97,10 @@ Robux passes (VIP's daily 2,000, 2x Gems), and the owner is fine with that (2026
   price, and taps LIST. The 1 GEM button sets the starting price to 1.
 - The thing leaves the player's bag the moment it's listed and is held by the auction house until
   the auction ends.
-- The auction runs for 12 hours (`AuctionConfig.DURATION`; the words come from `AuctionRules.lasts`). A stack is sold as one lot: the bid is for all of it.
+- The auction runs for the time picked in SELL (`AuctionConfig.DURATIONS`; the words come from `AuctionRules.lasts`).
+  1 HOUR is picked to begin with (Claude's choice, `DURATION`), and the last pick stays for the next item. The server
+  refuses any other time ("PICK HOW LONG IT RUNS"). The clock starts when the listing goes live.
+- A stack is sold as one lot: the bid is for all of it.
 - A listing takes a slot until it ends. With every slot in use, LIST says "ALL SLOTS IN USE".
 - No fee to list (**proposal**).
 - **A sale pays a 5% house cut** (owner). The seller gets the winning bid less 5%, with the cut
@@ -144,8 +149,9 @@ it settled.
   ("1,000 − 50 CUT = 950"). CLAIM takes one, CLAIM ALL takes them all.
 - Gear and pets need room: with the gear bag or pet storage full, CLAIM says "BAG FULL" and the
   entry waits. CLAIM ALL takes everything that fits.
-- **RELIST** on an UNSOLD entry (owner) puts it up again for 12 hours, at the same quantity and
-  starting price, if a slot is free. To change the price, CLAIM it and list it from SELL.
+- **RELIST** on an UNSOLD entry (owner) puts it up again for the same time, at the same quantity and
+  starting price, if a slot is free. The entry shows both ("START 43 • 1 HOUR"). To change them, CLAIM it and list it
+  from SELL. Mail from before sellers could pick a time runs 12 hours again (`AuctionConfig.OLD_DURATION`).
 - MAIL never expires (**proposal**).
 - A red dot on the MORE tile and the MAIL tab while something waits.
 - **A notification** (owner) when one of your auctions sells or you win one while you're in the
@@ -210,7 +216,8 @@ leave this tab when the auction ends (the result is in MAIL and LOGS). Empty: "Y
 - The filter (ALL, GEAR, HEROES, PETS, ITEMS) over a grid of the player's tradeable things only,
   with the line "ONLY TRADEABLE THINGS SHOW HERE. HOW TO LISTS THEM."
 - Picking one fills the side panel: the picture, name and details; a QUANTITY counter (−, +, MAX)
-  for stacks; a STARTING PRICE field and the 1 GEM button; "12 HOURS / 5% HOUSE CUT";
+  for stacks; a STARTING PRICE field, "5% HOUSE CUT" and the 1 GEM button; AUCTION TIME with its
+  five buttons;
   "YOU GET THE WINNING BID LESS A 5% HOUSE CUT"; LIST.
 - A worn piece shows "TAKEN OFF AZURE MARVEL WHEN LISTED" above LIST. The equipped pet isn't in the grid.
 - With no free slot, LIST says "ALL SLOTS IN USE" and a +1 SLOT button (R$ 50) buys one.
@@ -236,7 +243,7 @@ LISTED, RELISTED, CANCELLED, BID, OUTBID (gems back), WON, SOLD, UNSOLD, CLAIMED
 ### HOW TO
 
 Every rule on one scrolling page, in short lines: the level lock; what can be listed (the table
-above, in plain words); 12-hour auctions; slots and how to get more; starting prices and the
+above, in plain words); the five auction times; slots and how to get more; starting prices and the
 1 GEM button; the minimum raise and RAISE 10%; bids can't be taken back; held gems and refunds;
 the last-minute extension; MAIL, RELIST and full bags; cancelling; the 5% house cut; the limit on
 auctions at once, which grows with players.
@@ -344,8 +351,8 @@ Boss included:
 | Requests | 1,000 + 120 per player, each minute. `GetRangeAsync` costs one per item it returns |
 | One value | 32 KB |
 
-**With 12-hour auctions the house fills sooner:** a listing holds its place for up to 12 hours instead of 30 minutes, so
-the same cap takes in far fewer listings a day, and past it LIST is refused. The seller's slot is busy as long, too.
+**Long auctions fill the house sooner:** a listing holds its place, and the seller's slot, until it ends. The more sellers
+pick 12 hours, the fewer listings a day the same cap takes in, and past it LIST is refused.
 
 Why the cap is 200 + 5 per player, up to 3,000:
 
@@ -419,7 +426,7 @@ only seen on Roblox, with the owner.
 ## Changed from PLAN.md's sketch
 
 - Level 30 instead of 50 (owner).
-- Every auction is 12 hours (the sketch had 15 or 30 minutes, 1 or 2 hours).
+- Auctions run 15 or 30 minutes, or 1, 6 or 12 hours (the sketch had 15 or 30 minutes, 1 or 2 hours).
 - Bids are any amount with a RAISE 10% helper (the sketch had raises of 10%, 20% or 30%).
 - No BUY NOW (it isn't in the owner's list).
 - Listing slots, one free and more at R$ 50 each, instead of "one auction at a time, then a
@@ -444,6 +451,7 @@ inside the owner's "grow with players, up to 3,000".
 | AH1–AH3 | 2026-12-17 implemented. Nine auction tests on in-memory stores and 14 direct trade tests passed. Checked competing bids, interrupted writes, expired indexes, duplicate messages, storage limits and recovery. |
 | AH4–AH6 | 2026-12-17 implemented. Tested all seven tabs in the local Studio file with temporary sample data. Confirmed the real level lock on both the tile and server after removing the sample data. |
 | AH7 | Prompt and receipt handling wired. The product ID stays zero until the 50 Robux product is created in M6. Two simultaneous Studio clients, live cross-server delivery and the purchase flow still need verification. |
+| Auction times | 2026-12-31 built and tested in Studio: `Auction_Test` (14 tests) passes. On PC and the smallest phone: each time refused or taken by the server, a 15-minute listing and its clock, one that ran out into MAIL, RELIST at its 30 minutes, HOW TO. Not tested: two players bidding on the live game. |
 
 ### Implementation notes
 

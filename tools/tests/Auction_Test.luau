@@ -9,7 +9,8 @@ return function(t)
 	local Progress = require(S.PlayerData.Progress)
 	local Tradeable = require(F.Auction.Tradeable)
 	local Passes = require(F.Shop.Passes)
-	local LASTS = require(F.Auction.AuctionConfig).DURATION
+	local C = require(F.Auction.AuctionConfig)
+	local LASTS = C.DURATION
 	-- A while after an auction listed at the start is over.
 	local LATER = LASTS + 100
 	local eq = t.expect.equal
@@ -44,10 +45,9 @@ return function(t)
 		eq(R.net(19), 19)
 		eq(R.net(20), 19)
 		eq(R.net(1), 1)
-		local lot = R.lot("1", 1, egg, 1, 1)
+		local lot = R.lot("1", 1, egg, 1, LASTS, 1)
 		eq(R.minimum(lot, true), 1)
 		eq(R.canBid(lot, 1, 1, 1, 1), "THIS IS YOUR LISTING")
-		eq(R.lasts(), "12 HOURS")
 		eq(lot.ends, 1 + LASTS)
 		local b = R.bid(lot, 2, 101, "t", LASTS - 1)
 		eq(b.ends, LASTS + 29)
@@ -60,7 +60,7 @@ return function(t)
 	t.test("competing bids, immediate refund, one settlement, duplicate messages", function()
 		local h = pair()
 		local seller, x, y = save(), save(), save()
-		local lot = P.reserve(seller, 1, "1", "Egg", 4, 100, false, h.at)
+		local lot = P.reserve(seller, 1, "1", "Egg", 4, 100, LASTS, false, h.at)
 		eq(seller.eggs, 16)
 		t.expect.truthy(h.a.list(lot))
 		P.published(seller, "1", true, h.at)
@@ -107,12 +107,12 @@ return function(t)
 	t.test("delayed writes cannot resurrect returned goods or spend refunded gems", function()
 		local h = pair()
 		local d = save()
-		local lot = P.reserve(d, 1, "one", "Egg", 4, 1, false, h.at)
+		local lot = P.reserve(d, 1, "one", "Egg", 4, 1, LASTS, false, h.at)
 		eq(h.a.check("one").state, "Aborted")
 		P.published(d, "one", false, 2)
 		eq(d.eggs, 20)
 		t.expect.falsy(h.b.list(lot))
-		local nextLot = R.lot("two", 2, egg, 1, 1)
+		local nextLot = R.lot("two", 2, egg, 1, LASTS, 1)
 		h.b.list(nextLot)
 		P.hold(d, nextLot, 500, "u")
 		h.a.check("two", d.auction.holds.two)
@@ -124,7 +124,7 @@ return function(t)
 	t.test("expired index, offline result and late refund do not spend a new hold", function()
 		local h = pair()
 		local d = save()
-		local lot = R.lot("one", 2, egg, 100, 1)
+		local lot = R.lot("one", 2, egg, 100, LASTS, 1)
 		h.a.list(lot)
 		P.hold(d, lot, 100, "new")
 		h.a.bid("one", 1, 100, 1, "new")
@@ -143,25 +143,95 @@ return function(t)
 	t.test("unsold relist, slot check, failure, cancel and claim", function()
 		local h = pair()
 		local d = save()
-		local lot = P.reserve(d, 1, "1", "Egg", 3, 43, false, 1)
+		local lot = P.reserve(d, 1, "1", "Egg", 3, 43, LASTS, false, 1)
 		h.a.list(lot)
 		P.published(d, "1", true, 1)
-		local _, reason = P.reserve(d, 1, "2", "Egg", 1, 1, false, 1)
+		local _, reason = P.reserve(d, 1, "2", "Egg", 1, 1, LASTS, false, 1)
 		eq(reason, "ALL SLOTS IN USE")
 		h.at = LATER
 		P.deliver(d, 1, h.b.check("1"))
-		local relist = P.reserve(d, 1, "2", "1", nil, nil, true, LATER)
+		local relist = P.reserve(d, 1, "2", "1", nil, nil, nil, true, LATER)
 		eq(relist.start, 43)
 		eq(relist.item.count, 3)
 		P.published(d, "2", false, LATER)
 		eq(#d.auction.mail, 1)
-		local again = P.reserve(d, 1, "3", "1", nil, nil, true, LATER)
+		local again = P.reserve(d, 1, "3", "1", nil, nil, nil, true, LATER)
 		h.b.list(again)
 		P.deliver(d, 1, h.b.check("3", nil, 1))
 		eq(d.auction.mail[1].kind, "CANCELLED")
-		eq(P.reserve(d, 1, "4", "3", nil, nil, true, LATER), nil)
+		eq(P.reserve(d, 1, "4", "3", nil, nil, nil, true, LATER), nil)
 		P.claim(d, "All", LATER)
 		eq(d.eggs, 20)
+	end)
+	t.test("the seller picks 15 or 30 minutes, 1, 6 or 12 hours, and RELIST keeps it", function()
+		local words = {}
+		for _, seconds in C.DURATIONS do
+			t.expect.truthy(R.canLast(seconds))
+			table.insert(words, R.lasts(seconds))
+		end
+		eq(table.concat(words, "/"), "15 MIN/30 MIN/1 HOUR/6 HOURS/12 HOURS")
+		t.expect.truthy(R.canLast(C.DURATION))
+		t.expect.truthy(C.INDEX_TTL > C.DURATIONS[#C.DURATIONS])
+		for index, seconds in C.DURATIONS do
+			local h = pair()
+			local d = save()
+			local lot = P.reserve(d, 1, "1", "Egg", 3, 43, seconds, false, h.at)
+			-- The save took a while: the clock starts when it goes live.
+			h.at = 11
+			t.expect.truthy(h.a.list(lot))
+			P.published(d, "1", true, h.at)
+			eq(h.db.lots["1"].ends, 11 + seconds)
+			h.at = 11 + seconds - 1
+			h.a.sweep()
+			eq(h.db.lots["1"].state, "Live")
+			h.at = 11 + seconds
+			h.a.sweep()
+			eq(h.db.lots["1"].state, "UNSOLD")
+			P.deliver(d, 1, h.b.check("1"))
+			eq(d.auction.mail[1].lasts, seconds)
+			-- Whatever time the client sends with RELIST, it's the last one.
+			local again = P.reserve(d, 1, "2", "1", nil, nil, C.DURATIONS[index % #C.DURATIONS + 1], true, h.at)
+			eq(again.ends - again.at, seconds)
+		end
+		-- Mail from before there was a choice runs as long as it did.
+		local d = save()
+		d.auction.mail = { { id = "old", kind = "UNSOLD", item = egg, at = 1, start = 5, bid = 0 } }
+		local old = P.reserve(d, 1, "3", "old", nil, nil, nil, true, 1)
+		eq(old.ends - old.at, 43200)
+	end)
+	t.test("any other time is refused and nothing leaves the bag", function()
+		local d = save()
+		for _, bad in { 0, -900, 1, 899, 900.5, 7200, 86400, math.huge, 0 / 0, "900", {}, true } do
+			local lot, reason = P.reserve(d, 1, "1", "Egg", 3, 43, bad, false, 1)
+			eq(lot, nil)
+			eq(reason, "PICK HOW LONG IT RUNS")
+		end
+		eq(P.reserve(d, 1, "1", "Egg", 3, 43, nil, false, 1), nil)
+		eq(d.eggs, 20)
+		eq(R.used(d.auction), 0)
+		eq(d.auction.pending, nil)
+	end)
+	t.test("a late bid pushes back a short auction, and one listed before keeps its end", function()
+		local h = pair()
+		h.a.list(R.lot("1", 1, egg, 1, 900, 1))
+		h.at = 895
+		h.a.bid("1", 2, 100, 1, "x")
+		eq(h.db.lots["1"].ends, 925)
+		h.at = 901
+		h.a.sweep()
+		eq(h.db.lots["1"].state, "Live")
+		h.at = 925
+		h.b.sweep()
+		eq(h.db.lots["1"].state, "SOLD")
+		-- A stored auction carries its own end, whatever the settings are now.
+		h.db.lots.old = R.lot("old", 1, egg, 1, 43200, 1)
+		h.db.schedule("old", 43201)
+		h.at = 43200
+		h.a.sweep()
+		eq(h.db.lots.old.state, "Live")
+		h.at = 43201
+		h.a.sweep()
+		eq(h.db.lots.old.state, "UNSOLD")
 	end)
 	t.test("eligible gear, equipped pet, hero copies and loot bags", function()
 		local d = save()
@@ -202,10 +272,10 @@ return function(t)
 		end
 		-- The equipped pet can't be listed, whatever the client says; another pet can.
 		eq(items.P1, nil)
-		eq(P.reserve(d, 1, "a", "P1", 1, 1, false, 1), nil)
-		eq(P.reserve(d, 1, "a", "P1", 1, 1, false, 1, "PET"), nil)
+		eq(P.reserve(d, 1, "a", "P1", 1, 1, LASTS, false, 1), nil)
+		eq(P.reserve(d, 1, "a", "P1", 1, 1, LASTS, false, 1, "PET"), nil)
 		eq(#d.pets, 2)
-		local pet = P.reserve(d, 1, "a", "P2", 1, 1, false, 1)
+		local pet = P.reserve(d, 1, "a", "P2", 1, 1, LASTS, false, 1)
 		eq(d.equippedPet, 1)
 		eq(pet.item.rank, 2)
 		eq(#d.pets, 1)
@@ -231,9 +301,9 @@ return function(t)
 			end
 		end
 		eq(stack, 3)
-		eq(P.reserve(d, 1, "bulk", key, 2, 10, false, 1), nil)
+		eq(P.reserve(d, 1, "bulk", key, 2, 10, LASTS, false, 1), nil)
 		eq(d.heroItems[id].earned, 3)
-		local lot = P.reserve(d, 1, "single", key, 1, 10, false, 1)
+		local lot = P.reserve(d, 1, "single", key, 1, 10, LASTS, false, 1)
 		eq(lot.item.count, 1)
 		eq(d.heroItems[id].earned, 2)
 	end)
@@ -242,7 +312,7 @@ return function(t)
 		local skin = "EmperorGod"
 		local key = "S" .. skin
 		d.skins[skin] = true
-		eq(P.reserve(d, 1, "used", key, 1, 10, false, 1), nil)
+		eq(P.reserve(d, 1, "used", key, 1, 10, LASTS, false, 1), nil)
 		d.skinItems[skin] = 2
 		local listed
 		for _, item in Tradeable.list(d, true) do
@@ -254,8 +324,8 @@ return function(t)
 		eq(Tradeable.filter(listed), "HEROES")
 		local name, rarity, kind = Tradeable.describe(listed)
 		eq(`{name}/{rarity}/{kind}`, "Emperor God Skin/Divine/SKIN")
-		eq(P.reserve(d, 1, "bulk", key, 2, 10, false, 1), nil)
-		local lot = P.reserve(d, 1, "single", key, 1, 10, false, 1)
+		eq(P.reserve(d, 1, "bulk", key, 2, 10, LASTS, false, 1), nil)
+		local lot = P.reserve(d, 1, "single", key, 1, 10, LASTS, false, 1)
 		eq(lot.item.kind, "Skins")
 		eq(d.skinItems[skin], 1)
 		P.published(d, "single", false, 2)
@@ -265,6 +335,32 @@ return function(t)
 		eq(winner.skinItems[skin], 1)
 		eq(winner.skins[skin], nil)
 		eq(winner.heroItems[skin], nil)
+	end)
+	t.test("a sealed gamepass is listed one at a time, and comes back or goes to the winner", function()
+		local d, winner = save(), save()
+		d.passes.VIP = "Bought"
+		eq(P.reserve(d, 1, "on", "PassVIP", 1, 10, LASTS, false, 1), nil)
+		d.passItems.VIP = 2
+		local listed
+		for _, item in Tradeable.list(d, true) do
+			if item.key == "PassVIP" then
+				listed = item
+			end
+		end
+		eq(listed.count, 1)
+		eq(Tradeable.filter(listed), "ITEMS")
+		eq(table.concat({ Tradeable.describe(listed) }, "/"), "VIP/Legendary/GAMEPASS")
+		eq(P.reserve(d, 1, "bulk", "PassVIP", 2, 10, LASTS, false, 1), nil)
+		local lot = P.reserve(d, 1, "single", "PassVIP", 1, 10, LASTS, false, 1)
+		eq(lot.item.kind, "Passes")
+		eq(d.passItems.VIP, 1)
+		P.published(d, "single", false, 2)
+		eq(d.passItems.VIP, 2)
+		winner.auction.mail = { { id = "1", kind = "WON", item = lot.item, bid = 10 } }
+		P.claim(winner, "All", 2)
+		eq(winner.passItems.VIP, 1)
+		eq(winner.passes.VIP, nil)
+		eq(winner.heroItems.VIP, nil)
 	end)
 	t.test("claim all leaves gear that does not fit, preserved quality and level", function()
 		local d = save()
@@ -284,7 +380,7 @@ return function(t)
 	t.test("search, paging, current bids, feed gaps, cap", function()
 		local h = pair()
 		for i = 1, 21 do
-			h.a.list(R.lot(tostring(i), 1, egg, i, 1))
+			h.a.list(R.lot(tostring(i), 1, egg, i, LASTS, 1))
 		end
 		h.m.sync()
 		local rows, page, pages = h.m.page(2, {}, "AUCTIONS", "ITEMS", "eG", 2)
@@ -301,6 +397,6 @@ return function(t)
 		for i = 22, 205 do
 			h.db.index[tostring(i)] = {}
 		end
-		t.expect.falsy(h.a.list(R.lot("206", 1, egg, 1, 1)))
+		t.expect.falsy(h.a.list(R.lot("206", 1, egg, 1, LASTS, 1)))
 	end)
 end

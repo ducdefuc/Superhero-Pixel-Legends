@@ -56,6 +56,31 @@ local SHARED = {
 	},
 	InvisibleHero = { "shellFloor", "lensFloor" },
 }
+-- The New Year skins (2026-12-31), for Mythic heroes, which ascend: each has a second sheet, `<id>_A`. The
+-- event's window sells them (tools/events/verify_new_year.luau).
+local NEW_YEAR = {
+	"AngryHero",
+	"JeanGravy",
+	"MadRobot",
+	"MetalSurfer",
+	"ThunderHero",
+	"SorcererHero",
+	"SkullRider",
+	"QuantumLight",
+	"StormMutant",
+	"MindProfessor",
+	"Hellene",
+	"RingHero",
+	"Conqueror",
+	"SentiRobot",
+	"CantoHero",
+	"LivingBeamHero",
+	"WonderSkrollHero",
+	"AbomHero",
+	"RedAngryHeroHero",
+	"ExudosHero",
+	"MoleGuyGagintoHero",
+}
 local SKIN_PRICE, BUNDLE_PRICE = 499, 1199
 local FIRST = DateTime.fromUniversalTime(2026, 12, 27).UnixTimestamp
 local WEEK = 7 * 86400
@@ -76,8 +101,12 @@ local count = 0
 for _ in SkinDefinitions do
 	count += 1
 end
--- The Emperor God's, Dark Bolt's and Masteros's have checks of their own.
-equal(count, #ALL + 3, "skins in the game, with the Emperor God's, Dark Bolt's and Masteros's")
+-- The Emperor God's, Dark Bolt's, Masteros's and Happy Homan's have checks of their own.
+equal(
+	count,
+	#ALL + #NEW_YEAR + 4,
+	"skins in the game, with the Emperor God's, Dark Bolt's, Masteros's and Happy Homan's"
+)
 for _, hero in ALL do
 	local id = `{hero}Secret`
 	local skin = SkinDefinitions[id]
@@ -113,6 +142,55 @@ for _, hero in ALL do
 	-- As tall as the hero is, give or take what's on the head.
 	local share = art.bodySize.Y / own.bodySize.Y
 	check(share > 0.85 and share < 1.4, `{id} is {share} times as tall as {hero}`)
+end
+
+-- The New Year skins: out of sight until their sheets are uploaded, then with every piece for both ultimates.
+local waiting = {}
+for _, hero in NEW_YEAR do
+	local id = `{hero}NewYear`
+	local skin = SkinDefinitions[id]
+	if skin == nil then
+		return `FAILED: there's no {id}`
+	end
+	equal(skin.hero, hero, `{id}'s hero`)
+	equal(skin.art, id, `{id}'s art`)
+	equal(skin.bonus, 0.25, `{id}'s bonus`)
+	equal(HeroDefinitions[hero].rarity, "Mythic", `{hero}'s rarity`)
+	equal(Skins.valid(hero, id), id, `{id} on its hero`)
+	equal(Skins.valid("RedWitch", id), nil, `{id} on another hero`)
+	local base = SpriteSheets.heroes[id]
+	if base == nil or base.images[1] == "" then
+		table.insert(waiting, hero)
+		equal(#HeroArt.skins(hero), 0, `{hero}'s skins on show without {id}'s art`)
+		equal(HeroArt.id(hero, false, id), hero, `{hero}'s look without {id}'s art`)
+		equal(HeroArt.id(hero, true, id), `{hero}_A`, `{hero}'s look without {id}'s art, ascended`)
+		continue
+	end
+	equal(#HeroArt.skins(hero), 1, `{hero}'s skins on show`)
+	for _, ascended in { false, true } do
+		local ending = if ascended then "_A" else ""
+		equal(HeroArt.id(hero, ascended, id), id .. ending, `{hero}'s look in it{ending}`)
+		local own, art = SpriteSheets.heroes[hero .. ending], SpriteSheets.heroes[id .. ending]
+		if art == nil then
+			table.insert(problems, `there's no {id}{ending} sheet`)
+			continue
+		end
+		equal(#art.idle, 2, `{id}{ending}'s idle frames`)
+		for _, field in { "card", "icon", "effect" } do
+			check(art[field] ~= nil and art[field].image ~= "", `{id}{ending} has no {field}`)
+		end
+		check(art.hitEffect ~= nil or own.hitEffect == nil, `{id}{ending} has no hit effect`)
+		for name in own.ultimateEffects do
+			local piece = art.ultimateEffects[name]
+			-- An ascended scene borrows what its own sheet lacks from the base one (FighterView.ultimatePieces).
+			if piece == nil and ascended then
+				piece = base.ultimateEffects[name]
+			end
+			check(piece ~= nil and string.match(piece.image, "^rbxassetid://%d+$") ~= nil, `{id}{ending} has no {name}`)
+		end
+		local share = art.bodySize.Y / SpriteSheets.heroes[hero].bodySize.Y
+		check(share > 0.8 and share < 1.4, `{id}{ending} is {share} times as tall as {hero}`)
+	end
 end
 
 -- 2. What's sold: a skin each, and a bundle for all but the arena's, where and for how much.
@@ -191,7 +269,7 @@ do
 		once(pack.productId, pack.id)
 	end
 	for passId, pass in ShopConfig.PASSES do
-		once(pass.giftProductId, `{passId}'s gift`)
+		once(pass.productId, `{passId}'s gift`)
 	end
 	for passId, upgrade in ShopConfig.UPGRADES do
 		once(upgrade.productId, `{passId}'s upgrade`)
@@ -322,5 +400,8 @@ end
 
 if #problems > 0 then
 	return `FAILED {#problems} of {checks} checks:\n` .. table.concat(problems, "\n", 1, math.min(#problems, 40))
+end
+if #waiting > 0 then
+	return `OK: {checks} checks. New Year art not uploaded yet: {table.concat(waiting, ", ")}`
 end
 return `OK: {checks} checks`

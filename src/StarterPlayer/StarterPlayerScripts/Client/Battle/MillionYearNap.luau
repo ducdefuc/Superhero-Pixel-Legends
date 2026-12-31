@@ -6,6 +6,7 @@
 local FX = require(script.Parent.FighterScene)
 local SceneKeeper = require(script.Parent.SceneKeeper)
 local Art = require(script.Parent.FighterEffects)
+local SkinLooks = require(script.Parent.SkinLooks)
 
 local MillionYearNap = { impactLater = true }
 
@@ -31,7 +32,7 @@ function MillionYearNap.play(scene: FX.Scene)
 	local home = scene.home()
 	local left, right, floor = FX.span(scene.targets, scene.hero)
 	scene.holdPose(POINT + GROW + EACH * #scene.hits + 0.25)
-	local staff = scene.onHero(Vector2.new(0.18, 0.95))
+	local staff = scene.onHero(SkinLooks.point(scene, "staff", Vector2.new(0.18, 0.95)))
 	FX.pop(h, "Staff", p.twinkle, staff, 0, { from = 0.2, to = 1.1, time = 0.4, zIndex = 7 })
 	FX.pop(g, "Stamp", p.crack, home + UDim2.fromScale(0.05, 0.01), 0.04, { from = 0.3, to = 0.7, time = 0.7 })
 

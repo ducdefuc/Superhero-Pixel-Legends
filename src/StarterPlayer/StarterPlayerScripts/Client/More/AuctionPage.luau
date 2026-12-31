@@ -16,18 +16,19 @@ local help = {
 	{ "ENTER AT LV 30", "Trading must be available in your region. Admin saves cannot trade." },
 	{ "GEAR & PETS", "Legendary+ gear and all pets keep their stats. Unlock it and finish reforging first." },
 	{ "EQUIPPED ITEMS", "Listing a worn piece takes it off. Your equipped pet can't be listed." },
-	{ "SEALED ITEMS", "Sell eggs, loot bags, unused skins and unopened Secret or Divine hero copies." },
-	{ "HEROES & SKINS", "List one unopened copy at a time. Heroes and skins you've used stay with you." },
+	{ "SEALED ITEMS", "Sell eggs, loot bags, unused skins or gamepasses, and unopened heroes." },
+	{ "ONE COPY AT A TIME", "Heroes, skins and gamepasses are listed one by one. Used ones stay with you." },
 	{ "LISTINGS", "One free slot. Buy up to nine more at R$ 50 each. No fee to list." },
 	{ "STARTING PRICE", "1 to 1,000,000,000 gems for the whole stack. Tap 1 GEM for a quick start." },
-	{ Rules.lasts(), "Cancel only before the first bid. The item returns to MAIL." },
+	{ "AUCTION TIME", "Pick 15 or 30 minutes, or 1, 6 or 12 hours when you list. The clock starts right away." },
+	{ "CANCELLING", "Cancel only before the first bid. The item returns to MAIL." },
 	{ "BIDDING", "Use regular gems. Start at the asking price, then raise by at least 5%, rounded up." },
 	{ "RAISE 10%", "Fills the amount for you. Bids are final. No bidding on your own item or top bid." },
 	{ "HELD GEMS", "We hold your top bid. When outbid you get an automatic refund, even offline." },
 	{ "FINAL SECONDS", "Each bid in the last 30 seconds puts 30 seconds back on the clock." },
 	{ "PAYOUT", "Claim wins and sales in MAIL. The 5% house cut rounds down to whole gems." },
 	{ "STORAGE", "Mail never expires. CLAIM ALL leaves anything that needs more room." },
-	{ "UNSOLD", "RELIST keeps your starting price. Claim first to set a different price." },
+	{ "UNSOLD", "RELIST keeps your starting price and time. Claim first to change them." },
 	{ "SHARED MARKET", "200 listings plus five per online player across all servers, up to 3,000." },
 }
 local empty =
@@ -204,7 +205,9 @@ function Page.create(root: Frame, layer: Frame, scale: UIScale, back: () -> ())
 		local amount = m.amount or m.bid
 		local info = if m.kind == "SOLD" and index == 5
 			then fmt(amount) .. " - " .. fmt(amount - Rules.net(amount)) .. " CUT = " .. fmt(Rules.net(amount))
-			elseif m.kind == "UNSOLD" and m.start then "START  " .. fmt(m.start)
+			elseif m.kind == "UNSOLD" and m.start then `START  {fmt(m.start)}  •  {Rules.lasts(
+				Rules.relistLasts(m)
+			)}`
 			elseif amount > 0 then fmt(amount) .. " GEMS" .. (if m.kind == "OUTBID" then " BACK" else "")
 			else "ITEM"
 		text(card, info, 0.283, 0.553, 0.385, 0.235, P.White, true)
@@ -357,8 +360,8 @@ function Page.create(root: Frame, layer: Frame, scale: UIScale, back: () -> ())
 					view(true)
 				end)
 			else
-				text(body, "ONLY TRADEABLE ITEMS • SEE HOW TO", 0.556, 0.035, 0.43, 0.062, P.Muted)
-				side = More.frame("Preview", at(0.558, 0.153), at(0.44, 0.714), body, 7)
+				text(body, "ONLY TRADEABLE ITEMS • SEE HOW TO", 0.563, 0.021, 0.43, 0.056, P.Muted)
+				side = More.frame("Preview", at(0.558, 0.096), at(0.44, 0.771), body, 7)
 			end
 		elseif i == 5 then
 			text(body, "MAIL NEVER EXPIRES", 0.01, 0.026, 0.55, 0.067, P.GoldLight, true)

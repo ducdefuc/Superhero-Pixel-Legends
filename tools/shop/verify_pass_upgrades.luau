@@ -468,7 +468,7 @@ for _, pack in ShopConfig.PACKS do
 	others[pack.productId] = pack.id
 end
 for passId, pass in ShopConfig.PASSES do
-	others[pass.giftProductId] = `{passId}'s gift`
+	others[pass.productId] = passId
 end
 for _, offer in EventOffers.LIST do
 	if offer.productId ~= 0 then

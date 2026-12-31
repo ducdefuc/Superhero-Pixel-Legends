@@ -50,7 +50,7 @@ local HeroStats = {
 	-- Hero XP from level n to n + 1: this many times n.
 	XP_PER_LEVEL = 100,
 	-- Stars shown for each rarity: Secret uses 7 neon-purple stars; Divine uses 1 galaxy emblem.
-	STARS = { Rare = 3, Epic = 4, Legendary = 5, Mythic = 6, Secret = 7, Divine = 1 } :: { [string]: number },
+	STARS = { Rare = 3, Epic = 4, Legendary = 5, Mythic = 6, Secret = 7, Limited = 7, Divine = 1 } :: { [string]: number },
 	-- The most stars any rarity has: star rows are built with this many.
 	MAX_STARS = 7,
 	-- The rarities whose heroes ascend (KIT_PLAN.md): Secret and Divine heroes don't, so the menus show
@@ -1242,6 +1242,16 @@ local TOLD: { [string]: (any) -> string } = {
 			u,
 			"Guard"
 		)}s (Guard)`
+	end,
+	LunchIsOnMe = function(u)
+		local box = u.crate
+		return `Throws burgers at every enemy in place, {u.hits} times: {number(u.power)}x attack each. Every hero gets a burger: it heals {percent(
+			u.heal
+		)}% of max HP and gives {strongBy(u, "Might")}% more damage for {lasts(u, "Might")}s (Might). A box of {box.burgers} more stays with the team, in the next waves too. Every {number(
+			box.every
+		)}s the hero with the least HP eats one if it's below {percent(box.below)}% and heals {percent(box.heal)}%. If nobody is, it's thrown at an enemy for {number(
+			box.power
+		)}x attack`
 	end,
 }
 

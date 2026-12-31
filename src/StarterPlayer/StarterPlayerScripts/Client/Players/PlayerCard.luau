@@ -171,7 +171,7 @@ local function heroCard(
 	inspect: PlayerInspect.Inspector
 )
 	local id = hero.heroId
-	local rarity = HeroDefinitions[id].rarity
+	local rarity = HeroDefinitions[id].look
 	local card = box("Hero", COLORS.White, position, size, parent, COLORS.Ink)
 	SuperheroTheme.styleRarityPlate(SuperheroTheme.gradient(card, COLORS.White, COLORS.White), rarity)
 	local glow = MenuKit.frame("Glow", COLORS.White, UDim2.new(), UDim2.fromScale(1, 1), card)

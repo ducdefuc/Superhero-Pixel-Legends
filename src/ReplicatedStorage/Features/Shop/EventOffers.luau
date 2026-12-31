@@ -3,7 +3,8 @@
 -- - LIMITED: what a limited event sells while it runs (docs/EMPEROR_GOD.md, "Prices and what they buy"), and the
 --   weekly bundle, whose skin changes every 7 days on every server at once (docs/SKINS.md).
 -- - SKINS: a skin at a time, always on sale (docs/SKINS.md).
--- Every offer is a developer product that gives a hero skin or a hero, some with currencies on top. Both come
+-- The New Year event's skins and its hero are in neither: its own window sells them (docs/NEW_YEAR_EVENT.md).
+-- Every offer is a developer product that gives a hero skin, a hero or both, some with currencies on top. Both come
 -- sealed, as BAG items that can be traded, so they're sold as often as a player likes (owner: skins 2026-12-27,
 -- heroes 2026-12-28). The server asks `refusal` before it prompts, and Server/Shop/OfferGrant gives what was
 -- paid for.
@@ -24,8 +25,8 @@ export type Offer = {
 	-- Whether it can be bought for another player, and the product that does.
 	gift: boolean,
 	giftProductId: number,
-	-- What it gives: a skin (SkinDefinitions) or a Secret or Divine hero (HeroDefinitions), one of the two. And
-	-- what comes on top.
+	-- What it gives: a skin (SkinDefinitions), a Secret or Divine hero (HeroDefinitions), or both. And what comes on
+	-- top.
 	skin: string?,
 	hero: string?,
 	infinityGems: number,
@@ -39,6 +40,10 @@ local EventOffers = {}
 -- The LIMITED tab's id, before ShopConfig.TABS, and the SKINS tab's, one of them.
 EventOffers.TAB = "Event"
 EventOffers.SKINS_TAB = "Skins"
+-- What the New Year event's window sells (Client/NewYear), which are no tabs of the shop's: its skins, and its hero's
+-- bundle.
+EventOffers.NEW_YEAR_TAB = "NewYear"
+EventOffers.LIMITED_HERO_TAB = "LimitedHero"
 
 -- The skins that are always on sale, in the order SKINS shows them. One with a bundle is also the weekly
 -- bundle's in its turn, in the same order. Every bundle has a product of its own, so a receipt gives the skin
@@ -89,6 +94,34 @@ local SKINS: { { skin: string, productId: number, giftProductId: number, bundleP
 }
 -- The owner's prices (2026-12-27).
 local SKIN_PRICE, BUNDLE_PRICE = 499, 1199
+-- The New Year event's LIMITED skins, in the order its window shows them, and their price (the owner's, 2026-12-31).
+-- They're Mythic heroes' and cost the same, except the first: the event's own limited hero's, with a price of its own.
+-- The products are on Roblox since that day.
+local NEW_YEAR: { { skin: string, price: number?, productId: number, giftProductId: number } } = {
+	{ skin = "HappyHoganNewYear", price = 499, productId = 3757183085, giftProductId = 3757183110 },
+	{ skin = "AngryHeroNewYear", productId = 3757139081, giftProductId = 3757140799 },
+	{ skin = "JeanGravyNewYear", productId = 3757139425, giftProductId = 3757140831 },
+	{ skin = "MadRobotNewYear", productId = 3757139454, giftProductId = 3757140855 },
+	{ skin = "MetalSurferNewYear", productId = 3757139487, giftProductId = 3757140889 },
+	{ skin = "ThunderHeroNewYear", productId = 3757139510, giftProductId = 3757140921 },
+	{ skin = "SorcererHeroNewYear", productId = 3757139541, giftProductId = 3757140952 },
+	{ skin = "SkullRiderNewYear", productId = 3757139579, giftProductId = 3757140977 },
+	{ skin = "QuantumLightNewYear", productId = 3757139609, giftProductId = 3757141022 },
+	{ skin = "StormMutantNewYear", productId = 3757139649, giftProductId = 3757141051 },
+	{ skin = "MindProfessorNewYear", productId = 3757139670, giftProductId = 3757141086 },
+	{ skin = "HelleneNewYear", productId = 3757139687, giftProductId = 3757141118 },
+	{ skin = "RingHeroNewYear", productId = 3757140036, giftProductId = 3757141484 },
+	{ skin = "ConquerorNewYear", productId = 3757140069, giftProductId = 3757141512 },
+	{ skin = "SentiRobotNewYear", productId = 3757140109, giftProductId = 3757141537 },
+	{ skin = "CantoHeroNewYear", productId = 3757140144, giftProductId = 3757141582 },
+	{ skin = "LivingBeamHeroNewYear", productId = 3757140184, giftProductId = 3757141614 },
+	{ skin = "WonderSkrollHeroNewYear", productId = 3757140224, giftProductId = 3757141673 },
+	{ skin = "AbomHeroNewYear", productId = 3757140259, giftProductId = 3757141710 },
+	{ skin = "RedAngryHeroHeroNewYear", productId = 3757140293, giftProductId = 3757141740 },
+	{ skin = "ExudosHeroNewYear", productId = 3757140317, giftProductId = 3757141773 },
+	{ skin = "MoleGuyGagintoHeroNewYear", productId = 3757140336, giftProductId = 3757141804 },
+}
+local NEW_YEAR_PRICE = 299
 -- When the first bundle's week began (00:00 UTC), and how long a week is. It goes round from there for good.
 local FIRST_WEEK = DateTime.fromUniversalTime(2026, 12, 27).UnixTimestamp
 local WEEK = 7 * 24 * 60 * 60
@@ -179,6 +212,41 @@ for _, sold in SKINS do
 	})
 end
 
+for _, sold in NEW_YEAR do
+	table.insert(EventOffers.LIST, {
+		id = `{sold.skin}Skin`,
+		event = "NewYear",
+		name = `{string.upper(SkinDefinitions[sold.skin].name)} SKIN`,
+		price = sold.price or NEW_YEAR_PRICE,
+		productId = sold.productId,
+		gift = true,
+		giftProductId = sold.giftProductId,
+		skin = sold.skin,
+		infinityGems = 0,
+		gems = 0,
+		ore = 0,
+		emblemTokens = 0,
+	})
+end
+
+-- The New Year event's own hero with his skin (owner, 2026-12-31: R$ 999, with gems, ore and emblem tokens). How much
+-- of those is Claude's proposal: what the other bundles have, without their Infinity Gems.
+table.insert(EventOffers.LIST, {
+	id = "HappyHoganBundle",
+	event = "NewYear",
+	name = "HAPPY HOMAN BUNDLE",
+	price = 999,
+	productId = 3757183058,
+	gift = false,
+	giftProductId = 0,
+	skin = "HappyHoganNewYear",
+	hero = "HappyHogan",
+	infinityGems = 0,
+	gems = 150000,
+	ore = 30000,
+	emblemTokens = 500,
+})
+
 -- SUPER LUCK's refill (owner, 2026-12-25): `fights` more against the event's boss, on top of the day's
 -- (RaidsRules.addLuck), as often as a player likes. It isn't in LIST: it has no banner and nobody owns it, the
 -- event screen sells it. What it buys is a chance at a hero, so to Roblox it's a paid random item: it isn't
@@ -204,7 +272,7 @@ end
 -- The offer that sells this skin on its own, or nil.
 function EventOffers.ofSkin(skinId: string): Offer?
 	for _, offer in EventOffers.LIST do
-		if offer.skin == skinId and offer.infinityGems == 0 then
+		if offer.skin == skinId and offer.hero == nil and offer.infinityGems == 0 then
 			return offer
 		end
 	end
@@ -244,6 +312,9 @@ end
 
 -- The tab that sells it.
 function EventOffers.tabOf(offer: Offer): string
+	if offer.event == "NewYear" then
+		return if offer.hero then EventOffers.LIMITED_HERO_TAB else EventOffers.NEW_YEAR_TAB
+	end
 	return if offer.event or offer.turn then EventOffers.TAB else EventOffers.SKINS_TAB
 end
 

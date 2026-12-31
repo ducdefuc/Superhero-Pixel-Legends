@@ -391,7 +391,7 @@ function TeamEditor.create(layer: Frame, context: ArenaKit.Context): (ArenaKit.W
 		root.ZIndex = 7
 		SuperheroTheme.gradient(root, LOOK.StoneTop, LOOK.Pit, 90)
 		local trim = SuperheroTheme.cardBevel(root, UiIcons.Slices.Raid.Steel, 9, 0.3)
-		SuperheroTheme.rarityTrim(trim, HeroDefinitions[heroId].rarity)
+		SuperheroTheme.rarityTrim(trim, HeroDefinitions[heroId].look)
 		local art = MenuKit.portrait("Art", at(0.07, 0.06), at(0.86, 0.86), root, false)
 		art.ZIndex = 8
 		-- On the team: dimmed under a check.

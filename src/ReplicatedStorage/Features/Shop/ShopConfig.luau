@@ -1,6 +1,6 @@
 --!strict
 -- The Robux shop (docs/MONETIZATION.md, owner 2026-12-16): the gamepasses, the Infinity Gem packs
--- (the only developer products besides each pass's gift product, the +1 Auction Slot and the pass
+-- (the only developer products besides each pass's own, the +1 Auction Slot and the pass
 -- upgrades), what Infinity Gems buy and the limits. The Robux prices are the owner's (2026-12-18); the pack amounts
 -- are Claude's proposal for those prices, which the owner chose (2026-12-18: each bigger pack gives
 -- more gems per Robux); the rest are proposals.
@@ -16,9 +16,11 @@ export type Pass = {
 	-- What it does, in the shop's words.
 	blurb: string,
 	price: number,
+	-- The gamepass on Roblox. The game doesn't prompt it any more: one bought on Roblox itself is on at once and isn't
+	-- an item (ShopService).
 	gamePassId: number,
-	-- The developer product that buys this pass for another player (owner: GIFT buttons).
-	giftProductId: number,
+	-- The developer product the game sells the pass with, for the player or as a GIFT: one sealed copy in the BAG.
+	productId: number,
 	-- Its card's colours, top to deep (the icons come from UiIcons.Shop.Passes[id]).
 	top: Color3,
 	deep: Color3,
@@ -79,7 +81,7 @@ local ShopConfig = {
 			blurb = "UNLOCKS 15 VIP LEVELS: MORE GEMS, XP AND ORE, A DAILY GIFT AND A CROWN",
 			price = 199,
 			gamePassId = 2128964462,
-			giftProductId = 3747383794,
+			productId = 3747383794,
 			top = Color3.fromRGB(186, 128, 24),
 			deep = Color3.fromRGB(92, 52, 8),
 		},
@@ -89,7 +91,7 @@ local ShopConfig = {
 			blurb = "DOUBLE THE GEMS EVERY FIGHT PAYS, OFFLINE LOOT TOO",
 			price = 249,
 			gamePassId = 2132306345,
-			giftProductId = 3747383810,
+			productId = 3747383810,
 			top = Color3.fromRGB(32, 138, 236),
 			deep = Color3.fromRGB(14, 48, 112),
 		},
@@ -100,7 +102,7 @@ local ShopConfig = {
 			blurb = "DOUBLE THE GEMS OF ALL 7 PLAYTIME STREAK DAYS: 300,000 UP TO 2,000,000 A DAY",
 			price = 499,
 			gamePassId = 2134140167,
-			giftProductId = 3754563680,
+			productId = 3754563680,
 			top = Color3.fromRGB(98, 96, 240),
 			deep = Color3.fromRGB(34, 26, 112),
 		},
@@ -110,7 +112,7 @@ local ShopConfig = {
 			blurb = "DOUBLE THE CHANCE OF LEGENDARY AND BETTER ON EVERY RECRUIT",
 			price = 199,
 			gamePassId = 2130356460,
-			giftProductId = 3747383827,
+			productId = 3747383827,
 			top = Color3.fromRGB(44, 164, 92),
 			deep = Color3.fromRGB(14, 70, 38),
 			randomItem = true,
@@ -121,7 +123,7 @@ local ShopConfig = {
 			blurb = "FIGHT AT 3X SPEED (2X IS FREE)",
 			price = 49,
 			gamePassId = 2130284468,
-			giftProductId = 3747383923,
+			productId = 3747383923,
 			top = Color3.fromRGB(24, 170, 206),
 			deep = Color3.fromRGB(10, 66, 102),
 		},
@@ -131,7 +133,7 @@ local ShopConfig = {
 			blurb = "SKIP TO THE RESULTS, OR HIDE AUTO RECRUIT'S POP-UPS AND PLAY ON",
 			price = 49,
 			gamePassId = 2132312356,
-			giftProductId = 3747383946,
+			productId = 3747383946,
 			top = Color3.fromRGB(196, 44, 150),
 			deep = Color3.fromRGB(84, 14, 70),
 		},
@@ -141,7 +143,7 @@ local ShopConfig = {
 			blurb = "HEROES EARN DOUBLE XP BY FIGHTING",
 			price = 29,
 			gamePassId = 2129128467,
-			giftProductId = 3747383967,
+			productId = 3747383967,
 			top = Color3.fromRGB(124, 72, 214),
 			deep = Color3.fromRGB(50, 24, 104),
 		},
@@ -151,7 +153,7 @@ local ShopConfig = {
 			blurb = "DOUBLE EVERY GEAR DROP CHANCE AND WORLD BOSS LOOT BAGS",
 			price = 199,
 			gamePassId = 2130506446,
-			giftProductId = 3747384053,
+			productId = 3747384053,
 			top = Color3.fromRGB(214, 84, 30),
 			deep = Color3.fromRGB(100, 30, 10),
 		},
@@ -161,7 +163,7 @@ local ShopConfig = {
 			blurb = "WIN A CLEARED STORY STAGE INSTANTLY, 20 TIMES A DAY",
 			price = 99,
 			gamePassId = 2132162395,
-			giftProductId = 3747384067,
+			productId = 3747384067,
 			top = Color3.fromRGB(200, 40, 56),
 			deep = Color3.fromRGB(88, 12, 24),
 		},
@@ -171,7 +173,7 @@ local ShopConfig = {
 			blurb = "ONE TAP FILLS THE TEAM WITH YOUR 4 STRONGEST HEROES BY POWER",
 			price = 49,
 			gamePassId = 2130350454,
-			giftProductId = 3747384092,
+			productId = 3747384092,
 			top = Color3.fromRGB(96, 110, 136),
 			deep = Color3.fromRGB(36, 42, 60),
 		},
@@ -181,7 +183,7 @@ local ShopConfig = {
 			blurb = "ROLL MANY EMBLEMS AT ONCE, INSTANTLY: THE BEST ONE IS KEPT",
 			price = 69,
 			gamePassId = 2130098482,
-			giftProductId = 3747384174,
+			productId = 3747384174,
 			top = Color3.fromRGB(168, 36, 46),
 			deep = Color3.fromRGB(72, 10, 18),
 		},
@@ -191,7 +193,7 @@ local ShopConfig = {
 			blurb = "+200 GEAR BAG SLOTS (300 IN ALL)",
 			price = 39,
 			gamePassId = 2132810268,
-			giftProductId = 3747384180,
+			productId = 3747384180,
 			top = Color3.fromRGB(150, 92, 44),
 			deep = Color3.fromRGB(68, 36, 14),
 		},
@@ -201,7 +203,7 @@ local ShopConfig = {
 			blurb = "+100 PET SLOTS (200 IN ALL)",
 			price = 39,
 			gamePassId = 2132648285,
-			giftProductId = 3747384190,
+			productId = 3747384190,
 			top = Color3.fromRGB(24, 160, 140),
 			deep = Color3.fromRGB(8, 66, 60),
 		},
@@ -212,21 +214,26 @@ local ShopConfig = {
 			blurb = "PICK RARITIES AND GRADES: THAT GEAR IS SOLD FOR GEMS THE MOMENT IT DROPS",
 			price = 39,
 			gamePassId = 2129717656,
-			giftProductId = 3750981051,
+			productId = 3750981051,
 			top = Color3.fromRGB(156, 180, 40),
 			deep = Color3.fromRGB(58, 72, 12),
 		},
+		-- The pets' AUTO SELL (PetAutoSell). It was MULTI SELL PETS until 2026-12-31, when selling many pets
+		-- became free (owner): the id stays, as saves keep passes by it, so its buyers have AUTO SELL now.
 		MultiSell = {
 			id = "MultiSell",
-			name = "MULTI SELL PETS",
-			blurb = "SELL MANY PETS IN ONE GO",
+			name = "AUTO SELL PETS",
+			blurb = "PICK RARITIES AND GRADES: THOSE PETS ARE SOLD FOR GEMS THE MOMENT THEY HATCH",
 			price = 39,
 			gamePassId = 2132748113,
-			giftProductId = 3749742875,
+			productId = 3749742875,
 			top = Color3.fromRGB(210, 66, 104),
 			deep = Color3.fromRGB(88, 16, 46),
 		},
 	} :: { [string]: Pass },
+
+	-- What a sealed pass is among the BAG's and the Auction House's items (Claude's proposal).
+	PASS_RARITY = "Legendary",
 
 	-- The passes that can be upgraded, and how far (owner, 2026-12-27): each upgrade is kept for good and adds
 	-- the same again, UPGRADES_MOST times. Totals with all of them: gems 6x, luck and drops 3x, hero XP 4x,
@@ -311,7 +318,7 @@ function ShopConfig.pack(id: unknown): Pack?
 	return nil
 end
 
--- What a developer product id is: a pack, a pass's gift, or nil.
+-- What a developer product id is: a pack, a pass (for the player or as a gift), or nil.
 function ShopConfig.product(productId: number): (Pack?, Pass?)
 	if productId == 0 then
 		return nil, nil
@@ -322,7 +329,7 @@ function ShopConfig.product(productId: number): (Pack?, Pass?)
 		end
 	end
 	for _, pass in ShopConfig.PASSES do
-		if pass.giftProductId == productId then
+		if pass.productId == productId then
 			return nil, pass
 		end
 	end

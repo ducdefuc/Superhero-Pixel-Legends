@@ -36,7 +36,7 @@ decisions and the build order are in `docs/PLAN.md`. The sprite pipeline is in
   are RD1 to RD11 in `docs/BUILD_PLAN.md`.
 - **Boss fights:** for the five staged bosses (Dunphy the Duck, Infinite's secret boss, and the guilds' Grandganto,
   Apilfisk, Dwelleran and Hydra), read `docs/BOSS_FIGHTS.md` first; its Status table is there.
-- **New Secrets:** for Dark Bolt and Masteros (kits, scenes, skins), read `docs/NEW_SECRETS.md` first.
+- **New Secrets:** for Dark Bolt, Masteros and Happy Homan, id `HappyHogan` (kits, scenes, skins), read `docs/NEW_SECRETS.md` first.
 - **Monetization:** for the Robux shop, Infinity Gems, gamepasses, gem packs, SKIP / BEAT, the
   INFINITY recruit tier and revives, read `docs/MONETIZATION.md` first; its batches are M1 to M6
   and its Status table is there.
@@ -46,6 +46,8 @@ decisions and the build order are in `docs/PLAN.md`. The sprite pipeline is in
   `docs/HERO_PASS.md` first; its Status table is there.
 - **Skins:** for hero skins, the SHOP's SKINS tab or the weekly skin bundle, read `docs/SKINS.md` first; it says how to
   add one, and its Status table is there.
+- **New Year event:** for the fireworks, the LIMITED SKINS and LIMITED HERO tabs, their products or bringing the event back, read
+  `docs/NEW_YEAR_EVENT.md` first; its Status table is there.
 - **Auction House:** for the Auction House (listing, bidding, MAIL, the shared store, what's
   tradeable), read `docs/AUCTION_HOUSE.md` first; its batches are AH1 to AH7 and its Status table
   is there.

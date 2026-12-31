@@ -11,6 +11,7 @@
 
 local FighterScene = require(script.Parent.FighterScene)
 local SceneClock = require(script.Parent.SceneClock)
+local SkinLooks = require(script.Parent.SkinLooks)
 
 type Scene = FighterScene.Scene
 type Spot = FighterScene.Spot
@@ -119,8 +120,11 @@ function TimeRift.play(scene: Scene)
 	local holder = FighterScene.holder(scene.effectLayer, "TimeRift", DONE_TIME + 0.3)
 	local ground = FighterScene.holder(scene.groundLayer, "TimeRiftFloor", DONE_TIME + 0.3)
 	local height = scene.hero.height
-	local belt = scene.onHero(BELT)
-	local hands = { scene.onHero(BACK_HAND), scene.onHero(FRONT_HAND) }
+	local belt = scene.onHero(SkinLooks.point(scene, "belt", BELT))
+	local hands = {
+		scene.onHero(SkinLooks.point(scene, "backHand", BACK_HAND)),
+		scene.onHero(SkinLooks.point(scene, "frontHand", FRONT_HAND)),
+	}
 	local palm = hands[2]
 	scene.holdPose(1.3)
 
@@ -192,7 +196,16 @@ function TimeRift.play(scene: Scene)
 	for k, t in times do
 		echoTimes[k] = t + 0.04
 	end
-	run(holder, "Echo", pieces.cursor, points, echoTimes, ECHO, 0.45, Color3.fromRGB(190, 120, 255))
+	run(
+		holder,
+		"Echo",
+		pieces.cursor,
+		points,
+		echoTimes,
+		ECHO,
+		0.45,
+		SkinLooks.tint(scene, Color3.fromRGB(190, 120, 255))
+	)
 	FighterScene.pop(
 		holder,
 		"Fold",

@@ -1,8 +1,9 @@
 --!strict
 -- What the gamepasses a player owns change (docs/MONETIZATION.md), worked out on plain data so the
 -- rules stay testable: anything with a `passes` table (the save, SaveData.passes, or the client's
--- PlayerView) answers. A pass is owned when the save has it, bought ("Bought") or gifted ("Gift");
--- ShopService keeps that up to date with Roblox's gamepass ownership. The VIP pass's bonuses grow with
+-- PlayerView) answers. A pass is owned when the save has it: from Roblox's gamepass ("Bought", which
+-- ShopService keeps up to date), or from a copy used in the BAG or gifted before copies were items ("Gift").
+-- Sealed copies (`passItems`) do nothing until one is used (Progress.usePassItem). The VIP pass's bonuses grow with
 -- the VIP level (VipRules, VipConfig.LEVELS), so the VIP part of each number comes from there.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -24,6 +25,12 @@ local Passes = {}
 -- Whether `owner` has the pass `passId`.
 function Passes.has(owner: Owner?, passId: string): boolean
 	return owner ~= nil and typeof(owner.passes) == "table" and owner.passes[passId] ~= nil
+end
+
+-- How many sealed copies of the pass `owner` has in the BAG.
+function Passes.sealed(owner: Owner?, passId: string): number
+	local copies = if owner then (owner :: any).passItems else nil
+	return if typeof(copies) == "table" then copies[passId] or 0 else 0
 end
 
 -- The upgradeable passes that count bag slots, and the slots everyone has; the others multiply.

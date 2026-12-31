@@ -1,4 +1,4 @@
--- The HERO PASS (docs/HERO_PASS.md): its points from ROUTINES and the quests, its tiers, buying it, claiming, the save, and that its
+-- The HERO PASS (docs/HERO_PASS.md): its points from ROUTINES and the quests, its tiers, buying it, SKIP TIER, claiming, the save, and that its
 -- hero and skin come from nowhere else. Run in Studio's UnitTest runner on a playtest server. Made-up saves only.
 return function(t)
 	local S = game.ServerScriptService.Server
@@ -55,6 +55,7 @@ return function(t)
 			ids[pass.id] = true
 			assert(pass.product == 0 or not products[pass.product], "two passes share a product")
 			products[pass.product] = true
+			assert(Config.SKIP_PRODUCT == 0 or pass.product ~= Config.SKIP_PRODUCT, "a pass has SKIP TIER's product")
 			for tier, prize in pass.tiers do
 				local count = 0
 				for field, value in prize do
@@ -204,6 +205,36 @@ return function(t)
 		same("copies of the hero", data.heroItems[PASS.hero].earned, 1)
 		same("his skin, sealed", data.skinItems[PASS.skin], 1)
 		same("again", HeroPassProgress.claim(data, nil), nil)
+	end)
+
+	t.test("SKIP TIER: one whole tier with the pass, keeping the points into theirs, up to the last", function()
+		local data = save()
+		local points = 3 * Config.TIER_POINTS + 100
+		Rules.earn(data.heroPass, points)
+		same("offered without the pass", Rules.skipTo(data.heroPass), nil)
+		same("without the pass", HeroPassProgress.skip(data), nil)
+		same("nothing changed", data.heroPass.points, points)
+		HeroPassProgress.unlock(data, PASS)
+		HeroPassProgress.claim(data, nil)
+		same("offered", Rules.skipTo(data.heroPass), 4)
+		same("skipped to", HeroPassProgress.skip(data), 4)
+		same("the points into it stay", data.heroPass.points, points + Config.TIER_POINTS)
+		same("one reward waits", Rules.waiting(data.heroPass), 1)
+		local tokens = data.emblemTokens
+		local ore, large = data.ore, data.scrolls.large
+		HeroPassProgress.claim(data, 4)
+		same("tier 4's scrolls", data.scrolls.large - large, PASS.tiers[4].large)
+		same("and nothing else", data.emblemTokens - tokens + data.ore - ore, 0)
+		for tier = 5, #PASS.tiers do
+			same(`skip to {tier}`, HeroPassProgress.skip(data), tier)
+		end
+		same("the points stop at the last tier", data.heroPass.points, #PASS.tiers * Config.TIER_POINTS)
+		same("offered at the end", Rules.skipTo(data.heroPass), nil)
+		same("one too many", HeroPassProgress.skip(data), nil)
+		same("still at the end", data.heroPass.points, #PASS.tiers * Config.TIER_POINTS)
+		HeroPassProgress.claim(data, nil)
+		same("his skin, once", data.skinItems[PASS.skin], 1)
+		same("no other copy of him", data.heroItems[PASS.hero].earned, 1)
 	end)
 
 	t.test("the save: kept as it is, mended when it isn't", function()

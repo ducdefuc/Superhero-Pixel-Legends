@@ -4,6 +4,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local EventOffers = require(ReplicatedStorage.Features.Shop.EventOffers)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local SkinDefinitions = require(ReplicatedStorage.Features.Skins.SkinDefinitions)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
@@ -211,5 +212,30 @@ local OfferLooks: { [string]: Look } = {
 		rows = rows("GodKillerSecret", "SHROUDED IN SHADOW", "SHADOW ULTIMATE", "NECROSWORD REAPING IN VIOLET"),
 	},
 }
+
+-- The New Year event's (docs/NEW_YEAR_EVENT.md), all alike: midnight over the river, the great clock's ring in gold, and
+-- the skin's own color. Its window sells them, so they have no banner.
+for _, offer in EventOffers.LIST do
+	local skinId = offer.skin
+	if skinId and EventOffers.tabOf(offer) == EventOffers.NEW_YEAR_TAB then
+		local skin = SkinDefinitions[skinId]
+		local color = skin.color
+		OfferLooks[skinId] = {
+			sheet = skin.art,
+			map = "NewYearMap",
+			light = rgb(222, 214, 240),
+			fog = rgb(12, 8, 26),
+			name = { rgb(255, 255, 255), color:Lerp(COLORS.White, 0.25), color:Lerp(COLORS.Ink, 0.25) },
+			rowTop = color:Lerp(COLORS.Ink, 0.65),
+			rowDeep = color:Lerp(COLORS.Ink, 0.85),
+			rowLine = color,
+			rim = color:Lerp(COLORS.White, 0.35),
+			seal = { image = UiIcons.NewYear.Dial, size = Vector2.new(390, 390) },
+			burst = { image = UiIcons.NewYear.Firework, size = Vector2.new(128, 128) },
+			ember = { image = UiIcons.Spark, size = Vector2.new(64, 64) },
+			rows = rows(skinId, "NEW YEAR'S BEST", "FIREWORKS ULTIMATE", "READY FOR MIDNIGHT"),
+		}
+	end
+end
 
 return OfferLooks

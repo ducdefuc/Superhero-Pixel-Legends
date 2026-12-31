@@ -290,6 +290,41 @@ local UiIcons = {
 		Prize = "rbxassetid://127831826579381",
 		Gems = "rbxassetid://72980475792409",
 	},
+	-- The New Year event (docs/NEW_YEAR_EVENT.md): a firework, its button, its two pages' scenes, the fireworks (white, to
+	-- tint, and their white-hot part), a rocket, its smoke and the packs (tools/ui/make_new_year_art.py).
+	NewYear = {
+		Firework = "rbxassetid://94661132372155",
+		Button = "rbxassetid://108505091561391",
+		Sky = "rbxassetid://116501137514915",
+		City = "rbxassetid://104892793393253",
+		Hall = "rbxassetid://128133050109368",
+		Ring = "rbxassetid://88200382537622",
+		Dial = "rbxassetid://140471171630139",
+		Rocket = "rbxassetid://100795132105690",
+		Smoke = "rbxassetid://86006151837742",
+		Bursts = {
+			peony = "rbxassetid://116275517966422",
+			crown = "rbxassetid://73280479768437",
+			ring = "rbxassetid://120859937098016",
+			willow = "rbxassetid://129326151745103",
+			star = "rbxassetid://117573775815660",
+			year = "rbxassetid://92678057523021",
+		},
+		Sparks = {
+			peony = "rbxassetid://87743109744264",
+			crown = "rbxassetid://122550249539176",
+			ring = "rbxassetid://101576467739516",
+			willow = "rbxassetid://108005323903791",
+			star = "rbxassetid://75030961174471",
+			year = "rbxassetid://74248260966045",
+		},
+		Packs = {
+			Fireworks100 = "rbxassetid://127728945999067",
+			Fireworks500 = "rbxassetid://75167239815216",
+			Fireworks1500 = "rbxassetid://129145961455903",
+			Fireworks5000 = "rbxassetid://140305949465809",
+		},
+	},
 	-- The community window's chat bubble with a secret in it (tools/ui/make_community_icon.py).
 	Community = "rbxassetid://80978824724691",
 	-- The LEADERBOARD page's boards without an icon of their own (tools/ui/make_leaderboard_icons.py).
