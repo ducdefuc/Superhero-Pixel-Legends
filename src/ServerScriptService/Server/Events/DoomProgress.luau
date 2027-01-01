@@ -7,6 +7,7 @@ local Features = game:GetService("ReplicatedStorage").Features
 local DoomTokens = require(Features.Events.DoomTokens)
 local PlayerDataTypes = require(Features.PlayerData.PlayerDataTypes)
 local RewardsConfig = require(Features.Rewards.RewardsConfig)
+local GemFlow = require(script.Parent.Parent.Analytics.GemFlow)
 
 type SaveData = PlayerDataTypes.SaveData
 type DoomSave = PlayerDataTypes.DoomSave
@@ -188,6 +189,7 @@ local function give(data: SaveData, prize: Prize, giveSkin: GiveSkin)
 	data.arenaTickets += prize.arenaTickets or 0
 	data.eggs += prize.eggs or 0
 	data.gems += prize.gems or 0
+	GemFlow.note(data, "Gems", prize.gems or 0, "Event")
 	data.ore += prize.ore or 0
 	data.emblemTokens += prize.emblemTokens or 0
 end
@@ -253,6 +255,7 @@ function DoomProgress.bought(data: SaveData, pack: DoomTokens.Pack, now: number)
 	if not DoomTokens.on(now) then
 		local gems = pack.price * DoomTokens.LATE_INFINITY_GEMS
 		data.infinityGems += gems
+		GemFlow.note(data, "Infinity Gems", gems, "Purchase")
 		return 0, gems
 	end
 	DoomProgress.refresh(data, now)

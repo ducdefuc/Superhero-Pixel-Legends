@@ -105,6 +105,8 @@ local GuildService = require(script.Parent.Parent.Guild.GuildService)
 local GlobalPulls = require(script.Parent.Parent.Summon.GlobalPulls)
 local WorldBossService = require(script.Parent.Parent.WorldBoss.WorldBossService)
 local OriginBossRules = require(ReplicatedStorage.Features.OriginBoss.OriginBossRules)
+local OriginBossConfig = require(ReplicatedStorage.Features.OriginBoss.OriginBossConfig)
+local AnalyticsConfig = require(ReplicatedStorage.Features.Analytics.AnalyticsConfig)
 local RaidsConfig = require(ReplicatedStorage.Features.Raids.RaidsConfig)
 local RaidsRules = require(ReplicatedStorage.Features.Raids.RaidsRules)
 local RaidsProgress = require(script.Parent.Parent.Raids.RaidsProgress)
@@ -191,6 +193,11 @@ local breakSequence = 0
 local flushQueued: (Player, any) -> ()
 local raidOver: (Player, Running, boolean, number, number) -> ()
 local playing: (Player) -> ModeAnalytics.Mode?
+local teamPowerOf: (PlayerDataTypes.SaveData, squad: { string }?) -> number
+-- Hear of every fight that starts, and of every one that ends and every Infinite run that's lost (BattleService.onFight
+-- and onResult).
+local fightHandler: ((Player, ModeAnalytics.Mode) -> ())? = nil
+local resultHandler: ((Player, boolean, ModeAnalytics.Mode?) -> ())? = nil
 
 local running: { [Player]: Running } = {}
 -- The BattleEvents remote, once start has found it.
@@ -369,6 +376,20 @@ local modes = ModeAnalytics.new({
 			PlayerDataService.infinitePlayed(player, seconds)
 		end
 	end,
+	began = function(player, mode)
+		if fightHandler then
+			fightHandler(player, mode)
+		end
+	end,
+	ended = function(player, won, mode)
+		if resultHandler then
+			resultHandler(player, won, mode)
+		end
+	end,
+	-- Set by PlayerAnalyticsService, from what the client says.
+	handsOn = function(player)
+		return player:GetAttribute("HandsOn") == true
+	end,
 })
 
 -- Party runs own a separate clock. Infinite stays parked, including its pause and wave.
@@ -434,8 +455,8 @@ local parties = RaidParty.new({
 		forcedPiece[player] = nil
 		return piece
 	end,
-	began = function(id)
-		modes.started(partyPlayer(id), "Raids")
+	began = function(id, boss, difficulty)
+		modes.started(partyPlayer(id), "Raids", `{boss} {difficulty}`, "In a Party")
 	end,
 	ended = function(id, won)
 		modes.ended(partyPlayer(id), won)
@@ -772,7 +793,13 @@ function BattleService.startStage(player: Player, key: unknown, difficulty: unkn
 	leaving(player, before)
 	running[player] = run
 	sendSnapshot(player, run)
-	modes.started(player, "Story")
+	local act, chapter = StoryDefinitions.numbers(key)
+	modes.started(
+		player,
+		"Story",
+		`Act {act} Chapter {chapter} {level}`,
+		AnalyticsConfig.match(teamPowerOf(save), StoryRules.stagePower(key, level))
+	)
 	return true, ""
 end
 
@@ -923,11 +950,12 @@ function BattleService.arenaProblem(player: Player): string?
 	return nil
 end
 
--- An arena fight starts: any stage is left, and Infinite waits until it's over.
-function BattleService.enterArena(player: Player)
+-- An arena fight starts: any stage is left, and Infinite waits until it's over. `rival` (Safe, Even or Risky, or a
+-- revenge) is for the analytics.
+function BattleService.enterArena(player: Player, rival: string?)
 	BattleService.leaveStage(player)
 	BattleService.dropSecret(player)
-	modes.started(player, "Arena")
+	modes.started(player, "Arena", rival)
 end
 
 function BattleService.leaveArena(player: Player, won: boolean)
@@ -1039,6 +1067,7 @@ local function rushOver(player: Player, run: Running, won: boolean, banked: bool
 	local ending = if won then "Cleared" elseif banked then "Banked" else "Defeated"
 	-- Banked: after the wave just cleared. Lost: in the middle of the wave being fought.
 	local beaten = if won then #BossRushDefinitions.BOSSES elseif banked then battle.wave else battle.wave - 1
+	modes.rushed(player, beaten, ending)
 	local result = PlayerDataService.bossRushOver(player, ending, beaten, rush.drops, seconds, falls)
 	if result then
 		remote:FireClient(player, "BossRushResult", result)
@@ -1134,6 +1163,10 @@ local function handleRewards(player: Player, run: Running, events: { BattleTypes
 			and run.secret == nil
 		then
 			PlayerDataService.runLost(player, event.wave)
+			local hear = resultHandler
+			if hear then
+				hear(player, false, "Infinite")
+			end
 		elseif event.kind == "Death" and run.story then
 			enemyFell(player, run, event.id)
 		elseif event.kind == "Death" and run.rush then
@@ -1212,7 +1245,12 @@ function BattleService.startBossRush(player: Player): (boolean, string)
 	leaving(player, before)
 	running[player] = run
 	sendSnapshot(player, run)
-	modes.started(player, "Boss Rush")
+	modes.started(
+		player,
+		"Boss Rush",
+		"Ten Celestials",
+		AnalyticsConfig.match(teamPowerOf(save), BossRushDefinitions.BOSSES[1].power)
+	)
 	return true, ""
 end
 
@@ -1244,7 +1282,12 @@ function BattleService.startOriginBoss(
 	running[player] = run
 	PlayerDataService.changed(player)
 	sendSnapshot(player, run)
-	modes.started(player, "Origin Boss")
+	modes.started(
+		player,
+		"Origin Boss",
+		`{spec.boss.name} {OriginBossConfig.TIERS[spec.tier].name}`,
+		AnalyticsConfig.match(teamPowerOf(save, spec.squad), OriginBossConfig.TIERS[spec.tier].power)
+	)
 	return true, ""
 end
 
@@ -1284,7 +1327,12 @@ function BattleService.startRaid(
 	running[player] = run
 	PlayerDataService.changed(player)
 	sendSnapshot(player, run)
-	modes.started(player, "Raids")
+	modes.started(
+		player,
+		"Raids",
+		`{spec.boss.name} {RaidsRules.tierName(spec.difficulty)}`,
+		AnalyticsConfig.match(teamPowerOf(save, spec.squad), RaidsConfig.POWERS[spec.boss.id][spec.difficulty])
+	)
 	return true, ""
 end
 
@@ -1445,6 +1493,32 @@ function playing(player: Player): ModeAnalytics.Mode?
 	return "Infinite"
 end
 
+-- For the analytics (Analytics/PlayerAnalytics): the mode a player is fighting in now, nil between fights.
+function BattleService.modeOf(player: Player): ModeAnalytics.Mode?
+	return playing(player)
+end
+
+-- How far the first mission's boss fight is: his entrance, the fight, or from when it stands still for the tap on the
+-- first ultimate. Nil outside it.
+function BattleService.openingOf(player: Player): ("Film" | "Fight" | "Ultimate")?
+	local run = running[player]
+	if run == nil or not run.battle.opening then
+		return nil
+	end
+	local battle = run.battle
+	return if run.entrance then "Film" elseif battle.awaitingUltimate and battle.held == nil then "Fight" else "Ultimate"
+end
+
+-- `handler` hears of each fight a player starts (any mode but Infinite).
+function BattleService.onFight(handler: (Player, ModeAnalytics.Mode) -> ())
+	fightHandler = handler
+end
+
+-- `handler` hears whether each fight that ends was won, and of every Infinite run that's lost.
+function BattleService.onResult(handler: (Player, boolean, ModeAnalytics.Mode?) -> ())
+	resultHandler = handler
+end
+
 -- What AUTO is fighting, to go on with in the player's next visit; nil for Infinite, or if AUTO is off
 -- or stops here (ResumeData).
 function BattleService.resumePoint(player: Player): ResumeData.Point?
@@ -1467,10 +1541,11 @@ function BattleService.resumePoint(player: Player): ResumeData.Point?
 	return nil
 end
 
--- The team's power, as the Heroes menu shows it (gear, emblems, Bond and the pet's passive).
-local function teamPowerOf(save: PlayerDataTypes.SaveData): number
+-- The team's power, as the Heroes menu shows it (gear, emblems, Bond and the pet's passive): the active team's, or
+-- `squad`'s.
+function teamPowerOf(save: PlayerDataTypes.SaveData, squad: { string }?): number
 	return HeroStats.teamPower(
-		save.team,
+		squad or save.team,
 		save.heroes,
 		EmblemStats.heroBonuses(
 			save.gear,
@@ -1531,7 +1606,7 @@ function BattleService.startWorldBoss(player: Player, expected: unknown?): (bool
 	leaving(player, before)
 	running[player] = run
 	sendSnapshot(player, run)
-	modes.started(player, "World Boss")
+	modes.started(player, "World Boss", boss.name)
 	return true, ""
 end
 
@@ -1577,7 +1652,7 @@ function BattleService.startGuildBoss(player: Player): (boolean, string)
 	leaving(player, before)
 	running[player] = run
 	sendSnapshot(player, run)
-	modes.started(player, "Guild Boss")
+	modes.started(player, "Guild Boss", GuildBoss.byId[fight.boss].name)
 	PlayerDataService.changed(player)
 	return true, ""
 end

@@ -117,6 +117,11 @@ function NewYearMenu.create(layers: { hud: Frame, menu: Frame, reveal: Frame }, 
 	local function pick(index: number, skinId: string?)
 		tab = index
 		tabs.select(index)
+		-- For the analytics (Analytics/ScreenReport).
+		modal.shade:SetAttribute(
+			"Page",
+			if index == SKINS then "Skins" elseif index == HERO then "Hero" else "Fireworks"
+		)
 		note.Text = ""
 		for other, page in shownPages do
 			if other ~= index then

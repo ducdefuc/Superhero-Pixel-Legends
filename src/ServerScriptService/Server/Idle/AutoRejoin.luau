@@ -84,10 +84,13 @@ local function rejoin(player: Player, idler: Idler)
 	if game.PrivateServerId ~= "" and game.PrivateServerOwnerId ~= 0 then
 		options.VipServerId = game.PrivateServerId
 	end
+	-- The analytics don't count it as leaving (Analytics/PlayerAnalytics).
+	player:SetAttribute("IdleRejoin", true)
 	local ok, err = pcall(function()
 		TeleportService:TeleportAsync(game.PlaceId, { player }, options)
 	end)
 	if not ok then
+		player:SetAttribute("IdleRejoin", nil)
 		warn(`[AutoRejoin] {player.UserId} couldn't rejoin: {err}`)
 		local current = idlers[player]
 		if current then
@@ -151,6 +154,7 @@ function AutoRejoin.start()
 
 	-- A teleport that was accepted can still fail later: the player is still here, so try again.
 	TeleportService.TeleportInitFailed:Connect(function(player: Player, result: Enum.TeleportResult, message: string)
+		player:SetAttribute("IdleRejoin", nil)
 		local idler = idlers[player]
 		if idler then
 			warn(`[AutoRejoin] {player.UserId} couldn't rejoin: {result.Name} {message}`)

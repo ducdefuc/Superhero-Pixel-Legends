@@ -19,6 +19,7 @@ local StoryConfig = require(ReplicatedStorage.Features.Story.StoryConfig)
 local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitions)
 local StoryRules = require(ReplicatedStorage.Features.Story.StoryRules)
 local Progress = require(script.Parent.Parent.PlayerData.Progress)
+local GemFlow = require(script.Parent.Parent.Analytics.GemFlow)
 
 type SaveData = PlayerDataTypes.SaveData
 type StoryResult = PlayerDataTypes.StoryResult
@@ -176,6 +177,7 @@ function StoryProgress.finish(
 		end
 	end
 	data.gems += result.gems
+	GemFlow.note(data, "Gems", result.gems, "Story")
 	data.eggs += result.eggs
 	data.emblemTokens += result.emblemTokens
 	data.scrolls.small += result.smallScrolls

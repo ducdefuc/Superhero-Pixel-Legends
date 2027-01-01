@@ -8,6 +8,7 @@ local PlayerDataTypes = require(Features.PlayerData.PlayerDataTypes)
 local SecretBoss = require(Features.SecretBoss.SecretBoss)
 local Armory = require(script.Parent.Parent.Gear.Armory)
 local Progress = require(script.Parent.Parent.PlayerData.Progress)
+local GemFlow = require(script.Parent.Parent.Analytics.GemFlow)
 type Save = PlayerDataTypes.SaveData
 
 -- One fight with him: the save it's on, the last wave cleared before it, and whether it was settled.
@@ -77,6 +78,7 @@ function SecretBossProgress.finish(
 	result.gems = Passes.gems(data, pay.gems)
 	result.scrolls = pay.scrolls
 	data.gems += result.gems
+	GemFlow.note(data, "Gems", result.gems, "Secret Boss")
 	local scrolls = data.scrolls :: any
 	scrolls[pay.scroll] += pay.scrolls
 	local item = forced or SecretBoss.rollDrop(rng, Passes.dropTimes(data))

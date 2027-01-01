@@ -18,6 +18,7 @@ local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
 local GearUpgrade = require(ReplicatedStorage.Features.Gear.GearUpgrade)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+local GemFlow = require(script.Parent.Parent.Analytics.GemFlow)
 
 type SaveData = PlayerDataTypes.SaveData
 type GearSave = GearTypes.GearSave
@@ -96,6 +97,7 @@ function Armory.sellDrop(data: SaveData, gearId: string, quality: number): numbe
 	end
 	local gems = GearConfig.SELL_GEMS[definition.rarity] or 0
 	data.gems += gems
+	GemFlow.note(data, "Gems", gems, "Gear Sold")
 	Armory.log(
 		data,
 		"Sell",
@@ -175,6 +177,7 @@ function Armory.sell(data: SaveData, ids: { number }): number?
 		end
 	end
 	data.gems += gems
+	GemFlow.note(data, "Gems", gems, "Gear Sold")
 	Armory.log(data, "Sell", selling, gems)
 	Armory.claimRaidDrops(data)
 	return gems

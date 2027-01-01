@@ -9,6 +9,7 @@ local SkinDefinitions = require(Features.Skins.SkinDefinitions)
 local SummonConfig = require(Features.Summon.SummonConfig)
 local Progress = require(script.Parent.Parent.PlayerData.Progress)
 local Summoning = require(script.Parent.Parent.Summon.Summoning)
+local GemFlow = require(script.Parent.Parent.Analytics.GemFlow)
 
 type Offer = EventOffers.Offer
 
@@ -36,6 +37,8 @@ function OfferGrant.give(data: PlayerDataTypes.SaveData, offer: Offer): Given
 	end
 	data.infinityGems += offer.infinityGems
 	data.gems += offer.gems
+	GemFlow.note(data, "Infinity Gems", offer.infinityGems, "Purchase")
+	GemFlow.note(data, "Gems", offer.gems, "Purchase")
 	data.ore += offer.ore
 	data.emblemTokens += offer.emblemTokens
 	return {

@@ -26,6 +26,7 @@ local StoryProgress = require(script.Parent.Parent.Story.StoryProgress)
 local BossRushProgress = require(script.Parent.Parent.BossRush.BossRushProgress)
 local RewardsProgress = require(script.Parent.Parent.Rewards.RewardsProgress)
 local RoutinesProgress = require(script.Parent.Parent.Routines.RoutinesProgress)
+local GemFlow = require(script.Parent.Parent.Analytics.GemFlow)
 local SettingsConfig = require(ReplicatedStorage.Features.Settings.SettingsConfig)
 local Waves = require(ReplicatedStorage.Features.Battle.Waves)
 
@@ -231,6 +232,7 @@ local function onPlayerAdded(player: Player)
 	data.lastSeen = now
 	if offline > 0 then
 		data.gems += offline
+		GemFlow.note(data, "Gems", offline, "Offline Reward")
 	end
 	listenForMessages(player, profile)
 	push(player)

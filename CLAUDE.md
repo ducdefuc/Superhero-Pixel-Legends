@@ -57,6 +57,8 @@ decisions and the build order are in `docs/PLAN.md`. The sprite pipeline is in
   read `docs/ARENA.md` first; its batches are PVP1 to PVP5 and its Status table is there.
 - **Guilds:** for the guilds (founding, banners, roles, missions, City Patrol, the lab, the weekly guild bosses, the guild race, the loot bag,
   the guild pass), read `docs/GUILDS.md` first; season 1 opens by itself when the owner publishes, and its Status table is there.
+- **Analytics:** for player stats, funnels, events or the weekly review (what to improve next), read `docs/ANALYTICS.md`
+  first; a new window, fight or way to earn or spend gems needs its line there. Its Status table is there.
 - **Team-ups:** for the 45 hero pairs (their stat bonus and status effect), read `docs/TEAM_UPS.md`
   first.
 - **Building in batches:** use the `build-batch` skill. The build order and the Status table are in

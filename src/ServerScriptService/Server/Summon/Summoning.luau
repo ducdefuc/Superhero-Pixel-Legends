@@ -18,6 +18,7 @@ local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
 local TutorialConfig = require(ReplicatedStorage.Features.Tutorial.TutorialConfig)
 local Progress = require(script.Parent.Parent.PlayerData.Progress)
 local InfinitySpend = require(script.Parent.Parent.Shop.InfinitySpend)
+local GemFlow = require(script.Parent.Parent.Analytics.GemFlow)
 
 type SaveData = PlayerDataTypes.SaveData
 type SummonResult = SummonTypes.SummonResult
@@ -40,6 +41,7 @@ local function bindHero(data: SaveData, heroId: string, pity: boolean): SummonRe
 	local rarity = HeroDefinitions[heroId].rarity
 	local gems = SummonConfig.MAXED_GEMS[rarity]
 	data.gems += gems or 0
+	GemFlow.note(data, "Gems", gems or 0, "Maxed Heroes")
 	if rarity == SummonConfig.TOKEN_RARITY then
 		data.mythicTokens += 1
 		return { heroId = heroId, outcome = "Token", grade = hero.grade, pity = pity, gems = gems }
@@ -232,6 +234,7 @@ function Summoning.summon(
 		return nil
 	end
 	data.gems -= cost
+	GemFlow.note(data, "Gems", -cost, `Recruit {tierName}`)
 	data.luckyRecruits -= luckyCost
 	local results = {}
 	for _ = 1, count do

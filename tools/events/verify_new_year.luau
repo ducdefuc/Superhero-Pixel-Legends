@@ -60,7 +60,7 @@ equal(C.on(FROM), true, "on as it starts")
 equal(C.on(TO - 1), true, "on in its last second")
 equal(C.on(TO), false, "on once it's over")
 
--- 2. The first visit and the clock: 30, then one every 10 seconds (the owner's), also while away, up to FULL.
+-- 2. The first visit and the clock: 30, then one every 10 seconds (the owner's), up to FULL, and none while away.
 equal(C.START, 30, "the first fireworks")
 equal(C.EVERY, 10, "seconds for the next one")
 do
@@ -86,7 +86,25 @@ do
 	equal(data.newYear.free, 33, "after loading")
 	equal(data.newYear.run, C.RUN, "the run after loading")
 	NewYearProgress.refresh(data, NOW + 86400)
-	equal(data.newYear.free, C.FULL, "after a day")
+	equal(data.newYear.free, C.FULL, "after a day in the game")
+	-- Away: what was earned before leaving stays, the time away gives none, and the clock starts again.
+	local away = Progress.template()
+	NewYearProgress.enter(away, NOW)
+	NewYearProgress.refresh(away, NOW + 60)
+	equal(away.newYear.free, 36, "after a minute in the game")
+	Progress.normalize(away)
+	NewYearProgress.join(away, NOW + 60 + 7200)
+	NewYearProgress.refresh(away, NOW + 60 + 7200)
+	equal(away.newYear.free, 36, "after two hours away")
+	NewYearProgress.refresh(away, NOW + 60 + 7209)
+	equal(away.newYear.free, 36, "9 seconds after coming back")
+	NewYearProgress.refresh(away, NOW + 60 + 7210)
+	equal(away.newYear.free, 37, "10 seconds after coming back")
+	local new = Progress.template()
+	NewYearProgress.join(new, NOW)
+	equal(NewYearProgress.view(new, NOW).entered, false, "a visit from only joining")
+	equal(NewYearProgress.enter(new, NOW + 5), true, "the first visit after joining")
+	equal(new.newYear.free, 30, "fireworks on that visit")
 	-- Bought ones come on top, and the free ones go first.
 	NewYearProgress.add(data, 100)
 	NewYearProgress.refresh(data, NOW + 90000)

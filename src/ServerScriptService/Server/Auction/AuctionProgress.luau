@@ -10,6 +10,7 @@ local Tradeable = require(F.Auction.Tradeable)
 local Passes = require(F.Shop.Passes)
 local VipRules = require(F.Shop.VipRules)
 local Inventory = require(script.Parent.Parent.Trade.TradeInventory)
+local GemFlow = require(script.Parent.Parent.Analytics.GemFlow)
 type Save = Data.SaveData
 local Progress = {}
 
@@ -133,6 +134,7 @@ function Progress.hold(data: Save, lot: T.Lot, amount: number, token: string): s
 		return "NOT ENOUGH GEMS"
 	end
 	data.gems -= amount
+	GemFlow.note(data, "Gems", -amount, "Auction House")
 	a.holds[lot.id] = { token = token, amount = amount, version = lot.version, item = lot.item, pending = true }
 	return nil
 end
@@ -148,6 +150,7 @@ function Progress.placed(data: Save, id: string, token: string, accepted: boolea
 		log(a, "BID", h.item, h.amount, now)
 	else
 		data.gems += h.amount
+		GemFlow.note(data, "Gems", h.amount, "Auction House")
 		a.holds[id] = nil
 	end
 end
@@ -159,6 +162,7 @@ function Progress.refund(data: Save, id: string, token: string, now: number): st
 	end
 	Progress.placed(data, id, token, true, now)
 	data.gems += h.amount
+	GemFlow.note(data, "Gems", h.amount, "Auction House")
 	a.holds[id] = nil
 	log(a, "OUTBID", h.item, h.amount, now)
 	local name = Tradeable.describe(h.item)
@@ -212,6 +216,7 @@ function Progress.claim(data: Save, id: string, now: number): (number, boolean)
 		if m.kind == "SOLD" then
 			payout = Rules.net(m.bid)
 			data.gems += payout
+			GemFlow.note(data, "Gems", payout, "Auction House")
 		elseif room(data, m.item) then
 			Inventory.grant(data, m.item, true)
 		else

@@ -9,6 +9,7 @@ local PlayerDataTypes = require(Features.PlayerData.PlayerDataTypes)
 local Armory = require(script.Parent.Parent.Gear.Armory)
 local Progress = require(script.Parent.Parent.PlayerData.Progress)
 local RewardsProgress = require(script.Parent.Parent.Rewards.RewardsProgress)
+local GemFlow = require(script.Parent.Parent.Analytics.GemFlow)
 type Save = PlayerDataTypes.SaveData
 type Boss = Definitions.Boss
 
@@ -81,6 +82,7 @@ function OriginBossProgress.finish(
 		save.firstPaid[id .. "/" .. tier.name] = true
 		RewardsProgress.track(data, "originWins", 1, time)
 		data.gems += gems + bonus
+		GemFlow.note(data, "Gems", gems + bonus, "Origin Boss")
 		data.ore += ore
 		local item = Rules.rollDrop(boss, run.tier, rng, Passes.dropTimes(data))
 		if item then

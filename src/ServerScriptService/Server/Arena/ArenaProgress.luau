@@ -11,6 +11,7 @@ local ArenaRules = require(ReplicatedStorage.Features.Arena.ArenaRules)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local RewardsConfig = require(ReplicatedStorage.Features.Rewards.RewardsConfig)
 local SkinDefinitions = require(ReplicatedStorage.Features.Skins.SkinDefinitions)
+local GemFlow = require(script.Parent.Parent.Analytics.GemFlow)
 
 type SaveData = PlayerDataTypes.SaveData
 type ArenaSave = PlayerDataTypes.ArenaSave
@@ -46,6 +47,7 @@ local function give(data: SaveData, prize: Prize, giveSkin: GiveSkin)
 	data.luckyRecruits += prize.luckyRecruits or 0
 	data.eggs += prize.eggs or 0
 	data.gems += prize.gems or 0
+	GemFlow.note(data, "Gems", prize.gems or 0, "Arena")
 	data.ore += prize.ore or 0
 	data.emblemTokens += prize.emblemTokens or 0
 	data.scrolls.large += prize.largeScrolls or 0

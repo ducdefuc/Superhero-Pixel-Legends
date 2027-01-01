@@ -159,6 +159,7 @@ end
 
 local function showPage(menu: MoreMenu, page: Page)
 	menu.page = page
+	menu.modal.shade:SetAttribute("Page", page) -- For the analytics (Analytics/ScreenReport).
 	menu.auction.setOpen(page == "Auction")
 	menu.leaderboard.setOpen(page == "Leaderboard")
 	for name, frame in menu.pages do

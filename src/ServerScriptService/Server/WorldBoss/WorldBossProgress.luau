@@ -14,6 +14,7 @@ local Rules = require(ReplicatedStorage.Features.WorldBoss.WorldBossRules)
 local Armory = require(script.Parent.Parent.Gear.Armory)
 local RewardsProgress = require(script.Parent.Parent.Rewards.RewardsProgress)
 local WorldBossStore = require(script.Parent.WorldBossStore)
+local GemFlow = require(script.Parent.Parent.Analytics.GemFlow)
 
 type Save = PlayerDataTypes.SaveData
 type Result = WorldBossStore.Result
@@ -157,6 +158,7 @@ function WorldBossProgress.open(data: Save, bagId: string, count: number, rng: R
 		end
 		table.insert(opened.pieces, { gearId = gearId, quality = quality, soldGems = soldGems })
 		data.gems += Config.BAG_GEMS
+		GemFlow.note(data, "Gems", Config.BAG_GEMS, "World Boss")
 		local ore = Passes.ore(data, Config.BAG_ORE)
 		data.ore += ore
 		data.emblemTokens += Config.BAG_EMBLEM_TOKENS

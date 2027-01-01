@@ -62,6 +62,7 @@ local GuildBags = require(script.Parent.GuildBags)
 local GuildProgress = require(script.Parent.GuildProgress)
 local GuildSamples = require(script.Parent.GuildSamples)
 local GuildStore = require(script.Parent.GuildStore)
+local GemFlow = require(script.Parent.Parent.Analytics.GemFlow)
 
 type SaveData = PlayerDataTypes.SaveData
 type Guild = GuildTypes.Guild
@@ -394,6 +395,7 @@ local function found(player: Player, save: SaveData, text: unknown, banner: unkn
 		return
 	end
 	save.gems -= GuildConfig.FOUND_COST
+	GemFlow.note(save, "Gems", -GuildConfig.FOUND_COST, "Guild Founded")
 	local id = HttpService:GenerateGUID(false):gsub("-", "")
 	local guild =
 		GuildRules.new(id, name, GuildBanners.clean(banner), personOf(player, save), math.floor(ArenaClock.now()))
@@ -405,6 +407,7 @@ local function found(player: Player, save: SaveData, text: unknown, banner: unkn
 		end
 	elseif still(player, save) then
 		save.gems += GuildConfig.FOUND_COST
+		GemFlow.note(save, "Gems", GuildConfig.FOUND_COST, "Guild Founded")
 		PlayerDataService.changed(player)
 		notice(player, problem)
 	else
@@ -552,6 +555,7 @@ local function boost(player: Player, save: SaveData, boostId: unknown)
 		return
 	end
 	save.gems -= GuildConfig.BOOST_COST
+	GemFlow.note(save, "Gems", -GuildConfig.BOOST_COST, "Guild Boost")
 	local done = change(player, save.guild.id, function(guild: Guild, now: number): (any, string?)
 		return GuildRules.boost(guild, player.UserId, boostId, now)
 	end)
@@ -559,6 +563,7 @@ local function boost(player: Player, save: SaveData, boostId: unknown)
 		notice(player, "THE WHOLE GUILD IS BOOSTED", true)
 	elseif still(player, save) then
 		save.gems += GuildConfig.BOOST_COST
+		GemFlow.note(save, "Gems", GuildConfig.BOOST_COST, "Guild Boost")
 	else
 		PlayerDataService.message(player.UserId, { kind = "Guild", what = "Refund", gems = GuildConfig.BOOST_COST })
 	end
@@ -859,6 +864,7 @@ end
 local function onMessage(player: Player, data: SaveData, message: any, processed: () -> ())
 	if message.what == "Refund" and typeof(message.gems) == "number" then
 		data.gems += message.gems
+		GemFlow.note(data, "Gems", message.gems, "Guild Boost")
 		processed()
 		PlayerDataService.changed(player)
 		return

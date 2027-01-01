@@ -22,6 +22,7 @@ local GearUpgrade = require(ReplicatedStorage.Features.Gear.GearUpgrade)
 local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local Armory = require(script.Parent.Armory)
+local GemFlow = require(script.Parent.Parent.Analytics.GemFlow)
 
 type SaveData = PlayerDataTypes.SaveData
 type GearSave = GearTypes.GearSave
@@ -68,6 +69,7 @@ function Forge.powerUp(data: SaveData, id: number): number?
 			return nil
 		end
 		data.gems -= gems
+		GemFlow.note(data, "Gems", -gems, "Power Up")
 	else
 		local pendingPiece = Forge.pending(data)
 		local copy = GearUpgrade.spareCopy(data.gear, piece, if pendingPiece then pendingPiece.id else nil)

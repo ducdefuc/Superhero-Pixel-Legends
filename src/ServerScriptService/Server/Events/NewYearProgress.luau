@@ -8,6 +8,7 @@ local EventOffers = require(Features.Shop.EventOffers)
 local NewYearConfig = require(Features.Events.NewYearConfig)
 local PlayerDataTypes = require(Features.PlayerData.PlayerDataTypes)
 local SummonTypes = require(Features.Summon.SummonTypes)
+local GemFlow = require(script.Parent.Parent.Analytics.GemFlow)
 
 type SaveData = PlayerDataTypes.SaveData
 type NewYearSave = PlayerDataTypes.NewYearSave
@@ -63,6 +64,7 @@ function NewYearProgress.refresh(data: SaveData, now: number): number
 		local gems = save.bought * NewYearConfig.LEFT_INFINITY_GEMS
 		save.bought = 0
 		data.infinityGems += gems
+		GemFlow.note(data, "Infinity Gems", gems, "Purchase")
 		return gems
 	end
 	return 0
@@ -80,6 +82,12 @@ function NewYearProgress.enter(data: SaveData, now: number): boolean
 	save.at = math.floor(now)
 	save.shot = 0
 	return true
+end
+
+-- A player joins: the clock starts again from now, so the time away gives none (the owner's). Before anything refreshes
+-- the save. What was earned in the game was counted as they left (NewYearService).
+function NewYearProgress.join(data: SaveData, now: number)
+	data.newYear.at = math.floor(now)
 end
 
 -- Picks what the fireworks pay (`id`: anything a client sent).
@@ -149,6 +157,7 @@ function NewYearProgress.shoot(data: SaveData, count: unknown, rng: Random, now:
 	end
 	if reward == "gems" then
 		data.gems += shot.amount
+		GemFlow.note(data, "Gems", shot.amount, "Event")
 	elseif reward == "ore" then
 		data.ore += shot.amount
 	else
@@ -167,6 +176,7 @@ function NewYearProgress.bought(data: SaveData, pack: NewYearConfig.Pack, now: n
 	if not NewYearConfig.on(now) then
 		local gems = pack.price * NewYearConfig.LATE_INFINITY_GEMS
 		data.infinityGems += gems
+		GemFlow.note(data, "Infinity Gems", gems, "Purchase")
 		return 0, gems
 	end
 	NewYearProgress.add(data, pack.fireworks)

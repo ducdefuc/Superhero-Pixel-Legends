@@ -501,6 +501,13 @@ export type SaveData = {
 	-- Whether the free recruits were given (once, to a new save). Saves from before summoning
 	-- got the four stand-in starting heroes instead and have this set.
 	starterGiven: boolean,
+	-- The last step of each climb sent to the analytics (Server/Analytics/Milestones). Only saves that began while they
+	-- were counted have it (docs/ANALYTICS.md), so it isn't in Progress.template.
+	-- `day` is the day they started (UTC, in days) and `stay` the last step of ModeStay sent for everyone.
+	funnels: { first: number, infinite: number, story: number, day: number?, stay: number? }?,
+	-- For the analytics too (Server/Analytics/ModeHabits): each mode they chose to play, the last day, on how many days,
+	-- and the last steps sent. `stay` is only there for a mode of their first day.
+	modePlays: { [string]: { day: number, days: number, plays: number, sent: number, stay: number? } }?,
 	-- TutorialConfig checkpoint, "" outside onboarding, "Pending" for legacy tips or "Done" once paid.
 	tutorial: string,
 	-- Summons since the last Mythic (or what the pity counter gave): SummonConfig.PITY_SUMMONS.

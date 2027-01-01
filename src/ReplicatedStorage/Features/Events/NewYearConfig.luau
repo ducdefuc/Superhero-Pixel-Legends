@@ -3,7 +3,7 @@
 -- skins it sells (EventOffers.NEW_YEAR). The server rolls and gives everything (Server/Events/NewYearProgress); the
 -- event's window shows it (Client/NewYear). It only works while the event runs.
 --
--- The owner's (2026-12-31): 30 fireworks on the first visit, then one every 10 seconds, more for Robux; every Mythic
+-- The owner's (2026-12-31): 30 fireworks on the first visit, then one every 10 seconds online, more for Robux; every Mythic
 -- hero as a very lucky reward, the New Year skins as a nearly impossible one, the event's own hero and his skin at 1 in
 -- 2,000,000 each, else the reward the player picked (gems, ore or emblem tokens). Every other number is Claude's
 -- proposal.
@@ -25,8 +25,8 @@ NewYearConfig.EVENT = "NewYear"
 -- Fireworks belong to one run of the event. Raise this when it comes back, and everyone gets their first ones again.
 NewYearConfig.RUN = 1
 
--- Fireworks on the first visit; then one every EVERY seconds, away or not, until FULL are waiting (an hour's). Bought
--- ones come on top of that, and are only used once the free ones are gone.
+-- Fireworks on the first visit; then one every EVERY seconds in the game (none while away: the owner's), until FULL are
+-- waiting (an hour's). Bought ones come on top of that, and are only used once the free ones are gone.
 NewYearConfig.START = 30
 NewYearConfig.EVERY = 10
 NewYearConfig.FULL = 360

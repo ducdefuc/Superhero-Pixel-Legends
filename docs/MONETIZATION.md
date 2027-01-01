@@ -342,12 +342,13 @@ Developer products and game passes can't be deleted; prices, names, descriptions
 can be changed in Creator Hub or with Open Cloud. Skip Fight's description was
 changed on 2026-12-23 with its 20 a day (it had promised full pay and no daily limit).
 
-Every pass's product was made as a gift ("Gift: VIP", "Buys the X pass for another player in your server."), and Roblox's
-window still shows that name when a player buys one for themselves. Renaming the 15 waits for the owner's yes.
+Every pass's product was made as a gift ("Gift: VIP"), but the shop sells a pass to its buyer with it too. So on 2026-12-31,
+with the owner's yes, all 15 got the pass's own name ("VIP") and a description that is true for both: "The VIP pass, as an
+item in the BAG: use it to turn the pass on for good, or trade it. As a gift, it goes to the player you pick." A new pass's
+product gets the same. Prices, icons and ids didn't change.
 
-**Multi Sell Pets became Auto Sell Pets on 2026-12-31.** On Roblox the pass and its product still have the old name,
-description and badge (it says SELL). Changing them waits for the owner's yes, and belongs with the publish: until then the
-live game sells MULTI SELL.
+**Multi Sell Pets became Auto Sell Pets on 2026-12-31.** Its pass and product on Roblox have the new name and
+description since the same day, after the publish (the owner's yes). Their badge is still the old one (it says SELL).
 
 | Pass | Game pass id | Product id |
 |---|---|---|
@@ -363,7 +364,7 @@ live game sells MULTI SELL.
 | Instant Emblem Roll | 2130098482 | 3747384174 |
 | Bigger Bag | 2132810268 | 3747384180 |
 | Bigger Pet Bag | 2132648285 | 3747384190 |
-| Auto Sell Pets (2026-12-22 as Multi Sell Pets, still its name on Roblox) | 2132748113 | 3749742875 |
+| Auto Sell Pets (Multi Sell Pets until 2026-12-31) | 2132748113 | 3749742875 |
 | Auto Sell Gear (2026-12-24; its icon is the 160x160 badge) | 2129717656 | 3750981051 |
 | 2x Playtime Streak (2026-12-28, on sale since the same day) | 2134140167 | 3754563680 |
 
@@ -437,5 +438,5 @@ Their seasons are the arena's: four weeks each, season 1 from 2026-12-28 to 2027
 | VIP levels | Built 2026-12-22 and tested in Studio the same day. The rules: `Vip_Test.luau`'s 13 tests pass. In the running game, with receipts sent straight to `processReceipt`: packs count without the pass (level 0), a repeated receipt counts once, the pass then opens VIP 3 at once, each reward pays once, and claims without the pass, too early or twice are refused; crossing 1,400 XP gives VIP 4. Seen on screen: the VIP tab with and without the pass and at VIP 15, a claim and the daily gift, the red dots, the PLAYERS list, the player card, the chat tag, and a phone-sized shop. Picking a border and crown: seen at VIP 3, 9 and 15, without the pass and phone-sized, on the card and in PLAYERS; the server refused higher levels, levels without the pass and broken requests. World Boss bags show 150 ore without VIP and 203 at VIP 15. The smaller one-time Infinity Gems (same day): VIP 1's claim paid 100 in the running game, and VIP 3's daily gift 7. Not tested: a real Robux purchase, a gift between two players, and another player's border, crown and tag as seen from a second screen |
 | HIDE MY VIP | Built 2026-12-28 and tested in Studio the same day. `Vip_Test` (14) and `Leaderboard_Test` (37) pass. In the running game with VIP 6: switched on in SETTINGS, the chat tag's attribute, the PLAYERS list, the card, the VIP board and the other boards gave someone who isn't an admin nothing of it, an admin all of it with HIDDEN, and asking for the hidden scores was refused; broken values were refused; admin mode on and off kept it; switched off, everything was back. Seen on screen: the switch (also on the smallest phone), PLAYERS and the VIP board as an admin and as someone else, a hidden player's card. The other players were made-up ones. Not tested: two real players on two screens |
 | Passes as items | Built 2026-12-31 and tested in Studio the same day. `verify_emperor_god_receipts.luau` (377 checks: buying, cancelling, repeated receipts, gifts, USE, upgrades, regions, admin mode, the gamepass on Roblox), the menus, upgrades and skins checks, and the trade and auction tests with sealed passes all pass. Seen on screen: CHECK YOUR BAG! for a pass, a bundle and Dr Demise, OPEN BAG, USE, PASS UNLOCKED!, USE IN BAG in the shop and on the VIP page, a gift's message, the trade window's PASSES tab, SELL and HOW TO in the Auction House. Roblox's window opened with the right product and price. Not tested: pressing Buy there, and a trade between two real players |
-| Auto Sell Pets | Built 2026-12-31 and tested in Studio the same day: `PetSell_Test` (8), `PetLock_Test` (7) and `GearSell_Test` (5) pass. In the running game: MULTI SELL without a pass, AUTO SELL refused and its purchase opened without the pass, the boxes ticked and saved with it, a hatch of 10 and of 1 with sold pets, gear's AUTO SELL, the shop card, and the smallest phone. Not tested: buying the pass. Not done: its name on Roblox ("On Roblox" above) |
+| Auto Sell Pets | Built 2026-12-31 and tested in Studio the same day: `PetSell_Test` (8), `PetLock_Test` (7) and `GearSell_Test` (5) pass. In the running game: MULTI SELL without a pass, AUTO SELL refused and its purchase opened without the pass, the boxes ticked and saved with it, a hatch of 10 and of 1 with sold pets, gear's AUTO SELL, the shop card, and the smallest phone. Not tested: buying the pass. Its name on Roblox was changed the same day ("On Roblox" above) |
 | Pass upgrades | Built 2026-12-27 and tested in Studio the same day: the 1,219 checks of `verify_pass_upgrades.luau` pass (every total and step, what each one changes and leaves alone, broken and older saves, Gem Multipliers carried over, wave and Story pay, luck on every tier and pool, drop chances against the rolls, World Boss bags, 60 purchases with repeated receipts, an 11th of each, refusals, and every other product still going through). In the running game, Studio test purchases of a luck, a gems and a gear bag upgrade went through Roblox's window: 2.1X, 2.4X and 320 SLOTS on the cards, 2.1x in the recruit menu's odds. The cards were also looked at with pretend saves (not owned, part way, maxed, VIP 15). The products are on Roblox, on sale. Not tested: a real Robux purchase, and the other three products' purchase windows |

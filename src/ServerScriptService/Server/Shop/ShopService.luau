@@ -99,6 +99,7 @@ local OfferGrant = require(script.Parent.OfferGrant)
 local ShopLog = require(script.Parent.ShopLog)
 local VipSeasonService = require(script.Parent.VipSeasonService)
 local VipPrivacy = require(script.Parent.Parent.Players.VipPrivacy)
+local GemFlow = require(script.Parent.Parent.Analytics.GemFlow)
 
 type SaveData = PlayerDataTypes.SaveData
 type Pass = ShopConfig.Pass
@@ -271,6 +272,7 @@ local function grantPack(player: Player, data: SaveData, pack: Pack): boolean
 	local first = table.find(data.packsBought, pack.id) == nil
 	local gems = pack.gems * (if first then ShopConfig.FIRST_BUY_TIMES else 1)
 	data.infinityGems += gems
+	GemFlow.note(data, "Infinity Gems", gems, "Purchase")
 	if first then
 		table.insert(data.packsBought, pack.id)
 	end
@@ -333,6 +335,7 @@ local function grantElite(player: Player, data: SaveData): boolean
 	GuildProgress.refresh(data, ArenaClock.now(), Progress.giveSkinItem)
 	local gems = if GuildProgress.unlockElite(data) then 0 else GuildConfig.ELITE_REFUND
 	data.infinityGems += gems
+	GemFlow.note(data, "Infinity Gems", gems, "Purchase")
 	log(data, "GuildElite", "GuildElite", gems, 0)
 	tell(player, "EliteGot", gems)
 	return true
@@ -343,6 +346,7 @@ local function grantHeroPass(player: Player, data: SaveData, pass: HeroPassConfi
 	local new = HeroPassProgress.unlock(data, pass)
 	local gems = if new then 0 else pass.price * ShopConfig.GIFT_REFUND_PER_ROBUX
 	data.infinityGems += gems
+	GemFlow.note(data, "Infinity Gems", gems, "Purchase")
 	log(data, "HeroPass", pass.id, gems, 0)
 	tell(player, "HeroPassGot", if new then pass.hero else nil, gems)
 	return true
@@ -353,6 +357,7 @@ local function grantHeroPassSkip(player: Player, data: SaveData): boolean
 	local tier = HeroPassProgress.skip(data)
 	local gems = if tier then 0 else HeroPassConfig.SKIP_PRICE * ShopConfig.GIFT_REFUND_PER_ROBUX
 	data.infinityGems += gems
+	GemFlow.note(data, "Infinity Gems", gems, "Purchase")
 	log(data, "HeroPassSkip", data.heroPass.id, gems, 0)
 	tell(player, "HeroPassSkipped", tier, gems)
 	return true
@@ -366,6 +371,7 @@ local function grantUpgrade(player: Player, data: SaveData, passId: string): boo
 	else
 		gems = ShopConfig.UPGRADES[passId].price * ShopConfig.GIFT_REFUND_PER_ROBUX
 		data.infinityGems += gems
+		GemFlow.note(data, "Infinity Gems", gems, "Purchase")
 	end
 	log(data, "Upgrade", passId, gems, 0)
 	tell(player, "UpgradeGot", passId, Passes.upgrades(data, passId), gems)
@@ -920,6 +926,8 @@ local function claimVip(player: Player)
 		data.vipGiftDay = today
 		data.gems += perks.dailyGems
 		data.infinityGems += perks.dailyInfinity
+		GemFlow.note(data, "Gems", perks.dailyGems, "VIP")
+		GemFlow.note(data, "Infinity Gems", perks.dailyInfinity, "VIP")
 		PlayerDataService.changed(player)
 		tell(player, "VipClaimed", perks.dailyGems, perks.dailyInfinity)
 	end
@@ -939,6 +947,7 @@ local function claimVipLevel(player: Player, level: unknown)
 		refuse(player, "THAT REWARD ISN'T READY")
 		return
 	end
+	GemFlow.note(data, "Infinity Gems", gems, "VIP")
 	log(data, "VipLevel", tostring(level), gems, 0)
 	PlayerDataService.changed(player)
 	tell(player, "VipLevelClaimed", level, gems)

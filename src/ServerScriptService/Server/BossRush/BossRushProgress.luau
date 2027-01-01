@@ -10,6 +10,7 @@ local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
 local GearUpgrade = require(ReplicatedStorage.Features.Gear.GearUpgrade)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local Armory = require(script.Parent.Parent.Gear.Armory)
+local GemFlow = require(script.Parent.Parent.Analytics.GemFlow)
 
 type SaveData = PlayerDataTypes.SaveData
 type StoryDrop = PlayerDataTypes.StoryDrop
@@ -73,6 +74,7 @@ function BossRushProgress.finish(
 	pile.gems = Passes.gems(data, pile.gems)
 	pile.ore = Passes.ore(data, pile.ore)
 	data.gems += kept.gems
+	GemFlow.note(data, "Gems", kept.gems, "Celestial Rush")
 	data.ore += kept.ore
 	data.emblemTokens += kept.emblemTokens
 	local improved = beaten > rush.best

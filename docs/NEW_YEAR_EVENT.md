@@ -11,7 +11,7 @@ colors) are in `docs/SKINS.md`, "The New Year skins"; Happy Homan's kit is in `d
   for it. Shooting fireworks shall give rewards."
 - **Every Mythic hero is a reward,** and the skins too. Who doesn't hit one gets what they picked: gems, ore or emblems.
 - **Fireworks:** 30 on the first visit ("when u first enter u get 30"; it was 50 for an hour), then one every 10 seconds, and
-  more for Robux.
+  more for Robux. Only while online ("it should not give offline").
 - **The odds:** "Make it so its nearly impossible to get the skins from fireworks. And mythic hereos should still be very
   lucky."
 - **The skins are items** ("make sure that the skins are items"): won or bought, one is a sealed copy in the BAG, to use, trade
@@ -39,7 +39,8 @@ colors) are in `docs/SKINS.md`, "The New Year skins"; Happy Homan's kit is in `d
 The numbers are in `Features/Events/NewYearConfig.luau`, the dates in `Features/Events/LimitedEvents.luau` (`NewYear`: 31
 December 2026 to 8 January 2027, both 00:00 UTC, so all of the 7th). What isn't in the list above is Claude's proposal.
 
-- **One free firework every 10 seconds,** away or not, up to 360 waiting (an hour's). Bought ones come on top, have no limit and
+- **One free firework every 10 seconds in the game,** none while away, up to 360 waiting (an hour's). The last ones are
+  counted as the player leaves, and joining starts the clock again (`NewYearService`). Bought ones come on top, have no limit and
   are only used once the free ones are gone.
 - **1, 10 or 50 go up with one tap,** on SHOOT or anywhere in the sky; holding SHOOT keeps going. With fewer left than that,
   all that's left goes up.
@@ -55,7 +56,7 @@ December 2026 to 8 January 2027, both 00:00 UTC, so all of the 7th). What isn't 
 | BIG | 17% | 150 | 6 | 3 |
 | NORMAL | the rest, about 80% | 50 | 2 | 1 |
 
-- **How lucky that is:** 360 an hour, day and night for the whole event, is about 69,000 fireworks: some seven Mythics, and a
+- **How lucky that is:** 360 an hour, online day and night for the whole event, is about 69,000 fireworks: some seven Mythics, and a
   skin for one in fifteen such players; Happy Homan for one in thirty, and his skin as well. Somebody who shoots an hour's worth
   every day has about one chance in four of a Mythic, and one in 350 of a skin.
 - **Next to the farms:** an hour's fireworks pay about 29,000 gems, 1,160 ore or 580 emblem tokens, a good deal less than the
@@ -191,4 +192,5 @@ playtest and put them back.
 | All 49 products | Name, price and on sale compared with the game (2026-12-31): all the same |
 | The whole update before publishing | 2026-12-31: all 34 `_Test` scripts (460 tests) and all 53 `verify` scripts pass, but for `verify_rarity`'s 23 misses, none from this update: 15 old ones with Storm Mutant (`docs/ACT3_HEROES.md`), and 8 with Dark Bolt, who came the day before (gone since: his attack went from 110 to 115 the same day, `docs/NEW_SECRETS.md`). 57 broken requests to the running server were refused |
 | Not tested | A purchase with real Robux, and a gift between two players on screen |
-| Published | Not yet: the owner does that |
+| No fireworks while away | Built 2026-12-31, after the publish: **not live yet**, version 1645 still gives them offline. Tested in Studio: two hours away gave none, play and leaving counted right; `verify_new_year` 852 checks |
+| Published | 2026-12-31, 17:21 UTC, by the owner: version 1645. Ten minutes later the live error report had nothing that began with it |

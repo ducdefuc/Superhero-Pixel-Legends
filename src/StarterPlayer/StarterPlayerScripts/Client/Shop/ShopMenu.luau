@@ -466,6 +466,7 @@ end
 local function showTab(menu: ShopMenu, wanted: string)
 	local tab = if table.find(menu.tabIds, wanted) then wanted else menu.tabIds[1]
 	menu.tab = tab
+	menu.modal.shade:SetAttribute("Page", tab) -- For the analytics (Analytics/ScreenReport).
 	for name, page in menu.pages do
 		page.Visible = name == tab
 	end

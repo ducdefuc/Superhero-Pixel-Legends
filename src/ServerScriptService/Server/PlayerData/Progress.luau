@@ -59,6 +59,7 @@ local GuildProgress = require(script.Parent.Parent.Guild.GuildProgress)
 local HeroPassProgress = require(script.Parent.Parent.HeroPass.HeroPassProgress)
 local RoutinesProgress = require(script.Parent.Parent.Routines.RoutinesProgress)
 local RewardsProgress = require(script.Parent.Parent.Rewards.RewardsProgress)
+local GemFlow = require(script.Parent.Parent.Analytics.GemFlow)
 
 type SaveData = PlayerDataTypes.SaveData
 type HeroSave = PlayerDataTypes.HeroSave
@@ -820,6 +821,7 @@ function Progress.addBondXp(data: SaveData, heroId: string, xp: number): number
 		if reward then
 			if reward.gems then
 				data.gems += reward.gems
+				GemFlow.note(data, "Gems", reward.gems, "Bond")
 			end
 			if reward.emblemTokens then
 				data.emblemTokens += reward.emblemTokens
@@ -903,7 +905,10 @@ function Progress.clearWave(data: SaveData, wave: number): WaveRewards
 		data.tutorial = TutorialConfig.READY
 		rewards.gems += TutorialConfig.REWARD_GEMS
 		rewards.milestoneGems += TutorialConfig.REWARD_GEMS
+		GemFlow.note(data, "Gems", TutorialConfig.REWARD_GEMS, "First Mission")
 	end
+	GemFlow.note(data, "Gems", milestone, "Wave Milestones")
+	GemFlow.note(data, "Gems", rewards.gems - rewards.milestoneGems, "Infinite")
 	data.emblemTokens += rewards.emblemTokens
 	data.gems += rewards.gems
 	data.eggs += rewards.eggs
@@ -987,6 +992,7 @@ function Progress.ascendHero(data: SaveData, heroId: string): boolean
 	end
 	assert(hero, "ascendProblem checks the hero is owned")
 	data.gems -= HeroStats.ASCEND_COST
+	GemFlow.note(data, "Gems", -HeroStats.ASCEND_COST, "Ascension")
 	hero.ascended = true
 	return true
 end
@@ -1369,6 +1375,7 @@ function Progress.finishTutorial(data: SaveData): number?
 	end
 	data.tutorial = TutorialConfig.DONE
 	data.gems += TutorialConfig.REWARD_GEMS
+	GemFlow.note(data, "Gems", TutorialConfig.REWARD_GEMS, "First Mission")
 	return TutorialConfig.REWARD_GEMS
 end
 

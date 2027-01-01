@@ -23,6 +23,7 @@ local DoomProgress = require(script.Parent.Parent.Events.DoomProgress)
 local GuildProgress = require(script.Parent.Parent.Guild.GuildProgress)
 local RoutinesProgress = require(script.Parent.Parent.Routines.RoutinesProgress)
 local RewardCodes = require(script.Parent.RewardCodes)
+local GemFlow = require(script.Parent.Parent.Analytics.GemFlow)
 
 type SaveData = PlayerDataTypes.SaveData
 type RewardsSave = PlayerDataTypes.RewardsSave
@@ -267,6 +268,7 @@ end
 -- Pays `reward` into the save.
 function RewardsProgress.grant(data: SaveData, reward: Reward)
 	data.gems += reward.gems or 0
+	GemFlow.note(data, "Gems", reward.gems or 0, "Rewards")
 	data.eggs += reward.eggs or 0
 	data.scrolls.small += reward.small or 0
 	data.scrolls.medium += reward.medium or 0

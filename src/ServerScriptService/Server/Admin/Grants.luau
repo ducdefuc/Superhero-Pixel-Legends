@@ -39,6 +39,7 @@ local HeroPassProgress = require(Server.HeroPass.HeroPassProgress)
 local OfferGrant = require(Server.Shop.OfferGrant)
 local Progress = require(Server.PlayerData.Progress)
 local Summoning = require(Server.Summon.Summoning)
+local GemFlow = require(script.Parent.Parent.Analytics.GemFlow)
 
 type SaveData = PlayerDataTypes.SaveData
 type Grant = GrantCatalog.Grant
@@ -202,9 +203,11 @@ end
 local simple: { [string]: (data: SaveData, count: number, context: Context) -> () } = {
 	Gems = function(data, count)
 		data.gems += count
+		GemFlow.note(data, "Gems", count, "Admin")
 	end,
 	InfinityGems = function(data, count)
 		data.infinityGems += count
+		GemFlow.note(data, "Infinity Gems", count, "Admin")
 	end,
 	EmblemTokens = function(data, count)
 		data.emblemTokens += count
@@ -258,7 +261,9 @@ local simple: { [string]: (data: SaveData, count: number, context: Context) -> (
 -- What one of each product gives.
 local products: { [string]: (data: SaveData, id: string, context: Context) -> () } = {
 	Pack = function(data, id)
-		data.infinityGems += byId(ShopConfig.PACKS, id).gems
+		local gems = byId(ShopConfig.PACKS, id).gems
+		data.infinityGems += gems
+		GemFlow.note(data, "Infinity Gems", gems, "Admin")
 	end,
 	Offer = function(data, id)
 		OfferGrant.give(data, EventOffers.get(id) :: EventOffers.Offer)

@@ -13,6 +13,7 @@ local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
 local PetTypes = require(ReplicatedStorage.Features.Pets.PetTypes)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
+local GemFlow = require(script.Parent.Parent.Analytics.GemFlow)
 
 type SaveData = PlayerDataTypes.SaveData
 type HatchResult = PetTypes.HatchResult
@@ -137,6 +138,7 @@ function Hatching.hatch(data: SaveData, count: number, rng: Random): { HatchResu
 	log(data, "Hatch", hatched, 0)
 	if #sold > 0 then
 		data.gems += soldGems
+		GemFlow.note(data, "Gems", soldGems, "Pets Sold")
 		log(data, "Sell", sold, soldGems)
 	end
 	return results
@@ -206,6 +208,7 @@ function Hatching.sell(data: SaveData, ids: { number }): number?
 		end
 	end
 	data.gems += gems
+	GemFlow.note(data, "Gems", gems, "Pets Sold")
 	log(data, "Sell", selling, gems)
 	return gems
 end

@@ -90,4 +90,4 @@ To try it in a playtest: admin mode, then the Admin remote with `"Routine"`, whi
 | --- | --- |
 | Steps, counting, gems, pass points, the save | Built; `Routines_Test` 12/12, and every step counted in a real fight, recruit or hatch in Studio; a raid, a Rush and a World Boss fight that were left didn't count (2026-12-30) |
 | The window, the button and the reminder | Built; every GO button opened its mode in Studio on a computer; the button, the reminder and both tabs looked at on a small phone too (2026-12-30) |
-| Live | Not published; it opens for everybody when the owner publishes |
+| Live | Published: in version 1645 (2026-12-31) at the latest |

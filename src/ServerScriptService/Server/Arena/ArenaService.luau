@@ -368,7 +368,7 @@ local function fight(player: Player, save: SaveData, rival: Rival, userId: numbe
 		},
 	})
 	if ok then
-		BattleService.enterArena(player)
+		BattleService.enterArena(player, if revengeOf then "Revenge" else `{rival.tier} Rival`)
 	else
 		warn(`[Arena] A fight couldn't start: {err}`)
 		going[player] = nil

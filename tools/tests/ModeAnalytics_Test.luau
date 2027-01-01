@@ -5,7 +5,18 @@ return function(t)
 
 	local function fixture()
 		local a, b = { name = "A" }, { name = "B" }
-		local h = { time = 0, mode = {}, guest = {}, steps = {}, minutes = {}, index = 0 }
+		local h = {
+			time = 0,
+			mode = {},
+			guest = {},
+			steps = {},
+			minutes = {},
+			results = {},
+			began = {},
+			rushes = {},
+			away = {},
+			index = 0,
+		}
 		h.tracker = ModeAnalytics.new({
 			now = function()
 				return h.time
@@ -23,12 +34,25 @@ return function(t)
 			own = function(p)
 				return not h.guest[p]
 			end,
-		}, {
-			step = function(p, session, step, name, mode)
-				table.insert(h.steps, `{p.name} {session} {step} {name} {mode}`)
+			handsOn = function(p)
+				return not h.away[p]
 			end,
-			minutes = function(p, mode, minutes)
-				table.insert(h.minutes, `{p.name} {mode} {minutes}`)
+			began = function(p, mode)
+				table.insert(h.began, `{p.name} {mode}`)
+			end,
+			ended = function(p, won, mode)
+				table.insert(h.results, `{p.name} {won} {mode}`)
+			end,
+		}, {
+			step = function(p, session, step, name, mode, fight, power)
+				local text = `{p.name} {session} {step} {name} {mode}`
+				table.insert(h.steps, if fight then `{text} ({fight}, {power or "-"})` else text)
+			end,
+			rush = function(p, beaten, ending)
+				table.insert(h.rushes, `{p.name} {beaten} {ending}`)
+			end,
+			minutes = function(p, mode, minutes, hands)
+				table.insert(h.minutes, `{p.name} {mode} {minutes} {hands}`)
 			end,
 		})
 		function h.run(seconds)
@@ -58,6 +82,41 @@ return function(t)
 		h.tracker.ended(a, false)
 		expect.equal(table.concat(h.steps, ","), "A 1 1 Started Origin Boss,A 2 1 Started Duel,A 2 2 Finished Duel")
 	end)
+	t.test("a fight's name and power go out with every step of it, and its result is told", function()
+		local h, a, b = fixture()
+		h.tracker.started(a, "Story", "Act 1 Chapter 2 Hard", "Under 50 percent")
+		h.tracker.started(b, "World Boss", "Galaxus")
+		h.tracker.ended(a, false)
+		h.guest[b] = true
+		h.tracker.ended(b, true)
+		expect.equal(
+			table.concat(h.steps, ","),
+			"A 1 1 Started Story (Act 1 Chapter 2 Hard, Under 50 percent),B 2 1 Started World Boss (Galaxus, -),"
+				.. "A 1 2 Finished Story (Act 1 Chapter 2 Hard, Under 50 percent),B 2 3 Won World Boss (Galaxus, -)"
+		)
+		expect.equal(table.concat(h.results, ","), "A false Story,B true World Boss")
+	end)
+	t.test("a Celestial Rush run says how far it came, but not admin mode's", function()
+		local h, a, b = fixture()
+		h.tracker.rushed(a, 3, "Banked")
+		h.guest[b] = true
+		h.tracker.rushed(b, 10, "Cleared")
+		expect.equal(table.concat(h.rushes, ","), "A 3 Banked")
+	end)
+	t.test("the minutes say whether the player was at the screen", function()
+		local h, a = fixture()
+		h.mode[a] = "Raids"
+		h.run(12)
+		h.away[a] = true
+		h.run(24)
+		h.tracker.remove(a)
+		expect.equal(#h.minutes, 2)
+		local text = table.concat(h.minutes, ",")
+		local on = tonumber(string.match(text, "A Raids ([%d%.]+) Hands On")) or 0
+		local off = tonumber(string.match(text, "A Raids ([%d%.]+) Hands Off")) or 0
+		expect.truthy(on >= 0.15 and on <= 0.2)
+		expect.truthy(off >= 0.35 and off <= 0.42)
+	end)
 	t.test("admin mode's save sends nothing", function()
 		local h, a = fixture()
 		h.guest[a] = true
@@ -75,6 +134,9 @@ return function(t)
 			h.tracker.ended(a, true)
 		end
 		expect.equal(#h.steps, 20)
+		-- The fights that aren't sent are still told, start and end.
+		expect.equal(#h.began, 500)
+		expect.equal(h.results[500], "A true Story")
 		h.tracker.started(b, "Story")
 		expect.equal(#h.steps, 21)
 		h.time = 60

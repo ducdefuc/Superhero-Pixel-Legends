@@ -22,6 +22,7 @@ local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataServ
 local PlayersService = require(script.Parent.Parent.Players.PlayersService)
 local Progress = require(script.Parent.Parent.PlayerData.Progress)
 local ShopLog = require(script.Parent.ShopLog)
+local GemFlow = require(script.Parent.Parent.Analytics.GemFlow)
 local VipPrivacy = require(script.Parent.Parent.Players.VipPrivacy)
 local VipSeasonSamples = require(script.Parent.VipSeasonSamples)
 local VipSeasonStore = require(script.Parent.VipSeasonStore)
@@ -55,6 +56,8 @@ local function roll(player: Player, data: SaveData): boolean
 		VipSeasonStore.note(store, ended.season, player.UserId, ended.value)
 	end
 	if #ended.rewards > 0 then
+		GemFlow.note(data, "Gems", ended.gems, "VIP")
+		GemFlow.note(data, "Infinity Gems", ended.infinityGems, "VIP")
 		ShopLog.add(data, "VipSeasonEnd", `S{ended.season}`, ended.infinityGems, 0)
 		remote:FireClient(player, "Ended", ended.season, ended.infinityGems, ended.gems)
 	end
@@ -96,6 +99,7 @@ local function settle(player: Player, data: SaveData)
 		end
 		local won = VipSeason.settle(data, season, winners, player.UserId)
 		if won then
+			GemFlow.note(data, "Gems", won.gems, "VIP")
 			ShopLog.add(data, "VipSeasonWon", `S{season} #{won.place}`, 0, 0)
 			VipPrivacy.update(player, data)
 			PlayerDataService.changed(player)
@@ -138,6 +142,8 @@ local function claim(player: Player, index: unknown)
 		remote:FireClient(player, "Refused", "THAT REWARD ISN'T READY")
 		return
 	end
+	GemFlow.note(data, "Gems", reward.gems or 0, "VIP")
+	GemFlow.note(data, "Infinity Gems", reward.infinityGems, "VIP")
 	ShopLog.add(data, "VipSeason", `S{data.vip.season.season} R$ {reward.robux}`, reward.infinityGems, 0)
 	PlayerDataService.changed(player)
 	remote:FireClient(player, "Claimed", index)

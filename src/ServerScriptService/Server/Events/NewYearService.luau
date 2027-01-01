@@ -61,6 +61,14 @@ function NewYearService.start()
 		budget[player] = nil
 		pushing[player] = nil
 	end)
+	-- Free fireworks come only while the player is in the game: the last ones are counted as they leave, and the clock
+	-- starts again when they join.
+	PlayerDataService.onLeaving(function(_, data)
+		NewYearProgress.refresh(data, workspace:GetServerTimeNow())
+	end)
+	PlayerDataService.onLoaded(function(_, data)
+		NewYearProgress.join(data, workspace:GetServerTimeNow())
+	end)
 
 	remote.OnServerEvent:Connect(function(player: Player, action: unknown, value: unknown, id: unknown)
 		local data = PlayerDataService.get(player)

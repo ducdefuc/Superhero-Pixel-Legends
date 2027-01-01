@@ -124,6 +124,7 @@ local function liftLoadingScreen(view: any)
 				movie.start(view, studioPreview)
 			end
 			LoadingScreen.finish(ready >= 1)
+			require(script.Analytics.ScreenReport).start()
 			return
 		end
 		task.wait()

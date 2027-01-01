@@ -26,7 +26,7 @@ type Adapter = {
 	ultimate: (number) -> (),
 	force: (number) -> string?,
 	-- A member's raid started (each AUTO RAID one too), and ran to its end, won or not.
-	began: (number) -> (),
+	began: (number, boss: string, difficulty: string) -> (),
 	ended: (number, boolean) -> (),
 	-- A member's win dropped the event boss's hero: the whole server hears about it.
 	heroDropped: (number, string, string) -> (),
@@ -295,7 +295,7 @@ function Party.new(api: Adapter)
 		for _, id in p.members do
 			if not p.bots[id] then
 				snapshot(p, id, f)
-				api.began(id)
+				api.began(id, p.boss.name, Rules.tierName(p.tier))
 			end
 		end
 	end

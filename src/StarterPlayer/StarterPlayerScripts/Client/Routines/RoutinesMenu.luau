@@ -57,6 +57,8 @@ function RoutinesMenu.create(menuLayer: Frame, callbacks: Callbacks): RoutinesMe
 	local pass: HeroPassMenu.HeroPassMenu
 	local function pick(index: number)
 		tabs.select(index)
+		-- For the analytics (Analytics/ScreenReport).
+		modal.shade:SetAttribute("Page", if index == PASS then "Pass" else "Routines")
 		if index == PASS then
 			routines.hide()
 			pass.show()

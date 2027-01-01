@@ -16,6 +16,7 @@ local Armory = require(script.Parent.Parent.Gear.Armory)
 local Summoning = require(script.Parent.Parent.Summon.Summoning)
 local DoomProgress = require(script.Parent.Parent.Events.DoomProgress)
 local RewardsProgress = require(script.Parent.Parent.Rewards.RewardsProgress)
+local GemFlow = require(script.Parent.Parent.Analytics.GemFlow)
 type Save = PlayerDataTypes.SaveData
 type Boss = Definitions.Boss
 
@@ -191,6 +192,7 @@ function RaidsProgress.finish(
 	table.sort(result.opened)
 	local gems, ore = Passes.gems(data, pay.gems), Passes.ore(data, pay.ore)
 	data.gems += gems
+	GemFlow.note(data, "Gems", gems, "Raids")
 	data.scrolls[pay.scroll] += pay.scrolls
 	data.ore += ore
 	data.emblemTokens += pay.tokens

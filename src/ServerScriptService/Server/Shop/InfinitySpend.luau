@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local ShopLog = require(script.Parent.ShopLog)
+local GemFlow = require(script.Parent.Parent.Analytics.GemFlow)
 
 type SaveData = PlayerDataTypes.SaveData
 
@@ -19,6 +20,7 @@ function InfinitySpend.spend(data: SaveData, cost: number, kind: string, id: str
 		return false
 	end
 	data.infinityGems -= cost
+	GemFlow.note(data, "Infinity Gems", -cost, kind)
 	ShopLog.add(data, kind, id, -cost, 0)
 	return true
 end

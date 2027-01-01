@@ -13,6 +13,7 @@ local GuildRules = require(ReplicatedStorage.Features.Guild.GuildRules)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local SkinDefinitions = require(ReplicatedStorage.Features.Skins.SkinDefinitions)
+local GemFlow = require(script.Parent.Parent.Analytics.GemFlow)
 
 type SaveData = PlayerDataTypes.SaveData
 type GuildSave = PlayerDataTypes.GuildSave
@@ -191,6 +192,7 @@ end
 local function give(data: SaveData, prize: Prize, giveSkin: GiveSkin)
 	data.guild.tokens += prize.tokens or 0
 	data.gems += prize.gems or 0
+	GemFlow.note(data, "Gems", prize.gems or 0, "Guild Prizes")
 	data.ore += prize.ore or 0
 	data.eggs += prize.eggs or 0
 	data.mythicTokens += prize.mythicTokens or 0
