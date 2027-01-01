@@ -101,6 +101,10 @@ function PlayerAnalyticsService.start()
 	remote.OnServerEvent:Connect(function(player: Player, action: unknown, value: unknown)
 		if action == "Screen" then
 			tracker.screen(player, value)
+		elseif action == "Ready" then
+			tracker.ready(player, value)
+		elseif action == "Whole" then
+			tracker.whole(player, value == true)
 		elseif action == "Hands" and typeof(value) == "boolean" and player:GetAttribute(HANDS_ON) ~= value then
 			player:SetAttribute(HANDS_ON, value)
 		end

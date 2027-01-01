@@ -13,7 +13,8 @@ GAMEPASSES leads too. The first one is Masteros's. Built 2026-12-30.
 - **Masteros comes the moment it's bought, his skin Trophy King with the last tier.**
 - **Masteros comes only from the pass, and then from recruits too.** "We need a way to make him +5 aswell, maybe [...]
   after you get the pass. hes also unlockable in recruit": once a player buys it, he's one of the Secrets on their
-  banners, for good. For everybody else he's on none.
+  banners, for good. Since 2027-01-01 (owner) the same goes for whoever owns him another way: see `docs/NEW_SECRETS.md`,
+  "Recruiting". For everybody else he's on none.
 - **The pass gives him once,** the moment it's bought: "only give them 1 copy, the rest they still have to recruit". No tier
   has another copy (tiers 10 and 20 had one for a day, never published).
 - **It isn't in MORE** ("remove the pass menu from more"). Later that day it became a tab of ROUTINES ("Here is also where we
@@ -100,7 +101,7 @@ the sparks are Masteros's own ultimate art.
 | Points from the quests and the routine | `Server/Rewards/RewardsProgress.luau` (`track`), `Server/Routines/RoutinesProgress.luau` |
 | The receipts | `Server/Shop/ShopService.luau` (`buyHeroPass`, `grantHeroPass`; `buyHeroPassSkip`, `grantHeroPassSkip`) |
 | The page | `Client/Shop/HeroPassMenu.luau`, a tab of `Client/Routines/RoutinesMenu.luau`, which `BattleView.luau` also opens from the first card in SHOP > GAMEPASSES |
-| Him in recruits | `HeroPassRules.opened`, the `opened` of `Features/Summon/SummonOdds.luau`, `Server/Summon/Summoning.luau` |
+| Him in recruits | `HeroPassRules.opened`, `SummonOdds.openedFor` (with the heroes they own), the `opened` of `Features/Summon/SummonOdds.luau`, `Server/Summon/Summoning.luau` |
 | The card's look | `Client/Shop/PassLook.luau`, with the GUILD PASS's |
 | The art | `tools/ui/make_hero_pass_art.py`, `tools/ui/render_hero_pass_hall.py` |
 | The two products' icons | `tools/ui/make_hero_pass_icon.py`, with the ticket from `tools/ui/make_more_icons.py` |

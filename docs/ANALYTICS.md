@@ -54,6 +54,9 @@ On the Explore page, metric "Custom events".
 | --- | --- | --- |
 | **FirstSeconds** | Seconds after joining | 1: the Onboarding step reached. First visits only |
 | **LoadSeconds** | Seconds until the save was ready | 1: first or later visit |
+| **FirstScreenReady** | Percent of the pictures on the first screen that were there as the loading screen lifted | 1: first or later visit; 2: Under a Quarter to Over Three Quarters, or All Pictures In |
+| **FirstScreenWhole** | Seconds after joining until they all were, and on a first visit every hero card too, or the game stopped waiting for them (20 seconds each) | 1: first or later visit; 2: All Pictures In or Some Missing |
+| **FightWait** | Seconds a fight stood still at its start for its pictures. Only waits of a second or more | 1: the mode; 2: All Pictures In, or Started Without |
 | **ScreenOpened** | Minutes into the visit | 1: the screen; 2: first or later visit; 3: paid before or never. Once a visit per screen, so its unique users are who found that menu |
 | **VisitEnded** | Minutes the visit took | 1: where they were (a screen, a mode, Loading Screen); 2: first or later visit, and how long; 3: Just Won, Just Lost, No Fight Just Ended, Idle Rejoin |
 | **ModeMinutes** | Minutes played | 1: the mode; 2: Hands On, or Hands Off after 2 minutes without a touch: it was left running |
@@ -173,6 +176,44 @@ Claude's proposal, not built: **fight first.** A new player lands in the Dr Demi
 wins, and the ten recruits are the prize. The reveals stay one by one (owner, 2026-12-22). The smaller version keeps the order: no
 welcome, reveals that go on by themselves, a team already picked, and an entrance a tap can skip.
 
+## Loading, 1 January
+
+- **Every join downloads every picture:** 5,983 of them, 479 MB as uploaded (without the menu pictures), against 2,877 and 223 MB on
+  21 December. On a PC they arrive at their full size; what phones get isn't known.
+- **On the owner's PC, everything already cached, that takes 32 seconds.** Worked out from the loader's rules: 3 minutes at 25 Mbit/s,
+  7 at 10, 14 at 5.
+- **The loading screen lifts after 4.55 seconds, ready or not.** Worked out the same way, the welcome and the hero cards are whole
+  after 6 seconds at 25 Mbit/s, 14 at 10 and 26 at 5. LoadSeconds can't show it: it only says when the screen lifted.
+- **A new player also gets the Emperor film first** (20 pictures, 9.5 MB), which they don't see on their first visit, and Dr Demise's
+  fight (5 MB) only when the team is picked. Story, raids and bosses ask for their pictures as the fight starts, and don't wait.
+- **Memory and crashes are fine:** phones 1.1 GB (19%), 0.1 to 0.3% of phone sessions crash, tablets 0.5%, computers 1%.
+
+**The fix, built the same day** (owner: "Load only whats needed soon"). The five points above are how it was before.
+
+- **Nothing asks for every picture any more.** Loaded ahead are the menu icons and hero cards, the team, the enemies still to come, the
+  next story stage, the boss whose page is open, and last what the menus show. Any other picture loads as it's first shown.
+- **New players first, one step after the other:** what's on the screen, then the hero cards, then Dr Demise's fight, his entrance and
+  the first gear, while the ten heroes are revealed. Each hero they pick loads for the fight as it lands on its spot. No Emperor film:
+  only who is about to see it gets it.
+- **The menus wait:** nothing new loads for them while anything urgent is on its way. Without that, the next wave's enemies shared a
+  slow line with 64 menu pictures and came seconds late.
+- **A fight waits for its pictures:** it stands still until the player's device has them, 4 seconds at most (6 on the server, if the
+  device says nothing, and 20 for the fight they join into, because the device builds every menu first). If that takes a moment a dark
+  cover says GETTING READY. Duels, the arena and raid parties wait the same way, for everyone in them.
+- **A scene that shows a piece of another fighter's sheet needs its line in `BattleArt`** (`BORROWED` for a boss's scenes, `SHARED` for
+  a piece any fight can show). Without it the piece comes up late the first time.
+
+Measured in Studio on a made-up 10 Mbit/s line (the loader slowed down; Studio takes 4 to 5 seconds to get going, which is left out):
+
+- **New player:** the first screen whole 1.3 seconds after it's drawn, the hero cards after 7, Dr Demise's fight after 11. They reach
+  it after about 20. TO BATTLE waited 1.3 seconds, tapped 1.2 seconds after QUICK PICK.
+- **Returning player:** the fight they join into stood still for the full 4 seconds (5 MB for a strong team). After it, 4 enemies in
+  the first 25 seconds came up a moment late, in waves of 3 seconds each.
+- **Every hero's ultimate, ascended or not,** and the fights of every solo mode: no picture came up that wasn't loaded ahead.
+
+To see if it worked, a few days after publishing: FirstScreenReady's share of All Pictures In for first visits, FirstScreenWhole's
+average, and how many FightWaits there are by mode, and how many of them Started Without.
+
 ## The modes, 26 December to 1 January
 
 Fights are counted by session. "First day" is a new player's first day, "returning" anyone after it. The shares are of 31 December's
@@ -233,8 +274,10 @@ publish. Then go through "Do they like it?" mode by mode, compare with the table
 | `Server/Analytics/Milestones.luau` | How far a save is in each one-time funnel |
 | `Server/Analytics/GemFlow.luau` | The minute's gems by place |
 | `Server/Analytics/PlayerAnalyticsService.luau` | Runs it in the game |
-| `Server/Battle/ModeAnalytics.luau` | GameModes, ModeMinutes and RushEnded |
-| `Client/Analytics/ScreenReport.luau` | Which window is open, and whether the player is at the screen |
+| `Server/Battle/ModeAnalytics.luau` | GameModes, ModeMinutes, RushEnded and FightWait |
+| `Client/Analytics/ScreenReport.luau` | Which window is open, whether the player is at the screen, and how much of the first screen was there |
+| `Client/UI/AssetLoader.luau`, `Client/Battle/BattleArt.luau` | What loads, in which order; which pictures a fight needs |
+| `Client/Battle/FightCover.luau`, `BattleConfig.LOAD_WAIT`, `LOAD_HOLD` and `LOAD_JOIN` | The cover while a fight waits, and how long it may |
 
 **Testing:** `tools/tests/PlayerAnalytics_Test.luau`, `ModeHabits_Test.luau` and `ModeAnalytics_Test.luau`. To see the events themselves, set
 `STUDIO_PRINT` to true in Studio's copy of AnalyticsConfig and play; with `PlayerDataConfig.STUDIO_NEW_PLAYER` as a new
@@ -252,4 +295,6 @@ player.
 | Gems by place | Built; Infinite, milestones, Bond, first mission, Story and sold gear seen in Studio, the rest from the code |
 | ModeHabit, ModeSitting, NextMode, hands on or off, RushEnded | Built; seen in Studio for Raids, Celestial Rush and Origin Boss; later days only in the tests |
 | ModeStay | Built; only in the tests (it needs a new player on two days) |
-| Live | Waits for the owner to publish |
+| Loading only what's needed soon, a fight's wait | Built; a new and a returning player on a slow line, every solo mode and every hero's ultimate played in Studio; party raids, duels and the arena only in the tests; no real phone |
+| FirstScreenReady, FirstScreenWhole, FightWait | Built; all three seen in Studio |
+| Live | The funnels and events since version 1657 (1 January 2027, 05:10 UTC). The two loading rows above wait for the owner to publish |

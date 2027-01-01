@@ -25,6 +25,8 @@ local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerData
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
+local AssetLoader = require(script.Parent.Parent.UI.AssetLoader)
+local BattleArt = require(script.Parent.Parent.Battle.BattleArt)
 local AbilitySwitch = require(script.Parent.Parent.Heroes.AbilitySwitch)
 local TeamUpModal = require(script.Parent.Parent.Heroes.TeamUpModal)
 local RaidChrome = require(script.Parent.Parent.Raids.RaidChrome)
@@ -887,6 +889,7 @@ local function showDossier(menu: OriginBossMenu, bossId: string, tier: number?)
 		return
 	end
 	menu.bossId = bossId
+	AssetLoader.want(BattleArt.boss(boss), AssetLoader.NEXT_FIGHT)
 	menu.tier = tier or math.min(highest(menu, bossId) + 1, #OriginBossConfig.TIERS)
 	menu.info = "Trait"
 	menu.piece = boss.items[1]

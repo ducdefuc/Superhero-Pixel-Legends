@@ -47,16 +47,11 @@ do
 	AssetLoader.want(cards, AssetLoader.CARDS)
 end
 
--- These pictures are already in the battle queue. While the event is open,
--- move them ahead of the other bosses so they can be ready by the loading deadline.
-local DoomTokens = require(ReplicatedStorage.Features.Events.DoomTokens)
 local studioPreview = RunService:IsStudio()
 	and require(ReplicatedStorage.Features.PlayerData.PlayerDataConfig).STUDIO_PREVIEW_EMPEROR_INTRO
-if studioPreview or DoomTokens.on() then
-	AssetLoader.rush(require(script.UI.EmperorFilm).images)
-end
 local BattleView = require(script.Battle.BattleView)
 local FirstScreen = require(script.UI.FirstScreen)
+local ScreenReport = require(script.Analytics.ScreenReport)
 -- Studio's command bar can have a separate module cache. Run the preview
 -- here so it shares the active music mixer and the player's volume settings.
 if RunService:IsStudio() then
@@ -69,9 +64,29 @@ if RunService:IsStudio() then
 end
 task.wait()
 
+-- Seconds that each step of `loadFirst` loads on its own before the next one starts without waiting for it.
+local FIRST_WAIT = 20
+
+-- Loads what a player needs first, step by step and with the queue on hold: on a slow line the menus' icons, 7 MB, would
+-- take half of it. First what's on the screen (`screen`), then a new player's hero cards (`cards`) and the first
+-- mission's fight, which comes right after their recruits' reveal, and then for everyone what the menus show. The rest
+-- of the game's pictures load as they're shown: a fight's as it's told of (BattleView), a menu's as it opens.
+local function loadFirst(fresh: boolean, screen: { string }, cards: { string })
+	task.spawn(function()
+		local missing = #AssetLoader.need(screen, FIRST_WAIT)
+		missing += #AssetLoader.need(cards, FIRST_WAIT)
+		ScreenReport.whole(missing == 0)
+		if fresh then
+			AssetLoader.need(require(script.Tutorial.FirstMission).images(), FIRST_WAIT)
+		end
+		local overlay = Players.LocalPlayer:WaitForChild("PlayerGui"):WaitForChild("BattleOverlay")
+		AssetLoader.want(FirstScreen.every(overlay), AssetLoader.BACKGROUND)
+	end)
+end
+
 -- Once the first screen is up, the loading screen waits for the pictures on it, and for a new
 -- player every hero card their free recruits might show, until they're in or its time is up
--- (docs/CODEX_TALK.md, Problem 3). Everything else keeps loading behind, as before.
+-- (docs/CODEX_TALK.md, Problem 3). Everything else loads after them.
 local function liftLoadingScreen(view: any)
 	local fresh = view ~= nil and view.freeRecruits == true
 	LoadingScreen.firstScreen(fresh)
@@ -87,15 +102,13 @@ local function liftLoadingScreen(view: any)
 	end
 	counting:Disconnect()
 
-	local wanted: { [string]: boolean } = {}
-	for _, image in FirstScreen.images(Players.LocalPlayer:WaitForChild("PlayerGui"), LoadingScreen.guis()) do
-		wanted[image] = true
-	end
+	local screen = FirstScreen.images(Players.LocalPlayer:WaitForChild("PlayerGui"), LoadingScreen.guis())
+	local cards: { string } = {}
 	if fresh then
 		for heroId in HeroDefinitions do
 			local art = SpriteSheets.heroes[heroId]
 			if art then
-				wanted[art.card.image] = true
+				table.insert(cards, art.card.image)
 			end
 		end
 	end
@@ -106,15 +119,14 @@ local function liftLoadingScreen(view: any)
 		if studioPreview or intro.wanted(view) then
 			movie = intro
 			for _, image in intro.imagesFor(intro.teamArt(view)) do
-				wanted[image] = true
+				table.insert(screen, image)
 			end
 		end
 	end
-	local waitFor = {}
-	for image in wanted do
-		table.insert(waitFor, image)
-	end
-	AssetLoader.rush(waitFor)
+	-- (The event film's pictures, 9.5 MB, load only for who is about to see it: never for a new player.)
+	local waitFor = table.clone(screen)
+	table.move(cards, 1, #cards, #waitFor + 1, waitFor)
+	loadFirst(fresh, screen, cards)
 	-- The bar shows the pictures that loaded; the wait ends once every one has loaded or failed.
 	while true do
 		local settled, ready = AssetLoader.progress(waitFor)
@@ -124,7 +136,8 @@ local function liftLoadingScreen(view: any)
 				movie.start(view, studioPreview)
 			end
 			LoadingScreen.finish(ready >= 1)
-			require(script.Analytics.ScreenReport).start()
+			local _, seen = AssetLoader.progress(screen)
+			ScreenReport.start(seen)
 			return
 		end
 		task.wait()

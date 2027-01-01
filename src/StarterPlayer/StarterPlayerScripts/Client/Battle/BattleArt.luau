@@ -1,6 +1,8 @@
 --!strict
 -- Which pictures a fight needs, for AssetLoader: a fighter's, a team's (with what its ascended
--- forms, gear scenes and pet borrow), a snapshot's, and every battle picture in the game.
+-- forms, gear scenes and pet borrow), a snapshot's, and those of what comes after it. The game has about 6,000 battle
+-- pictures (480 MB): only these are downloaded ahead, never all of them (owner, 2027-01-01). So a scene that shows a
+-- piece of a sheet that isn't in the fight needs its line here (BORROWED or SHARED).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -8,7 +10,8 @@ local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
 local BossRushDefinitions = require(ReplicatedStorage.Features.BossRush.BossRushDefinitions)
 local HeroArt = require(ReplicatedStorage.Features.Sprites.HeroArt)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
-local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
+local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitions)
+local StoryRules = require(ReplicatedStorage.Features.Story.StoryRules)
 local FighterView = require(script.Parent.FighterView)
 local AbilityScenes = require(script.Parent.Gear.AbilityScenes)
 local GearScene = require(script.Parent.Gear.GearScene)
@@ -16,6 +19,25 @@ local GearScene = require(script.Parent.Gear.GearScene)
 type FighterInfo = BattleTypes.FighterInfo
 type FighterSprite = SpriteSheets.FighterSprite
 type PetSprite = SpriteSheets.PetSprite
+
+local heroes, enemies = SpriteSheets.heroes, SpriteSheets.enemies
+
+-- The sheets a boss's scenes take their pieces from besides his own.
+local BORROWED: { [string]: { FighterSprite } } = {
+	EmperorGodBoss = { heroes.EmperorGod },
+	DunphyBoss = { enemies.RaidMadRobot },
+}
+-- The pieces any fight may need, and the sheets they're on: HEX's rune, the Constellation stars, THREAT LOCK,
+-- CONFUSE, OPEN SOURCE, the right tool's force field, and the missiles of a hero who carries Dunphy's launcher.
+local SHARED: { { sheet: FighterSprite, pieces: { string } } } = {
+	{ sheet = enemies.RaidDrDemise, pieces = { "hexRune" } },
+	{ sheet = enemies.Infinity, pieces = { "star", "starLine", "starTriangle", "starDiamond", "starCircle" } },
+	{ sheet = enemies.RaidMadRobot, pieces = { "reticle" } },
+	{ sheet = enemies.RaidDeceptiveGod, pieces = { "orb", "question" } },
+	{ sheet = heroes.EzzkilStenHero, pieces = { "window" } },
+	{ sheet = heroes.WonderSkrollLieutenantHero, pieces = { "dome" } },
+	{ sheet = enemies.DunphyBoss, pieces = { "rocket", "flash", "smoke", "impact" } },
+}
 
 local BattleArt = {}
 
@@ -86,6 +108,29 @@ local function addGear(list: { string }, gearId: string)
 	end
 end
 
+local function addMap(list: { string }, name: string?)
+	local map = if name then SpriteSheets.backgrounds[name] else nil
+	add(list, if map then map.image else nil)
+end
+
+-- An enemy's pictures, with the sheets its scenes borrow from. Each Celestial brings a map of his own, and they project
+-- their drops: a boss's four items share one atlas.
+local function addEnemy(list: { string }, id: string)
+	addFighter(list, (FighterView.enemyArt(id)))
+	for _, sheet in BORROWED[id] or {} do
+		for _, piece in sheet.ultimateEffects do
+			add(list, piece.image)
+		end
+	end
+	for _, boss in BossRushDefinitions.BOSSES do
+		if boss.id == id then
+			local icon = SpriteSheets.gear[boss.items[4]]
+			add(list, if icon then icon.image else nil)
+			addMap(list, boss.background)
+		end
+	end
+end
+
 -- One fighter's pictures, hero or enemy (a hero fighting as an enemy uses its hero's sheet), with
 -- those of the gear abilities a hero brings.
 function BattleArt.fighter(info: FighterInfo): { string }
@@ -96,7 +141,7 @@ function BattleArt.fighter(info: FighterInfo): { string }
 			addGear(list, ability.gearId)
 		end
 	else
-		addFighter(list, (FighterView.enemyArt(info.defId)))
+		addEnemy(list, info.defId)
 	end
 	return list
 end
@@ -105,14 +150,15 @@ end
 function BattleArt.enemies(ids: { string }): { string }
 	local list = {}
 	for _, id in ids do
-		addFighter(list, (FighterView.enemyArt(id)))
+		addEnemy(list, id)
 	end
 	return list
 end
 
--- The fighters and pet of a battle as the server sent it.
-function BattleArt.snapshot(snapshot: BattleTypes.Snapshot): { string }
+-- The fighters and pet of a battle as the server sent it, and its map (SpriteSheets.backgrounds) if it's given.
+function BattleArt.snapshot(snapshot: BattleTypes.Snapshot, map: string?): { string }
 	local list = {}
+	addMap(list, map)
 	for _, info in snapshot.fighters do
 		local images = BattleArt.fighter(info)
 		table.move(images, 1, #images, #list + 1, list)
@@ -154,48 +200,71 @@ function BattleArt.team(view: any): { string }
 	return list
 end
 
--- Every picture the old join preload loaded, in its order: every fighter sheet, the Celestials'
--- projected gear, every pet, every background and every UI icon. Now with the pets' hatch pictures
--- and the eggs, which it didn't have.
-function BattleArt.everything(): { string }
+-- The pictures the scenes of any fight may take from a sheet that isn't in it: a status effect's mark, and the pieces
+-- a gear ability or passive shows on a hero with none of its own.
+function BattleArt.shared(): { string }
 	local list = {}
-	for _, sheets in { SpriteSheets.heroes, SpriteSheets.enemies } do
-		for _, art in sheets do
-			addFighter(list, art)
+	for _, borrowed in SHARED do
+		for _, name in borrowed.pieces do
+			local piece = borrowed.sheet.ultimateEffects[name]
+			add(list, if piece then piece.image else nil)
 		end
 	end
-	-- The Celestials project their drops. All four items share one atlas per boss.
-	for _, boss in BossRushDefinitions.BOSSES do
-		local icon = SpriteSheets.gear[boss.items[4]]
-		add(list, if icon then icon.image else nil)
-	end
-	for _, art in SpriteSheets.pets do
-		addPet(list, art)
-		add(list, art.picture.image)
-	end
-	add(list, SpriteSheets.eggs.plain.image)
-	for _, egg in SpriteSheets.eggs.rarities do
-		add(list, egg.egg.image)
-		for _, piece in egg.pieces do
-			add(list, piece.image)
-		end
-	end
-	for _, picture in SpriteSheets.backgrounds do
-		add(list, picture.image)
-	end
-	BattleArt.addStrings(list, UiIcons :: any)
 	return list
 end
 
--- Every image id in a table of them, however deep (UiIcons).
-function BattleArt.addStrings(list: { string }, tbl: { [any]: any })
-	for _, value in tbl do
-		if typeof(value) == "string" then
-			add(list, value)
-		elseif typeof(value) == "table" then
-			BattleArt.addStrings(list, value)
+-- A story stage's map and enemies.
+function BattleArt.stage(key: string): { string }
+	local _, chapter, stage = StoryDefinitions.find(key)
+	if chapter == nil or stage == nil then
+		return {}
+	end
+	local list = BattleArt.enemies(StoryRules.enemiesIn(stage))
+	addMap(list, StoryDefinitions.background(chapter, stage))
+	return list
+end
+
+-- A mode's boss and his map, for the window that offers the fight against him.
+function BattleArt.boss(boss: { id: string, background: string }): { string }
+	local list = BattleArt.enemies({ boss.id })
+	addMap(list, boss.background)
+	return list
+end
+
+-- What a fight that just started needs later on, soonest first: the enemies still to come, the gear its enemies can
+-- drop, and the story stage after it, which AUTO NEXT goes on to.
+function BattleArt.ahead(snapshot: BattleTypes.Snapshot): { string }
+	local list = BattleArt.enemies(snapshot.coming or {})
+	local stage = snapshot.stage
+	local _, chapter = nil, nil
+	if stage then
+		_, chapter = StoryDefinitions.find(stage.key)
+	end
+	if stage and chapter then
+		local act, number = StoryDefinitions.numbers(stage.key)
+		for _, gearId in StoryRules.chapterGear(act, number) do
+			local icon = SpriteSheets.gear[gearId]
+			add(list, if icon then icon.image else nil)
+		end
+		local following = StoryRules.following(stage.key)
+		if following then
+			local images = BattleArt.stage(following)
+			table.move(images, 1, #images, #list + 1, list)
 		end
 	end
+	return list
+end
+
+-- Both teams of a duel or an arena fight.
+function BattleArt.roster(roster: { FighterInfo }): { string }
+	local list = {}
+	for _, info in roster do
+		addHero(list, info.defId, info.ascended, info.skin)
+		for _, ability in info.abilities or {} do
+			addGear(list, ability.gearId)
+		end
+	end
+	return list
 end
 
 return BattleArt

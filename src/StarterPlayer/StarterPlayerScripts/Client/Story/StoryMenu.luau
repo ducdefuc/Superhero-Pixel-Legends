@@ -31,6 +31,8 @@ local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitio
 local StoryRules = require(ReplicatedStorage.Features.Story.StoryRules)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local ResultKit = require(script.Parent.Parent.UI.ResultKit)
+local AssetLoader = require(script.Parent.Parent.UI.AssetLoader)
+local BattleArt = require(script.Parent.Parent.Battle.BattleArt)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local ShopConfig = require(ReplicatedStorage.Features.Shop.ShopConfig)
 type AutoMode = "Off" | "Next" | "Repeat"
@@ -2673,6 +2675,11 @@ local function refreshDetails(menu: StoryMenu)
 	local difficulty = menu.difficulty
 	local level = StoryRules.level(key, difficulty)
 	local label = StoryDefinitions.label(key)
+
+	-- So its fight can start at once.
+	if chapter.playable and menu.modal.shade.Visible then
+		AssetLoader.want(BattleArt.stage(key), AssetLoader.NEXT_FIGHT)
+	end
 
 	details.stageCodeText.Text = label
 	details.title.Text = if chapter.playable then stage.name else "???"

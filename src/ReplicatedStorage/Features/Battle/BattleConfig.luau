@@ -41,6 +41,12 @@ local BattleConfig = {
 	-- Seconds a melee fighter stays by its target after the hit, before it dashes back.
 	STRIKE_PAUSE = 0.3,
 
+	-- A new fight stands still until its pictures are on the player's device (owner, 2027-01-01): the client says when,
+	-- or gives up after LOAD_WAIT seconds, and the server stops waiting for it after LOAD_HOLD. The fight a player joins
+	-- into is held for LOAD_JOIN: their device builds every menu before it gets to the pictures.
+	LOAD_WAIT = 4,
+	LOAD_HOLD = 6,
+	LOAD_JOIN = 20,
 	-- Seconds between clearing a wave and the next one arriving.
 	WAVE_BREAK = 1.5,
 	-- Share of max HP every hero gets back when a wave is cleared. Fallen heroes come back with this much.

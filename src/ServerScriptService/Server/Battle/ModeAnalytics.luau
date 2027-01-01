@@ -8,6 +8,8 @@
 --   Its sum is the time played, its unique users are how many players played the mode. Its field 2 is whether the
 --   player was at the screen (Hands On) or had left it running.
 --   The custom event "RushEnded": how many of Celestial Rush's ten a run beat, and how it ended.
+--   The custom event "FightWait": the seconds a fight stood still at its start for its pictures, if the player could
+--   notice, and whether they all came.
 -- The first two have the mode as custom field 1: break them down by it to compare the modes. The funnel has two more:
 -- 2 is the fight (an act, chapter and difficulty, or a boss and difficulty) and 3 how strong the team was against
 -- the power the fight is made for (AnalyticsConfig.POWERS), where it has one.
@@ -24,6 +26,7 @@ local AnalyticsConfig = require(ReplicatedStorage.Features.Analytics.AnalyticsCo
 local FUNNEL = "GameModes"
 local MINUTES_EVENT = "ModeMinutes"
 local RUSH_EVENT = "RushEnded"
+local WAIT_EVENT = "FightWait"
 local MODE_FIELD = Enum.AnalyticsCustomFieldKeys.CustomField01.Name
 local FIGHT_FIELD = Enum.AnalyticsCustomFieldKeys.CustomField02.Name
 local POWER_FIELD = Enum.AnalyticsCustomFieldKeys.CustomField03.Name
@@ -34,6 +37,8 @@ local LOOK_EVERY = 1
 local SEND_EVERY = 60
 -- The most fights sent for one player in a minute; the rest of that minute's are left out.
 local FIGHTS_A_MINUTE = 10
+-- A wait for a fight's pictures shorter than this isn't sent: every fight has the one of a message there and back.
+local WAIT_FROM = 1
 
 export type Mode =
 	"Infinite"
@@ -73,6 +78,7 @@ type Sink = {
 	step: (Player, string, number, string, Mode, fight: string?, power: string?) -> (),
 	minutes: (Player, Mode, number, hands: string) -> (),
 	rush: (Player, beaten: number, ending: string) -> (),
+	wait: (Player, Mode, seconds: number, ending: string) -> (),
 }
 
 local ModeAnalytics = {}
@@ -120,6 +126,15 @@ local ROBLOX: Sink = {
 		local fields: { [string]: any } = { [MODE_FIELD] = text, [FIGHT_FIELD] = ending }
 		try(function()
 			AnalyticsService:LogCustomEvent(player, RUSH_EVENT, beaten, fields)
+		end)
+	end,
+	wait = function(player, mode, seconds, ending)
+		if printing then
+			print(`[Analytics] {player.Name} {WAIT_EVENT} {seconds} [{mode} | {ending}]`)
+		end
+		local fields: { [string]: any } = { [MODE_FIELD] = mode, [FIGHT_FIELD] = ending }
+		try(function()
+			AnalyticsService:LogCustomEvent(player, WAIT_EVENT, seconds, fields)
 		end)
 	end,
 }
@@ -199,6 +214,19 @@ function ModeAnalytics.new(api: Adapter, target: Sink?)
 	function tracker.rushed(player: Player, beaten: number, ending: string)
 		if api.own(player) then
 			sink.rush(player, beaten, ending)
+		end
+	end
+
+	-- A fight stood still for `seconds` while its pictures loaded, and then had them all or not. Only a wait the
+	-- player could notice is sent.
+	function tracker.waited(player: Player, mode: Mode, seconds: number, whole: boolean)
+		if seconds >= WAIT_FROM and api.own(player) then
+			sink.wait(
+				player,
+				mode,
+				math.round(seconds * 10) / 10,
+				if whole then "All Pictures In" else "Started Without"
+			)
 		end
 	end
 

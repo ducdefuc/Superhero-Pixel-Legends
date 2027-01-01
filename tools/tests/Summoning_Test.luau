@@ -14,8 +14,8 @@ return function(t)
 	local expect = t.expect
 	local now = 1800000000
 
-	local function target(id, banner)
-		local odds = Odds.heroOdds(banner, "Standard", now)
+	local function target(id, banner, opened)
+		local odds = Odds.heroOdds(banner, "Standard", now, nil, opened)
 		local pick = assert(odds[id], "Hero missing from banner") / 2
 		for other, chance in odds do
 			if other < id then
@@ -97,6 +97,37 @@ return function(t)
 				expect.equal(data.heroes[id], nil)
 				expect.equal(items[id].tradeable, true)
 				expect.equal(items[id].count(Progress.view(data)), 1)
+			end)
+			t.test(id .. " is in the recruits of a player who owns him, and only theirs", function()
+				local data, other = save(), save()
+				Summoning.giveSealed(data, id)
+				-- A sealed copy can still be sold: it doesn't count.
+				expect.equal(next(Odds.openedFor(data)), nil)
+				Summoning.useHeroItem(data, id, -1)
+				expect.equal(data.heroes[id].grade, 0)
+				local opened = Odds.openedFor(data)
+				expect.equal(opened[id], true)
+				-- The odds page goes by the view, the roll by the save.
+				expect.equal(Odds.openedKey(Odds.openedFor(Progress.view(data))), id)
+				expect.equal(Odds.openedKey(opened), id)
+				expect.equal(next(Odds.openedFor(other)), nil)
+				for tier in Config.BANNERS do
+					for _, pool in Config.POOL_ORDER do
+						local before = Odds.rarityOdds(tier, pool, now)
+						local after = Odds.rarityOdds(tier, pool, now, nil, opened)
+						for rarity, chance in before do
+							expect.equal(after[rarity], chance)
+						end
+					end
+					expect.equal(Odds.heroOdds(tier, "Standard", now, nil, opened)[id] > 0, true)
+				end
+				local result = Summoning.summon(data, 1, target(id, "Standard", opened), "Standard", "Standard", now)[1]
+				expect.equal(result.heroId, id)
+				expect.equal(result.outcome, "Item")
+				expect.equal(data.heroItems[id].earned, 1)
+				-- The same roll by somebody without him gives another hero.
+				local theirs = Summoning.summon(other, 1, target(id, "Standard", opened), "Standard", "Standard", now)[1]
+				expect.equal(theirs.heroId == id, false)
 			end)
 		elseif hero.rarity == "Secret" or hero.rarity == "Divine" then
 			t.test(id .. " goes to the bag without joining the team", function()

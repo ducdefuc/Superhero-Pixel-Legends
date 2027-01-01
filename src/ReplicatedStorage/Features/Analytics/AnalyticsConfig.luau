@@ -142,6 +142,15 @@ local AnalyticsConfig = {
 	-- A lost or won fight counts for a visit that ends within this many seconds.
 	RESULT_FOR = 60,
 
+	-- The share of the first screen's pictures that were there as the loading screen lifted, up to this much.
+	PICTURES = {
+		{ 0.25, "Under a Quarter" },
+		{ 0.5, "Under Half" },
+		{ 0.75, "Over Half" },
+		{ 1, "Over Three Quarters" },
+	} :: { { any } },
+	ALL_PICTURES = "All Pictures In",
+
 	-- A visit's length, up to this many minutes.
 	LENGTHS = {
 		{ 1, "Under 1 min" },
@@ -234,6 +243,10 @@ end
 function AnalyticsConfig.screenOf(window: string, page: unknown): string?
 	local pages = AnalyticsConfig.PAGES[window]
 	return if pages and typeof(page) == "string" and pages[page] then pages[page] else AnalyticsConfig.WINDOWS[window]
+end
+
+function AnalyticsConfig.picturesIn(share: number): string
+	return band(share, AnalyticsConfig.PICTURES, AnalyticsConfig.ALL_PICTURES)
 end
 
 function AnalyticsConfig.length(seconds: number): string

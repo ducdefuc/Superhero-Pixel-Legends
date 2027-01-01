@@ -557,8 +557,8 @@ export type Battle = {
 	-- Infinite: the wave break going on ends with the run starting over at wave 1, not the next wave
 	-- (SETTINGS' INFINITE: RESTART AT WAVE; BattleService sets it as the wave is cleared).
 	restartNext: boolean?,
-	-- Infinite: the next wave's enemies, front first, and its boss, picked as the wave before it was
-	-- cleared (comingWave).
+	-- Infinite: the next wave's enemies, front first, and its boss, picked as the wave before it starts
+	-- (comingWave).
 	coming: { wave: number, enemies: { string }, boss: string? }?,
 	-- Heroes (by fighter id) whose card was tapped: each fires as soon as it can.
 	requested: { [number]: boolean },
@@ -1552,7 +1552,7 @@ local function startWave(battle: Battle, wave: number, events: { BattleEvent })
 	local plan, lab = battle.plan, battle.lab
 	local enemyIds, bossId = comingWave(battle, wave)
 	battle.coming = nil
-	emit(events, { kind = "WaveStart", wave = wave, boss = bossId })
+	emit(events, { kind = "WaveStart", wave = wave, boss = bossId, coming = (comingWave(battle, wave + 1)) })
 
 	-- A fresh start for every hero's rhythm, so they don't all go at the first enemy together.
 	for _, fighter in battle.fighters do
@@ -8800,7 +8800,13 @@ local function loseFight(battle: Battle, events: { BattleEvent })
 	else
 		battle.phase = "Defeated"
 		battle.phaseTimer = BattleConfig.DEFEAT_PAUSE
-		emit(events, { kind = "Defeat", wave = battle.wave, restartWave = Waves.checkpointFor(battle.wave) })
+		local restartWave = Waves.checkpointFor(battle.wave)
+		emit(events, {
+			kind = "Defeat",
+			wave = battle.wave,
+			restartWave = restartWave,
+			coming = (comingWave(battle, restartWave)),
+		})
 	end
 end
 
@@ -9386,8 +9392,19 @@ function BattleSim.snapshot(battle: Battle): Snapshot
 	end
 	local pet = battle.pet
 	local plan = battle.plan
+	local coming: { string } = if battle.coming then table.clone(battle.coming.enemies) else {}
+	if plan then
+		for round = battle.wave + 1, #plan.rounds do
+			for _, enemyId in plan.rounds[round] do
+				if not table.find(coming, enemyId) then
+					table.insert(coming, enemyId)
+				end
+			end
+		end
+	end
 	return {
 		wave = battle.wave,
+		coming = coming,
 		opening = battle.opening,
 		fighters = fighters,
 		origins = battle.origins,

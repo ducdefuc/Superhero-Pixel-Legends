@@ -19,7 +19,8 @@ All of 2026-12-30, with a recording of another game as inspiration for the conte
   (first the other way round, then "switch around. so free tier gets the hero itself"). Season 1's hero is Dark Bolt.
 - **"Make the jump between 29 and 30 huge (so its not easy to get the secret hero)."** That's about the VALOR it takes:
   tier 30 stands right after 29 on the screen, without a sign or a gap ("It should still be 29-30").
-- **Dark Bolt only comes from guilds.** He left the recruit pools.
+- **Dark Bolt only comes from guilds.** He left the recruit pools, but for players who own him
+  (`docs/NEW_SECRETS.md`, "Recruiting").
 - **Guild loot bags** with Dark Bolt as their theme, 7 pieces of gear of their own and the owner's exact odds ("The bag"
   below). They come from the pass, some milestones, the guild shop (a few a week) and the guild race.
 - **"The boss fights should also be guild accumulations and guilds vs guilds":** one ladder with prizes, where every

@@ -55,6 +55,7 @@ local CutIn = require(script.Parent.CutIn)
 local Effects = require(script.Parent.Effects)
 local FighterScene = require(script.Parent.FighterScene)
 local FeralLunge = require(script.Parent.FeralLunge)
+local FightCover = require(script.Parent.FightCover)
 local FighterView = require(script.Parent.FighterView)
 local BattleArt = require(script.Parent.BattleArt)
 local AssetLoader = require(script.Parent.Parent.UI.AssetLoader)
@@ -327,6 +328,8 @@ local HELD_EVERY = 0.2
 local RESUME_WAIT = 6
 -- How long the line that says so stays.
 local REJOINED_TIME = 8
+-- As a fight begins, the pictures of this many of the enemies to come load right away: a wave's. The rest queue.
+local NEXT_ENEMIES = 3
 -- Gear an enemy drops pops out once the enemy falls on screen, or after LOOT_WAIT seconds at most;
 -- if the enemy can't be found, mid-field (LOOT_FALLBACK).
 local LOOT_WAIT = 1.5
@@ -520,9 +523,9 @@ end
 -- `onFirstScreen` runs once the first player data and the first battle are on screen, with the
 -- player data (init.client lifts the loading screen from there).
 function BattleView.start(onFirstScreen: ((view: any) -> ())?)
-	-- Every battle picture still gets preloaded, now behind what's needed sooner (AssetLoader; the
-	-- UI icons and hero cards were queued before this module loaded, in init.client).
-	AssetLoader.want(BattleArt.everything(), AssetLoader.BACKGROUND)
+	-- The pieces any fight can show. Each fight's own load as it's told of (`begin`), ahead of it as far as the
+	-- battle knows what's coming (the UI icons and hero cards were queued before this module loaded, in init.client).
+	AssetLoader.want(BattleArt.shared(), AssetLoader.NEXT_FIGHT)
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
 	local battleEvents = remotes:WaitForChild("BattleEvents") :: RemoteEvent
 	local battleRequest = remotes:WaitForChild("BattleRequest") :: RemoteEvent
@@ -548,6 +551,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 	WarmPictures.start(canvas)
 	-- The comic words, over the world (so they don't shake or zoom) and under the HUD.
 	local wordLayer = PixelCanvas.layer(canvas, "Words", 2)
+	local fightCover = FightCover.new(canvas, 3)
 	local cutInLayer = PixelCanvas.layer(overlayCanvas, "CutIn", 6)
 	local menuLayer = PixelCanvas.layer(overlayCanvas, "Menu", 7)
 	local revealLayer = PixelCanvas.layer(overlayCanvas, "Reveal", 8)
@@ -2729,7 +2733,8 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		end)
 	end
 
-	local function load(snapshot: Snapshot)
+	-- Returns the fight's map (SpriteSheets.backgrounds), nil for Infinite's.
+	local function load(snapshot: Snapshot): string?
 		AssetLoader.rush(BattleArt.snapshot(snapshot))
 		WarmPictures.fight(BattleArt.snapshot(snapshot))
 		LimboStep.clear()
@@ -3010,6 +3015,27 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			end
 		end
 		refreshModeBar()
+		return background
+	end
+
+	-- A fight the server just sent stands still until this device has its pictures: says so once it does. Then what
+	-- comes after it loads.
+	local function begin(snapshot: Snapshot, map: string?)
+		task.spawn(function()
+			-- (The opening fight's film plays over it meanwhile.)
+			local images = BattleArt.snapshot(snapshot, map or "Infinite")
+			local began = os.clock()
+			local whole = fightCover.wait(images, BattleConfig.LOAD_WAIT, snapshot.opening ~= true)
+			battleRequest:FireServer("Loaded", snapshot.load, whole, os.clock() - began)
+			local soon = {}
+			for index, id in snapshot.coming or {} do
+				if index <= NEXT_ENEMIES then
+					table.insert(soon, id)
+				end
+			end
+			AssetLoader.rush(BattleArt.enemies(soon))
+			AssetLoader.want(BattleArt.ahead(snapshot), AssetLoader.NEXT_FIGHT)
+		end)
 	end
 
 	local function showDamage(
@@ -6548,6 +6574,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			onPassive(event.id, event.text)
 		elseif event.kind == "WaveStart" then
 			rushDecision.finish()
+			AssetLoader.rush(BattleArt.enemies(event.coming))
 			onWaveStart(event.wave, event.boss)
 			-- Grades still waiting after a defeat, which clears no wave.
 			if stage == nil and summonMenu then
@@ -6869,6 +6896,8 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			if not stage then
 				summary.finish(event.wave, hud.bestWave)
 			end
+			AssetLoader.rush(BattleArt.enemies(event.coming))
+			WarmPictures.add(BattleArt.enemies(event.coming))
 			SoundPlayer.play("battle_defeat", { force = true })
 			Effects.banner(effectLayer, "DEFEATED", DAMAGE_TO_HERO_COLOR, `BACK TO WAVE {event.restartWave}`)
 		elseif event.kind == "Reset" then
@@ -6946,7 +6975,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			BattleHud.setAuto(hud, auto)
 			BattleHud.setPaused(hud, paused)
 			AbilitySquares.setPaused(abilitySquares, paused)
-			load(payload :: Snapshot)
+			begin(payload :: Snapshot, load(payload :: Snapshot))
 			secretBoss.loaded()
 			gotSnapshot = true
 			task.defer(checkOnboarding)

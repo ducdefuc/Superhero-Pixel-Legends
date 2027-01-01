@@ -33,6 +33,8 @@ type Adapter = {
 	finished: (Player, boolean, boolean) -> { [string]: any }?,
 	-- It broke and nobody won.
 	broken: (Player) -> (),
+	-- Seconds a fight stands still at most, after its intro, for its pictures to load (none if nil).
+	hold: number?,
 }
 
 type Fight = {
@@ -40,6 +42,8 @@ type Fight = {
 	battle: BattleSim.Battle,
 	about: { [string]: any },
 	starts: number,
+	-- The player's device has its pictures.
+	loaded: boolean,
 	speed: number,
 	owed: number,
 	remaining: number?,
@@ -124,6 +128,7 @@ function ArenaSession.new(api: Adapter)
 			battle = battle,
 			about = setup.about,
 			starts = api.now() + ArenaConfig.INTRO_SECONDS,
+			loaded = false,
 			speed = setup.speed,
 			owed = 0,
 			secondFirst = Random.new():NextInteger(1, 2) == 2,
@@ -177,6 +182,12 @@ function ArenaSession.new(api: Adapter)
 		if action == "Return" then
 			release(player)
 			return true
+		elseif action == "Loaded" then
+			local fight = fights[player]
+			if fight and fight.id == value then
+				fight.loaded = true
+			end
+			return true
 		elseif action ~= "Forfeit" and action ~= "Auto" and action ~= "Speed" and action ~= "Ultimate" then
 			return false
 		end
@@ -205,7 +216,8 @@ function ArenaSession.new(api: Adapter)
 	end
 
 	local function advance(player: Player, fight: Fight, delta: number)
-		if api.now() < fight.starts then
+		local now = api.now()
+		if now < fight.starts or (not fight.loaded and now < fight.starts + (api.hold or 0)) then
 			return
 		end
 		local battle = fight.battle

@@ -68,4 +68,20 @@ function FirstScreen.images(root: Instance, skip: { Instance }): { string }
 	return list
 end
 
+-- Every picture under `root`, shown or not: what the menus built so far will show as they open.
+function FirstScreen.every(root: Instance): { string }
+	local found: { [string]: boolean } = {}
+	local list = {}
+	for _, node in root:GetDescendants() do
+		if node:IsA("ImageLabel") or node:IsA("ImageButton") then
+			local image = (node :: any).Image :: string
+			if image ~= "" and not found[image] then
+				found[image] = true
+				table.insert(list, image)
+			end
+		end
+	end
+	return list
+end
+
 return FirstScreen

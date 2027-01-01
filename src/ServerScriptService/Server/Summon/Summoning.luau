@@ -6,7 +6,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
-local HeroPassRules = require(ReplicatedStorage.Features.HeroPass.HeroPassRules)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local ShopConfig = require(ReplicatedStorage.Features.Shop.ShopConfig)
@@ -147,7 +146,7 @@ local function summonOne(
 	local pity = data.pity >= SummonConfig.PITY_SUMMONS
 	local rarity = if pity then SummonOdds.pityRarity(pool, now) else nil
 	local luck = Passes.luckTimes(data)
-	local opened = HeroPassRules.opened(data.heroPass)
+	local opened = SummonOdds.openedFor(data)
 	local heroId = SummonOdds.roll(rng, rarity, exclude, banner, pool, now, luck, opened)
 		or SummonOdds.roll(rng, rarity, nil, banner, pool, now, luck, opened)
 		or SummonOdds.roll(rng, nil, nil, banner, pool, now, luck, opened)

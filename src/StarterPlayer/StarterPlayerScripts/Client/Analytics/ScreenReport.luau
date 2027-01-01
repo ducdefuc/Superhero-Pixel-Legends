@@ -3,7 +3,8 @@
 -- menus players find, and where they were when they left. It only looks at what's on the screen, so the menus don't
 -- know about it: every window is a frame in the overlay's Menu layer, by its name (AnalyticsConfig.WINDOWS), and one
 -- with tabs keeps the one it shows in its attribute "Page". It also says whether the player is at the screen: an auto
--- battler plays on without them, and a mode that's left running isn't one they enjoy.
+-- battler plays on without them, and a mode that's left running isn't one they enjoy. And it says how much of the first
+-- screen was there as the loading screen lifted, and when all of it was.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -44,15 +45,26 @@ local function showing(playerGui: Instance, menus: Instance, reveals: Instance?)
 	return up
 end
 
--- Starts once the loading screen is gone, so the first word of it says the game is on the screen.
-function ScreenReport.start()
+local function analytics(): RemoteEvent
+	return ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Analytics") :: RemoteEvent
+end
+
+-- The first screen's pictures are all on this device, or the wait for them was given up (`all` is false).
+function ScreenReport.whole(all: boolean)
+	analytics():FireServer("Whole", all)
+end
+
+-- Starts once the loading screen is gone, so the first word of it says the game is on the screen. `ready`: the share of
+-- the first screen's pictures that were there by then.
+function ScreenReport.start(ready: number)
 	if started then
 		return
 	end
 	started = true
 	task.spawn(function()
 		local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
-		local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Analytics") :: RemoteEvent
+		local remote = analytics()
+		remote:FireServer("Ready", ready)
 		local overlay = playerGui:WaitForChild("BattleOverlay")
 		local canvas = overlay:FindFirstChild("Canvas", true)
 		local menus = if canvas then canvas:FindFirstChild("Menu") else nil

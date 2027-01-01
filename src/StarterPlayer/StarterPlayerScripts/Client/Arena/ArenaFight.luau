@@ -264,6 +264,9 @@ function ArenaFight.create(
 				end,
 			}
 		)
+		DuelMenu.whenLoaded(value.roster, function()
+			send("Loaded", value.id)
+		end)
 	end
 
 	local frames = RunService.RenderStepped:Connect(function()

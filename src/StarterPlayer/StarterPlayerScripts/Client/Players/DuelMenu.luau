@@ -22,6 +22,8 @@ local ResultKit = require(Client.UI.ResultKit)
 local Theme = require(Client.UI.SuperheroTheme)
 local Kit = require(Client.UI.MenuKit)
 local Battle = Client.Battle
+local AssetLoader = require(Client.UI.AssetLoader)
+local BattleArt = require(Battle.BattleArt)
 local Fighter = require(Battle.FighterView)
 local FighterScene = require(Battle.FighterScene)
 local CardMeters = require(Battle.CardMeters)
@@ -2596,6 +2598,15 @@ end
 -- The stage, for the arena's fights too.
 Duel.stage = arena
 
+-- Calls `done` once both teams' pictures are on this device, or after LOAD_WAIT seconds: the server holds the fight
+-- for it, past its intro (DuelSession, ArenaSession).
+function Duel.whenLoaded(roster: any, done: () -> ())
+	task.spawn(function()
+		AssetLoader.need(BattleArt.roster(roster), BattleConfig.LOAD_WAIT)
+		done()
+	end)
+end
+
 local function modal(parent: Frame, name: string, title: string, size: UDim2)
 	local m = Theme.modal({ parent = parent, name = name, title = title, size = size })
 	m.shade.ZIndex = 70
@@ -2771,6 +2782,10 @@ function Duel.create(parent: Frame, onStart: () -> ())
 			end
 			stage:ClearAllChildren()
 			scene = arena(stage, data, ask, viewportScale)
+			local id = value.id
+			Duel.whenLoaded(value.roster, function()
+				Remote:FireServer("Loaded", id)
+			end)
 		elseif data and value.id == data.id then
 			if kind == "Step" and scene then
 				scene.update(value)

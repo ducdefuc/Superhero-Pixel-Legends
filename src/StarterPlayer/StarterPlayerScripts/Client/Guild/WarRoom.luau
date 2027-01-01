@@ -13,6 +13,8 @@ local GuildConfig = require(ReplicatedStorage.Features.Guild.GuildConfig)
 local GuildRules = require(ReplicatedStorage.Features.Guild.GuildRules)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
+local AssetLoader = require(script.Parent.Parent.UI.AssetLoader)
+local BattleArt = require(script.Parent.Parent.Battle.BattleArt)
 local MoreKit = require(script.Parent.Parent.More.MoreKit)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
@@ -242,6 +244,9 @@ function WarRoom.create(parent: Frame, context: GuildKit.Context): GuildKit.Page
 			return
 		end
 		shown = key
+		if live then
+			AssetLoader.want(BattleArt.boss(this), AssetLoader.NEXT_FIGHT)
+		end
 		setArena(arena, this, not live)
 		boss.showEnemy(this.id, not live)
 		bossName.Text, bossTitle.Text = string.upper(this.name), this.title

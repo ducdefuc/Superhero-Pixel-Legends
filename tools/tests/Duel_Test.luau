@@ -6,7 +6,7 @@ return function(t)
 	local Session = require(server.DuelSession)
 	local Config = require(F.Battle.DuelConfig)
 	local expect = t.expect
-	local function pair()
+	local function pair(hold)
 		local function player(id)
 			return {
 				UserId = id,
@@ -20,6 +20,7 @@ return function(t)
 		local a, b, c = player(1), player(2), player(3)
 		local h = { time = 1, index = 0 }
 		local session = Session.new({
+			hold = hold,
 			find = function(id)
 				return ({ a, b, c })[id]
 			end,
@@ -166,6 +167,27 @@ return function(t)
 		h.time += Config.ResultSeconds
 		h.s.step(0.1)
 		expect.falsy(h.s.busy(b))
+	end)
+	t.test("a duel waits for both players' pictures, but not forever", function()
+		local h, a, b = pair(4)
+		h.begin()
+		local id = a.Start.id
+		h.time += Config.IntroSeconds + 1
+		h.s.handle(a, "Loaded", id)
+		h.s.handle(b, "Loaded", "old")
+		h.s.step(1)
+		expect.falsy(a.Step)
+		h.s.handle(b, "Loaded", id)
+		h.s.step(1)
+		expect.truthy(a.Step and b.Step)
+		h, a = pair(4)
+		h.begin()
+		h.time += Config.IntroSeconds + 3.9
+		h.s.step(1)
+		expect.falsy(a.Step)
+		h.time += 0.2
+		h.s.step(1)
+		expect.truthy(a.Step)
 	end)
 	t.test("disconnects and confirmed forfeits award the opponent the win", function()
 		for _, leave in { true, false } do

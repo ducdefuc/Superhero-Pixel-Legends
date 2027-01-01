@@ -13,6 +13,8 @@ type Adapter = {
 	send: (Player, string, any) -> (),
 	now: () -> number,
 	guid: () -> string,
+	-- Seconds a duel stands still at most, after its intro, for both players' pictures to load (none if nil).
+	hold: number?,
 }
 type Match = {
 	id: string,
@@ -23,6 +25,8 @@ type Match = {
 	owed: number,
 	remaining: number?,
 	secondFirst: boolean,
+	-- The players whose device has the duel's pictures.
+	loaded: { [Player]: boolean },
 }
 local dt = 1 / BattleConfig.TICK_RATE
 
@@ -121,6 +125,7 @@ function Session.new(api: Adapter)
 			untilTime = api.now() + Config.InviteSeconds,
 			owed = 0,
 			secondFirst = Random.new():NextInteger(1, 2) == 2,
+			loaded = {},
 		}
 		matches[p], matches[other] = m, m
 		for _, who in { p, other } do
@@ -187,6 +192,8 @@ function Session.new(api: Adapter)
 		if m.battle then
 			if action == "Forfeit" then
 				finish(m, if p == m.a then m.b else m.a, "FORFEIT")
+			elseif action == "Loaded" then
+				m.loaded[p] = true
 			end
 		elseif action == "Cancel" then
 			close(m, if p == m.b then "CHALLENGE DECLINED" else "CHALLENGE CANCELLED")
@@ -204,7 +211,9 @@ function Session.new(api: Adapter)
 			pending(m)
 			return
 		end
-		if api.now() < m.untilTime then
+		local now = api.now()
+		local waiting = not (m.loaded[m.a] and m.loaded[m.b]) and now < m.untilTime + (api.hold or 0)
+		if now < m.untilTime or waiting then
 			return
 		end
 		m.owed = math.min(m.owed + delta, dt * 8)

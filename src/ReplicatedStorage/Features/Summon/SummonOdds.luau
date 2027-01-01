@@ -12,12 +12,15 @@
 -- - `luck` (the 2x RECRUIT LUCK pass and its upgrades, Passes.luckTimes; 1 or nil for none): every function
 --   that gives odds or rolls takes it, so the odds page shows what the roll uses.
 -- - `opened`: the heroes found elsewhere (HeroDefinitions' `elsewhere`, so on no banner) that this player has in
---   their recruits all the same, like the HERO PASS's (HeroPassRules.opened). Theirs only, so it goes along with `luck`.
+--   their recruits all the same: the ones they own and the HERO PASS's (SummonOdds.openedFor). Theirs only, so it goes
+--   along with `luck`.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local LimitedEvents = require(ReplicatedStorage.Features.Events.LimitedEvents)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
+local HeroPassRules = require(ReplicatedStorage.Features.HeroPass.HeroPassRules)
+local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 
@@ -302,6 +305,22 @@ function SummonOdds.pityRarity(pool: string?, now: number?): string?
 		end
 	end
 	return nil
+end
+
+-- The heroes found elsewhere that are in this player's recruits: the ones on their roster (a sealed copy in the BAG
+-- doesn't count until it's used), and those of the passes they bought. `player`: their save, or their view.
+function SummonOdds.openedFor(player: {
+	heroes: { [string]: PlayerDataTypes.HeroSave },
+	heroPass: PlayerDataTypes.HeroPassSave,
+}): Opened
+	local opened = HeroPassRules.opened(player.heroPass)
+	for heroId in player.heroes do
+		local definition = HeroDefinitions[heroId]
+		if definition and definition.elsewhere then
+			opened[heroId] = true
+		end
+	end
+	return opened
 end
 
 -- Which heroes are opened, in one word: what's kept for one player isn't used for another.

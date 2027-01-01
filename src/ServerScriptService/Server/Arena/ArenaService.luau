@@ -379,6 +379,7 @@ local function fight(player: Player, save: SaveData, rival: Rival, userId: numbe
 end
 
 session = ArenaSession.new({
+	hold = BattleConfig.LOAD_WAIT,
 	now = function(): number
 		return workspace:GetServerTimeNow()
 	end,

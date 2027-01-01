@@ -878,7 +878,8 @@ type Written = {
 	-- What the hero does by itself in every battle (Passives; the server runs it). Each hero gets its
 	-- own with its kit batch (docs/KIT_PLAN.md, docs/HERO_KITS.md).
 	passive: Passives.Passive?,
-	-- Set on a hero no recruit gives, unless the player opened him with a pass (SummonOdds): how to get them, as the bag says it.
+	-- Set on a hero no recruit gives, unless the player owns him or bought his pass (SummonOdds.openedFor): how to get
+	-- them, as the bag says it.
 	elsewhere: string?,
 	-- The ultimate cut-in's color; for a hero without art yet also the block's and its projectile's.
 	color: Color3,
@@ -8734,8 +8735,8 @@ local HeroDefinitions: { [string]: Written } = {
 	},
 	Masteros = {
 		name = "Masteros",
-		-- Only from the HERO PASS, and in the recruits of who bought it (owner, 2026-12-30; docs/HERO_PASS.md).
-		elsewhere = "Yours right away with the Hero Pass, in MORE. Then he's in your recruits too.",
+		-- Only from the HERO PASS, and in the recruits of who bought it or owns him (owner, 2026-12-30; docs/HERO_PASS.md).
+		elsewhere = "Yours right away with the Hero Pass, in ROUTINES or the SHOP. Then he's in your recruits too.",
 		rarity = "Secret",
 		role = "Tank",
 		origin = "Science",

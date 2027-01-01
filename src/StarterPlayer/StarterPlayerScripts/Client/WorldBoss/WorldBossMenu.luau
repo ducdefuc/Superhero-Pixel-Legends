@@ -3,6 +3,8 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Features = game:GetService("ReplicatedStorage").Features
 
+local AssetLoader = require(script.Parent.Parent.UI.AssetLoader)
+local BattleArt = require(script.Parent.Parent.Battle.BattleArt)
 local Theme = require(script.Parent.Parent.UI.SuperheroTheme)
 local Kit = require(script.Parent.Parent.UI.MenuKit)
 local GearPreview = require(script.Parent.Parent.UI.GearPreview)
@@ -1164,6 +1166,7 @@ function WorldBossMenu.create(layer: Frame, callbacks: Callbacks): Menu
 			local boss = Bosses.byId[s.boss]
 			local pal = bossPalette(boss.id)
 			if changed then
+				AssetLoader.want(BattleArt.boss(boss), AssetLoader.NEXT_FIGHT)
 				display(lobby)
 				local sprite = Sheets.enemies[s.boss]
 				local stillIndex = (sprite.idle[2] or sprite.idle[1]) - 1

@@ -23,7 +23,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
-local HeroPassRules = require(ReplicatedStorage.Features.HeroPass.HeroPassRules)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local ShopConfig = require(ReplicatedStorage.Features.Shop.ShopConfig)
@@ -731,9 +730,9 @@ local function buildWelcome(menuLayer: Frame): (TextButton, UIScale, SuperheroTh
 	return shade, scale, recruit
 end
 
--- The heroes found elsewhere that the player's HERO PASS put in their recruits.
+-- The heroes found elsewhere that are in the player's recruits.
 local function openedFor(menu: SummonMenu): SummonOdds.Opened?
-	return if menu.view then HeroPassRules.opened(menu.view.heroPass) else nil
+	return if menu.view then SummonOdds.openedFor(menu.view) else nil
 end
 
 -- `tier`: the tier whose chance the details quote.

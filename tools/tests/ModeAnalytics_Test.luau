@@ -14,6 +14,7 @@ return function(t)
 			results = {},
 			began = {},
 			rushes = {},
+			waits = {},
 			away = {},
 			index = 0,
 		}
@@ -50,6 +51,9 @@ return function(t)
 			end,
 			rush = function(p, beaten, ending)
 				table.insert(h.rushes, `{p.name} {beaten} {ending}`)
+			end,
+			wait = function(p, mode, seconds, ending)
+				table.insert(h.waits, `{p.name} {mode} {seconds} {ending}`)
 			end,
 			minutes = function(p, mode, minutes, hands)
 				table.insert(h.minutes, `{p.name} {mode} {minutes} {hands}`)
@@ -159,6 +163,15 @@ return function(t)
 		h.run(130)
 		expect.equal(#h.minutes, 2)
 		expect.falsy(h.mode[b])
+	end)
+	t.test("a wait for pictures is told when the player could notice it", function()
+		local h, a, b = fixture()
+		h.tracker.waited(a, "Raids", 0.3, true)
+		h.tracker.waited(a, "Raids", 2.34, true)
+		h.tracker.waited(a, "Story", 6, false)
+		h.guest[b] = true
+		h.tracker.waited(b, "Story", 6, false)
+		expect.equal(table.concat(h.waits, ","), "A Raids 2.3 All Pictures In,A Story 6 Started Without")
 	end)
 	t.test("leaving sends the last minutes at once, only once", function()
 		local h, a = fixture()

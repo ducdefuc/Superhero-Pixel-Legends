@@ -39,6 +39,8 @@ local StatusEffects = require(F.Battle.StatusEffects)
 local Sheets = require(F.Sprites.SpriteSheets)
 local HeroArt = require(F.Sprites.HeroArt)
 local Icons = require(F.UI.UiIcons)
+local AssetLoader = require(Client.UI.AssetLoader)
+local BattleArt = require(Client.Battle.BattleArt)
 local ResultKit = require(Client.UI.ResultKit)
 local Passes = require(F.Shop.Passes)
 local Kit = require(Client.UI.MenuKit)
@@ -1546,6 +1548,7 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 	end
 
 	local function showBossPage()
+		AssetLoader.want(BattleArt.boss(boss), AssetLoader.NEXT_FIGHT)
 		page = "Boss"
 		notice = ""
 		render()

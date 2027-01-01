@@ -38,7 +38,7 @@ function HeroPassRules.newSave(bought: { [string]: boolean }?): Save
 	return { id = HeroPassRules.current().id, points = 0, owned = false, claimed = {}, bought = bought or {} }
 end
 
--- The heroes a player's passes put in their recruits (SummonOdds.Opened): a pass alone isn't enough copies for +5.
+-- The heroes a player's passes put in their recruits (SummonOdds.openedFor): a pass alone isn't enough copies for +5.
 function HeroPassRules.opened(save: Save): { [string]: boolean }
 	local heroes = {}
 	for id in save.bought do

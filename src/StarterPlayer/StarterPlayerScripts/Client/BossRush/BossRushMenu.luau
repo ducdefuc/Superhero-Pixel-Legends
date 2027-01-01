@@ -37,6 +37,8 @@ local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerData
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local ResultKit = require(script.Parent.Parent.UI.ResultKit)
+local AssetLoader = require(script.Parent.Parent.UI.AssetLoader)
+local BattleArt = require(script.Parent.Parent.Battle.BattleArt)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local StatusTip = require(script.Parent.Parent.UI.StatusTip)
@@ -2758,6 +2760,7 @@ function BossRushMenu.open(menu: BossRushMenu)
 	menu.selected = nil
 	CelestialCrafting.hide(menu.crafting)
 	reveal(menu)
+	AssetLoader.want(BattleArt.boss(BossRushDefinitions.BOSSES[1]), AssetLoader.NEXT_FIGHT)
 	SoundPlayer.play("ui_modal_open")
 end
 

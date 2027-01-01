@@ -11,7 +11,7 @@ local bag = require(f.Gear.GearConfig).BAG
 local names = { "Mpaku", "ArrowHero", "AgentHero", "NicholasFurios" }
 local first, second = Defs.BOSSES[1], Defs.BOSSES[2]
 
-local function fixture(weak)
+local function fixture(weak, hold)
 	local data, last, count, restored = {}, {}, {}, {}
 	for i = 1, 5 do
 		local d = Progress.template()
@@ -28,6 +28,7 @@ local function fixture(weak)
 		count[i] = {}
 	end
 	local party = Parties.new({
+		hold = hold,
 		get = function(id)
 			return data[id]
 		end,
@@ -351,5 +352,29 @@ do
 		end
 	end
 	assert(cast, "ultimate auto")
+end
+-- A raid waits for everyone's pictures: for those still in it, and never longer than the hold.
+do
+	for _, case in { "loaded", "left", "timeout" } do
+		local p, _, _, count, _, ask, setup, ready = fixture(nil, 6)
+		setup({ 2, 2 }, first)
+		ready(2)
+		ask(1, "Start")
+		p.loaded(1)
+		p.step(3)
+		p.step(1)
+		assert(not count[1].Events, "started without member 2")
+		if case == "loaded" then
+			p.loaded(2)
+		elseif case == "left" then
+			p.leave(2, true)
+		else
+			p.step(2.1)
+		end
+		for _ = 1, 20 do
+			p.step(0.1)
+		end
+		assert(count[1].Events, "never started: " .. case)
+	end
 end
 return "RD7 passed. Lobby, all splits, owner taps and AUTO, shared battles, profiles, unlocks, exits, loss and repeat."

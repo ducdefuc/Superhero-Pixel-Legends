@@ -1,14 +1,14 @@
 --!strict
 -- Loads the game's pictures in order of need (docs/CODEX_TALK.md, Problem 2). One preload of every
--- picture at join left a fresh player's recruits blank behind 2,877 other images, so now:
--- - `want` queues pictures at a level (UI first, then hero cards, the next fight, everything else).
+-- picture at join left a fresh player's recruits blank behind 2,877 other images, and grew to 6,000 and 480 MB, minutes
+-- of a phone's connection. So nothing asks for every picture any more (owner, 2027-01-01), only for what's needed soon:
+-- - `want` queues pictures at a level (UI first, then hero cards, the next fight, what the menus show).
 --   They're preloaded in small batches, a few at once, most needed level first, and a queued
 --   picture moves up when it's wanted at a higher level.
--- - `rush` and `need` send pictures straight away in their own request, beside the background
---   batches. `need` also waits for them, up to a timeout, and no new background batch starts while
---   anyone is waiting.
--- Everything the old preload loaded still gets queued (BattleArt.everything), so nothing loads
--- later than before except behind what's needed sooner.
+-- - `rush` and `need` send pictures straight away in their own request. `need` also waits for them,
+--   up to a timeout. No new background batch starts while such a request is out or anyone is
+--   waiting: on a slow line the next wave's enemies would share it with 64 menu pictures.
+-- Any other picture loads as it's first shown, as Roblox does by itself, with nothing else in its way.
 
 local ContentProvider = game:GetService("ContentProvider")
 
@@ -44,7 +44,7 @@ for level = 1, LEVELS do
 end
 -- Fired whenever pictures finish, and when a wait's time runs out.
 local changed = Instance.new("BindableEvent")
--- Callers of `need` still waiting: the background starts no new batch meanwhile.
+-- Callers of `need` still waiting, and urgent requests still out: the background starts no new batch meanwhile.
 local waiters = 0
 local running = 0
 
@@ -151,7 +151,7 @@ local function nextBatch(): ({ string }, number)
 	return {}, LEVELS
 end
 
--- Keeps up to IN_FLIGHT background batches out, starting none while someone waits in `need`.
+-- Keeps up to IN_FLIGHT background batches out, starting none while anything urgent is loading.
 local function work()
 	while running < IN_FLIGHT and waiters == 0 do
 		local batch, level = nextBatch()
@@ -181,8 +181,10 @@ function dispatch(images: { string })
 	if #mine == 0 then
 		return
 	end
+	waiters += 1
 	task.spawn(function()
 		preload(mine, 1)
+		waiters -= 1
 		work()
 	end)
 end
@@ -237,7 +239,8 @@ function AssetLoader.need(images: { string }, timeout: number): { string }
 	if coroutine.status(timer) ~= "dead" then
 		task.cancel(timer)
 	end
-	work()
+	-- Not at once: a caller that needs something else next asks for it before the background goes on.
+	task.defer(work)
 	return missing
 end
 

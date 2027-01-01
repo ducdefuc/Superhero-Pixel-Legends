@@ -50,8 +50,15 @@ function PickScene.images(view: View): { string }
 	return images
 end
 
--- `send` gets the four, front first, once TO BATTLE is tapped.
-function PickScene.play(gui: ScreenGui, view: View, shake: boolean, flashes: boolean, send: ({ string }) -> ()): Scene
+-- `joined` gets a hero as they land on a spot; `send` the four, front first, once TO BATTLE is tapped.
+function PickScene.play(
+	gui: ScreenGui,
+	view: View,
+	shake: boolean,
+	flashes: boolean,
+	joined: (string) -> (),
+	send: ({ string }) -> ()
+): Scene
 	local stage = Art.stage(gui, "PickScene", 40)
 	local root, screen = stage.root, stage.screen
 	local map = picture(screen, "City", floor.image, 1)
@@ -252,6 +259,7 @@ function PickScene.play(gui: ScreenGui, view: View, shake: boolean, flashes: boo
 				-- QUICK PICK drops them in one after another.
 				spot.at = now + landing * 0.09
 				landing += 1
+				joined(id)
 				spot.name.Text = string.upper(HeroDefinitions[id].name)
 				spot.name.TextColor3 = (C.Rarity[HeroDefinitions[id].rarity] or C.Gold):Lerp(C.White, 0.45)
 			end

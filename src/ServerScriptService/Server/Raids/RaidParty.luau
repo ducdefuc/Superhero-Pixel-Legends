@@ -30,6 +30,8 @@ type Adapter = {
 	ended: (number, boolean) -> (),
 	-- A member's win dropped the event boss's hero: the whole server hears about it.
 	heroDropped: (number, string, string) -> (),
+	-- Seconds a raid stands still at most for the members' pictures to load (none if nil).
+	hold: number?,
 }
 
 type Fight = {
@@ -43,6 +45,9 @@ type Fight = {
 	interrupted: boolean,
 	-- Members who chose GIVE UP on the REVIVE offer now open (cleared by each new offer).
 	declined: { [number]: boolean },
+	-- The seconds left to wait for the members whose pictures are still loading.
+	hold: number?,
+	loading: { [number]: boolean },
 }
 type Lobby = {
 	id: number,
@@ -205,6 +210,14 @@ function Party.new(api: Adapter)
 		return p ~= nil and p.fight ~= nil
 	end
 
+	-- A member's pictures are in: the raid starts once everyone's are.
+	function manager.loaded(id: number)
+		local p = membership[id]
+		if p and p.fight then
+			p.fight.loading[id] = nil
+		end
+	end
+
 	-- In the raid itself, not on its result.
 	function manager.fighting(id: number): boolean
 		local p = membership[id]
@@ -288,12 +301,15 @@ function Party.new(api: Adapter)
 			names = names,
 			interrupted = false,
 			declined = {},
+			hold = api.hold,
+			loading = {},
 		}
 		p.rematch = nil
 		p.fight = f
 		update(p)
 		for _, id in p.members do
 			if not p.bots[id] then
+				f.loading[id] = true
 				snapshot(p, id, f)
 				api.began(id, p.boss.name, Rules.tierName(p.tier))
 			end
@@ -434,6 +450,15 @@ function Party.new(api: Adapter)
 					else
 						update(p)
 					end
+				end
+			elseif f.hold then
+				f.hold -= dt
+				local waiting = false
+				for id in f.loading do
+					waiting = waiting or membership[id] == p
+				end
+				if not waiting or f.hold <= 0 then
+					f.hold = nil
 				end
 			elseif not next(f.results) then
 				local events, interval = Sim.advance(f, dt)

@@ -726,10 +726,11 @@ return function(t)
 	end)
 
 	-- A session with one made-up player, whose messages land in `sent`.
-	local function room(auto, level, theirLevel, speed)
+	local function room(auto, level, theirLevel, speed, hold)
 		local h = { time = 100, sent = {}, results = {}, broke = 0 }
 		h.player = { UserId = 1, Name = "Me" }
 		h.session = Session.new({
+			hold = hold,
 			now = function()
 				return h.time
 			end,
@@ -780,6 +781,24 @@ return function(t)
 		end
 		return h
 	end
+
+	t.test("a fight waits for its pictures after the intro, but not forever", function()
+		local h = room(true, 100, 100, 1, 4)
+		h.time += Config.INTRO_SECONDS + 1
+		h.session.handle(h.player, "Loaded", "another")
+		h.session.step(0.2)
+		same("still", h.battle.elapsed, 0)
+		h.session.handle(h.player, "Loaded", "fight")
+		h.session.step(0.2)
+		t.expect.truthy(h.battle.elapsed > 0)
+		h = room(true, 100, 100, 1, 4)
+		h.time += Config.INTRO_SECONDS + 3.9
+		h.session.step(0.2)
+		same("still waiting", h.battle.elapsed, 0)
+		h.time += 0.2
+		h.session.step(0.2)
+		t.expect.truthy(h.battle.elapsed > 0)
+	end)
 
 	t.test("a fight starts, plays out and is over by its limit", function()
 		local h = room()

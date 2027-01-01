@@ -147,6 +147,11 @@ type GuildLink = {
 
 type Running = {
 	entrance: number?,
+	-- Its number, from the first time it's sent, and how long it still waits for the player's device to have its
+	-- pictures (BattleConfig.LOAD_HOLD, or LOAD_JOIN if they're `joining`), from `since`; nil once they're in.
+	joining: boolean?,
+	load: number?,
+	loading: { left: number, since: number }?,
 	origin: OriginBossProgress.Run?,
 	-- A raid (RaidsProgress): its boss, difficulty and team, and whether it was settled.
 	raid: RaidsProgress.Run?,
@@ -340,15 +345,27 @@ local function getOrStart(player: Player): Running?
 	end
 	-- A new player has no team until recruiting. PickStarters starts the first fight.
 	local run = newRun(player, save, nil)
+	run.joining = true
 	running[player] = run
 	return run
 end
 
--- Sends the player's screen their whole battle as it is now.
+-- Sends the player's screen their whole battle as it is now. A new one stands still until the client says "Loaded".
+local loads = 0
 local function sendSnapshot(player: Player, run: Running)
 	local remote = eventsRemote
 	if remote then
-		remote:FireClient(player, "Snapshot", BattleSim.snapshot(run.battle), run.speed, run.battle.auto, run.paused)
+		if run.load == nil then
+			loads += 1
+			run.load = loads
+			run.loading = {
+				left = if run.joining then BattleConfig.LOAD_JOIN else BattleConfig.LOAD_HOLD,
+				since = os.clock(),
+			}
+		end
+		local snapshot = BattleSim.snapshot(run.battle)
+		snapshot.load = run.load
+		remote:FireClient(player, "Snapshot", snapshot, run.speed, run.battle.auto, run.paused)
 		local offer = run.offer
 		if offer and SecretBossOffer.up(offer) then
 			remote:FireClient(player, "SecretBoss", math.ceil(offer.left))
@@ -391,6 +408,19 @@ local modes = ModeAnalytics.new({
 		return player:GetAttribute("HandsOn") == true
 	end,
 })
+
+-- The client has the pictures of fight `load` (any value it sent), or gave up on some of them (`whole` is false).
+-- `waited`: the seconds it says it took, which leave out how long a device that's joining was busy before.
+local function loaded(player: Player, load: unknown, whole: boolean, waited: unknown)
+	local run = running[player]
+	local loading = if run then run.loading else nil
+	if run and loading and (load == nil or run.load == load) then
+		run.loading = nil
+		local held = os.clock() - loading.since
+		local seconds = if type(waited) == "number" and waited >= 0 and waited < held then waited else held
+		modes.waited(player, playing(player) or "Infinite", seconds, whole)
+	end
+end
 
 -- Party runs own a separate clock. Infinite stays parked, including its pause and wave.
 local function partyPlayer(id: number): Player
@@ -464,12 +494,14 @@ local parties = RaidParty.new({
 	heroDropped = function(id, heroId, bossId)
 		announceHero(partyPlayer(id), heroId, bossId)
 	end,
+	hold = BattleConfig.LOAD_HOLD,
 })
 local nextInvite: { [Player]: number } = {}
 local challenge = ReplicatedStorage.Remotes:WaitForChild("Challenge") :: RemoteEvent
 -- The arena's fights (ArenaService), once it has started.
 local arena: ArenaSession.Session? = nil
 local duels = DuelSession.new({
+	hold = BattleConfig.LOAD_WAIT,
 	now = function()
 		return workspace:GetServerTimeNow()
 	end,
@@ -2170,6 +2202,14 @@ function BattleService.start()
 			if action == "ModeAutos" then
 				modeAutos[player] = { story = ResumeData.readAuto(value), world = extra == true }
 				return
+			elseif action == "Loaded" then
+				-- (A party's raid has no number.)
+				if value ~= nil then
+					loaded(player, value, extra == true, squad)
+				elseif parties.active(id) then
+					parties.loaded(id)
+				end
+				return
 			end
 			if parked(player) then
 				return
@@ -2435,6 +2475,14 @@ function BattleService.start()
 				-- The store's grace period is only for damage dealt before the cutoff.
 				BattleSim.worldEnd(run.battle, "Closed")
 				flushQueued(player, run)
+				continue
+			end
+			local loading = run.loading
+			if loading then
+				loading.left -= deltaTime
+				if loading.left <= 0 then
+					loaded(player, nil, false, nil)
+				end
 				continue
 			end
 			if run.paused then

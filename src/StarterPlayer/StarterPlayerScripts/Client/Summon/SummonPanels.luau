@@ -110,7 +110,7 @@ export type State = {
 	now: number,
 	-- How many times the luck the player has (2x RECRUIT LUCK and its upgrades, Passes.luckTimes; 1 for none).
 	luck: number,
-	-- The heroes found elsewhere that are in this player's recruits (HeroPassRules.opened).
+	-- The heroes found elsewhere that are in this player's recruits (SummonOdds.openedFor).
 	opened: SummonOdds.Opened?,
 	-- INFINITY recruits aren't offered to the player.
 	restricted: boolean,

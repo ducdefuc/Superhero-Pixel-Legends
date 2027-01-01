@@ -5,6 +5,8 @@
 --   "InfiniteClimb" and "StoryClimb": how far players who started since this was published have come.
 --   "ShopVisit": the shop opened, a buy window opened, bought. "Purchase": every buy window, wherever it came from.
 --   "ScreenOpened", once a visit for each window, "LoadSeconds", and "VisitEnded": where players were when they left.
+--   "FirstScreenReady", the percent of the first screen's pictures that were there as the loading screen lifted, and
+--   "FirstScreenWhole", the seconds from joining until they all were.
 --   Economy: the gems and Infinity Gems, where they come from and where they go (GemFlow).
 -- The steps come from the save and the battle on the server. From the client comes only which window is open, checked
 -- against a list and limited, and nothing is ever given for it.
@@ -62,6 +64,9 @@ type Visit = {
 	paid: boolean,
 	screen: string?,
 	opened: { [string]: boolean },
+	-- What the client said about its first screen's pictures: once each.
+	ready: boolean,
+	whole: boolean,
 	seen: Milestones.Seen,
 	mode: string?,
 	-- The last fight that ended, and when.
@@ -219,6 +224,8 @@ function PlayerAnalytics.new(api: Adapter, target: Sink?)
 			paid = false,
 			screen = nil,
 			opened = {},
+			ready = false,
+			whole = false,
 			seen = { shown = false, letsGo = false, choosing = false, fight = nil },
 			mode = nil,
 			fight = nil,
@@ -294,6 +301,36 @@ function PlayerAnalytics.new(api: Adapter, target: Sink?)
 		end
 		toShop(player, visit, screen)
 		sendFirst(player, visit, data)
+	end
+
+	-- How much of the first screen was there as the loading screen lifted (anything the client sent).
+	function tracker.ready(player: Player, value: unknown)
+		local visit = visits[player]
+		if visit == nil or visit.ready or typeof(value) ~= "number" or not (value >= 0 and value <= 1) then
+			return
+		end
+		visit.ready = true
+		sink.event(
+			player,
+			"FirstScreenReady",
+			math.floor(value * 100),
+			{ kind(visit), AnalyticsConfig.picturesIn(value) }
+		)
+	end
+
+	-- All of it is there now, or the client gave up on some (`all` is false).
+	function tracker.whole(player: Player, all: boolean)
+		local visit = visits[player]
+		if visit == nil or visit.whole then
+			return
+		end
+		visit.whole = true
+		sink.event(
+			player,
+			"FirstScreenWhole",
+			round(api.now() - visit.joined),
+			{ kind(visit), if all then AnalyticsConfig.ALL_PICTURES else "Some Missing" }
+		)
 	end
 
 	-- Roblox's buy window closed on `product` (its name), with or without buying it.

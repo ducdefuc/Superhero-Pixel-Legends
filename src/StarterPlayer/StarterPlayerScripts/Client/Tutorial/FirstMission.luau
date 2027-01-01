@@ -6,6 +6,7 @@ local TweenService = game:GetService("TweenService")
 local Features = ReplicatedStorage.Features
 local Config = require(Features.Tutorial.TutorialConfig)
 local PlayerDataTypes = require(Features.PlayerData.PlayerDataTypes)
+local Sheets = require(Features.Sprites.SpriteSheets)
 local BattleConfig = require(Features.Battle.BattleConfig)
 local Client = script.Parent.Parent
 local Sound = require(Client.Audio.SoundPlayer)
@@ -30,6 +31,16 @@ local FirstMission = {
 	background = Config.BOSS_MAP,
 	bossHero = Config.BOSS_HERO,
 }
+
+-- What the first mission shows whoever fights in it: Dr Demise, his entrance, his map and the first gear.
+function FirstMission.images(): { string }
+	local images = BattleArt.enemies({ BattleConfig.HERO_BOSS_PREFIX .. Config.BOSS_HERO })
+	table.insert(images, Sheets.backgrounds[Config.BOSS_MAP].image)
+	for _, extra in { OpeningFilm.images({}), GearScene.images() } do
+		table.move(extra, 1, #extra, #images + 1, images)
+	end
+	return images
+end
 
 local function label(
 	parent: Instance,
@@ -238,19 +249,21 @@ function FirstMission.create(hud: BattleHud.Hud, request: RemoteEvent, hudLayer:
 			layer("Pick")
 			local gui = screen :: ScreenGui
 			AssetLoader.rush(PickScene.images(view))
-			picking = PickScene.play(gui, view, view.settings.screenShake, view.settings.flashes, function(chosen)
+			-- How the heroes look in the fight loads as they're picked, ahead of the menus' pictures.
+			local function joined(heroId: string)
+				task.spawn(AssetLoader.need, BattleArt.team({ heroes = view.heroes, team = { heroId } }), 4)
+			end
+			local function send(chosen: { string })
 				local images = BattleArt.team({ heroes = view.heroes, team = chosen })
-				for _, asset in BattleArt.enemies({ BattleConfig.HERO_BOSS_PREFIX .. Config.BOSS_HERO }) do
-					table.insert(images, asset)
-				end
-				for _, extra in { OpeningFilm.images(chosen), GearScene.images() } do
-					table.move(extra, 1, #extra, #images + 1, images)
-				end
+				local mission = FirstMission.images()
+				table.move(mission, 1, #mission, #images + 1, images)
 				AssetLoader.need(images, 4)
 				if gui.Parent then
 					request:FireServer("PickStarters", chosen)
 				end
-			end)
+			end
+			local settings = view.settings
+			picking = PickScene.play(gui, view, settings.screenShake, settings.flashes, joined, send)
 		elseif state == Config.GEAR then
 			if refused and gearing then
 				gearing.refused()
