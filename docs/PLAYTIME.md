@@ -24,7 +24,7 @@ opens a window players understand at a glance. All time in the game counts, AFK 
 - **The reward** is claimed with a tap. Unclaimed, it waits through the next days (Claude's choice, so nobody who earned
   it loses it at midnight), and the streak goes on without it. 2x Gems, friends and VIP don't multiply it, the same as
   the quests.
-- **The 2x Playtime Streak pass** (owner, 2026-12-28: "add a gamepass to 2x these rewards. 499 robux") doubles every
+- **The 2x Playtime Streak pass** (owner, 2026-12-28: "add a gamepass to 2x these rewards. 499 robux"; R$ 399 since 2027-01-01, the owner) doubles every
   day: 300,000 on day 1 up to 2,000,000 on day 7, 7,200,000 for a perfect week. It counts at the claim, so gems that
   wait when it's bought are doubled too (Claude's choice).
 

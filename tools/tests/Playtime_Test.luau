@@ -150,7 +150,7 @@ return function(t)
 		local Passes = require(game.ReplicatedStorage.Features.Shop.Passes)
 		local Shop = require(game.ReplicatedStorage.Features.Shop.ShopConfig)
 		local pass = Shop.PASSES.DoublePlaytime
-		expect.equal(pass.price, 499)
+		expect.equal(pass.price, 399)
 		expect.truthy(table.find(Shop.PASS_ORDER, "DoublePlaytime"))
 		expect.equal(Shop.PLAYTIME_TIMES, 2)
 		for _, how in { "Bought", "Gift" } do

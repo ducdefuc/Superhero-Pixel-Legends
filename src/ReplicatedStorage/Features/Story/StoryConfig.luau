@@ -162,10 +162,11 @@ local StoryConfig = {
 	-- to that one pay what they did. If fights get faster or slower, measure again with
 	-- tools/battle/farm.luau (docs/PLAN.md, "Story pays player XP at Infinite's rate").
 	PLAYER_XP_MAX = 660,
-	-- Small scrolls a win (times rewardScale), and a boss win's medium scrolls (not scaled). Cut on
-	-- 2026-12-16 (was 2, and the medium times rewardScale) so Infinite is the scroll farm.
+	-- Small scrolls a win, and a boss win's medium scrolls: the same on every stage and difficulty. Cut on 2026-12-16
+	-- (was 2, all times rewardScale) so Infinite is the scroll farm, and on 2027-01-01 (owner: too many scrolls; the
+	-- small one climbed with the rest of the pay until then, and a boss paid 1 medium).
 	WIN_SMALL_SCROLLS = 1,
-	BOSS_MEDIUM_SCROLLS = 1,
+	BOSS_MEDIUM_SCROLLS = 0,
 	-- What every win pays toward Heroes > UPGRADE > GEAR on Normal: the chapter's own crafting
 	-- material (GearMaterials) for CRAFT, times the difficulty's rewardScale, and ore for REFORGE, times
 	-- StoryRules.oreTimes. Five steps, as in the owner's first video (2026-12-11), where a chapter has

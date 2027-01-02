@@ -51,23 +51,37 @@ function Passes.upgrades(owner: Owner?, passId: string): number
 	return math.clamp(math.floor(count), 0, ShopConfig.UPGRADES_MOST)
 end
 
--- The upgradeable pass's total with `count` upgrades: 2x, 2.4x ... or 300 slots, 320 ...
-function Passes.total(passId: string, count: number): number
+-- How many of the player's upgrades of `passId` were bought before they were lowered (ShopConfig's `oldStep`).
+-- Only gems' were.
+local function oldUpgrades(owner: Owner?, passId: string): number
+	local old = if owner and passId == "DoubleGems" then (owner :: any).gemUpgradesOld else nil
+	return if typeof(old) == "number" then old else 0
+end
+
+-- The upgradeable pass's total with `count` upgrades: 2x, 2.1x ... or 300 slots, 320 ... `old` of them (none if nil)
+-- add what they did when they were bought.
+function Passes.total(passId: string, count: number, old: number?): number
 	local upgrade = ShopConfig.UPGRADES[passId]
+	local more = ((upgrade.oldStep or upgrade.step) - upgrade.step) * math.min(old or 0, count)
 	-- Rounded, so 0.1 added up stays at 2.3.
-	return (FREE_SLOTS[passId] or 0) + math.round((upgrade.base + upgrade.step * count) * 100) / 100
+	return (FREE_SLOTS[passId] or 0) + math.round((upgrade.base + upgrade.step * count + more) * 100) / 100
+end
+
+-- Passes.total for this player, whose old upgrades are among the `count`: what the shop shows as their next one.
+function Passes.totalWith(owner: Owner?, passId: string, count: number): number
+	return Passes.total(passId, count, oldUpgrades(owner, passId))
 end
 
 -- What the player has of an upgradeable pass now: Passes.total with it, 1x (or the free slots) without it.
 -- Upgrades go on counting without their pass (a refund, or a Gem Multiplier bought before 2x Gems was
--- needed): they add as much of what the player has then, so gems' 0.4 on 2x is 0.2 on 1x.
+-- needed): they add as much of what the player has then, so gems' 0.1 on 2x is 0.05 on 1x.
 function Passes.totalOf(owner: Owner?, passId: string): number
-	local count = Passes.upgrades(owner, passId)
+	local total = Passes.totalWith(owner, passId, Passes.upgrades(owner, passId))
 	if Passes.has(owner, passId) then
-		return Passes.total(passId, count)
+		return total
 	end
-	local upgrade, slots = ShopConfig.UPGRADES[passId], FREE_SLOTS[passId]
-	return if slots then slots + upgrade.step * count else 1 + upgrade.step / upgrade.base * count
+	local base = ShopConfig.UPGRADES[passId].base
+	return if FREE_SLOTS[passId] then total - base else total / base
 end
 
 -- That total with the player's VIP level counted; nil if their VIP adds nothing to it.
@@ -144,8 +158,9 @@ function Passes.guildShare(owner: Owner?, id: string): number
 end
 
 -- What the gems a fight pays are multiplied by: VIP's +25% to +50% (by VIP level), 2x Gems with its
--- upgrades (up to 6x) and the friends bonus (+5% a friend in the server, up to +25%), one after the other
--- (11.25x with all of it at most, and the guild's GEM RUSH on top).
+-- upgrades (up to 3x) and the friends bonus (+5% a friend in the server, up to +25%), one after the other
+-- (5.625x with all of it at most, and the guild's GEM RUSH on top). Upgrades from before 2027-01-01 pay more: up to
+-- 6x, and 11.25x with the rest.
 function Passes.gemTimes(owner: Owner?): number
 	local times = (1 + Passes.friendGems(owner)) * (1 + Passes.guildShare(owner, "Gems"))
 	local perks = VipRules.perks(owner)

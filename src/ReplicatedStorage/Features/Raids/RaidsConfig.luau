@@ -50,12 +50,13 @@ local Config = {
 	-- Story's (was 6, 14 and 28): a raid is short, so this keeps its ore a minute well under Story's.
 	-- Gems halved and scrolls cut the same day (were 60 / 140 / 320 gems, 1 medium / 1 large / 2
 	-- large): Infinite is the gem and scroll farm, the raids the high-tier item farm (owner's rule) (owner: Story is the ore farm).
+	-- Scrolls cut again on 2027-01-01 with Infinite's (were 3 small / 1 medium / 2 medium).
 	-- SUPER LUCK pays like Normal.
 	PAY = {
-		{ gems = 30, scroll = "small", scrolls = 3, ore = 2, tokens = 1 },
-		{ gems = 70, scroll = "medium", scrolls = 1, ore = 4, tokens = 1 },
-		{ gems = 160, scroll = "medium", scrolls = 2, ore = 5, tokens = 1 },
-		{ gems = 30, scroll = "small", scrolls = 3, ore = 2, tokens = 1 },
+		{ gems = 30, scroll = "small", scrolls = 1, ore = 2, tokens = 1 },
+		{ gems = 70, scroll = "small", scrolls = 1, ore = 4, tokens = 1 },
+		{ gems = 160, scroll = "small", scrolls = 2, ore = 5, tokens = 1 },
+		{ gems = 30, scroll = "small", scrolls = 1, ore = 2, tokens = 1 },
 	} :: { { gems: number, scroll: string, scrolls: number, ore: number, tokens: number } },
 	LADDER = {
 		RaidDeceptiveGod = 1,

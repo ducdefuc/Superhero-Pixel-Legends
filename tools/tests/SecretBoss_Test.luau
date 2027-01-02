@@ -143,13 +143,14 @@ return function(t)
 
 	t.test("a win pays once and keeps the wave", function()
 		local d = save(37)
-		local gems, large = d.gems, d.scrolls.large
+		local kind = SecretBoss.PAY.scroll
+		local gems, scrolls = d.gems, d.scrolls[kind]
 		local run = SecretBossProgress.new(d, 36)
 		local result = SecretBossProgress.finish(run, true, 40, 1, Random.new(1), nil, "Quackmageddon")
 		t.expect.truthy(result ~= nil and result.won)
 		same("gems", d.gems - gems, result.gems)
 		same("no pass, no boost", result.gems, SecretBoss.PAY.gems)
-		same("scrolls", d.scrolls.large - large, SecretBoss.PAY.scrolls)
+		same("scrolls", d.scrolls[kind] - scrolls, SecretBoss.PAY.scrolls)
 		same("piece", result.drop.gearId, "Quackmageddon")
 		same("in the bag", d.gear[#d.gear].gearId, "Quackmageddon")
 		same("wave", d.checkpoint, 37)

@@ -67,9 +67,13 @@ function Summary.create(layer: Frame, statsPanel: Frame, edit: () -> ())
 			addTile("GEMS", s.gems, Icons.Gem, C.CyanLight, 0, 1)
 			addTile("XP", s.xp, nil, C.EmeraldLight, 1, 1)
 			addTile("EGGS", s.eggs, Icons.Pets.EggIcon, C.GoldLight, 2, 1)
-			addTile("TOKENS", s.tokens, Icons.Emblem, C.PurpleLight, 0, 2)
-			addTile("SMALL SCROLLS", s.small, Icons.Scrolls.small, C.OffWhite, 1, 2)
-			addTile("MEDIUM SCROLLS", s.medium, Icons.Scrolls.medium, C.CobaltLight, 2, 2)
+			-- Waves pay no medium scrolls since 2027-01-01 (PlayerDataConfig): two tiles in the middle then.
+			local left = if s.medium > 0 then 0 else 0.5
+			addTile("TOKENS", s.tokens, Icons.Emblem, C.PurpleLight, left, 2)
+			addTile("SMALL SCROLLS", s.small, Icons.Scrolls.small, C.OffWhite, left + 1, 2)
+			if s.medium > 0 then
+				addTile("MEDIUM SCROLLS", s.medium, Icons.Scrolls.medium, C.CobaltLight, 2, 2)
+			end
 		end
 		dismiss = Kit.dialog(layer, "LAST INFINITE RUN", receipt, {
 			{ label = "BACK", palette = P.SpeedNormal, go = done },

@@ -59,8 +59,8 @@ These fill in what the owner's answers left open. They're starting values for th
   row of rarity buttons ticks every pet of that rarity at once (in the role showing, never the
   equipped pet or a locked one), and a second tap unticks them (owner, 2026-12-22).
 - **AUTO SELL (owner, 2026-12-31: "Add autosell to pets (this is now the paid feature), make
-  multiselling pets free. Same with gear"):** the same as gear's, and the R$ 39 Auto Sell Pets pass
-  (`docs/MONETIZATION.md`). Its window has a box for each rarity (Rare to Legendary) and grade: a pet
+  multiselling pets free. Same with gear"):** the same as gear's, and free for everyone since
+  2027-01-01 (owner; it was the R$ 39 Auto Sell Pets pass for a day, `docs/MONETIZATION.md`). Its window has a box for each rarity (Rare to Legendary) and grade: a pet
   that hatches in a ticked box is sold at once for its SELL gems. Mythic and rarer are always kept, and so
   is the first pet, which is equipped straight away. It never touches pets already owned. A sold pet
   counts as unlocked and takes no room, but full storage still stops hatching. The reveal marks it SOLD

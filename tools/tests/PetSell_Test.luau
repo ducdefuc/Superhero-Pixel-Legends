@@ -1,6 +1,6 @@
 -- Selling pets (owner, 2026-12-31: "Add autosell to pets (this is now the paid feature), make
--- multiselling pets free"): by hand, one pet or many, is free; AUTO SELL needs the Auto Sell Pets pass
--- (the old Multi Sell Pets, whose id it keeps) and sells only what just hatched. Run in Studio's UnitTest
+-- multiselling pets free"): by hand, one pet or many, is free, and so is AUTO SELL since
+-- 2027-01-01 (owner): it sells only what just hatched. Run in Studio's UnitTest
 -- runner or on a playtest server; everything runs on plain saves.
 return function(t)
 	local server = game.ServerScriptService.Server
@@ -9,9 +9,10 @@ return function(t)
 	local PetAutoSell = require(F.Pets.PetAutoSell)
 	local PetConfig = require(F.Pets.PetConfig)
 	local PetDefinitions = require(F.Pets.PetDefinitions)
-	local PetStats = require(F.Pets.PetStats)
 	local Progress = require(server.PlayerData.Progress)
 	local ShopConfig = require(F.Shop.ShopConfig)
+	local BagItems = require(F.Bag.BagItems)
+	local Tradeable = require(F.Auction.Tradeable)
 
 	local GEMS = PetConfig.SELL_GEMS
 	local SOLD = { Rare = true, Epic = true, Legendary = true }
@@ -61,20 +62,9 @@ return function(t)
 		same("the equipped one", Hatching.sell(d, { d.equippedPet }), nil)
 	end)
 
-	t.test("the boxes need the pass, and only real boxes tick", function()
+	t.test("the boxes need no pass, and only real boxes tick", function()
 		local d = save()
-		same("without the pass", Hatching.setAutoSell(d, { "Rare/D" }), false)
-		same("nothing ticked", #d.petAutoSell, 0)
-		same(
-			"gear's pass isn't it",
-			(function()
-				d.passes.AutoSell = "Bought"
-				return Hatching.setAutoSell(d, { "Rare/D" })
-			end)(),
-			false
-		)
-		d.passes.MultiSell = "Bought"
-		same("the old Multi Sell pass", Hatching.setAutoSell(d, { "Rare/D", "Rare/D", "Epic/S" }), true)
+		same("without any pass", Hatching.setAutoSell(d, { "Rare/D", "Rare/D", "Epic/S" }), true)
 		same("once each", table.concat(d.petAutoSell, " "), "Rare/D Epic/S")
 		for _, bad in { "Mythic/D", "Secret/S", "Divine/S", "Rare/E", "Rare", "" } do
 			same(`the box "{bad}"`, Hatching.setAutoSell(d, { "Rare/C", bad }), false)
@@ -87,8 +77,6 @@ return function(t)
 	t.test("only ticked boxes sell, and never Mythic or rarer", function()
 		local d = save()
 		d.petAutoSell = everyBox()
-		same("without the pass", PetAutoSell.sells(d, byRarity.Rare, 0.5), false)
-		d.passes.MultiSell = "Gift"
 		for rarity, petId in byRarity do
 			same(rarity, PetAutoSell.sells(d, petId, 0.5), SOLD[rarity] == true)
 		end
@@ -100,7 +88,6 @@ return function(t)
 
 	t.test("hatching sells what's ticked, pays for it and keeps the rest", function()
 		local d = save()
-		d.passes.MultiSell = "Bought"
 		d.petAutoSell = everyBox()
 		d.eggs = 400
 		local rng = Random.new(7)
@@ -129,18 +116,27 @@ return function(t)
 		same("after its hatch", d.petLog[#d.petLog - 1].kind, "Hatch")
 	end)
 
-	t.test("without the pass, or with no box ticked, every hatched pet stays", function()
-		for _, owned in { false, true } do
-			local d = save()
-			d.passes.MultiSell = if owned then "Bought" else nil
-			d.petAutoSell = if owned then {} else everyBox()
-			d.eggs = 20
-			local gems = d.gems
-			Hatching.hatch(d, 10, Random.new(3))
-			Hatching.hatch(d, 10, Random.new(4))
-			same("pets", #d.pets, 20)
-			same("gems", d.gems, gems)
-		end
+	t.test("with no box ticked, every hatched pet stays", function()
+		local d = save()
+		d.eggs = 20
+		local gems = d.gems
+		Hatching.hatch(d, 10, Random.new(3))
+		Hatching.hatch(d, 10, Random.new(4))
+		same("pets", #d.pets, 20)
+		same("gems", d.gems, gems)
+	end)
+
+	t.test("old boxes that did nothing are cleared once, a pass owner's stay", function()
+		local d = save()
+		d.autoSellFree = nil
+		d.petAutoSell = everyBox()
+		Progress.normalize(d)
+		same("without the pass", #d.petAutoSell, 0)
+		d.autoSellFree = nil
+		d.passes.MultiSell = "Bought"
+		d.petAutoSell = everyBox()
+		Progress.normalize(d)
+		same("with it", #d.petAutoSell, #everyBox())
 	end)
 
 	t.test("pets already owned are never auto sold, and full storage still stops hatching", function()
@@ -148,7 +144,6 @@ return function(t)
 		for _ = 1, PetConfig.STORAGE do
 			Hatching.give(d, byRarity.Rare, 0.1)
 		end
-		d.passes.MultiSell = "Bought"
 		Hatching.setAutoSell(d, everyBox())
 		d.eggs = 5
 		same("no room", Hatching.hatch(d, 1, Random.new(1)), nil)
@@ -171,12 +166,30 @@ return function(t)
 		same("not a list", #d.petAutoSell, 0)
 	end)
 
-	t.test("the shop sells it as AUTO SELL PETS, on the same pass and product as before", function()
-		local pass = ShopConfig.PASSES[PetAutoSell.PASS]
-		same("name", pass.name, "AUTO SELL PETS")
-		same("price", pass.price, 39)
-		same("game pass", pass.gamePassId, 2132748113)
-		same("product", pass.productId, 3749742875)
-		same("grade", PetStats.grade(0.1), "D")
+	t.test("both old passes are out of the shop, and a sealed copy can't be used or traded", function()
+		for _, passId in { "AutoSell", "MultiSell" } do
+			same(`{passId} is free`, ShopConfig.PASSES[passId].free, true)
+			same(`{passId} on sale`, table.find(ShopConfig.PASS_ORDER, passId), nil)
+			local d = save()
+			d.passItems[passId] = 2
+			Progress.normalize(d)
+			same(`{passId}'s copies`, d.passItems[passId], 2)
+			same(`{passId} used`, Progress.usePassItem(d, passId), false)
+			same(`{passId}'s copies after it`, d.passItems[passId], 2)
+			for _, auction in { false, true } do
+				for _, item in Tradeable.list(d, auction) do
+					same(`{passId} offered`, item.kind == "Passes", false)
+				end
+			end
+			local shown = 0
+			for _, item in BagItems do
+				if item.passId == passId then
+					shown += 1
+					same(`{passId} says it can be traded`, item.tradeable, false)
+				end
+			end
+			same(`{passId} in the BAG`, shown, 1)
+		end
+		same("the others are still on sale", #ShopConfig.PASS_ORDER, 13)
 	end)
 end

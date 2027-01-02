@@ -219,8 +219,7 @@ end
 
 local function wavePay(wave)
 	local boss = waves.isBossWave(wave)
-	local medium = (if boss then playerConfig.BOSS_MEDIUM_SCROLLS else 0)
-		+ (if wave >= playerConfig.WAVE_MEDIUM_FROM then playerConfig.WAVE_MEDIUM_SCROLLS else 0)
+	local medium = if boss then playerConfig.BOSS_MEDIUM_SCROLLS else 0
 	return {
 		gems = playerConfig.waveGems(wave, boss),
 		xp = playerConfig.XP_PER_WAVE_NUMBER * wave,

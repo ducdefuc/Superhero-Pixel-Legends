@@ -26,6 +26,9 @@ export type Pass = {
 	deep: Color3,
 	-- A paid random item (Roblox's rules): not shown or sold where they're restricted.
 	randomItem: boolean?,
+	-- What it did is free for everyone now: it isn't shown, sold, gifted, used, traded or auctioned any more. It stays
+	-- here because saves, VIP's XP and sealed copies still know it.
+	free: boolean?,
 }
 
 -- What a pass can be raised by, one developer product bought again and again (ShopConfig.UPGRADES).
@@ -35,6 +38,8 @@ export type Upgrade = {
 	-- What the pass gives by itself, and what each upgrade adds: to the multiplier, or bag slots.
 	base: number,
 	step: number,
+	-- What the ones bought before `step` was lowered go on adding (SaveData.gemUpgradesOld).
+	oldStep: number?,
 }
 
 export type Pack = {
@@ -55,7 +60,7 @@ local ShopConfig = {
 	-- The shop's tabs, left to right, after LIMITED (EventOffers.tabs). SKINS is the first (owner, 2026-12-28).
 	TABS = { "Skins", "Infinity", "Passes", "Vip" },
 
-	-- The order the passes show in (owner, 2026-12-27). Ids are what the save keeps (SaveData.passes).
+	-- The passes on sale, in the order they show in (owner, 2026-12-27). Ids are what the save keeps (SaveData.passes).
 	PASS_ORDER = {
 		"VIP",
 		"DoubleGems",
@@ -69,8 +74,6 @@ local ShopConfig = {
 		"DoubleHeroXp",
 		"BiggerBag",
 		"BiggerPetBag",
-		"AutoSell",
-		"MultiSell",
 		"DoublePlaytime",
 	},
 
@@ -100,7 +103,7 @@ local ShopConfig = {
 			id = "DoublePlaytime",
 			name = "2X PLAYTIME STREAK",
 			blurb = "DOUBLE THE GEMS OF ALL 7 PLAYTIME STREAK DAYS: 300,000 UP TO 2,000,000 A DAY",
-			price = 499,
+			price = 399,
 			gamePassId = 2134140167,
 			productId = 3754563680,
 			top = Color3.fromRGB(98, 96, 240),
@@ -207,23 +210,24 @@ local ShopConfig = {
 			top = Color3.fromRGB(24, 160, 140),
 			deep = Color3.fromRGB(8, 66, 60),
 		},
-		-- Gear's AUTO SELL in the BAG; selling gear by hand, one or many, is free (owner, 2026-12-24).
+		-- Gear's AUTO SELL in the BAG: a pass from 2026-12-24 until 2027-01-01, when the owner made both AUTO SELLs free.
 		AutoSell = {
 			id = "AutoSell",
 			name = "AUTO SELL GEAR",
-			blurb = "PICK RARITIES AND GRADES: THAT GEAR IS SOLD FOR GEMS THE MOMENT IT DROPS",
+			blurb = "AUTO SELL IS FREE FOR EVERYONE NOW",
+			free = true,
 			price = 39,
 			gamePassId = 2129717656,
 			productId = 3750981051,
 			top = Color3.fromRGB(156, 180, 40),
 			deep = Color3.fromRGB(58, 72, 12),
 		},
-		-- The pets' AUTO SELL (PetAutoSell). It was MULTI SELL PETS until 2026-12-31, when selling many pets
-		-- became free (owner): the id stays, as saves keep passes by it, so its buyers have AUTO SELL now.
+		-- The pets' AUTO SELL (PetAutoSell), free since the same day. It was MULTI SELL PETS until 2026-12-31.
 		MultiSell = {
 			id = "MultiSell",
 			name = "AUTO SELL PETS",
-			blurb = "PICK RARITIES AND GRADES: THOSE PETS ARE SOLD FOR GEMS THE MOMENT THEY HATCH",
+			blurb = "AUTO SELL IS FREE FOR EVERYONE NOW",
+			free = true,
 			price = 39,
 			gamePassId = 2132748113,
 			productId = 3749742875,
@@ -236,12 +240,13 @@ local ShopConfig = {
 	PASS_RARITY = "Legendary",
 
 	-- The passes that can be upgraded, and how far (owner, 2026-12-27): each upgrade is kept for good and adds
-	-- the same again, UPGRADES_MOST times. Totals with all of them: gems 6x, luck and drops 3x, hero XP 4x,
+	-- the same again, UPGRADES_MOST times. Totals with all of them: gems, luck and drops 3x, hero XP 4x,
 	-- 500 gear and 400 pet slots. Luck can't go past about 3.08x: the Infinity banner has no more Rare to give
-	-- up. DoubleGems' product is the Gem Multiplier, sold on its own for a while (Passes.totalOf).
+	-- up. DoubleGems' product is the Gem Multiplier, sold on its own for a while (Passes.totalOf). Its upgrades added
+	-- 0.4x each, 6x in all, until 2027-01-01, when the owner lowered them; the ones bought before keep that.
 	UPGRADES_MOST = 10,
 	UPGRADES = {
-		DoubleGems = { price = 199, productId = 3753306590, base = 2, step = 0.4 },
+		DoubleGems = { price = 199, productId = 3753306590, base = 2, step = 0.1, oldStep = 0.4 },
 		DoubleLuck = { price = 149, productId = 3753315187, base = 2, step = 0.1 },
 		DoubleDrops = { price = 149, productId = 3753315200, base = 2, step = 0.1 },
 		DoubleHeroXp = { price = 19, productId = 3753315215, base = 2, step = 0.2 },

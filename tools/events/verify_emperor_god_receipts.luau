@@ -706,6 +706,18 @@ local ran, failure = pcall(function()
 	shop.usePass(kim, "DoubleGems")
 	equal(kimData.passItems.DoubleGems, 1, "a copy of a pass that's on")
 
+	-- AUTO SELL is free for everyone since 2027-01-01: its two passes can't be bought or gifted any more, but a receipt
+	-- that was still on its way is kept.
+	count = #prompts
+	for _, passId in { "AutoSell", "MultiSell" } do
+		shop.buyPass(kim, passId)
+		equal(lastTold(-20).args[1], ShopConfig.PASSES[passId].blurb, `buying {passId}`)
+		shop.gift(kim, passId, -21)
+		equal(lastTold(-20).args[1], ShopConfig.PASSES[passId].blurb, `gifting {passId}`)
+	end
+	equal(#prompts, count, "prompts for the free passes")
+	equal(receipt(kim, ShopConfig.PASSES.AutoSell.productId, "k5"), GRANTED, "a late AUTO SELL receipt")
+
 	-- A gift is a copy too, and never the giver's.
 	shop.gift(kim, "SkipFight", -21)
 	equal(prompts[#prompts], `-20:{ShopConfig.PASSES.SkipFight.productId}`, "a pass's gift prompt")

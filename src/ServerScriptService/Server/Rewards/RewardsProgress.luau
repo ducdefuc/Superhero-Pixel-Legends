@@ -620,12 +620,16 @@ function RewardsProgress.view(data: SaveData, now: number): RewardsView
 	-- The CODES page's buttons: the codes that haven't expired, A to Z. The community server's isn't one of them:
 	-- only what it pays is told, until it's used.
 	local codes: { { code: string, used: boolean } } = {}
+	local codesWaiting = false
 	local communityGems: number? = nil
 	for code, entry in RewardCodes do
 		if entry.expires == nil or now <= entry.expires then
 			local used = table.find(rewards.codes, entry.savedAs or code) ~= nil
 			if not entry.community then
 				table.insert(codes, { code = code, used = used })
+				if not used and data.level >= (entry.minLevel or 0) then
+					codesWaiting = true
+				end
 			elseif not used then
 				communityGems = entry.reward.gems
 			end
@@ -648,6 +652,7 @@ function RewardsProgress.view(data: SaveData, now: number): RewardsView
 		achievementsClaimed = table.clone(rewards.achievements),
 		claimable = claimable,
 		codes = codes,
+		codesWaiting = codesWaiting,
 		communityGems = communityGems,
 		communityInvite = data.doom.introSeen and not rewards.communityShown,
 		playSeconds = if rewards.playDay == today then rewards.playSeconds else 0,

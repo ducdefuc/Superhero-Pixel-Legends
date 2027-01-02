@@ -62,9 +62,10 @@ function Tradeable.list(data: Save, auction: boolean): { Item }
 			table.insert(items, { key = "S" .. id, kind = "Skins", id = id, count = if auction then 1 else copies })
 		end
 	end
-	-- Sealed gamepasses only: one that's on is on for good.
+	-- Sealed gamepasses only: one that's on is on for good. Not the ones that are free for everyone now.
 	for id, copies in data.passItems do
-		if ShopConfig.PASSES[id] and copies > 0 then
+		local pass = ShopConfig.PASSES[id]
+		if pass and not pass.free and copies > 0 then
 			table.insert(items, { key = "Pass" .. id, kind = "Passes", id = id, count = if auction then 1 else copies })
 		end
 	end

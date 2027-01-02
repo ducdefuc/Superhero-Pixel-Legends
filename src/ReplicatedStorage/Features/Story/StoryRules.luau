@@ -408,7 +408,7 @@ function StoryRules.winPay(key: string, difficulty: Difficulty, firstClear: bool
 		gems = math.round(StoryConfig.WIN_GEMS[stage.kind] * scale),
 		xp = math.round(math.min(xp, StoryConfig.PLAYER_XP_MAX) * xpRules.playerXpScale),
 		heroXp = math.round(xp * scale * PlayerDataConfig.HERO_XP_SHARE),
-		smallScrolls = math.round(StoryConfig.WIN_SMALL_SCROLLS * scale),
+		smallScrolls = StoryConfig.WIN_SMALL_SCROLLS,
 		mediumScrolls = if boss then StoryConfig.BOSS_MEDIUM_SCROLLS else 0,
 		ore = math.round(ore * StoryRules.oreTimes(scale)),
 		materials = materials,

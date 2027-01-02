@@ -324,9 +324,11 @@ whole unit. Scrolls and tokens stay the same.
 
 | Difficulty | Gems | XP scrolls | Ore | Emblem tokens |
 |---|---:|---|---:|---:|
-| Normal | 30 | 3 Small | 2 | 1 |
-| Hard | 70 | 1 Medium | 4 | 1 |
-| Nightmare | 160 | 2 Medium | 5 | 1 |
+| Normal | 30 | 1 Small | 2 | 1 |
+| Hard | 70 | 1 Small | 4 | 1 |
+| Nightmare | 160 | 2 Small | 5 | 1 |
+
+Scrolls were 3 Small / 1 Medium / 2 Medium until 2027-01-01 (`docs/PLAN.md`, "XP scrolls cut").
 
 Changed on 2026-12-16 by the owner's rule for what each mode is best at (Story: materials and XP;
 Infinite: gems, emblems and scrolls; the modes: high-tier items). Before: gems 60 / 140 / 320,
@@ -336,7 +338,7 @@ by rarity" and "Best farm per mode").
 A win drops at most one piece. The odds are per piece (`RaidsConfig.ODDS`), rolled rarest first,
 so a boss with three Mythic pieces has three times the Mythic chance of one piece. Only Deceptive
 God and Mad Robot have Legendary drops. Only Dr Demise has a Divine drop. AUTO SELL can sell
-Legendary raid drops (with the Auto Sell Gear pass, since 2026-12-24).
+Legendary raid drops (free for everyone since 2027-01-01).
 
 | Difficulty | Legendary | Mythic | Secret | Divine |
 |---|---:|---:|---:|---:|

@@ -21,9 +21,8 @@
 --   free: SELL (the chosen piece) and MULTI SELL (tick pieces, or a whole rarity with the row that
 --   opens under the bar, then SELL sells them all). SELL asks "SURE?" first; a worn or locked piece
 --   can't be sold. MULTI SELL is CANCEL while it's on.
--- - The bar's AUTO SELL needs the Auto Sell pass (owner, 2026-12-24): without it the button has a
---   lock and a tap opens the pass's purchase. It opens the AUTO SELL screen: the rarity-by-grade
---   grid (AutoSellGrid) of drops sold the moment they drop.
+-- - The bar's AUTO SELL (free since 2027-01-01) opens the AUTO SELL screen: the rarity-by-grade grid
+--   (AutoSellGrid) of drops sold the moment they drop.
 -- Back arrows go one screen back; X closes the BAG. Items without art yet show a letter on their
 -- rarity's color.
 
@@ -110,8 +109,6 @@ local OPENS = { "Hatch", "Gear", "LootBag", "GuildBag" }
 local ACTION_LOCKED = SuperheroTheme.BUTTONS.Disabled
 -- The GEAR tab's AUTO SELL, SELL and MULTI SELL.
 local SELL_PALETTE = SuperheroTheme.BUTTONS.Red
--- AUTO SELL without its pass.
-local PASS_LOCKED = SuperheroTheme.BUTTONS.Purple
 -- MULTI SELL's CANCEL.
 local CANCEL = SuperheroTheme.BUTTONS.Red
 -- What puts the red dot on the BAG's tile until it's opened, by the item's USE: what a purchase, a gift, a trade or a
@@ -141,8 +138,6 @@ export type Callbacks = {
 	onGear: (tab: "Reforge" | "Craft", act: number?, chapter: number?) -> (),
 	-- AUTO SELL's ticked boxes changed: every ticked box. autoSellAnswered passes the answer back.
 	onAutoSell: (keys: { string }) -> (),
-	-- The locked AUTO SELL was tapped: opens the pass's Roblox purchase.
-	onBuyPass: (passId: string) -> (),
 	-- SELL on one piece or the ticked ones. gearAnswered passes the server's answer back ("Sold" or
 	-- "Refused").
 	onSell: (ids: { number }) -> (),
@@ -1439,10 +1434,12 @@ local function refreshDetails(menu: BagMenu, entry: Entry?)
 		local skin = if item.skinId then SkinDefinitions[item.skinId] else nil
 		local unusable = if view and item.skinId then Skins.useProblem(item.skinId, view.skins, view.heroes) else nil
 		local passOn = item.passId ~= nil and Passes.has(view, item.passId)
+		-- A copy of a pass that's free for everyone now has nothing to use or trade.
+		local passFree = item.passId ~= nil and ShopConfig.PASSES[item.passId].free == true
 		if item.passId then
 			details.kindText.Text = "GAMEPASS"
-			details.itemMetaText.Text = `TRADEABLE   x{MenuKit.withCommas(entry.count)}`
-			details.about.Text = if passOn
+			details.itemMetaText.Text = `{if passFree then "" else "TRADEABLE   "}x{MenuKit.withCommas(entry.count)}`
+			details.about.Text = if passOn and not passFree
 				then "You have this pass already. Keep this copy for trading."
 				else item.about
 		end
@@ -1461,6 +1458,7 @@ local function refreshDetails(menu: BagMenu, entry: Entry?)
 		details.action.setText(
 			if maxed
 				then "MAX GRADE"
+				elseif passFree then "FREE NOW"
 				elseif unusable == "Owned" or passOn then "OWNED"
 				elseif skin and unusable then `NEEDS {BagArt.heroName(skin.hero)}`
 				elseif skin or item.passId then "USE  /  UNLOCK"
@@ -1470,7 +1468,9 @@ local function refreshDetails(menu: BagMenu, entry: Entry?)
 				elseif table.find(OPENS, item.use) then "OPEN"
 				else "USE"
 		)
-		details.action.setPalette(if tooFew or maxed or unusable or passOn or shut then ACTION_LOCKED else ACTION)
+		details.action.setPalette(
+			if tooFew or maxed or unusable or passOn or passFree or shut then ACTION_LOCKED else ACTION
+		)
 		details.lockButton.root.Visible = false
 		details.forgeButton.root.Visible = false
 	end
@@ -1630,9 +1630,7 @@ local function refreshBar(menu: BagMenu, view: PlayerView, all: { Entry })
 	else
 		setBarButton(menu.multiButton, "MULTI SELL", SELL_PALETTE, free)
 	end
-	local owned = Passes.has(view, "AutoSell")
-	menu.autoSellButton.setIcon(if owned then "" else UiIcons.Lock)
-	setBarButton(menu.autoSellButton, "AUTO SELL", if owned then SELL_PALETTE else PASS_LOCKED, free)
+	setBarButton(menu.autoSellButton, "AUTO SELL", SELL_PALETTE, free)
 	if menu.multi then
 		for _, rarity in RarityTicks.ORDER do
 			local keys = rarityKeys(menu, all, rarity)
@@ -1841,8 +1839,7 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks, revealLayer: Fra
 		position = UDim2.fromScale(0.212, 0),
 		size = UDim2.fromScale(0.18, 0.075),
 		parent = left,
-		palette = PASS_LOCKED,
-		icon = UiIcons.Lock,
+		palette = SELL_PALETTE,
 		zIndex = 6,
 	})
 	autoSellButton.root.Visible = false
@@ -2218,7 +2215,7 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks, revealLayer: Fra
 			return
 		end
 		if item and item.passId then
-			if menu.heroPending or Passes.has(view, item.passId) then
+			if menu.heroPending or ShopConfig.PASSES[item.passId].free or Passes.has(view, item.passId) then
 				SoundPlayer.play("ui_error")
 				return
 			end
@@ -2353,10 +2350,6 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks, revealLayer: Fra
 			return
 		end
 		SoundPlayer.play("ui_click")
-		if not Passes.has(view, "AutoSell") then
-			callbacks.onBuyPass("AutoSell")
-			return
-		end
 		menu.sellArmed = nil
 		if menu.autoSellPending == 0 then
 			AutoSellGrid.setData(autoSell, view.gearAutoSell)

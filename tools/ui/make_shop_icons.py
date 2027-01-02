@@ -576,10 +576,9 @@ PASSES: dict[str, dict] = {
 }
 
 
-# What one upgrade adds, by pass (ShopConfig.UPGRADES), for the products' icons. Gems' says +20%: it was
-# made for the Gem Multiplier, and 0.4x on 2x is the same 20%.
+# What one upgrade adds, by pass (ShopConfig.UPGRADES), for the products' icons.
 UPGRADES: dict[str, str] = {
-    "DoubleGems": "+20%",
+    "DoubleGems": "+0.1X",
     "DoubleLuck": "+0.1X",
     "DoubleDrops": "+0.1X",
     "DoubleHeroXp": "+0.2X",

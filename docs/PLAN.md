@@ -3378,7 +3378,7 @@ act has 46 stages: "Ten chapters an act".)
     chapter's wins give (`GearMaterials`). A chapter strip picks the chapter; its nine pieces show
     their costs, Rare 20, Epic 60, Legendary 150 (`GearConfig.CRAFT_MATERIALS`). Mythics say DROP
     ONLY. A crafted piece goes to the bag ("Craft" in the gear log); a full bag can't craft.
-  - **Auto sell** (needs the Auto Sell Gear pass since 2026-12-24: "Selling gear" below;
+  - **Auto sell** (a pass from 2026-12-24 to 2027-01-01, free since: "Selling gear" below;
     `AutoSellGrid`, `Forge.setAutoSell`): rows Rare, Epic and Legendary, columns D
     to S; tapping a row's name or a column's letter ticks the whole row or column. A ticked drop is
     sold the moment it drops, for the bag's SELL price (`GearUpgrade.autoSells`, in
@@ -3448,7 +3448,7 @@ act has 46 stages: "Ten chapters an act".)
     `StoryRules.chapterGear` uses it. CRAFT now has a row of act tabs over the chapter strip, both
     built from the materials, so a new act's materials bring their tab and chapters. The BAG's
     materials open CRAFT on their act and chapter.
-  - **AUTO SELL in the BAG** (a gamepass since 2026-12-24: "Selling gear" below): GEAR lost its AUTO SELL tab. The BAG's GEAR tab has an AUTO SELL
+  - **AUTO SELL in the BAG** (a gamepass from 2026-12-24 to 2027-01-01: "Selling gear" below): GEAR lost its AUTO SELL tab. The BAG's GEAR tab has an AUTO SELL
     button where the other tabs say RAREST FIRST; it opens an AUTO SELL screen with the same grid,
     whose back arrow returns to the BAG.
   - **The forge look** (`ForgeTheme`, Claude's design): the GEAR window and AUTO REFORGE have an
@@ -4568,7 +4568,8 @@ act has 46 stages: "Ten chapters an act".)
   "Decided", item 12.
 - **After a sale** the piece that takes the sold one's place is chosen, not the best piece at the top, so
   quick taps can't sell a top piece.
-- **AUTO SELL needs the Auto Sell Gear pass** (R$ 39, `MONETIZATION.md`). Without it the button has a lock,
+- **AUTO SELL is free for everyone since 2027-01-01** (owner; `MONETIZATION.md`, "The split"). The rest of this point is how it was until then.
+- **AUTO SELL needed the Auto Sell Gear pass** (R$ 39). Without it the button has a lock,
   and a tap opens the purchase there. The server refuses the boxes (`Forge.setAutoSell`), and
   `GearUpgrade.autoSells` sells nothing, in every mode. Boxes ticked before the pass existed stay in the
   save and work again once the pass is owned. Drops into a full bag are still sold for everyone.
@@ -4577,6 +4578,45 @@ act has 46 stages: "Ten chapters an act".)
   worn piece, a search with ticks, AUTO SELL locked and unlocked, MULTI SELL for pets, the shop card, and
   the BAG on the smallest phone. Bad requests to the server were refused.
 - **Not tested:** buying the pass (Roblox says the owner's account owns it) and a real gift.
+
+### CODES AVAILABLE! on MORE (2027-01-01)
+
+- **The owner:** "add a codes available! if they havent claimed them all animated label in the more button". It's the hopping
+  red tag of the SHOP's NEW SKINS! (`Client/UI/HopTag`), on the battle screen's MORE tile (`CODES_TAG` in `BattleHud`).
+- **When it shows:** while a code on the CODES page isn't used yet and the player's level is high enough for it
+  (`RewardsView.codesWaiting`, Claude's choice: most codes need level 40, and below it the tag would never go away). Not during
+  the free recruits and the first mission. The community server's secret code doesn't count.
+- **Checked in Studio:** claiming WELCOME at level 7 takes the tag away at once; `Community_Test` passes (4); seen on a computer
+  and with the battle screen at 800x360. Not published.
+
+### XP scrolls cut (2027-01-01)
+
+- **The owner:** "waaay to much XP scrolls are given", then, with 8,183 small, 4,815 medium and 45 large ones unused after 10
+  hours of play (6.1M XP, 12 heroes from level 1 to 100), and a first cut to about a third shown: "i still think its to
+  much", "with this much i will never run out".
+- **What was wrong:** Infinite paid 1 medium (1,000 XP) on a boss wave and, since 2026-12-16, 1 more on every wave from 50 on: a
+  hero maxed (495,000 XP) every 40 to 55 minutes, AFK too. An easy Story boss, won in seconds, paid up to 430K an hour, and
+  the secret boss's 2 large up to 80K.
+- **Now (Claude's numbers):** Infinite pays 1 small a wave, boss waves too. Story pays 1 small a win on every stage and
+  difficulty: scrolls don't climb with the rest of its pay. Raids pay 1 / 1 / 2 small (were 3 small / 1 medium / 2 medium). The
+  secret boss pays 3 medium (was 2 large).
+- **Scroll XP an hour**, with `tools/battle/farm.luau`'s squads at 2x, without the secret boss:
+
+  | Squad | Infinite before | Infinite now | Raids' best now | Hours for one hero in Infinite |
+  |---|---|---|---|---|
+  | Rares, level 50 | 549K | 88K | none | 0.9 to 5.6 |
+  | Legendaries +3 | 762K | 88K | 21K | 0.65 to 5.6 |
+  | Legendaries, max | 706K | 77K | 47K | 0.7 to 6.4 |
+  | Mythics, max | 585K | 63K | 34K | 0.85 to 7.9 |
+  | Secrets, max | 532K | 56K | 49K | 0.9 to 8.8 |
+  | Divines, max | 790K | 82K | 55K | 0.6 to 6.0 |
+
+  Story's best is 35K to 46K.
+- **Checked in Studio** (not published): waves 1 to 114 pay 114 small and no medium; `StoryPay_Test`, `SecretBoss_Test`, `HeroPass_Test`
+  and `tools/raids/verify.luau` pass; Infinite's run summary leaves the medium tile out when there are none.
+- **Heroes on the team still level by fighting**, so scrolls are for catching up the ones on the bench.
+- **Not changed:** the scrolls players have, and the large ones that come once or by the week (Bond, guild, arena, quests, the
+  HERO PASS). The LEVEL UP window's hint and the BAG's "found" lines name the right places now.
 
 ### Best farm per mode (2026-12-16)
 
@@ -4596,7 +4636,7 @@ act has 46 stages: "Ten chapters an act".)
     `XP_PER_WAVE_NUMBER` 10 to 6. About 7,600 and 5,900 a minute.
   - Scrolls: Story pays 1 small a win (times the difficulty's scale; was 2) and a boss's 1 medium
     is no longer scaled. Infinite pays a medium scroll on every wave from wave 50
-    (`WAVE_MEDIUM_FROM`), on top of the boss waves'. Raids pay 3 small / 1 medium / 2 medium (were
+    (`WAVE_MEDIUM_FROM`, gone since 2027-01-01: "XP scrolls cut"), on top of the boss waves'. Raids pay 3 small / 1 medium / 2 medium (were
     1 medium / 1 large / 2 large). About Infinite 14,000, raids 3,000, Story 2,000 scroll XP a
     minute.
   - Gems: raids halved (30 / 70 / 160); Celestial Rush about 0.6x (120 to 440 a boss, 2,820 a full

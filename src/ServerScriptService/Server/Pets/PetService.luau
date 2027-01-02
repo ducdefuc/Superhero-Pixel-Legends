@@ -7,8 +7,8 @@
 -- hatched) joins the battle: the wave being fought starts over with it (BattleService.refresh).
 -- "Lock" with a pet's id and true or false locks or unlocks it, answered "Locked" with the id and which,
 -- or "LockRefused": its own word, as a sale, a fuse or an EQUIP may be waiting for "Refused".
--- "AutoSell" with every ticked box sets AUTO SELL, answered "AutoSellSet", or "AutoSellRefused" without
--- the Auto Sell Pets pass.
+-- "AutoSell" with every ticked box sets AUTO SELL, answered "AutoSellSet", or "AutoSellRefused" for a
+-- box that can't be ticked.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 

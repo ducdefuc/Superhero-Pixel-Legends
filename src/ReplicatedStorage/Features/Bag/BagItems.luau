@@ -109,7 +109,7 @@ local BagItems: { BagItem } = {
 		tab = "Scrolls",
 		rarity = "Rare",
 		about = "Gives a hero 100 XP. USE gives it to the hero you pick; LEVEL UP in HEROES uses them too.",
-		found = "Every cleared wave.",
+		found = "Every cleared wave, Story win and raid.",
 		icon = UiIcons.Scrolls.small,
 		letter = "S",
 		count = function(view: PlayerView): number
@@ -124,7 +124,7 @@ local BagItems: { BagItem } = {
 		tab = "Scrolls",
 		rarity = "Epic",
 		about = "Gives a hero 1,000 XP. USE gives it to the hero you pick; LEVEL UP in HEROES uses them too.",
-		found = "Every boss wave.",
+		found = "Infinite's secret boss.",
 		icon = UiIcons.Scrolls.medium,
 		letter = "M",
 		count = function(view: PlayerView): number
@@ -139,7 +139,7 @@ local BagItems: { BagItem } = {
 		tab = "Scrolls",
 		rarity = "Legendary",
 		about = "Gives a hero 10,000 XP. USE gives it to the hero you pick; LEVEL UP in HEROES uses them too.",
-		found = "Nothing drops these yet.",
+		found = "Achievements, the weekly quests, hero bonds, guilds and the arena.",
 		icon = UiIcons.Scrolls.large,
 		letter = "L",
 		count = function(view: PlayerView): number
@@ -283,8 +283,18 @@ for id, skin in SkinDefinitions do
 	})
 end
 
--- Sealed gamepasses. One that's on is in the SHOP, never here.
-for _, id in ShopConfig.PASS_ORDER do
+-- Sealed gamepasses. One that's on is in the SHOP, never here. Last the ones that are free for everyone now: a copy
+-- bought before stays, with nothing to use or trade.
+local passIds = table.clone(ShopConfig.PASS_ORDER)
+local freeIds: { string } = {}
+for id, pass in ShopConfig.PASSES do
+	if pass.free then
+		table.insert(freeIds, id)
+	end
+end
+table.sort(freeIds)
+table.move(freeIds, 1, #freeIds, #passIds + 1, passIds)
+for _, id in passIds do
 	local passId = id
 	local pass = ShopConfig.PASSES[passId]
 	table.insert(BagItems, {
@@ -292,8 +302,12 @@ for _, id in ShopConfig.PASS_ORDER do
 		name = pass.name,
 		tab = "Misc",
 		rarity = ShopConfig.PASS_RARITY,
-		about = `{sentence(pass.blurb)}. Use it to turn it on for good. Used copies can't be traded.`,
-		found = "The SHOP's GAMEPASSES, a gift, a trade or the Auction House.",
+		about = `{sentence(pass.blurb)}.{if pass.free
+			then ""
+			else " Use it to turn it on for good. Used copies can't be traded."}`,
+		found = if pass.free
+			then "It isn't sold any more."
+			else "The SHOP's GAMEPASSES, a gift, a trade or the Auction House.",
 		icon = UiIcons.ShopArt.Passes[passId],
 		letter = string.sub(pass.name, 1, 1),
 		count = function(view: PlayerView): number
@@ -301,7 +315,7 @@ for _, id in ShopConfig.PASS_ORDER do
 		end,
 		use = "Pass",
 		passId = passId,
-		tradeable = true,
+		tradeable = not pass.free,
 	})
 end
 

@@ -297,6 +297,11 @@ local function act(p: Player, op: string, arg: any, profile: any): string
 		if not lot then
 			return "AUCTION ENDED"
 		end
+		-- Listed before its pass became free for everyone: nobody should pay for it any more.
+		local pass = if lot.item.kind == "Passes" then Products.PASSES[lot.item.id] else nil
+		if pass and pass.free then
+			return pass.blurb
+		end
 		local token = Http:GenerateGUID(false)
 		local reason = Rules.canBid(lot, p.UserId, arg.amount, arg.version, os.time())
 			or Progress.hold(d, lot, arg.amount, token)

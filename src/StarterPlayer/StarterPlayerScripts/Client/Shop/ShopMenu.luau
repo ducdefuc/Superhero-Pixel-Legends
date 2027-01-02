@@ -92,7 +92,7 @@ type PackCard = {
 type UpgradePart = {
 	-- What the player has now, large, in the blurb's place once they own the pass.
 	total: TextLabel,
-	-- What the next upgrade makes it, and the total with VIP, side by side ("UPGRADES TO 6X" before that).
+	-- What the next upgrade makes it, and the total with VIP, side by side ("UPGRADES TO 3X" before that).
 	next: TextLabel,
 	vip: TextLabel,
 	lights: { Frame },
@@ -374,9 +374,12 @@ local function refreshUpgrade(menu: ShopMenu, passId: string, passCard: PassCard
 		then "MAXED!"
 		elseif
 			owned
-		then `NEXT {shortTotal(passId, Passes.total(passId, count + 1))}` -- Upgrades without their pass still count (Passes.totalOf).
+		then `NEXT {shortTotal(passId, Passes.totalWith(menu.view, passId, count + 1))}` -- Upgrades without their pass still count (Passes.totalOf).
 
-		elseif count > 0 then `{shortTotal(passId, now)} NOW, {shortTotal(passId, Passes.total(passId, count))} WITH IT`
+		elseif count > 0 then `{shortTotal(passId, now)} NOW, {shortTotal(
+			passId,
+			Passes.totalWith(menu.view, passId, count)
+		)} WITH IT`
 		else `UPGRADES TO {totalText(passId, Passes.total(passId, most))}`
 end
 
@@ -732,12 +735,10 @@ local PASS_ART: { [string]: { x: number, y: number, w: number, h: number, captio
 	InstantEmblem = { x = 8, y = 5, w = 24, h = 24, caption = 0 },
 	BiggerBag = { x = 12, y = 7, w = 16, h = 18, caption = 17 },
 	BiggerPetBag = { x = 12, y = 6, w = 16, h = 19, caption = 17 },
-	AutoSell = { x = 11, y = 7, w = 21, h = 20, caption = 17 },
-	MultiSell = { x = 12, y = 7, w = 20, h = 19, caption = 17 },
 }
 
 -- The wider crops, whose corners would show the badge's ring.
-local TRIMMED_ART = { "AutoEquip", "BiggerPetBag", "AutoSell", "MultiSell", "InstantEmblem", "DoublePlaytime" }
+local TRIMMED_ART = { "AutoEquip", "BiggerPetBag", "InstantEmblem", "DoublePlaytime" }
 
 local function centerPassArt(badge: ImageLabel, passId: string)
 	local art, colors = PASS_ART[passId], ShopConfig.PASSES[passId]
@@ -1067,8 +1068,8 @@ local function loadPrices(menu: ShopMenu)
 	for _, pack in ShopConfig.PACKS do
 		read(`Pack:{pack.id}`, pack.productId, Enum.InfoType.Product)
 	end
-	for passId, pass in ShopConfig.PASSES do
-		read(`Pass:{passId}`, pass.productId, Enum.InfoType.Product)
+	for _, passId in ShopConfig.PASS_ORDER do
+		read(`Pass:{passId}`, ShopConfig.PASSES[passId].productId, Enum.InfoType.Product)
 	end
 	for _, offer in EventOffers.LIST do
 		read(`Offer:{offer.id}`, offer.productId, Enum.InfoType.Product)
@@ -1175,7 +1176,7 @@ local function onServer(menu: ShopMenu, kind: string, a: any, b: any, c: any)
 		elseif gems > 0 then
 			tell(menu, `YOUR {pass.name} WAS MAXED: +{SuperheroTheme.withCommas(gems)} INFINITY GEMS`, true)
 		else
-			local now = totalText(pass.id, Passes.total(pass.id, count))
+			local now = totalText(pass.id, Passes.totalWith(menu.view, pass.id, count))
 			tell(menu, `{pass.name} UPGRADE {count}/{ShopConfig.UPGRADES_MOST}: {now} IN TOTAL!`, true)
 		end
 	elseif kind == "GiftSent" then
@@ -1464,8 +1465,8 @@ function ShopMenu.useSealed(menu: ShopMenu, passId: string): boolean
 	return true
 end
 
--- Opens Roblox's purchase for `passId`, from the shop or without it (SKIP ROLL during a recruit,
--- AUTO SELL in the Pets menu and in the BAG, 2X GEMS in PLAYTIME STREAK).
+-- Opens Roblox's purchase for `passId`, from the shop or without it (SKIP ROLL during a recruit, 2X GEMS in
+-- PLAYTIME STREAK).
 function ShopMenu.buyPass(menu: ShopMenu, passId: string)
 	if not ShopMenu.useSealed(menu, passId) and menu.remote then
 		menu.remote:FireServer("BuyPass", passId)

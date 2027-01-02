@@ -73,8 +73,8 @@ return function(t)
 	t.test("act 1 pays the even ore line, and what it always did of the rest", function()
 		local WANT = {
 			Normal = { [FIRST] = "15 3 11 1 50", [LAST] = "40 10 30 1 150" },
-			Hard = { [FIRST] = "30 4 22 2 100", [LAST] = "80 16 60 2 300" },
-			Nightmare = { [FIRST] = "45 6 33 3 150", [LAST] = "120 23 90 3 450" },
+			Hard = { [FIRST] = "30 4 22 1 100", [LAST] = "80 16 60 1 300" },
+			Nightmare = { [FIRST] = "45 6 33 1 150", [LAST] = "120 23 90 1 450" },
 		}
 		for difficulty, stages in WANT do
 			for key, want in stages do
@@ -100,7 +100,9 @@ return function(t)
 				-- Material starts again at 1x, 2x and 3x in every act (owner, 2026-12-29).
 				same(`{last} {difficulty} material`, pay.materials, 30 * index)
 				same(`{last} {difficulty} hero XP`, pay.heroXp, 840 * step)
-				same(`{last} {difficulty} small scrolls`, pay.smallScrolls, step)
+				-- Scrolls don't climb (owner, 2027-01-01: too many).
+				same(`{last} {difficulty} small scrolls`, pay.smallScrolls, 1)
+				same(`{last} {difficulty} medium scrolls`, pay.mediumScrolls, 0)
 				same(`{last} {difficulty} first clear`, StoryRules.firstClearGems(last, difficulty), 150 * step)
 			end
 		end

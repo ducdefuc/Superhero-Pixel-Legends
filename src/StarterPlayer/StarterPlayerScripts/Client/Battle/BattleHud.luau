@@ -73,6 +73,16 @@ local SHOP_TAG: HopTag.Look = {
 	tilt = -7,
 	lines = { { text = "NEW", color = COLORS.GoldLight }, { text = "SKINS!", color = COLORS.White } },
 }
+-- CODES AVAILABLE! on the MORE tile, the same way, while a code waits that this player can use (owner, 2027-01-01).
+-- It hops halfway between two hops of the SHOP's.
+local CODES_TAG: HopTag.Look = {
+	name = "CodesTag",
+	place = UDim2.fromScale(1.46, 0.23),
+	size = UDim2.fromScale(1.76, 0.58),
+	tilt = -7,
+	lines = { { text = "CODES", color = COLORS.GoldLight }, { text = "AVAILABLE!", color = COLORS.White } },
+	after = 1.4,
+}
 -- The pet tile's grade letter colors, shared with the Pets menu.
 local GRADE_COLORS = MenuKit.GRADE_COLORS
 -- The pet tile's rim pulse when the skill fires: how big, and how long each way.
@@ -293,6 +303,8 @@ export type Hud = {
 	shopGlow: { Frame },
 	-- NEW SKINS! on the SHOP tile's corner.
 	shopTag: HopTag.Tag,
+	-- CODES AVAILABLE! on the MORE tile's corner (setPlayerData).
+	codesTag: HopTag.Tag,
 	-- ADMIN: opens the admin panel (pinned top-right below Gems); only shown when admin mode allows.
 	adminButton: SuperheroTheme.ArcadeButton,
 	-- Bottom floating cards + Summon vault
@@ -1831,6 +1843,9 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 	local shopTag = HopTag.add(shopTile.root, SHOP_TAG)
 	-- Its red dot (a VIP reward waits) is on the other corner, clear of the tag.
 	shopTile.notifyDot.Position = UDim2.fromOffset(1, 1)
+	local codesTag = HopTag.add(moreTile.root, CODES_TAG)
+	codesTag.root.Visible = false
+	moreTile.notifyDot.Position = UDim2.fromOffset(1, 1)
 	-- Under the tile above it, so the light doesn't fall on that one.
 	shopTile.root.ZIndex = 3
 	local adminButton = buildAdminButton(layer, initial)
@@ -1876,6 +1891,7 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 		shopTile = shopTile,
 		shopGlow = shopGlow,
 		shopTag = shopTag,
+		codesTag = codesTag,
 		adminButton = adminButton,
 		cards = {},
 		summonCard = summonCard,
@@ -2421,6 +2437,11 @@ function BattleHud.setPlayerData(hud: Hud, view: PlayerView)
 	hud.bestWave = view.bestWave
 	showBest(hud)
 	hud.powerLabel.Text = SuperheroTheme.powerText(BattleHud.teamPower(view))
+	-- Not while a new player is still led through the free recruits and the first mission.
+	hud.codesTag.root.Visible = view.rewards ~= nil
+		and view.rewards.codesWaiting
+		and not view.freeRecruits
+		and not view.firstMission
 
 	table.clear(hud.grades)
 	for heroId, save in view.heroes do
@@ -3084,6 +3105,9 @@ function BattleHud.animate(hud: Hud, now: number)
 	end
 	ShopGlow.step(hud.shopGlow, now)
 	HopTag.step(hud.shopTag, now)
+	if hud.codesTag.root.Visible then
+		HopTag.step(hud.codesTag, now)
+	end
 end
 
 return BattleHud

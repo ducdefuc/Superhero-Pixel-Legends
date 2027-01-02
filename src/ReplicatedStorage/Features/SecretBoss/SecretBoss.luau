@@ -26,8 +26,9 @@ SecretBoss.RESULT = 12
 -- certain point a strong team, one full of Secrets say, wins basically every time). Below it the setup decides: a
 -- tank, a healer. His HP goes on growing, so a strong team still gets to see his fight.
 SecretBoss.STRONGEST = 80000
--- What a win pays besides the roll (proposal: a little, Infinite is where gems come from).
-SecretBoss.PAY = { gems = 500, scroll = "large", scrolls = 2 }
+-- What a win pays besides the roll (proposal: a little, Infinite is where gems come from). It was 2 large scrolls until
+-- 2027-01-01: he comes about 4 times an hour, so that was as much XP as all of Infinite's waves pay now.
+SecretBoss.PAY = { gems = 500, scroll = "medium", scrolls = 3 }
 -- Each piece's chance on a win (owner's example). One roll, rarest first, so a win drops one piece at most.
 SecretBoss.RARITIES = { "Divine", "Secret", "Mythic", "Legendary" }
 SecretBoss.ODDS = {

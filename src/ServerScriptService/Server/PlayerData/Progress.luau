@@ -218,6 +218,7 @@ function Progress.template(): SaveData
 		infinityGems = 0,
 		passes = {},
 		passItems = {},
+		-- No gemUpgradesOld or autoSellFree here: Reconcile would put them in older saves before normalize has looked.
 		passUpgrades = {},
 		packsBought = {},
 		receipts = {},
@@ -419,6 +420,17 @@ function Progress.normalize(data: SaveData)
 		end
 	end
 	data.petAutoSell = petAutoSell
+	-- AUTO SELL is free since 2027-01-01. Boxes ticked before it was a pass did nothing without one, so they're
+	-- cleared once: no drop is sold that its player has long forgotten. Later ticks are their own.
+	if data.autoSellFree ~= true then
+		data.autoSellFree = true
+		if not Passes.has(data, "AutoSell") then
+			data.gearAutoSell = {}
+		end
+		if not Passes.has(data, "MultiSell") then
+			data.petAutoSell = {}
+		end
+	end
 	-- A reforge choice waits only on a piece the player still has, with a roll below perfect.
 	local waiting = false
 	for _, piece in data.gear do
@@ -567,9 +579,19 @@ function Progress.normalize(data: SaveData)
 		addUpgrades(passId, count)
 	end
 	-- The Gem Multipliers of 2026-12-27, from before they were 2x Gems' upgrades.
+	local gemUpgrades = cleanUpgrades.DoubleGems or 0
 	addUpgrades("DoubleGems", (data :: any).gemBoosts);
 	(data :: any).gemBoosts = nil
 	data.passUpgrades = cleanUpgrades
+	-- Gems' upgrades were lowered on 2027-01-01 (ShopConfig's oldStep), and the ones bought before keep what they gave:
+	-- every one in a save that hasn't been loaded since, and the Gem Multipliers.
+	local allGemUpgrades = cleanUpgrades.DoubleGems or 0
+	local oldGemUpgrades = data.gemUpgradesOld
+	if typeof(oldGemUpgrades) ~= "number" or oldGemUpgrades ~= oldGemUpgrades then
+		oldGemUpgrades = gemUpgrades
+	end
+	data.gemUpgradesOld =
+		math.clamp(math.floor(oldGemUpgrades :: number) + allGemUpgrades - gemUpgrades, 0, allGemUpgrades)
 	VipRules.normalize(data)
 	if typeof(data.infinityGems) ~= "number" or data.infinityGems ~= data.infinityGems then
 		data.infinityGems = 0
@@ -883,8 +905,7 @@ function Progress.clearWave(data: SaveData, wave: number): WaveRewards
 		gems = Passes.gems(data, PlayerDataConfig.waveGems(wave, boss)) + milestone,
 		xp = Passes.playerXp(data, baseXp),
 		smallScrolls = PlayerDataConfig.WAVE_SMALL_SCROLLS,
-		mediumScrolls = (if boss then PlayerDataConfig.BOSS_MEDIUM_SCROLLS else 0)
-			+ (if wave >= PlayerDataConfig.WAVE_MEDIUM_FROM then PlayerDataConfig.WAVE_MEDIUM_SCROLLS else 0),
+		mediumScrolls = if boss then PlayerDataConfig.BOSS_MEDIUM_SCROLLS else 0,
 		milestoneGems = milestone,
 		eggs = bossEggs + milestoneEggs,
 		milestoneEggs = milestoneEggs,
@@ -1048,10 +1069,11 @@ function Progress.givePassItem(data: SaveData, passId: string)
 end
 
 -- USE on a sealed gamepass (`passId` straight from the client): one copy goes and the pass is on, for good. Returns
--- false, using nothing, without a copy or with the pass on already: that copy can still be traded.
+-- false, using nothing, without a copy, with the pass on already (that copy can still be traded) or for a pass that's
+-- free for everyone now.
 function Progress.usePassItem(data: SaveData, passId: unknown): boolean
 	local pass = ShopConfig.pass(passId)
-	if pass == nil or Passes.has(data, pass.id) then
+	if pass == nil or pass.free or Passes.has(data, pass.id) then
 		return false
 	end
 	local copies = data.passItems[pass.id] or 0
@@ -1449,6 +1471,7 @@ function Progress.view(data: SaveData): PlayerView
 		passes = table.clone(data.passes),
 		passItems = table.clone(data.passItems),
 		passUpgrades = passUpgrades,
+		gemUpgradesOld = data.gemUpgradesOld,
 		packsBought = table.clone(data.packsBought),
 		beatFloorUsed = if data.beatFloorDay == RewardsConfig.dayOf(os.time()) then data.beatFloorUsed else 0,
 		skipsUsed = if data.skipDay == RewardsConfig.dayOf(os.time()) then data.skipsUsed else 0,

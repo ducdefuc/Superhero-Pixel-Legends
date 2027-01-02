@@ -85,7 +85,6 @@ return function(t)
 
 	t.test("AUTO SELL and a full bag sell the new drop, never a locked piece", function()
 		local d = save()
-		d.passes.AutoSell = "Bought"
 		for _, rarity in GearConfig.AUTO_SELL_RARITIES do
 			for _, grade in GearConfig.AUTO_SELL_GRADES do
 				table.insert(d.gearAutoSell, GearUpgrade.autoSellKey(rarity, grade))

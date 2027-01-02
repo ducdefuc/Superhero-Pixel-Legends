@@ -44,11 +44,11 @@ local function save(passId, count, without)
 	return data
 end
 
--- 1. The owner's numbers (2026-12-27): 10 upgrades each, their prices, first and last totals.
+-- 1. The owner's numbers (2026-12-27; gems' since 2027-01-01): 10 upgrades each, their prices, first and last totals.
 equal(MOST, 10, "how many upgrades")
 for passId, want in
 	{
-		DoubleGems = { 199, 3753306590, 2, 2.4, 6 },
+		DoubleGems = { 199, 3753306590, 2, 2.1, 3 },
 		DoubleLuck = { 149, 3753315187, 2, 2.1, 3 },
 		DoubleDrops = { 149, 3753315200, 2, 2.1, 3 },
 		DoubleHeroXp = { 19, 3753315215, 2, 2.2, 4 },
@@ -79,7 +79,7 @@ do
 end
 
 -- 2. What each one changes, and that it changes nothing else.
-for count, want in { [0] = 2000, 2400, 2800, 3200, 3600, 4000, 4400, 4800, 5200, 5600, 6000 } do
+for count, want in { [0] = 2000, 2100, 2200, 2300, 2400, 2500, 2600, 2700, 2800, 2900, 3000 } do
 	equal(Passes.gems(save("DoubleGems", count), 1000), want, `1,000 gems with {count}`)
 end
 for count, want in { [0] = 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40 } do
@@ -121,8 +121,8 @@ do
 	equal(Passes.totalWithVip(top, "DoubleGems"), nil, "a VIP total without VIP")
 	top.passes.VIP = "Gift"
 	top.vip.xp = 50000
-	equal(Passes.gems(top, 1000), 9000, "1,000 gems with VIP 15 too")
-	equal(Passes.totalWithVip(top, "DoubleGems"), 9, "gems' total with VIP 15")
+	equal(Passes.gems(top, 1000), 4500, "1,000 gems with VIP 15 too")
+	equal(Passes.totalWithVip(top, "DoubleGems"), 4.5, "gems' total with VIP 15")
 	near(Passes.totalWithVip(top, "DoubleHeroXp"), 6.4, "hero XP's total with VIP 15")
 	equal(Passes.totalWithVip(top, "BiggerBag"), 600, "the gear bag's total with VIP 15")
 	equal(Passes.totalWithVip(top, "BiggerPetBag"), 460, "the pet bag's total with VIP 15")
@@ -130,12 +130,12 @@ do
 	equal(Passes.gearBag(top), Passes.LARGEST_GEAR_BAG, "the biggest gear bag")
 	equal(Passes.petStorage(top), Passes.LARGEST_PET_STORAGE, "the biggest pet bag")
 	top.friendsHere = 5
-	equal(Passes.gems(top, 1000), 11250, "1,000 gems with VIP 15 and 5 friends too")
+	equal(Passes.gems(top, 1000), 5625, "1,000 gems with VIP 15 and 5 friends too")
 end
 
--- 3. Upgrades whose pass is gone (a refund), and the Gem Multiplier as it was first sold: +20% on 1x.
-equal(Passes.gems(save("DoubleGems", 1, true), 1000), 1200, "one Gem Multiplier without 2x Gems")
-equal(Passes.gems(save("DoubleGems", MOST, true), 1000), 3000, "ten without 2x Gems")
+-- 3. Upgrades whose pass is gone (a refund).
+equal(Passes.gems(save("DoubleGems", 1, true), 1000), 1050, "one of gems' without the pass")
+equal(Passes.gems(save("DoubleGems", MOST, true), 1000), 1500, "ten without the pass")
 near(Passes.luckTimes(save("DoubleLuck", MOST, true)), 1.5, "all of luck's without the pass")
 equal(Passes.gearBag(save("BiggerBag", 3, true)), 160, "three of the bag's without the pass")
 
@@ -177,6 +177,58 @@ do
 	equal(Passes.gems(sold, 1000), 3200, "and with 2x Gems, 3.2x")
 end
 
+-- 4b. Gems' upgrades bought before they were lowered (2027-01-01) keep their 0.4x; the ones after add 0.1x.
+do
+	-- A save as it was before: no gemUpgradesOld, which Reconcile (ProfileStore's, with the template) must not add.
+	equal((Progress.template() :: any).gemUpgradesOld, nil, "what Reconcile would add to older saves")
+	local function before(count, without)
+		local data = save("DoubleGems", count, without)
+		data.gemUpgradesOld = nil
+		Progress.normalize(data)
+		return data
+	end
+	for count = 0, MOST do
+		local data = before(count)
+		equal(Passes.gems(data, 1000), 2000 + 400 * count, `1,000 gems with {count} from before`)
+		equal(Passes.gems(before(count, true), 1000), 1000 + 200 * count, `{count} from before without the pass`)
+		-- The rest bought now, loading the save again after each.
+		for more = count + 1, MOST do
+			equal(
+				Passes.totalWith(data, "DoubleGems", more),
+				math.round((2 + 0.4 * count + 0.1 * (more - count)) * 100) / 100,
+				`NEXT at {more} with {count} from before`
+			)
+			data.passUpgrades.DoubleGems = more
+			Progress.normalize(data)
+			equal(data.gemUpgradesOld, count, `the old ones at {more}, {count} from before`)
+			near(
+				Passes.totalOf(data, "DoubleGems"),
+				Passes.totalWith(data, "DoubleGems", more),
+				`the total at {more}, {count} from before`
+			)
+		end
+		-- The client works its numbers out from the view.
+		equal(Passes.gemTimes(Progress.view(data) :: any), Passes.gemTimes(data), `the screens' gems, {count} from before`)
+		equal(Passes.luckTimes(data), 1, `luck with {count} of gems' from before`)
+	end
+	local fresh = save()
+	fresh.passes.DoubleGems = "Gift"
+	equal(fresh.gemUpgradesOld, 0, "a new player's old ones")
+	fresh.passUpgrades.DoubleGems = MOST
+	Progress.normalize(fresh)
+	equal(Passes.gems(fresh, 1000), 3000, "a new player with all 10, loaded again")
+	for bad, want in { [-3] = 0, [0.5] = 0, [99] = 4, [math.huge] = 4, ["2"] = 4, [true] = 4 } do
+		local data = save("DoubleGems", 4)
+		data.gemUpgradesOld = bad
+		Progress.normalize(data)
+		equal(data.gemUpgradesOld, want, `loading {tostring(bad)} old ones of 4`)
+	end
+	local nan = save("DoubleGems", 4)
+	nan.gemUpgradesOld = 0 / 0
+	Progress.normalize(nan)
+	equal(nan.gemUpgradesOld, 4, "loading nan old ones of 4")
+end
+
 -- 5. What fights really pay, with everything against nothing.
 do
 	local function maxed()
@@ -187,13 +239,13 @@ do
 	for _, wave in { 7, 10 } do
 		local base, all = Progress.clearWave(save(), wave), Progress.clearWave(maxed(), wave)
 		equal(base.gems > 0, true, `gems for wave {wave}`)
-		equal(all.gems, base.gems * 6, `wave {wave}'s gems with all 10`)
+		equal(all.gems, base.gems * 3, `wave {wave}'s gems with all 10`)
 		equal(math.abs(all.heroXp - base.heroXp * 4) < 4, true, `wave {wave}'s hero XP with all 10`)
 		equal(all.xp, base.xp, `wave {wave}'s player XP`)
 	end
 	local base = StoryProgress.finish(save(), "1-1-1", "Normal", true, 0, 30, Random.new(1), {}, 0, 0)
 	local all = StoryProgress.finish(maxed(), "1-1-1", "Normal", true, 0, 30, Random.new(1), {}, 0, 0)
-	equal(all.gems, base.gems * 6, "Story 1-1-1's gems with all 10")
+	equal(all.gems, base.gems * 3, "Story 1-1-1's gems with all 10")
 	equal(all.heroXp, base.heroXp * 4, "Story 1-1-1's hero XP with all 10")
 	equal(all.ore, base.ore, "Story 1-1-1's ore with all 10")
 end

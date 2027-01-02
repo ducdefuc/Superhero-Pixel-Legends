@@ -213,12 +213,9 @@ function Hatching.sell(data: SaveData, ids: { number }): number?
 	return gems
 end
 
--- Sets AUTO SELL's ticked boxes to `keys` (PetAutoSell.key). False, and nothing changes, if the player
--- doesn't have the Auto Sell Pets pass or any key isn't a box that can be ticked.
+-- Sets AUTO SELL's ticked boxes to `keys` (PetAutoSell.key). False, and nothing changes, if any key
+-- isn't a box that can be ticked.
 function Hatching.setAutoSell(data: SaveData, keys: { string }): boolean
-	if not Passes.has(data, PetAutoSell.PASS) then
-		return false
-	end
 	local ticked: { string } = {}
 	for _, key in keys do
 		if not PetAutoSell.isKey(key) then

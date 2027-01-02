@@ -41,6 +41,27 @@ return function(t)
 			expect.truthy(Rewards.view(data, now).communityInvite)
 		end
 	end)
+	t.test("a code waits until every one the player's level allows is used", function()
+		local data = save(true)
+		local function waiting()
+			return Rewards.view(data, now).codesWaiting
+		end
+		data.level = 1
+		expect.equal(waiting(), true)
+		expect.truthy(Rewards.redeem(data, "WELCOME", now))
+		expect.equal(waiting(), false)
+		data.level = 39
+		expect.equal(waiting(), false)
+		data.level = 40
+		for _, entry in Rewards.view(data, now).codes do
+			if not entry.used then
+				expect.equal(waiting(), true)
+				expect.truthy(Rewards.redeem(data, entry.code, now))
+			end
+		end
+		-- NEWDISCORD isn't used, but only our community server tells it.
+		expect.equal(waiting(), false)
+	end)
 	t.test("NEWDISCORD pays 150,000 gems once and is never listed", function()
 		local data = save(true)
 		local view = Rewards.view(data, now)

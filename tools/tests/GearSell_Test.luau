@@ -1,5 +1,5 @@
--- Selling gear (owner, 2026-12-24): by hand, one piece or many, is free; AUTO SELL needs its pass in
--- every mode that drops gear. Run in Studio's UnitTest runner or on a playtest server; everything runs
+-- Selling gear (owner, 2026-12-24): by hand, one piece or many, is free, and so is AUTO SELL since
+-- 2027-01-01 (owner), in every mode that drops gear. Run in Studio's UnitTest runner or on a playtest server; everything runs
 -- on plain saves.
 return function(t)
 	local server = game.ServerScriptService.Server
@@ -68,42 +68,43 @@ return function(t)
 		same("gems", d.gems, gems)
 	end)
 
-	t.test("AUTO SELL's boxes need the pass, and only real boxes tick", function()
+	t.test("AUTO SELL's boxes need no pass, and only real boxes tick", function()
 		local d = save()
-		same("without the pass", Forge.setAutoSell(d, { "Rare/D" }), false)
-		same("nothing ticked", #d.gearAutoSell, 0)
-		d.passes.AutoSell = "Bought"
-		same("with the pass", Forge.setAutoSell(d, { "Rare/D" }), true)
+		same("without any pass", Forge.setAutoSell(d, { "Rare/D" }), true)
 		same("ticked", d.gearAutoSell[1], "Rare/D")
 		same("a Mythic box", Forge.setAutoSell(d, { "Mythic/D" }), false)
 	end)
 
-	t.test("boxes ticked before the pass existed do nothing until it's owned", function()
+	t.test("old boxes that did nothing are cleared once, a pass owner's and new ones stay", function()
 		local d = save()
+		d.autoSellFree = nil
 		d.gearAutoSell = everyBox()
-		for _, rarity in GearConfig.AUTO_SELL_RARITIES do
-			same(`{rarity} without the pass`, GearUpgrade.autoSells(d, byRarity[rarity], 0.5), false)
-		end
 		Progress.normalize(d)
-		same("the boxes stay in the save", #d.gearAutoSell, #everyBox())
+		same("an old save without the pass", #d.gearAutoSell, 0)
+		d.gearAutoSell = everyBox()
+		Progress.normalize(d)
+		same("ticked since", #d.gearAutoSell, #everyBox())
+		d.autoSellFree = nil
 		d.passes.AutoSell = "Gift"
+		Progress.normalize(d)
+		same("an old save with the pass", #d.gearAutoSell, #everyBox())
+		d.passes.AutoSell = nil
 		for _, rarity in GearConfig.AUTO_SELL_RARITIES do
-			same(`{rarity} with it`, GearUpgrade.autoSells(d, byRarity[rarity], 0.5), true)
+			same(rarity, GearUpgrade.autoSells(d, byRarity[rarity], 0.5), true)
 		end
-		same("a Mythic with it", GearUpgrade.autoSells(d, byRarity.Mythic, 0.5), false)
+		same("a Mythic", GearUpgrade.autoSells(d, byRarity.Mythic, 0.5), false)
 		d.gearAutoSell = { GearUpgrade.autoSellKey("Rare", GearStats.grade(0.01)) }
 		same("a grade that isn't ticked", GearUpgrade.autoSells(d, byRarity.Rare, 0.99), false)
 	end)
 
-	t.test("Boss Rush and the World Boss follow the pass", function()
-		for _, owned in { false, true } do
+	t.test("Boss Rush and the World Boss follow the boxes", function()
+		for _, ticked in { false, true } do
 			local d = save()
-			d.gearAutoSell = everyBox()
-			d.passes.AutoSell = if owned then "Bought" else nil
+			d.gearAutoSell = if ticked then everyBox() else {}
 			local drop = { gearId = byRarity.Legendary, quality = 0.5 }
 			local rush = BossRushProgress.finish(d, "Cleared", #BossRushDefinitions.BOSSES, { drop }, 20, 0, os.time())
-			same("Boss Rush sold", rush.gearSold, if owned then 1 else 0)
-			same("Boss Rush kept", #d.gear, if owned then 0 else 1)
+			same("Boss Rush sold", rush.gearSold, if ticked then 1 else 0)
+			same("Boss Rush kept", #d.gear, if ticked then 0 else 1)
 
 			d.gear = {}
 			d.worldBoss.bags.EternitysLootBag = 20
@@ -118,7 +119,7 @@ return function(t)
 				end
 			end
 			t.expect.truthy(legendaries > 0)
-			same("World Boss sold", sold, if owned then legendaries else 0)
+			same("World Boss sold", sold, if ticked then legendaries else 0)
 		end
 	end)
 end

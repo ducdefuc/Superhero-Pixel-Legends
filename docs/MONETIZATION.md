@@ -39,7 +39,7 @@ In the order the shop shows them (owner, 2026-12-27; `ShopConfig.PASS_ORDER`).
 | Pass | What it does (proposal where not the owner's) | Price (owner, 2026-12-18) |
 |---|---|---|
 | VIP | Unlocks the 15 VIP levels ("VIP levels" below): +25% to +50% gems from fights and offline loot, more ore and XP, bigger bags, auction slots, a daily gift, Infinity Gems for each level reached, and a crown others can see | R$ 199 |
-| 2x Gems | Doubles the gems fights pay: waves, offline loot, Story, Boss Rush, Origin Boss, Raids, World Boss. Stacks with VIP (x2.5 with both at VIP 1, x3 at VIP 15) and its upgrades (6x) | R$ 249 |
+| 2x Gems | Doubles the gems fights pay: waves, offline loot, Story, Boss Rush, Origin Boss, Raids, World Boss. Stacks with VIP (x2.5 with both at VIP 1, x3 at VIP 15) and its upgrades (3x; 6x until 2027-01-01) | R$ 249 |
 | 2x Recruit Luck | On every recruit (gem tiers and Infinity), the chances of Legendary, Mythic, Secret and Divine are doubled; Rare gives up the difference. Pity is unchanged. The odds pages show the lucky odds while it's owned. Not sold where paid random items are restricted. Upgrades to 3x | R$ 199 |
 | 2x Gear & Boss Drops | Doubles every gear drop chance (Story enemies, Boss Rush, Origin Boss, Raids; capped at 100%) and the World Boss's loot bags. Upgrades to 3x | R$ 199 |
 | 3x Speed | The speed button's 3x. 1x and 2x stay free | R$ 49 |
@@ -50,9 +50,18 @@ In the order the shop shows them (owner, 2026-12-27; `ShopConfig.PASS_ORDER`).
 | 2x Hero XP | Doubles the hero XP heroes earn by fighting (`HERO_XP_SHARE`). Upgrades to 4x | R$ 29 |
 | Bigger Bag | +200 gear slots (100 to 300). Upgrades to 500 | R$ 39 |
 | Bigger Pet Bag | +100 pet slots (100 to 200). Upgrades to 400 | R$ 39 |
-| Auto Sell Gear | AUTO SELL in the BAG's GEAR tab: tick rarities (Rare to Legendary) and grades, and that gear is sold for its gems the moment it drops, in every mode. It was free until 2026-12-24. Without the pass the button has a lock, a tap opens the pass's purchase right there, the server refuses the boxes and boxes ticked before do nothing (they stay saved). Selling gear by hand, one piece or many, is free (owner, 2026-12-24; `PLAN.md`, "Selling gear") | R$ 39 |
-| Auto Sell Pets | AUTO SELL in the Pets menu's MY PETS tab: tick rarities (Rare to Legendary) and grades, and a pet that hatches in a ticked box is sold for its gems at once (`docs/PETS.md`). Locked as Auto Sell Gear is without the pass. It was Multi Sell Pets until 2026-12-31, when selling many pets at once became free (owner): **the same pass, product and id in the save (`MultiSell`)**, so everyone who bought that one, and every sealed copy, has this now (Claude's choice) | R$ 39 |
-| 2x Playtime Streak | Doubles the gems of the playtime streak's seven days (`docs/PLAYTIME.md`): 300,000 up to 2,000,000 a day. Also sold in the PLAYTIME STREAK window. The other gem boosts don't count there, and this one counts nowhere else | R$ 499 (owner, 2026-12-28) |
+| 2x Playtime Streak | Doubles the gems of the playtime streak's seven days (`docs/PLAYTIME.md`): 300,000 up to 2,000,000 a day. Also sold in the PLAYTIME STREAK window. The other gem boosts don't count there, and this one counts nowhere else | R$ 399 (owner, 2027-01-01; was 499) |
+
+**AUTO SELL is free for everyone since 2027-01-01** (owner: "Can we actually remove the auto sell gamepasses and give that functionallity to everyone now").
+The BAG's GEAR tab and MY PETS open it without a pass, and every mode sells what's ticked. Auto Sell Gear (`AutoSell`) and Auto Sell Pets
+(`MultiSell`, Multi Sell Pets until 2026-12-31), R$ 39 each, left `ShopConfig.PASS_ORDER`, so the shop, the GIFT button and the admin's GIVE don't have them.
+They stay in `ShopConfig.PASSES` with `free = true`: saves and VIP's XP still know them, and a receipt that was still on its way is kept.
+
+- **Who bought one** keeps the VIP XP it gave. A sealed copy stays in the BAG and says AUTO SELL is free now: it can't be used, traded, listed or bid on.
+  What buyers get back, if anything, is the owner's call (open since 2027-01-01).
+- **Old ticks:** boxes ticked before 2026-12-24 did nothing without the pass. `Progress.normalize` clears them once (`autoSellFree`) for who doesn't have
+  the pass, so nothing is sold by a tick from weeks ago. A pass owner's ticks stay.
+- **When this is published:** take both game passes and both products off sale on Roblox (ids under "On Roblox"). Not before: the live game still needs them.
 
 Every pass also has a **developer product** at the same price (`productId`). It began as the gift product; since
 2026-12-31 the game's own shop sells every pass through it, for yourself too.
@@ -123,7 +132,7 @@ from Claude's options:
 
 | Pass | Alone | Each upgrade | With all 10 | Price each |
 |---|---|---|---|---|
-| 2x Gems | 2x | +0.4x (+20% of 2x) | 6x | R$ 199 |
+| 2x Gems (owner, 2027-01-01) | 2x | +0.1x | 3x | R$ 199 |
 | 2x Recruit Luck | 2x | +0.1x | 3x | R$ 149 |
 | 2x Gear & Boss Drops | 2x | +0.1x | 3x | R$ 149 |
 | 2x Hero XP | 2x | +0.2x | 4x | R$ 19 |
@@ -134,18 +143,24 @@ from Claude's options:
   3x). Past about 2x an Origin Boss on Nightmare drops a piece every win, so more only makes the piece better. Hero XP
   stops at level 100 anyway. The whole gear bag is sent to the player on every update: 600 pieces (VIP 15 too) are
   about 85 KB.
-- **Stacking.** VIP's and the friends' boosts multiply the total: 11.25x gems at most, 6.4x hero XP, 600 gear and 460
-  pet slots. Not boosted, by the pass either: VIP's daily gift, selling gear, gems from bundles or the auction, and the
+- **Gems went from 6x to 3x (owner, 2027-01-01: "lower to 3x i think, let old buyers keep what they have though").** At 6x,
+  with 3x luck, a maxed player got about 18 times the Secrets from the same fights. Each upgrade adds 0.1x now, and the ones
+  bought before keep their 0.4x (`oldStep`): the save's `gemUpgradesOld` is how many those are, counted the first time a
+  save is loaded after the change. So 5 from before and 5 from after are 4.5x, and 10 from before stay 6x. An upgrade bought
+  on a server still running the old version after that first load counts as a new one, so close the old servers with that
+  publish.
+- **Stacking.** VIP's and the friends' boosts multiply the total: 5.625x gems at most (11.25x with 10 old upgrades), 6.4x
+  hero XP, 600 gear and 460 pet slots. Not boosted, by the pass either: VIP's daily gift, selling gear, gems from bundles or the auction, and the
   5,000 gems in a World Boss loot bag.
 - **The numbers** are `ShopConfig.UPGRADES`; `Passes.totalOf` works out what a player has. The save's `passUpgrades`
   is how many of each were bought, by pass id.
-- **The card** (GAMEPASSES tab): "UPGRADES TO 6X" before the pass is owned; then TOTAL, NEXT, the total with VIP if it
+- **The card** (GAMEPASSES tab): "UPGRADES TO 3X" before the pass is owned; then TOTAL, NEXT, the total with VIP if it
   adds to it, a light for each upgrade, and UPGRADE in BUY's place. At 10 it says MAXED.
 - **Buying** needs the pass (bought or gifted). One paid for past the 10th (two purchase windows open at once) gives
   Infinity Gems for its price instead. Upgrades count as VIP XP and can't be gifted (proposal). Luck's isn't sold where
   paid random items are restricted.
-- **Without the pass** upgrades still count, for as much of what the player has then: +20% gems on 1x, and so on. That is
-  for a refunded pass and for the first version of this: the Gem Multiplier, sold on its own without 2x Gems. The game
+- **Without the pass** upgrades still count, for as much of what the player has then: +5% gems on 1x (+20% for one from before
+  2027-01-01), and so on. That is for a refunded pass and for the first version of this: the Gem Multiplier, sold on its own without 2x Gems. The game
   was published after its product was made (2026-12-27, 04:09 UTC), so some may have been bought; `Progress.normalize`
   carries the old save field `gemBoosts` over into 2x Gems' upgrades.
 - **World Boss bags** come whole: what a 2.1x leaves over (0.1 of a bag) is kept in the save (`worldBoss.part`) and
@@ -364,8 +379,8 @@ description since the same day, after the publish (the owner's yes). Their badge
 | Instant Emblem Roll | 2130098482 | 3747384174 |
 | Bigger Bag | 2132810268 | 3747384180 |
 | Bigger Pet Bag | 2132648285 | 3747384190 |
-| Auto Sell Pets (Multi Sell Pets until 2026-12-31) | 2132748113 | 3749742875 |
-| Auto Sell Gear (2026-12-24; its icon is the 160x160 badge) | 2129717656 | 3750981051 |
+| Auto Sell Pets (Multi Sell Pets until 2026-12-31; free in the game since 2027-01-01, off sale with that publish) | 2132748113 | 3749742875 |
+| Auto Sell Gear (2026-12-24; its icon is the 160x160 badge; the same) | 2129717656 | 3750981051 |
 | 2x Playtime Streak (2026-12-28, on sale since the same day) | 2134140167 | 3754563680 |
 
 | Developer product | Id |
@@ -439,4 +454,5 @@ Their seasons are the arena's: four weeks each, season 1 from 2026-12-28 to 2027
 | HIDE MY VIP | Built 2026-12-28 and tested in Studio the same day. `Vip_Test` (14) and `Leaderboard_Test` (37) pass. In the running game with VIP 6: switched on in SETTINGS, the chat tag's attribute, the PLAYERS list, the card, the VIP board and the other boards gave someone who isn't an admin nothing of it, an admin all of it with HIDDEN, and asking for the hidden scores was refused; broken values were refused; admin mode on and off kept it; switched off, everything was back. Seen on screen: the switch (also on the smallest phone), PLAYERS and the VIP board as an admin and as someone else, a hidden player's card. The other players were made-up ones. Not tested: two real players on two screens |
 | Passes as items | Built 2026-12-31 and tested in Studio the same day. `verify_emperor_god_receipts.luau` (377 checks: buying, cancelling, repeated receipts, gifts, USE, upgrades, regions, admin mode, the gamepass on Roblox), the menus, upgrades and skins checks, and the trade and auction tests with sealed passes all pass. Seen on screen: CHECK YOUR BAG! for a pass, a bundle and Dr Demise, OPEN BAG, USE, PASS UNLOCKED!, USE IN BAG in the shop and on the VIP page, a gift's message, the trade window's PASSES tab, SELL and HOW TO in the Auction House. Roblox's window opened with the right product and price. Not tested: pressing Buy there, and a trade between two real players |
 | Auto Sell Pets | Built 2026-12-31 and tested in Studio the same day: `PetSell_Test` (8), `PetLock_Test` (7) and `GearSell_Test` (5) pass. In the running game: MULTI SELL without a pass, AUTO SELL refused and its purchase opened without the pass, the boxes ticked and saved with it, a hatch of 10 and of 1 with sold pets, gear's AUTO SELL, the shop card, and the smallest phone. Not tested: buying the pass. Its name on Roblox was changed the same day ("On Roblox" above) |
-| Pass upgrades | Built 2026-12-27 and tested in Studio the same day: the 1,219 checks of `verify_pass_upgrades.luau` pass (every total and step, what each one changes and leaves alone, broken and older saves, Gem Multipliers carried over, wave and Story pay, luck on every tier and pool, drop chances against the rolls, World Boss bags, 60 purchases with repeated receipts, an 11th of each, refusals, and every other product still going through). In the running game, Studio test purchases of a luck, a gems and a gear bag upgrade went through Roblox's window: 2.1X, 2.4X and 320 SLOTS on the cards, 2.1x in the recruit menu's odds. The cards were also looked at with pretend saves (not owned, part way, maxed, VIP 15). The products are on Roblox, on sale. Not tested: a real Robux purchase, and the other three products' purchase windows |
+| AUTO SELL free | Built 2027-01-01 and tested in Studio the same day, not published then: `GearSell_Test` (5), `PetSell_Test` (9), `GearLock_Test`, `AdminGive_Test`, `Vip_Test`, `VipSeason_Test`, `Trade_Test` and `Auction_Test` pass, and `verify_emperor_god_receipts` (450 checks: buying and gifting both refused, a late receipt kept), `verify_pass_upgrades`, `origin_boss/verify` and `world_boss/verify_w4`. Seen in the running game without the passes: both windows, ticks saved by the server, a sealed copy in MISC, and the shop's page without them. Not tested: a bid on a copy listed before |
+| Pass upgrades | Built 2026-12-27 and tested in Studio the same day: the 1,219 checks of `verify_pass_upgrades.luau` pass (every total and step, what each one changes and leaves alone, broken and older saves, Gem Multipliers carried over, wave and Story pay, luck on every tier and pool, drop chances against the rolls, World Boss bags, 60 purchases with repeated receipts, an 11th of each, refusals, and every other product still going through). In the running game, Studio test purchases of a luck, a gems and a gear bag upgrade went through Roblox's window: 2.1X, 2.4X and 320 SLOTS on the cards, 2.1x in the recruit menu's odds. The cards were also looked at with pretend saves (not owned, part way, maxed, VIP 15). The products are on Roblox, on sale. Not tested: a real Robux purchase, and the other three products' purchase windows. **Gems lowered to 3x on 2027-01-01**, not published: `verify_pass_upgrades.luau` passes with 1,475 checks (every mix of old and new upgrades, loaded again after each), and the card was read in a playtest: 3X for a new player with all 10, 6X with 10 old ones, 4.5X with 5 and 5. Still to do on Roblox before that publish: the Gems Upgrade's description (it promises +20% and 6x) and its icon (`shop_upgrade_DoubleGems_512.png`, drawn again with +0.1X) |

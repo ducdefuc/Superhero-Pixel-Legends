@@ -2032,11 +2032,6 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		onAutoSell = function(keys: { string })
 			petsRemote:FireServer("AutoSell", keys)
 		end,
-		onBuyPass = function(passId: string)
-			if shopMenu then
-				ShopMenu.buyPass(shopMenu, passId)
-			end
-		end,
 		onFuse = function(targetId: number, fodderId: number)
 			petsRemote:FireServer("Fuse", targetId, fodderId)
 		end,
@@ -2112,12 +2107,6 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		-- The GEAR tab's AUTO SELL boxes (ForgeService), answered by BagMenu.autoSellAnswered.
 		onAutoSell = function(keys: { string })
 			forgeRemote:FireServer("AutoSell", keys)
-		end,
-		-- AUTO SELL without its pass.
-		onBuyPass = function(passId: string)
-			if shopMenu then
-				ShopMenu.buyPass(shopMenu, passId)
-			end
 		end,
 		-- The GEAR tab's SELL on one piece or the ticked ones (GearService), answered by
 		-- BagMenu.gearAnswered.

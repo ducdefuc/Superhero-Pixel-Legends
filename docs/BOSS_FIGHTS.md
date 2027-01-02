@@ -57,7 +57,7 @@ the player 20 s (P): IGNORE (or the X, or no answer) and the run goes on, FIGHT!
 open a small notice says he's waiting, for up to 60 s (P); the pop-up never opens over a menu. MORE INFO shows his kit, how to
 beat him and his gear with its chances, and stops the clock once, for up to 90 s (P).
 
-- **Win:** 500 gems and 2 large scrolls (P), one roll for his gear, and Infinite goes on at the wave it was at.
+- **Win:** 500 gems and 3 medium scrolls (P; 2 large until 2027-01-01, `PLAN.md`, "XP scrolls cut"), one roll for his gear, and Infinite goes on at the wave it was at.
 - **Loss, or LEAVE FIGHT:** Infinite starts at wave 1 again. The best wave stays. REVIVE is offered as in a raid.
 - The result goes away by itself after 12 s (P), so an idle player's run goes on. Leaving the game in the middle of his fight
   keeps the wave.

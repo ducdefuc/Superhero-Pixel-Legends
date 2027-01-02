@@ -131,6 +131,7 @@ local function newSave(own: SaveData): SaveData
 	-- Infinity Gems to test what they buy; purchases still go into the player's own save.
 	data.passes = table.clone(own.passes)
 	data.passUpgrades = table.clone(own.passUpgrades)
+	data.gemUpgradesOld = own.gemUpgradesOld
 	data.vip = VipRules.view(own)
 	data.infinityGems = ADMIN_INFINITY_GEMS
 	Progress.maxEverything(data)

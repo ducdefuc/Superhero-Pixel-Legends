@@ -64,9 +64,7 @@ local PlayerDataConfig = {
 	-- times the wave number in Infinite, and of a won story stage's XP before its player XP is held
 	-- down (StoryConfig.PLAYER_XP_MAX). Claude's proposal, to be tuned: a
 	-- hero levels half as fast as a player of the same level (both took 100 x level XP then; the player's curve is steeper since 2026-12-16), and from
-	-- wave 60 on, each of the four gets more a wave than the wave's scrolls give one hero (300 a
-	-- wave: a small one, and a medium one every fifth wave). (Written before 2026-12-16, when wave XP
-	-- went to 6 and waves from 50 on pay a medium scroll each.)
+	-- wave 34 on, each of the four gets more a wave than the wave's scrolls give one hero (100, a small one).
 	HERO_XP_SHARE = 0.5,
 	-- XP it takes to go from level n to n + 1: this many times n squared. Was 100 times n until
 	-- 2026-12-16 (level 100 in about 2.5 hours of play); the owner wants level 50 after about 2.5 hours
@@ -74,14 +72,12 @@ local PlayerDataConfig = {
 	-- 31, 50 in 2.5 hours, 75 in 7.3 and 100 in about 17). Hero levels have their own curve (HeroStats).
 	XP_PER_LEVEL = 12,
 
-	-- XP scrolls for clearing a wave: small ones for every wave, and medium ones on top of that for
-	-- a boss wave. Large ones aren't given by waves yet.
+	-- XP scrolls for clearing a wave: small ones for every wave, and medium ones on top of that for a boss wave.
+	-- Until 2027-01-01 a boss wave paid 1 medium, and every wave from 50 on 1 more: a hero from level 1 to 100 every 40
+	-- to 55 minutes (owner: "with this much i will never run out"). It's every 6 to 9 hours now, and Infinite is still
+	-- the best scroll farm (owner's rule): docs/PLAN.md, "XP scrolls cut".
 	WAVE_SMALL_SCROLLS = 1,
-	BOSS_MEDIUM_SCROLLS = 1,
-	-- From WAVE_MEDIUM_FROM on, every wave also pays WAVE_MEDIUM_SCROLLS medium scrolls (2026-12-16:
-	-- Infinite is the best scroll farm, owner's rule).
-	WAVE_MEDIUM_FROM = 50,
-	WAVE_MEDIUM_SCROLLS = 1,
+	BOSS_MEDIUM_SCROLLS = 0,
 
 	-- A new save starts with no heroes: its free recruits (SummonConfig.FREE_RECRUITS) are its
 	-- first heroes, and the best of them its team.

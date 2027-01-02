@@ -10,9 +10,8 @@
 --   comic spotlight, spinning sunburst + bio-nest pad, structured TEAM PASSIVE & AUTO SKILL cards,
 --   and EQUIP / LOCK / FUSE. Above the grid, as in the BAG's GEAR tab: one ROLE button that turns through
 --   the roles, AUTO SELL, SELL (the pet shown) and MULTI SELL (tick pets, or a whole rarity with the row
---   that opens under the bar, then SELL sells them all). Selling by hand is free; AUTO SELL needs the
---   Auto Sell Pets pass (owner, 2026-12-31): without it the button has a lock and a tap opens the pass's
---   purchase. It opens its own window (AutoSellGrid): which hatched pets are sold at once. A locked pet (owner, 2026-12-31) has a padlock and
+--   that opens under the bar, then SELL sells them all). AUTO SELL (free since 2027-01-01)
+--   opens its own window (AutoSellGrid): which hatched pets are sold at once. A locked pet (owner, 2026-12-31) has a padlock and
 --   can't be sold, ticked, used up by a fuse or traded until it's unlocked, like gear in the BAG.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,7 +19,6 @@ local RunService = game:GetService("RunService")
 local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 
-local PetAutoSell = require(ReplicatedStorage.Features.Pets.PetAutoSell)
 local PetConfig = require(ReplicatedStorage.Features.Pets.PetConfig)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
@@ -99,7 +97,6 @@ local GOLD = SuperheroTheme.BUTTONS.Gold
 local CRIMSON = SuperheroTheme.BUTTONS.Red
 local SLATE = SuperheroTheme.BUTTONS.Disabled
 local SKIP_OFF = SuperheroTheme.BUTTONS.Slate
-local PASS_LOCKED = SuperheroTheme.BUTTONS.Purple
 local FILTER_ACTIVE = SuperheroTheme.BUTTONS.Cyan
 
 export type Callbacks = {
@@ -112,8 +109,6 @@ export type Callbacks = {
 	onLock: (id: number, locked: boolean) -> (),
 	-- AUTO SELL's ticked boxes changed: every ticked box. autoSellAnswered passes the answer back.
 	onAutoSell: (keys: { string }) -> (),
-	-- The locked AUTO SELL was tapped: opens the pass's Roblox purchase.
-	onBuyPass: (passId: string) -> (),
 	onFuse: (targetId: number, fodderId: number) -> (),
 	onClose: () -> (),
 }
@@ -2262,9 +2257,7 @@ local function refreshBar(menu: PetsMenu, view: PlayerView)
 	end
 
 	setButton(menu.multiButton, if menu.multi then "CANCEL" else "MULTI SELL", CRIMSON, not menu.busy)
-	local owned = Passes.has(view, PetAutoSell.PASS)
-	setBarIcon(menu.autoSellButton, if owned then "" else UiIcons.Lock)
-	setButton(menu.autoSellButton, "AUTO SELL", if owned then CRIMSON else PASS_LOCKED, not menu.busy)
+	setButton(menu.autoSellButton, "AUTO SELL", CRIMSON, not menu.busy)
 end
 
 -- Turns MULTI SELL on or off, with nothing ticked. The caller refreshes.
@@ -2622,8 +2615,7 @@ function PetsMenu.create(menuLayer: Frame, revealLayer: Frame, callbacks: Callba
 		position = UDim2.fromScale(0.155, 0),
 		size = UDim2.fromScale(0.143, BAR_HEIGHT),
 		parent = pages.MyPets,
-		palette = PASS_LOCKED,
-		icon = UiIcons.Lock,
+		palette = CRIMSON,
 		zIndex = 6,
 	})
 	local sellButton = SuperheroTheme.arcadeButton({
@@ -2916,10 +2908,6 @@ function PetsMenu.create(menuLayer: Frame, revealLayer: Frame, callbacks: Callba
 			return
 		end
 		SoundPlayer.play("ui_click")
-		if not Passes.has(view, PetAutoSell.PASS) then
-			callbacks.onBuyPass(PetAutoSell.PASS)
-			return
-		end
 		menu.sellArmed = nil
 		if menu.autoSellPending == 0 then
 			AutoSellGrid.setData(autoSell, view.petAutoSell)

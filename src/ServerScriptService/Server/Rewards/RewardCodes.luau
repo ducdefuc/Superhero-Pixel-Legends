@@ -8,7 +8,8 @@
 -- stop it working after that time, and `minLevel` for the player level it needs. To end a code, give
 -- it an `expires` that has passed: it leaves the CODES page, and typing it says it has expired (a
 -- deleted code "doesn't exist"). To bring back a name that was a code before, give it a new `savedAs`,
--- or players who used the old one are told they already used it.
+-- or players who used the old one are told they already used it. While a listed code waits that a player can use,
+-- the battle screen's MORE tile says CODES AVAILABLE! (owner, 2027-01-01), so a new code shows by itself.
 --
 -- The codes are the owner's (2026-12-25: these four are active and RELEASE has expired; NEWDISCORD 2026-12-27;
 -- ARENA 2026-12-28; NEWACT3 2026-12-29, when NEWACT expired; GUILDS 2026-12-30, when ARENA expired).

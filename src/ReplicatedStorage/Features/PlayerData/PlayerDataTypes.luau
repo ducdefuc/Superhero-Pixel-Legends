@@ -371,6 +371,8 @@ export type RewardsView = {
 	-- The codes that still work, A to Z, and whether this player used each (the CODES page's buttons).
 	-- Only their names: what they pay stays on the server.
 	codes: { { code: string, used: boolean } },
+	-- One of them waits: not used yet, and the player's level is high enough for it (MORE's CODES AVAILABLE! tag).
+	codesWaiting: boolean,
 	-- What the community server's code pays, nil if there isn't one or this player used it; and whether they still
 	-- get the window about it: they've seen the event's film, and not this.
 	communityGems: number?,
@@ -611,6 +613,11 @@ export type SaveData = {
 	-- Sealed gamepasses in the BAG, by pass id: how many copies. Using one puts the pass in `passes`.
 	passItems: { [string]: number },
 	passUpgrades: { [string]: number },
+	-- AUTO SELL became free for everyone (2027-01-01) and this save's old ticks were looked at (Progress.normalize).
+	autoSellFree: boolean?,
+	-- How many of 2x Gems' upgrades were bought before 2027-01-01's change and keep their 0.4x (ShopConfig's oldStep).
+	-- Nil only until the save is first loaded after it (Progress.normalize).
+	gemUpgradesOld: number?,
 	packsBought: { string },
 	receipts: { string },
 	giftTarget: GiftTarget,
@@ -744,8 +751,9 @@ export type PlayerView = {
 	passes: { [string]: string },
 	-- Sealed gamepasses in the BAG, as in the save.
 	passItems: { [string]: number },
-	-- The upgrades of each pass that count (Passes.upgrades).
+	-- The upgrades of each pass that count (Passes.upgrades), and gemUpgradesOld as in the save.
 	passUpgrades: { [string]: number },
+	gemUpgradesOld: number?,
 	packsBought: { string },
 	beatFloorUsed: number,
 	skipsUsed: number,

@@ -644,6 +644,8 @@ local function buyPass(player: Player, passId: unknown)
 	end
 	if Passes.has(data, pass.id) then
 		refuse(player, "YOU HAVE THIS PASS ALREADY")
+	elseif pass.free then
+		refuse(player, pass.blurb)
 	elseif Passes.sealed(data, pass.id) > 0 then
 		refuse(player, "IT'S IN YOUR BAG: USE IT THERE")
 	elseif not maySell(player, pass) then
@@ -896,6 +898,8 @@ local function gift(player: Player, id: unknown, userId: unknown)
 		refuse(player, "THAT PLAYER ISN'T HERE ANY MORE")
 	elseif receiver == player then
 		refuse(player, "PICK SOMEONE ELSE TO GIFT IT TO")
+	elseif pass and pass.free then
+		refuse(player, pass.blurb)
 	elseif offerRefusal then
 		refuse(player, offerRefusal)
 	elseif pass and (Passes.has(receiverSave, pass.id) or Passes.sealed(receiverSave, pass.id) > 0) then
